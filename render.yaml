@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: aira-online
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
