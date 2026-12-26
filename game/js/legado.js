@@ -20,7 +20,7 @@ function modes54(){
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+m.info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 2 banimentos · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(modeGroup==='Eventos'?topoTile():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(modeGroup==='Eventos'?topoTile():'')+'<div class="tiles54">'+(ids.includes(2)?button('penPractice','<span class="scene59 s1">'+icon(A.mode(2).icon)+'</span><div><small>Treino solo • Bola explosiva</small><h3>Pênaltis em 3D</h3><p>Alterne entre chutar e defender com o mouse. Sem valer troféus.</p></div>','tile54 t1'):'')+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0

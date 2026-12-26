@@ -16,20 +16,6 @@ function selectRanked(value){
  if(value&&s?.party&&s.members.length>3)return toast('Ranqueada permite até 3 aliados');
  ranked=value;if(value){mode=2;map=0}if(s?.party)syncPartyMode();closePanel();home();toast(value?'Ranqueada selecionada':'Partidas casuais');
 }
-function showRankSpin(s,chosenMode,chosenMap,done){
- if(!A.modes[chosenMode]||!A.maps[chosenMap])return;
- if(s)s.spinning=true;closePanel();document.getElementById('rankSpin26')?.remove();
- const overlay=document.createElement('div');overlay.id='rankSpin26';overlay.className='rankSpin27';
- overlay.innerHTML='<div class="rsHead">◆ AIRA ◆<h1>SORTEIO DE ARENA</h1><p>Preparando a próxima batalha</p></div><div class="rsReels"><section><small>MODO DE JOGO</small><div class="rsWindow"><div class="rsTrack"></div></div></section><section><small>ARENA</small><div class="rsWindow"><div class="rsTrack"></div></div></section></div><div class="rsStatus">SORTEANDO...</div><div class="rsProgress"><i></i></div>';document.body.append(overlay);
- const tracks=overlay.querySelectorAll('.rsTrack');
- const build=(track,pool,chosen,get)=>{const values=Array.from({length:28},(_,i)=>pool[i%pool.length]);values.push(chosen);for(const v of values){const item=document.createElement('div');item.className='rsItem';item.textContent=get(v);track.append(item)};};
- build(tracks[0],(s?s.rules.ranked:ranked)?rankPool:[chosenMode],chosenMode,v=>A.modes[v].name);build(tracks[1],[0,1,2,3,4,5,6,7,8],chosenMap,v=>A.maps[v].name);
- requestAnimationFrame(()=>requestAnimationFrame(()=>{tracks[0].style.transform='translateY(-'+28*88+'px)';tracks[1].style.transform='translateY(-'+28*88+'px)';overlay.classList.add('rolling')}));
- const valid=()=>overlay.isConnected&&(!s||room===s);
- setTimeout(()=>{if(valid()){overlay.querySelectorAll('section')[0].classList.add('locked');tone(480,.12,false,740)}},2600);
- setTimeout(()=>{if(valid()){overlay.querySelectorAll('section')[1].classList.add('locked');overlay.querySelector('.rsStatus').textContent='◆ SORTEIO CONCLUÍDO ◆';tone(520,.25,false,980)}},3500);
- setTimeout(()=>{const ok=valid();overlay.remove();if(s)s.spinning=false;if(ok)done?.()},4800);
-}
 function spinRanked(s){
  const pick=rankPick();s.spinning=true;s.mode=pick.mode;s.map=pick.map;mode=s.mode;map=s.map;
  publish(s);for(const ch of s.channels.values())sendPacket(ch,{type:'rankSpin',mode,map});showRankSpin(s,mode,map,()=>{s.rankDrawn=true;publish(s)});

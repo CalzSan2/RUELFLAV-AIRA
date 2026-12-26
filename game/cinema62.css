@@ -1,0 +1,46 @@
+.portrait62{object-fit:contain;filter:drop-shadow(0 4px 5px #05132a88)}
+#lineup{background:linear-gradient(90deg,#020a18ee,transparent 25% 75%,#020a18ee),linear-gradient(#02091cf0,transparent 31% 69%,#030918e8);font-family:Nunito,sans-serif}
+#lineup header{top:3.3vh;gap:1.65vw;overflow:visible;padding:.6vh 1.2vw 1.6vh;background:none;box-shadow:none;border:0;border-radius:0}
+#lineup header small{font:bold 1.65vh/1.15 Nunito,sans-serif;letter-spacing:.18em;color:#8be6ff}
+#lineup header h1{font:italic 5.7vh/1 Lucky,sans-serif;text-shadow:0 .28vh #3966a1,0 .39vh 1.4vh #010711;margin:.7vh 0 0;letter-spacing:.015em}
+#lineup aside{border:0;display:grid;place-items:center;padding:0;width:8.6vh;height:8.6vh;border-radius:50%;background:#031021aa;box-shadow:inset 0 0 0 .24vh #ffdf7a,0 0 2vh #e4bd3338}
+#lineup aside small{position:absolute;clip-path:inset(50%)}
+#lineup #seconds{font:4.9vh/1 Lucky;color:#ffe189}
+#lineup #countBar{height:.35vh;border-radius:4px;background:linear-gradient(90deg,#53e2ff,#fff5c9,#f9ae51);box-shadow:0 0 1vh #6dbcf9;transition:transform .1s linear}
+#lineup .deck{width:15.8vw;top:2.7vh;bottom:2.7vh;gap:1.35vh}
+#lineup .side0{left:1.55vw}#lineup .side1{right:1.55vw}
+#lineup .deck label{display:flex;align-items:center;gap:.75vw;color:var(--accent);font:900 min(1vw,1.8vh) Nunito;letter-spacing:.16em}
+#lineup .deck label:before,#lineup .deck label:after{content:'';height:1px;flex:1;background:var(--accent);opacity:.53}
+#lineup.classic .playerTicket{height:28.5vh;transform:none;border:1px solid color-mix(in srgb,var(--team) 50%,transparent);border-radius:1.6vh;background:linear-gradient(120deg,#0913267d,#0613240a),radial-gradient(ellipse at 55% 42%,color-mix(in srgb,var(--team) 68%,#102540),#0a1224 83%);box-shadow:0 .5vh 1.5vh #01071188;animation:arrive62 .32s ease-out both}
+#lineup.classic .playerTicket:before{position:absolute;content:'';inset:0;background:repeating-linear-gradient(-57deg,transparent 0 1.7vw,#ffffff09 1.7vw 1.75vw);mask-image:linear-gradient(#000,transparent)}
+#lineup.classic .mine{border:2px solid #ffdc70;box-shadow:0 0 2vh #ffd35046}
+#lineup.classic .playerTicket div{inset:0;transform:none;display:flex;justify-content:center;align-items:flex-start}
+#lineup.classic .playerTicket div img{height:142%;width:118%;max-width:none;flex:none;object-fit:contain;object-position:center top;margin-top:1.1vh;filter:drop-shadow(0 .1vh 1vh #010619bf)}
+#lineup.classic .playerTicket div canvas{height:99%;object-position:center -1vh}
+#lineup.classic .playerTicket section{text-align:left;inset:auto 0 0;width:auto;top:auto;left:0;padding:5.6vh 1vw 1.2vh;background:linear-gradient(transparent,#060e20ea 52%,#071224);font-size:min(1.42vw,2.45vh);text-shadow:0 2px 3px #000}
+#lineup.classic .playerTicket small{font-size:.76em}#lineup.classic .playerTicket strong{font-weight:1000}
+#lineup.classic .playerTicket b,#lineup.classic .playerTicket em{top:.88vh;letter-spacing:.05em;border-radius:.64vh}
+#lineup.classic .playerTicket em{left:.55vw;font:2.25vh Lucky,sans-serif;padding:.49vh .55vw}
+#lineup.classic .playerTicket b{right:.52vw;font:900 1.42vh Nunito;background:#061128de;padding:.23vh .4vw}
+#lineup.classic .mine b{background:#ffdb6c;color:#162032}
+#lineup .dense62 .playerTicket{flex:1;max-height:21vh}
+#lineup.classic .dense62 .playerTicket div{right:48%}#lineup.classic .dense62 .playerTicket div img{height:100%;width:105%}
+#lineup.classic .dense62 .playerTicket section{left:41%;top:40%;font-size:min(1.1vw,2vh);background:none;padding:.2vh .35vw}
+#lineup footer{display:flex;align-items:center;gap:1vw;bottom:3.6vh;background:#020b19ad;border:1px solid #789dd951;box-shadow:none;border-radius:1vh;padding:1.1vh 1.4vw;font-size:min(1.23vw,2.12vh);color:#e9f0fd}
+#lineup footer span{color:#fbd277;font-size:.76em;letter-spacing:.16em}
+#lineup .spawnPin{border-radius:6px;box-shadow:0 .4vh 1.2vh #03071ca8;font-size:min(1.17vw,2vh);background:#081429f5;color:white;transform:translate(-50%,calc(-100% - 2.6vh))}
+#lineup .spawnPin.mine{color:#ffdf77;box-shadow:0 0 1.7vh #fcd25782}
+#lineup .spawnPin.compact{transform:translate(-50%,calc(-100% - 1vh))}
+#lineup .spawnPin.rightPin{transform:translate(1vw,-60%)}
+#lineup .spawnPin.leftPin{transform:translate(calc(-100% - 1vw),-60%)}
+#lineup.royale .deck{gap:.4vh}#lineup.royale .spawnPin{font-size:min(.91vw,1.74vh)}
+#lineup .series54{top:auto;bottom:11vh}
+@keyframes arrive62{from{opacity:0;translate:0 1.8vh}to{opacity:1;translate:0}}
+@media(max-aspect-ratio:4/3){#lineup header h1{font-size:4vw}#lineup header small{font-size:1.4vw}#lineup aside{width:6vw;height:6vw}#lineup #seconds{font-size:4vw}#lineup.classic .playerTicket{max-height:23vw}#lineup.classic .playerTicket div img{height:112%}#lineup.classic .playerTicket b{font-size:1.4vw}}
+@media(prefers-reduced-motion:reduce){#lineup .playerTicket{animation:none!important}}
+#pilot{height:61%;bottom:6%;width:auto;max-width:94%;object-fit:contain}#lineup header{overflow:hidden}#lineup .playerTicket section strong{letter-spacing:.01em}
+
+.avatar.fox,.face.fox{background-image:url(assets/real62/f0.webp);background-position:50% top;background-size:186% auto}
+#academy60.intro60{background:linear-gradient(90deg,#04102842,#0410289e),url(assets/real62/f0.webp) 10% 44%/auto 88% no-repeat,url(assets/sortep/dojo-ai.png) center/cover}
+#intro .title{top:5%;font-size:min(4.2rem,8.2vh)}
+@media(max-aspect-ratio:1/1){#intro .title{font-size:min(4rem,4.7vh);top:0}#pilot{bottom:0}}

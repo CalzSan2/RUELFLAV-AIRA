@@ -99,6 +99,13 @@ function animateXunk(o,p,s,object,dt){
  const arc=p.angle-a.yaw
  a.yaw+=Math.atan2(Math.sin(arc),Math.cos(arc))*(p.casting>.39?1:1-Math.exp(-28*dt))
  o.a.rotation.y=Math.PI/2-a.yaw
+ if(o.mesh){
+  const sideAngle=Math.sin(o.a.rotation.y)
+  o.a.rotation.y-=sideAngle*.51
+  o.a.scale.z*=1.18
+  o.a.scale.x*=1.10
+  o.a.rotation.x=-.19
+ }
  a.run+=((walking?Math.min(1.15,speed/5):0)-a.run)*blend
  a.forward+=((walking?(p.vx*cos+p.vz*sin)/speed:0)-a.forward)*blend
  a.side+=((walking?(p.vx*sin-p.vz*cos)/speed:0)-a.side)*blend
@@ -116,7 +123,7 @@ function animateXunk(o,p,s,object,dt){
  o.a.scale.y*=1+breath*.014+spawn*.23-squash
  o.a.scale.x*=1+breath*.012-spawn*.14+squash*.53
  o.a.scale.z*=1+squash*.53
- o.a.rotation.x=.125*a.run*a.forward-.19*recoil-.14*hit
+ o.a.rotation.x=(o.mesh?-.26:0)+.125*a.run*a.forward-.19*recoil-.14*hit
  o.a.rotation.z=-.17*a.side*a.run+.052*step+.07*hit
  o.body.position.y+=bob*.147+breath*.045
  o.head.rotation.x+=.055*bob-.11*recoil
@@ -158,12 +165,12 @@ function animateImpact(f,object){
  if(f.superLink){const dx=f.x-f.fromX,dz=f.z-f.fromZ;for(let j=0;j<7;j++){const a=j/7,b=(j+1)/7,off=i=>i===0||i===7?0:Math.sin(i*8+f.id)*.28;const x=f.fromX+dx*a+off(j),z=f.fromZ+dz*a,x2=f.fromX+dx*b+off(j+1),z2=f.fromZ+dz*b;const q=object('arcLink'+f.id+'-'+j,'box',j%2?'#efffff':f.color,(x+x2)/2,1,(z+z2)/2,1,true);q.scale.set(Math.hypot(x2-x,z2-z),.09,.1);q.rotation.y=-Math.atan2(z2-z,x2-x);}return;}
 
  if(f.dcPhase!=null){const t=A.clamp(1-f.time/.65,0,1),n=settings.quality==='Baixa'?12:36,arc=f.dcPhase===0||f.dcPhase===3?Math.PI*2:2.16;for(let i=0;i<n;i++){const a=(f.angle||0)-arc/2+i*arc/n,r=f.n*(f.dcPhase===2?1-t:t);const o=object(f.id+'wave'+i,'gem',i%3?f.color:'#fff4bc',f.x+Math.cos(a)*r,.2+Math.sin(t*Math.PI)*.7,f.z+Math.sin(a)*r,.3*(1-t)+.12,true);o.scale.y*=2; o.rotation.y=a; }return;}
- const t=1-f.time/.35,style=f.style||0,count=settings.quality==='Baixa'?4:f.damage?7:12
+ const t=1-f.time/.35,style=f.style||0,count=settings.quality==='Baixa'?2:f.damage?4:6
  const shape=['gem','box','cone','orb','gem','box'][style]||'gem'
  for(let i=0;i<count;i++){
    const a=i*2.4+(style===5?t*3:0),r=(1-(1-t)**2)*f.n
    const y=.48+Math.sin(t*Math.PI)*(.7+i%3*.31)
-   const q=object(f.id+'-'+i,shape,i%4?f.color:'#fff',f.x+Math.cos(a)*r,y,f.z+Math.sin(a)*r,.38*(1-t),true)
+   const q=object(f.id+'-'+i,shape,i%4?f.color:'#fff',f.x+Math.cos(a)*r,y,f.z+Math.sin(a)*r,.17*(1-t),true)
    q.rotation.set(t*5,a,t*6)
    if(style===1||style===5)q.scale.set(.1*(1-t),.12*(1-t),.69*(1-t))
    if(style===4)q.scale.y*=1.8

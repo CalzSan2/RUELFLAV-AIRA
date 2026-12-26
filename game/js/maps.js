@@ -43,6 +43,12 @@ A.survival=mode=>[1,7,8,15,16].includes(mode)
 A.team=(mode,id)=>mode===17?+(id>=5):mode===11?+(id===1):mode===12?+(id>=3):mode===1||mode===15||mode===16?id:mode===7||mode===8?id%5:id%2
 A.controls=u=>{
  const num=(x,n)=>Number.isFinite(x)?A.clamp(x,-n,n):0
+ const pick=u?.pen61
+ if(pick&&Number.isSafeInteger(pick.turn)&&pick.turn>0){
+   const pen61={turn:pick.turn}
+   if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){pen61.x=num(pick.x,1);pen61.y=num(pick.y,1)}
+   return {pen61}
+ }
  return {dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,ultra:!!u?.ultra,pass:!!u?.pass,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,mood:!!u?.mood}
 }
 A.blocked=(map,x,z,r)=>(A.maps[map].near?.(x,z,r)??A.maps[map].blocks).some(b=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.h/2+r)

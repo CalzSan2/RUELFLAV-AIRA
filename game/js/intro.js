@@ -5,6 +5,10 @@ function hideCredits(){
  if(enter.disabled)return
 
  intro.hidden=true;
+ if(!intro.classList.contains('again')&&academy60.required()){
+   try{localStorage.setItem(updateKey,'1')}catch{}
+   academy60.start();return
+ }
  socialStart25();
  if(!intro.classList.contains('again')&&showUpdateNotes())return
  el('home').inert=false;el('modal').inert=false
@@ -15,7 +19,7 @@ function openCredits(){
  enter.textContent='Voltar';enter.focus()
 }
 const updateNotes=el('updateNotes'),updateContinue=el('updateContinue')
-const updateKey='aira-update-notes-5.9';let updateSeen=false
+const updateKey='aira-update-notes-6.3';let updateSeen=false
 function showUpdateNotes(){
  try{updateSeen=updateSeen||localStorage.getItem(updateKey)==='1'}catch{}
  if(updateSeen)return false
@@ -34,7 +38,7 @@ window.addEventListener('keydown',e=>{
 async function loadIntro(){
  const world=new Image()
  world.src='assets/maps/altos.png'
- const resources=[world.decode(),el('pilot').decode(),document.fonts.load('1em Lucky'),document.fonts.load('1em Nunito'),document.fonts.ready]
+ const resources=[atelier62.ready,sparks62.decode(),world.decode(),el('pilot').decode(),document.fonts.load('1em Lucky'),document.fonts.load('1em Nunito'),document.fonts.ready]
  let loaded=0,percent=0,failed=false
  for(const p of resources)p.catch(()=>{failed=true}).finally(()=>loaded++)
  let last=performance.now()

@@ -2,6 +2,8 @@
 const el=id=>document.getElementById(id)
 const defaults={music:19,sfx:52,quality:'Alta',res:1920,sensitivity:1,keys:{up:'W',left:'A',down:'S',right:'D',special:'E',mood:'F',form:'Q'},lang:'pt-BR'}
 let settings=A.load('options',defaults),local=A.roll(A.load('profile',A.profile())),profile=local,online=false,mode=2,map=0,page='',focusId=profile.hero,activeGame=null,myId=0,paused=false,toastTimer
+// Profiles that already played before 6.0 can revisit the school from Help.
+if(local.academy60==null)local.academy60=(local.log?.length||local.trophies||local.xp)?'done':0
 A.ensureIdentity(local);A.save('profile',local)
 if(!settings.keys.wake)settings.keys.wake=[...'BVNMLKJH'].find(v=>!Object.values(settings.keys).includes(v))
 for(const [cmd,key] of [['gear','G'],['ultra','X']])if(!settings.keys[cmd])settings.keys[cmd]=[...key+'VXCGHTZY'].find(v=>!Object.values(settings.keys).includes(v))
@@ -16,11 +18,8 @@ function toast(msg){clearTimeout(toastTimer);el('toast').textContent=msg;el('toa
 function button(action,label,cls='btn',disabled=false){return '<button data-do="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 
 function art(id,skin=0){
- if(!skin&&id===8)return '<img class="jone" draggable="false" src="assets/characters/ktrak.png" alt="Ktrak Calzsan">'
-
- if(id===11&&!skin)return '<img class="jone" draggable="false" src="assets/characters/laranja.png" alt="Laranja Player">'
- if(id===7&&!skin)return '<img class="jone" draggable="false" src="assets/characters/jone.png" alt="Jone Pikes">'
- return id===0&&!skin?'<img draggable="false" src="assets/characters/finn.png" alt="Finn">':'<canvas data-art="'+id+'" data-skin="'+skin+'"></canvas>'
+ if(scans62[id])return '<img draggable="false" class="portrait62" src="'+portraitPath63(id,skin)+'" alt="'+A.heroes[id].name+'">'
+ return '<canvas data-art="'+id+'" data-skin="'+skin+'"></canvas>'
 }
 const portraitObserver56=new IntersectionObserver(entries=>{
  for(const {target:c,isIntersecting} of entries)if(isIntersecting&&c.isConnected&&c.hasAttribute('data-art')){
@@ -41,16 +40,16 @@ function home(){
  const p=profile,h=A.heroes[p.hero],m=A.mode(mode)
  const avatar=p.avatar==='fox'?'':icon(p.avatar)
  const countPass=passReady57(p),ready=A.tasks(p.hero,p.day.period).filter(t=>p[t.scope][t.key]>=t.goal&&!p[t.scope].claims.includes(t.id)).length
- function amount(id,n){return button('shop',icon(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
+ function amount(id,n){return button('shop',sigil62(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
  el('home').innerHTML=button('profile','<span class="avatar '+p.avatar+'">'+avatar+'</span><span class="rank">'+A.level(p)+'</span><div><span class="thick">'+p.name+'</span><small>'+icon('trophy')+p.trophies+' <span class="badgeTitle">'+profileBadge(p)+'</span></small></div>','profile rim banner'+p.banner+' frame'+p.frame)+
- '<div class="title">Ruelflav<b>Aira</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+'<button aria-label="Configurações" class="square" data-do="settings">'+icon('gear')+'</button></div>'+
- '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,icon(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
+ '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+'<button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
+ '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,sigil62(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
  button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+
- '<div class="social">'+button('news','<span class="square">'+icon('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+icon('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">+</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">🎁</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
- '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+icon('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+icon('next')+'</button></div>'+
- button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(ranked?'Ranqueada':m.name)+'<small>'+(ranked?'Modo e arena por sorteio':'Arena aleatória')+'</small></div>'+icon('next'),'mode')+
+ '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">'+sigil62('gift')+'</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
+ '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+sigil62('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+sigil62('next')+'</button></div>'+
+ button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(ranked?'Ranqueada':m.name)+'<small>'+(ranked?'Modo e arena por sorteio':'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
- carousel56()+button('play',icon('play')+(room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
+ carousel56()+button('play',sigil62('play')+(room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
 }
 function panel(id,title,html,close=true,footer=""){
@@ -65,7 +64,6 @@ const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const active=(ok,c='card')=>c+(ok?' active':'')
 const progress=(n,max)=>'<progress value="'+(n||0)+'" max="'+max+'"></progress>'
 function xunkPortrait(id,skin){
- if(!skin&&id===8)return '<img class="reference" src="assets/characters/ktrak.png" alt="'+A.heroes[id].name+'">'
  return art(id,skin)
 }
 let xunkClass="",infoMode57=false;
@@ -184,8 +182,8 @@ function options(){
  '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('lang','Idioma',['pt-BR'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>Escolha uma ação e pressione a nova tecla. Shift ativa a esquiva.</p>',
- '<div class="quest58"><h3>Como jogar</h3>Segure o botão esquerdo para mirar e solte para atacar. O botão direito ataca o rival visível mais próximo. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('credits','Créditos • SORTEP NIAK')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 5.9',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ '<div class="quest58"><h3>Como jogar</h3>Segure o botão esquerdo para mirar e solte para atacar. O botão direito ataca o rival visível mais próximo. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos • SORTEP NIAK')]
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.3',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu}
@@ -211,6 +209,8 @@ async function change(action,v){
 }
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
+ if(k==='penPractice')return penalty61.practice()
+ if(k==='academy')return academy60.start(true)
  if(k==='filter58'){
    const [name,i]=args
    if(page===name&&Object.hasOwn(filters58,name)){filters58[name]=+i;pages[name]();document.querySelector('.content').scrollTop=0}return

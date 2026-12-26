@@ -322,7 +322,7 @@ function tickFlight(s,p,dt){
 }
 function objectives(s,dt){
  const alive=s.players.filter(p=>!p.dead)
- if(s.practice)return
+ if(s.practice&&!s.schoolBall)return
  if(s.mode===16){
    s.radius=A.clamp(116*(1-s.t/149),0,116)
    for(const p of alive)if(Math.hypot(p.x,p.z)>s.radius||s.radius===0)
@@ -582,40 +582,82 @@ A.step=(s,inputs,dt)=>{
 }
 
 // Shootout: five kicks per side, then sudden death. The host owns the state.
+// Only a pair of readiness flags is public while choices are open.
+// Received shots live off the replicated game until the reveal is complete.
+const penPrivate61=new WeakMap()
 A.startPenalties=s=>{
- s.penalties={score:[0,0],taken:[0,0],team:0,elapsed:0,result:'',delay:0};
+ s.penalties={score:[0,0],taken:[0,0],team:0,turn:0,history:[[],[]]}
  A.setupPenalty(s)
 }
 A.setupPenalty=s=>{
- const q=s.penalties,side=q.team===0?1:-1;
- const roster=s.players.filter(p=>p.team===q.team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot));
- const shooter=roster[q.taken[q.team]%roster.length];q.shooter=shooter.id;q.elapsed=0;q.delay=0;q.result='';q.flying=false;q.power=0;q.held=false;
+ const q=s.penalties,side=q.team===0?1:-1
+ const roster=team=>s.players.filter(p=>p.team===team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot)||a.id-b.id)
+ const order=roster(q.team),shooter=order[s.penaltyPractice?0:q.taken[q.team]%order.length],keeper=roster(1-q.team)[0]
  for(const p of s.players){A.spawn(s,p);p.x=-side*8;p.z=(p.id-2.5)*3;p.hidden=false;p.walk=false}
- shooter.x=side*(s.W-8);shooter.z=0;shooter.angle=side===1?0:Math.PI;
- const keeper=s.players.filter(p=>p.team!==q.team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot))[0];q.keeper=keeper.id;keeper.x=side*(s.W-1);keeper.z=0;
- Object.assign(s.ball,{x:shooter.x,z:0,owner:shooter.id,vx:0,vz:0});s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.ribbons=[];
+ Object.assign(shooter,{x:side*(s.W-8),z:0,angle:side===1?0:Math.PI})
+ order.filter(p=>p!==shooter).forEach((p,i)=>Object.assign(p,{x:side*(s.W-10.67),z:side*(i?2.96:-2.65),angle:shooter.angle}))
+ Object.assign(keeper,{x:side*(s.W-.45),z:0,angle:side===1?Math.PI:0})
+ Object.assign(q,{turn:q.turn+1,shooter:shooter.id,keeper:keeper.id,elapsed:0,limit:12,phase:'pick',ready:[false,false],result:'',delay:0,flight:0,flying:false,shot:null,dive:null})
+ penPrivate61.set(q,[null,null])
+ Object.assign(s.ball,{x:shooter.x,z:0,owner:-1,vx:0,vz:0,sender:-1})
+ for(const k of ['shots','drops','doors','storms','clones','ribbons','fx'])s[k]=[]
 }
 A.penaltyStep=(s,inputs,dt)=>{
- const q=s.penalties;s.t+=dt
- if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){p.cubes=(p.cubes||0)+q.n;p.max+=400*q.n;p.hp+=400*q.n;q.n=0;A.fx(s,p,'#aaff44',2.4)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)};q.elapsed+=dt;
- if(q.delay>0){q.delay-=dt;if(q.delay<=0){if(q.taken[0]===q.taken[1]&&q.taken[0]>=5&&q.score[0]!==q.score[1]){s.winner=+(q.score[1]>q.score[0]);return}q.team=1-q.team;A.setupPenalty(s)}return}
- const p=s.players[q.shooter],keeper=s.players[q.keeper],side=q.team===0?1:-1,u=inputs[p.id]||{};
- const k=inputs[keeper.id]||{},ball=s.ball;
- keeper.z=A.clamp(keeper.z+(keeper.bot?Math.sign((q.flying?ball.z:Math.sin(q.elapsed*2)*2)-keeper.z):k.z||0)*5.5*dt,-2.9,2.9);keeper.angle=side===1?Math.PI:0;
- if(!p.bot&&Number.isFinite(u.a)&&!q.flying)p.angle=u.a;
- const finish=goal=>{q.taken[q.team]++;if(goal)q.score[q.team]++;q.result=goal?'GOL!':'DEFESA / FORA!';q.delay=1.5;ball.vx=ball.vz=0;A.fx(s,ball,goal?'#ffdf45':'#72caff',3)};
- if(!q.flying){
-   if(u.aiming){q.held=true;q.power=Math.min(1,q.power+dt)}
-   if(!(u.fire||p.bot&&q.elapsed>=1.4||q.elapsed>=15))return;
-   if(!p.bot&&!u.fire){finish(false);return}
-   const angle=p.bot?Math.atan2((Math.random()-.5)*6,side*8):p.angle;
-   const speed=14+14*(p.bot?.7:Math.max(.25,q.power));
-   Object.assign(ball,{owner:-1,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed});q.flying=true;q.flight=0;return;
+ const q=s.penalties,team=q.team,side=team?-1:1,ball=s.ball
+ s.t+=dt;q.elapsed+=dt
+ function finish(goal,note){
+  q.taken[team]++;if(goal)q.score[team]++
+  q.history[team].push(goal);q.result=note;q.phase='result';q.delay=2.1;q.flying=false
+  ball.vx=ball.vz=0;penPrivate61.delete(q)
  }
- q.flight+=dt;const ox=ball.x,oz=ball.z;ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;
- if(Math.hypot(ball.x-keeper.x,ball.z-keeper.z)<(k.dodge?1.35:.85)){finish(false);return}
- if(side*ball.x>=s.W+.25){finish(Math.abs(ball.z)<3.05);return}
- if(q.flight>2||Math.abs(ball.z)>s.H||side*ball.x<side*p.x-2){finish(false)}
+ if(q.phase==='result'){
+  q.delay-=dt
+  if(q.delay>0)return
+  const [a,b]=q.score,[x,y]=q.taken
+  if(!s.penaltyPractice&&((Math.min(x,y)<5&&(a>b+5-y||b>a+5-x))||(x===y&&x>=5&&a!==b))){
+   s.winner=Number(b>a);return
+  }
+  if(s.penaltyPractice&&x===y&&x>=5){q.history=[[],[]];q.score=[0,0];q.taken=[0,0]}
+  q.team=1-team;A.setupPenalty(s);return
+ }
+ if(q.phase==='pick'||q.phase==='reveal'){
+  let stash=penPrivate61.get(q)
+  if(!stash){stash=[null,null];penPrivate61.set(q,stash)}
+  const roster=[q.shooter,q.keeper]
+  for(let i=0;i<2;i++){
+   const id=roster[i],bot=s.players[id].bot,cmd=inputs[id]?.pen61
+   if(bot){
+    if(!stash[i])stash[i]={x:(Math.random()*2-1)*.98,y:Math.random()*1.85-.93}
+    if(q.elapsed>=1.05)q.ready[i]=true
+   }else if(cmd?.turn===q.turn){
+    if(q.phase==='pick')q.ready[i]=true
+    else if(q.ready[i]&&!stash[i]&&Number.isFinite(cmd.x)&&Number.isFinite(cmd.y)){
+     stash[i]={x:A.clamp(cmd.x,-1,1),y:A.clamp(cmd.y,-1,1)}
+    }
+   }
+  }
+  if(q.phase==='pick'){
+   if(!q.ready.every(Boolean)&&q.elapsed<q.limit)return
+   if(!q.ready[0]){finish(false,'TEMPO ESGOTADO');return}
+   q.phase='reveal';q.deadline=q.elapsed+2;return
+  }
+  if((!stash[0]||(!stash[1]&&q.ready[1]))&&q.elapsed<q.deadline)return
+  if(!stash[0]){finish(false,'TEMPO ESGOTADO');return}
+  // X is relative to one's own camera. The keeper looks in the opposite direction.
+  q.shot=stash[0];q.dive=stash[1]?{x:-stash[1].x,y:stash[1].y}:{x:0,y:-.12}
+  penPrivate61.delete(q)
+  q.phase='run';q.flight=0;return
+ }
+ q.flight+=dt
+ if(q.flight<.62)return
+ q.phase='flight';q.flying=true
+ const t=Math.min(1,(q.flight-.62)/.67)
+ ball.x=side*(s.W-8+t*8);ball.z=side*q.shot.x*2.8*t
+ s.players[q.keeper].z=side*q.dive.x*2.8*Math.min(1,t*1.1)
+ if(t>=1){
+  const d=Math.hypot((q.shot.x-q.dive.x)*2.8/1.04,(q.shot.y-q.dive.y)*1.32/1.1)
+  finish(d>1,d<=1?'DEFESA!':'GOL!')
+ }
 }
 A.footballMove=(s,b,dt)=>{
  const x=b.x+b.vx*dt,z=b.z+b.vz*dt;

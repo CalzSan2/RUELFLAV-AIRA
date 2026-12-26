@@ -1,0 +1,22 @@
+#academy60{position:fixed;inset:0;z-index:2147483600;color:#fff;font:700 clamp(15px,1.25vw,18px)/1.42 Nunito,system-ui;isolation:isolate}
+#academy60[hidden],.school60 #pause,.school60 #toast,.school60 #accountStatus{display:none!important}
+#academy60 article{position:absolute;width:min(425px,94vw);padding:22px;border:1px solid #6385b7;border-top:4px solid #73f2dd;border-radius:21px;box-shadow:0 14px 36px #03112d66;background:linear-gradient(125deg,#19396a,#0a1735 85%);max-height:94vh;overflow:auto;box-sizing:border-box}
+#academy60 h2{font:normal clamp(24px,2.2vw,36px)/1.14 Lucky,system-ui;margin:9px 0;color:white}
+#academy60 p{margin:7px 0;color:#e2efff}
+#academy60 .bar60,#academy60 footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#academy60 .bar60{font-size:13px;letter-spacing:1.5px;color:#7fffea}
+#academy60 progress{display:block;margin:10px 0 14px;height:5px;width:100%;accent-color:#61ffe1}
+#academy60 button{color:#fff;background:#214475;border:1px solid #678ec3;cursor:pointer;border-radius:12px;font:inherit;padding:10px 16px}
+#academy60 #next60{background:#ffce4b;color:#241a2f;box-shadow:inset 0 -4px #f49533;border:0;margin-left:auto}
+#academy60 button:hover{filter:brightness(1.14)}
+#academy60 footer{margin-top:18px}
+#academy60.intro60{background:linear-gradient(90deg,#04102842,#0410289e),url(assets/characters/finn.png) 10% 44%/min(46vw,80vh) auto no-repeat,url(assets/sortep/dojo-ai.png) center/cover}
+#academy60.intro60 article{top:50%;right:9vw;transform:translateY(-50%)}
+#academy60 .spot60{display:none}
+#academy60.tour60 .spot60:not([hidden]){display:block;position:absolute;box-sizing:border-box;box-shadow:0 0 0 250vmax #040d24bf,0 0 32px #65ffec77 inset;border:3px solid #74ffec;border-radius:16px}
+#academy60.drill60{pointer-events:none}
+#academy60.drill60 article{top:14px;left:15px;width:min(390px,36vw);padding:14px 17px;font-size:clamp(13px,1.1vw,16px);background:#091936ef}
+#academy60.drill60 h2{font-size:clamp(19px,1.65vw,26px)}
+#academy60.drill60 strong{color:#6bffdc}
+#academy60 kbd{float:right;font:900 16px Nunito,system-ui;letter-spacing:1px;color:#132148;background:#ffdb60;border-radius:7px;padding:4px 10px;margin:0 0 4px 8px;box-shadow:0 3px #c67d26}
+@media(max-width:850px),(max-height:590px){#academy60.drill60 article{left:6px;top:6px;width:45vw;padding:8px 11px;font-size:12px}#academy60.drill60 .bar60{font-size:10px}#academy60.drill60 progress{margin:4px 0}#academy60.drill60 kbd{font-size:13px}#academy60.intro60 article{right:3vw}}

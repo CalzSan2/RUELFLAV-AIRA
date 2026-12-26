@@ -38,7 +38,13 @@ function weyRig(a,body,head,skin){
  if(skin===7)for(let i=0;i<4;i++)shape(head,'cone','#ffcb20',i*.25-.14,1.2,.26,.38,.64,.3)
  return {a,body,head,legs,gun}
 }
-function model(parent,id,skin){
+function model(parent,id,skin=0){
+ if(scans62[id])return atelier62.rig(parent,id,parent===scene||parent.isGroup,skin)
+ const rig=rawModel60(parent,id,skin)
+ const small=parent===scene||parent.isGroup
+ return realism61(tailor60(rig,id,skin,small),id,skin,small)
+}
+function rawModel60(parent,id,skin){
  if(id===11&&skin===9)return eclipseRig(parent)
  const rig=baseModel(parent,id,skin===8&&id!==18&&id!==4?1:skin)
  if(skin===8){
@@ -112,11 +118,6 @@ function expansionHUD(s,me,c,X,Z,k,label,rect,w,H){
    label('⚑ '+Math.round(Math.abs(q.control)*100)+'%',X(q.x),Z(q.z),17,col)
  }
  if(room?.watch)return
- const charge=me.armed?1:me.energy/12
- rect(w/2-149,H-87,298,26,'#10182eee')
- rect(w/2-146,H-84,292*charge,20,me.armed?'#bb43fe':'#7337ba')
- const state=!me.gange?'NÃO ADQUIRIDA':s.noSuper?'DESATIVADA':me.armed?'ATIVA • USE '+settings.keys.special:me.energy+' / 12'
- label(settings.keys.wake+'  GANGE  '+state+'     SHIFT  '+(me.dodge?me.dodge.toFixed(1)+'s':'✓'),w/2,H-74,13,charge===1?'#ffed92':'#f7edff')
  const trail=s.ribbons.find(q=>q.owner===me.id)
  if(trail)label('Trilha • '+Math.ceil(trail.until-s.t)+' s',w/2,H-102,16,'#ffbfdc')
  if(me.combo>1&&me.chain>s.t)label('COMBO ×'+me.combo,80,43,19,'#ffe15c')
@@ -244,7 +245,7 @@ function sortepRig(a,body,head,id,skin=0){
  head.position.y=81*U
  const nodes=[body,head,...legs,left,gun,tail],cached=sortepCache57.get(key)
  const rig={a,body,head,legs,gun,snLeft:left,snTail:tail,snModelId:id}
- if(cached){cached.forEach(([i,geo,mat])=>nodes[i].add(new T.Mesh(geo,mat)));return rig}
+ if(cached){rig.style60=cached.style60;cached.forEach(([i,geo,mat])=>nodes[i].add(new T.Mesh(geo,mat)));return rig}
  const chunks=[]
  const basic=materials.guestGlow??=new T.MeshBasicMaterial({vertexColors:true})
  const satin=materials.guestSurface??=new T.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.09})
@@ -341,6 +342,8 @@ function sortepRig(a,body,head,id,skin=0){
    E(g,light,x,y,z+6,8,12,6,true)
  }
  function openFace(){
+   rig.style60.open=true
+   if(!one(32,37,51))return
    E(head,face,0,80,0,41,39,36)
    E(head,face,0,73,3,35,24,31)
    both(s=>{
@@ -411,6 +414,7 @@ function sortepRig(a,body,head,id,skin=0){
    E(g,c,x,y,z,r,r,r,true);rim(g,c,x,y,z,r*1.45,true).rotation.y=.35
    E(g,ivory,x-1,y+2,z+r*.43,r*.32,r*.3,2,true)
  }
+ rig.style60=chunks.style60={main,trim,glow,hair,face,big,slim,rock,open:false}
  // Botas, pernas e tronco com volumes próprios por classe.
  both((s,g,l)=>{
    const pants=one(29,36,38,50,51)&&s===1?trim:one(32,45,46,48,52)?'#332c37':main
@@ -800,6 +804,7 @@ function sortepRig(a,body,head,id,skin=0){
  return rig
 }
 function animateSortep3D(o,p,t){
+ if(o?.id62!=null)return atelier62.pose(o,p,t)
  if(o?.snModelId==null)return
  const id=o.snModelId,cast=Math.sin(Math.PI*A.clamp((p.casting||0)/.48,0,1))
  const stride=o.pose?Math.sin(o.pose.stride)*o.pose.run:p.walk?Math.sin(t*9):0

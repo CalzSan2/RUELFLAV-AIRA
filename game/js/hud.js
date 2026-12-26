@@ -5,7 +5,7 @@ function drawHUD(s,me,u,team,overview){
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
  const X=x=>w/2+(x-viewCenter.x)*k,Z=z=>H/2+(z-viewCenter.z)*k*tilt
  function label(a,x,y,size=16,color='#fff'){
-   c.font=size+'px Nunito,Arial';c.lineWidth=4;c.strokeStyle='#10204a';c.strokeText(a,x,y);c.fillStyle=color;c.fillText(a,x,y)
+   c.font=size+'px Nunito,Arial';c.lineWidth=4;c.strokeStyle='#10151b';c.strokeText(a,x,y);c.fillStyle=color;c.fillText(a,x,y)
  }
  function rect(x,y,width,height,color){
    c.fillStyle=color;c.beginPath();c.roundRect(x,y,width,height,Math.min(9,height/3));c.fill()
@@ -31,7 +31,7 @@ function drawHUD(s,me,u,team,overview){
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
    if(s.mode===2)oval(s.ball.x,s.ball.z,.42,'#fc0')
  }
- if(s.mode===18)for(const q of s.vaults){const col=q.team?'#ff5664':'#52e1ff';if(!renderer){rect(X(q.x)-k*1.4,Z(q.z)-k*1.4,k*2.8,k*2.1,s.t-(q.lastHit??-10)<.32?'#ff202b':col);label('▣',X(q.x),Z(q.z),24,'#ffe36b');}rect(X(q.x)-55,Z(q.z)-k*2.4,110,9,'#10204a');if(q.hp>0)rect(X(q.x)-54,Z(q.z)-k*2.4+1,108*q.hp/q.max,7,col);label(Math.ceil(q.hp).toLocaleString('pt-BR')+' PV',X(q.x),Z(q.z)-k*2.4-13,15,col);}
+ if(s.mode===18)for(const q of s.vaults){const col=q.team?'#ff5664':'#52e1ff';if(!renderer){rect(X(q.x)-k*1.4,Z(q.z)-k*1.4,k*2.8,k*2.1,s.t-(q.lastHit??-10)<.32?'#ff202b':col);label('▣',X(q.x),Z(q.z),24,'#ffe36b');}rect(X(q.x)-55,Z(q.z)-k*2.4,110,9,'#10151b');if(q.hp>0)rect(X(q.x)-54,Z(q.z)-k*2.4+1,108*q.hp/q.max,7,col);label(Math.ceil(q.hp).toLocaleString('pt-BR')+' PV',X(q.x),Z(q.z)-k*2.4-13,15,col);}
 
  for(const q of s.boxes||[])if(!q.dead&&inView(q)){if(!renderer)rect(X(q.x)-k*.5,Z(q.z)-k*.5,k,k,'#b78035');label('RVM '+Math.ceil(q.hp),X(q.x),Z(q.z)-k*.8,12,'#ffdc75')}for(const q of s.cubes||[])if(inView(q)){if(!renderer)oval(q.x,q.z,.5,'#aaff44');label('◆ '+q.n,X(q.x),Z(q.z)-k*.65,14,'#aaff44')}
  if(overview)return
@@ -40,6 +40,7 @@ function drawHUD(s,me,u,team,overview){
    label(me.team?'DEFESA':'ATAQUE →',X(31.45),Z(-4.15),14,'#ffb1af')
  }
  juiceFloor(s,c,X,Z,k)
+ aether62(s,me,c,X,Z,k,w,H)
  expansionHUD(s,me,c,X,Z,k,label,rect,w,H)
  if(A.survival(s.mode)&&s.mode!==15){
    c.fillStyle='#97094d66';c.beginPath();c.rect(0,0,w,H);c.ellipse(X(0),Z(0),k*s.radius,k*s.radius*tilt,0,0,Math.PI*2);c.fill('evenodd')
@@ -113,7 +114,7 @@ function drawHUD(s,me,u,team,overview){
  drawGuide(s,me,u,c,X,Z,k)
  for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
    if(Z(p.z)<-1.2*k)continue
-   const x=X(p.x),y=Math.max(32,Z(p.z)-k*(p.flight||p.snFlightUntil>s.t?4.2:p.boss?2.54:A.heroes[p.hero].origin?2.65:p.hero>=6?1.81:1.52)),l=Math.max(50,k*1.68)
+   const x=X(p.x),y=Math.max(32,Z(p.z)-k*(p.flight||p.snFlightUntil>s.t?4.2:p.boss?3.2:2.28)),l=Math.max(50,k*1.68)
    if(p.cast54&&s.t>=p.cast54.at&&s.t-p.cast54.at<.65){
      const f=(s.t-p.cast54.at)/.65,b=p.cast54.boost,col=b?'#ff8df9':A.heroes[p.cast54.id]?.superColor||'#ffc850'
      c.save();c.globalAlpha=1-f*f;c.lineWidth=3;c.strokeStyle=col
@@ -130,7 +131,7 @@ function drawHUD(s,me,u,team,overview){
    if(p.cubes)label("◆ "+p.cubes,x,y-32,14,"#aaff44");
    const txt=(p.hidden?'◌ ':'')+p.name+(p.carrying?'  ✉' :s.ball.owner===p.id?'  ⚽':'')
    label(p.mood?(A.emotes[p.emote]||'★'):txt,x,y-11-(p.mood?12*Math.abs(Math.sin(p.mood*10)):0),p.mood?30+6*Math.sin(p.mood*10):Math.min(16,k*.41),p.id===me.id?'#baff65':'#fff')
-   rect(x-l/2-2,y-2,l+4,10,'#112042');rect(x-l/2,y,l*p.hp/p.max,6,team(p))
+   rect(x-l/2-2,y-2,l+4,10,'#131c21');rect(x-l/2,y,l*p.hp/p.max,6,team(p))
    if(p.id===me.id&&s.ball.owner!==p.id&&!p.flight&&!room?.watch){
      const slots=p.hero===26?1:3,slot=(l-2*(slots-1))/slots
      for(let j=0;j<slots;j++){
@@ -165,12 +166,6 @@ function drawHUD(s,me,u,team,overview){
  else if(s.mode===11)title+=' • '+s.score[0]+'% PV'
  else if(s.mode===18)title+=' • PROTEJA SEU COFRE'
  else if(s.mode!==2&&!A.survival(s.mode))title+='  •  META '+(s.meta||mode.goal)
- const info=s.practice?'TREINO  •  ESC para sair':title+(s.mode===2?'    '+(s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'GOL DE OURO '+clock:clock):'')
- rect(w/2-(A.survival(s.mode)?234:192),9,A.survival(s.mode)?468:384,39,'#0b193cdc');label(info,w/2,29,Math.min(17,600/info.length))
- if(!A.survival(s.mode)&&!s.practice)for(let i of [0,1]){
-   const x=w/2+(i?222:-222)
-   rect(x-26,9,52,39,i?'#ed3859':'#0785ff');label(score[i],x,30,24)
- }
  let msg=s.t<4&&!s.practice?(s.story!=null?'Fase '+(s.story+1)+' • '+A.story[s.story][0]:mode.info):''
  if(Math.max(...s.hold)>0)msg=(s.hold[me.team]?'Aliados':'Rivais')+' fecham o circuito em '+(2-Math.max(...s.hold)).toFixed(1)+' s'
  if(s.goalTime&&s.t-s.goalTime<2)msg=s.lastGoal===me.team?'GOL DA SUA EQUIPE!':'Gol dos rivais'
@@ -178,8 +173,7 @@ function drawHUD(s,me,u,team,overview){
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'
- if(s.penalties)msg='PÊNALTIS '+s.penalties.score.join(' x ')+' • '+((s.penalties.result==='GOL!'?'GOL DE '+cleanName(s.players[s.penalties.shooter].name):s.penalties.result)|| (s.penalties.shooter===me.id?'Segure para carregar, mire e solte • '+Math.round((s.penalties.power||0)*100)+'%':s.penalties.keeper===me.id?'DEFENDA: W/S para mover, SHIFT para ampliar defesa':'Aguarde a cobrança'));
- else if(s.ball.owner===me.id)msg='Com a bola   •   Esquerdo para chutar   •   Direito ou '+settings.keys.pass+' para tocar'
+ if(s.ball.owner===me.id)msg='Com a bola   •   Esquerdo para chutar   •   Direito ou '+settings.keys.pass+' para tocar'
  if(me.dead&&s.mode===17)msg='Eliminado • aguarde sua equipe';
  else if(me.dead)msg=me.down>0?'Aguarde um aliado • '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
  if(s.mode===3&&!s.practice){
@@ -193,50 +187,14 @@ function drawHUD(s,me,u,team,overview){
  if(s.mode===16){
    msg=ruinStatus(s,me,msg,c,w,H)
  }
- let row59=0
- for(const ko of s.feed59||(s.lastKO?[s.lastKO]:[])){
-   const age=s.t-ko.t,victim=s.players[ko.id],killer=s.players[ko.by]
-   if(!victim||age>4||age<0)continue
-   const text=killer?cleanName(killer.name)+' eliminou '+cleanName(victim.name):cleanName(victim.name)+' caiu'
-   const width=Math.min(320,w*.36),top=92+row59++*34,col=ko.by===me.id?'#62ffd1':ko.id===me.id?'#ff7b90':'#fff'
-   c.save();c.globalAlpha=Math.min(1,(4-age)*3)
-   rect(12,top,width,30,'#091934e8');rect(12,top,4,30,col)
-   c.font='15px Nunito,Arial'
-   label(text,14+width/2,top+16,Math.min(15,15*(width-18)/c.measureText(text).width),col)
-   c.restore()
- }
- if(msg)label(msg,w/2,68,Math.min(17,w/54),'#ffed7f')
  drawFeedback(s,me,c,X,Z,k,label)
- const size=Math.min(17,w/66)
- rect(10,H-86,194,29,'#101e42e8')
- label(settings.keys.gear+'  •  '+A.gear56[me.hero][0]+(me.gear?'  '+me.gear.toFixed(1)+'s':'  ✓'),107,H-71,14,'#8bffdd')
- rect(w-252,H-86,242,29,'#18143ce8')
- rect(w-249,H-83,236*(me.ultra?me.ultra/7:me.charge/100),23,me.ultra?'#f951ba':'#933fb4')
- label(settings.keys.ultra+'  •  ULTRAFIX   '+(me.ultra?me.ultra.toFixed(1)+'s':Math.floor(me.charge)+'%'),w-131,H-71,14,'#fff2a9')
- rect(10,H-51,255,41,'#101e42ec');label('♥  '+Math.ceil(me.hp)+' / '+me.max+'     •     '+me.kills+' abates',137,H-30,size,'#a6ff7f')
- const wide=Math.min(294,w*.32),left=w/2-wide/2
- rect(left,H-56,wide,48,'#101e42ec')
- label('FIX',left+wide*.1,H-23,size*.93,'#ffdf67')
- for(let i=0;i<(me.hero===26?1:3);i++){
-   const x=left+wide*(.19+i*.26),fill=i<me.fix?1:i===me.fix?me.reload:0
-   rect(x,H-29,wide*(me.hero===26?.76:.24),13,'#040f2d')
-   if(fill>0){rect(x,H-29,wide*(me.hero===26?.76:.24)*fill,13,fill===1?'#ffc233':'#53b8ff');rect(x,H-29,wide*(me.hero===26?.76:.24)*fill,4,'#fff8')}
- }
- if(s.ball.owner===me.id)label('CHUTE   •   PASSE',w/2,H-42,size*.8,'#ffd748')
- else if(me.hero===28)label('PRÓXIMO PODER: '+A.snPower(me).name,w/2,H-42,size*.84,A.snPower(me).color)
- else if(me.hero===51)label(settings.keys.form+' • SORTEAR FORMA: '+(me.snForm!=null?A.heroes[me.snForm].name:'ALEATÓRIA'),w/2,H-42,size*.84,'#ffaccc')
- else if(me.hero===30&&me.snAbsorbReady)label('COMBO ABSORVIDO: PRONTO',w/2,H-42,size*.84,'#ff8da6')
- else if(A.forms[me.hero])label(settings.keys.form+'  •  '+A.form(me).name+'   ›   '+A.forms[me.hero][(me.form+1)%A.forms[me.hero].length].name,w/2,H-42,size*.85,A.form(me).color)
- else label('Mouse • Ataque    '+settings.keys.mood+' • Emote    Ⅱ • Menu',w/2,H-42,size*.77)
- rect(w-271,H-51,261,41,me.armed?'#692996':me.ult?'#101e42ec':'#a25800')
- if(!s.noSuper)rect(w-265,H-17,249*(7-me.ult)/7,3,me.armed?'#fa9bff':'#ffd049')
  radar(s,me,c,w)
- label(s.noSuper?'SUPER DESATIVADO':s.ball.owner===me.id?'COM A BOLA':'⚡ '+settings.keys.special+'  •  '+(me.ult?'SUPER  '+(7-me.ult)+' / 7':A.heroes[me.stolen??me.hero].superName),w-140,H-30,size,'#ffef54')
+ hud63(s,me,c,w,H,title,score,clock,msg)
  if(s.goalPause>0){
    const time=3.6-s.goalPause,celebrate=s.goalPause>2.45,ready=s.goalPause<=.8,col=s.lastGoal===0?'#39cfff':'#ff526b';
    const fade=Math.min(1,time/.18,s.goalPause/.18),wide=Math.min(w*.85,490),y=H*.27;
    c.save();c.globalAlpha=fade;c.translate(w/2,y);const pop=celebrate?1+.12*Math.sin(Math.min(1,time/.45)*Math.PI):1;c.scale(pop,pop);
-   const g=c.createLinearGradient(-wide/2,0,wide/2,0);g.addColorStop(0,'#101a38');g.addColorStop(.5,'#263960');g.addColorStop(1,'#101a38');
+   const g=c.createLinearGradient(-wide/2,0,wide/2,0);g.addColorStop(0,'#171918');g.addColorStop(.5,'#4b3d2b');g.addColorStop(1,'#131b21');
    rect(-wide/2,-57,wide,114,g);rect(-wide/2,-57,wide,5,col);rect(-wide/2,52,wide*Math.max(0,s.goalPause/3.6),5,col);
    label(celebrate?'GOOOOL!':ready?'VAMOS JOGAR!':'VOLTANDO AO CAMPO',0,-21,celebrate?Math.min(48,wide/8):Math.min(27,wide/12),celebrate?'#ffe36b':'#ffffff');
    const name59=cleanName(s.players[s.goalScorer]?.name||'')

@@ -4,6 +4,7 @@ let quickTap=false;
 let dodgeTap=false,wakeTap=false,gearTap=false,ultraTap=false,passClick=false,selectedForm=0,clicked=false,cast=false
 let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
 function input(){
+ if(activeGame.penalties)return penalty61.command(activeGame)
  const k=settings.keys,down=n=>keys.has(k[n])
  const actual=activeGame.players.find(p=>p.id===myId);
  const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
@@ -71,6 +72,7 @@ window.addEventListener('resize',()=>{
  if(!el('lineup').hidden)previewArena(activeGame,myId)
 })
 function startGame(s,id){
+ penalty61.reset()
  topoReplay=false;netRenderScale=1;netSlowFrames=netFastFrames=0;closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
  document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
  observedRuin=id;resetMotion();arena(s);follow(s.players[id])
@@ -81,15 +83,19 @@ function startGame(s,id){
  if(!renderer)toast('WebGL indisponível. Modo Canvas simplificado ativo.')
 }
 function pauseGame(){
+ if(activeGame?.school60)return
  if(!activeGame?.practice||activeGame.winner!==null||!el("lineup").hidden)return
  clearInput()
  paused=true
+ if(activeGame.penaltyPractice)return panel('pause','Treino de pênaltis','<h2>Chute e defesa</h2><p>Segure o botão esquerdo e risque na direção desejada. O alvo acompanha o movimento. Solte para confirmar. O placar reinicia a cada cinco duplas de cobranças.</p>'+button('close','Continuar','btn hot')+button('exit','Sair do treino'))
  panel('pause',activeGame.practice?'Treino':online?'Partida em andamento':'Pausa','<h2>'+A.mode(activeGame.mode,activeGame.day).name+'</h2><p>'+A.mode(activeGame.mode,activeGame.day).info.replace(String(A.modes[activeGame.mode].goal),activeGame.meta||A.modes[activeGame.mode].goal)+'</p><p>'+Object.values(settings.keys).slice(0,4).join(' ')+' para mover • Mouse para atacar • '+settings.keys.special+' para usar o Super • '+settings.keys.form+' para alternar o modo de luta • Shift esquiva • '+settings.keys.wake+' para preparar a Gange</p>'+button('close','Continuar','btn hot')+button('exit',activeGame.practice?'Sair do treino':'Abandonar partida','btn red'))
 }
 function resetGame(){
+ penalty61.reset()
  el('lineup').hidden=true;el('lineup').innerHTML='';el('game').style.transform='';activeGame=null;paused=false;clearInput();closePanel();el('game').hidden=true;el('home').hidden=false;document.body.classList.remove('playing');home()
 }
 async function leaveGame(){
+ if(activeGame?.school60)return
  if(activeGame&&!activeGame.practice&&activeGame.winner===null)return;
  const net=online&&!activeGame.practice
  resetGame()
@@ -114,7 +120,7 @@ function loop(now){
 
  const dt=Math.min(.12,(now-previous)/1000);previous=now
  if(activeGame&&!paused&&!updateLineup(activeGame,now)){
-   const s=activeGame,p=s.players.find(p=>p.id===myId),u=input()
+   const s=activeGame,p=s.players.find(p=>p.id===myId),u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
      acc+=dt
      let steps=0;while(acc>=1/60&&steps++<4){quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
@@ -124,9 +130,10 @@ function loop(now){
    if(p.skin===8&&p.casts>lastUlt)secretVoice(A.heroes[p.stolen??p.hero].superName)
    if(p.casts>lastUlt)tone(188,.45,false,920)
    lastSound=p.cd;lastUlt=p.casts
-   const visual=visualGame(s,p,u,dt)
+   const visual=s.penalties?s:visualGame(s,p,u,dt)
    const focus=s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
    render(visual,visual.players[focus],focus===myId?u:{a:visual.players[focus].angle,distance:5})
+   if(s.school60)academy60.tick(s,dt)
    if(s.winner!==null&&!online&&!advance54(s,null)){
      finishScene(s,p,()=>{if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);topoReplay=!!s.topo;if(s.topo)topoScore(s,loot).catch(e=>toast(e.message));report(s,p,loot)}})
    }
