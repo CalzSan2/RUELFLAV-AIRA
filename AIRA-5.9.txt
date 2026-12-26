@@ -1,0 +1,14 @@
+RUELFLAV AIRA 5.9 • KTRAK CALZSAN
+
+Loja diária por ID, busca de modos, mira rápida, abates e gols. Atualize servidor e jogo juntos.
+
+Windows x64 • Extraia o ZIP inteiro e abra RUELFLAV_AIRA.exe. Deixe game e sdk ao lado do executável.
+Arraste o personagem no lobby para girar. Clique para abrir a coleção.
+Compare as artes de SORTEP com os personagens 3D em Loja > Xunks > Galeria SORTEP NIAK.
+Convites, mensagens, doações e alterações de clã usam a conexão direta entre os jogadores. Deixe o jogo aberto nas duas contas.
+Em Central > Ver jogadores, o modo local mostra seu perfil. O ranking online exige login e a função do Supabase.
+
+Publicação do servidor
+Extraia o ZIP do servidor e coloque o conteúdo na raiz do repositório do GitHub. Preserve as configurações do Render.
+Execute JOGADORES-5.7.sql uma vez no SQL Editor do Supabase usado pelo jogo. O arquivo define a consulta de perfis para contas autenticadas.
+A lista usa o último progresso enviado à nuvem e inclui perfis com ID AIRA. Dados de contas locais não são publicados.
