@@ -1,1 +1,15 @@
-{"name":"aira-render","version":"5.4.2","private":true,"engines":{"node":"22.x"},"scripts":{"start":"node server.js"},"dependencies":{"ws":"8.18.3"}}
+{
+  "name": "aira-render",
+  "version": "5.6.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/dedicated-service.test.js && node tests/dedicated-client.test.js && node tests/dedicated-engine.test.js && node tests/dedicated-heroes.test.js && node tests/server-routing.test.js && node tests/network-snapshot.test.js && node tests/render-input.test.js && node tests/gear.test.js"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  }
+}

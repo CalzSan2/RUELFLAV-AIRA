@@ -1,22 +1,55 @@
-AIRA 5.4 - Render
-1. Extraia o ZIP. Envie o CONTEÚDO da pasta extraída ao repositório GitHub, incluindo package.json, server.js, render.yaml e game/.
-2. No Render, crie Web Service (não Static Site), conecte o repositório.
-3. Runtime Node; Root Directory vazio se os arquivos estão na raiz (ou AIRA-5.4 se manteve a pasta).
-4. Build Command: npm install --omit=dev
-5. Start Command: npm start
-6. Health Check Path: /health. Clique Deploy.
-7. Abra a URL HTTPS fornecida pelo Render para jogar. O relay é escolhido automaticamente. Para manter GitHub Pages, edite game/render-config.js e defina window.AIRA_RENDER_URL com a URL real do serviço. Todos os jogadores devem usar a mesma versão e o mesmo relay.
-8. Se necessário, adicione a URL do Render às URLs de redirecionamento permitidas no Supabase Auth.
-Contas, saves, fila e social continuam no Supabase existente. A simulação ainda roda no anfitrião; Render encaminha pacotes, não é servidor autoritativo. Plano gratuito pode suspender por inatividade. Não foi realizado deploy real nem teste multiplayer remoto.
+AIRA 5.5.0 — SERVIDOR DEDICADO
+================================
+Atualização do AIRA 5.4.2 Render LagFix.
+O líder ainda organiza a equipe e os banimentos no lobby, mas não simula mais as
+partidas online no Render. Todos os jogadores são clientes do servidor Node.js.
+O motor original AIRA (54 Xunks, 19 modos) roda no servidor: física, bots, ataques,
+supers, vida, dano, objetivos, futebol, eliminação, resultado e série ranqueada.
+O cliente envia apenas comandos associados à sua conta e vaga autenticadas.
+A predição local de movimento e a reconciliação funcionam também no criador da sala.
+Se o líder sair durante uma partida, um bot assume e os outros continuam.
+É possível reconectar enquanto a partida estiver ativa. Quando o líder sair, o
+lobby anterior não é migrado para outro líder; ao terminar, crie uma nova sala.
+O modo offline/PC permanece compatível com o fluxo anterior.
 
-ATUALIZAÇÃO 5.4.2 - CORREÇÕES DE LAG
-- Os comandos do convidado não dependem do Supabase Realtime quando a sala usa Render.
-- Inputs Render até 30 por segundo, estados em torno de 20 por segundo (15 em arenas grandes, ajustados conforme o número de conexões).
-- Estados completos periódicos e deltas independentes: a perda de um delta não compromete os seguintes.
-- Predição local de movimento, suavização dos demais objetos e redução temporária automática da resolução 3D se o FPS estiver baixo.
-- Diagnóstico na partida: FPS, sync/s, tempo entre comando e confirmação, idade do último pacote, indicador RENDER V2 e escala 3D.
-- O anfitrião ainda simula a partida; o servidor Render não é autoritativo.
+COMO ATUALIZAR O SERVIÇO EXISTENTE
+1. Extraia este ZIP. Envie seu conteúdo para a RAIZ do repositório, substituindo
+   os arquivos da versão anterior. Não mova o index.html de dentro de game/.
+   IMPORTANTE: battle-engine.js e battle-service.js são novos e ficam NA RAIZ,
+   junto de server.js, package.json e render.yaml.
+2. No Render, use o Web Service existente (não crie um Static Site).
+   Root Directory: vazio (se os arquivos estiverem na raiz do GitHub)
+   Build Command: npm install --omit=dev
+   Start Command: npm start
+   Health Check Path: /health
+3. Clique Manual Deploy > Deploy latest commit e aguarde sucesso.
+4. Abra a URL do Render seguida de /health. O retorno correto inclui:
+   "version":"5.5.0-dedicated"
+5. Todos devem abrir o MESMO link do Render e usar Ctrl+Shift+R.
+   Na partida, tanto criador quanto convidado devem mostrar RENDER DEDICADO.
+   O indicador mostra FPS, frequência de sincronização, tempo de comando e escala 3D.
+6. Se estiver usando GitHub Pages, configure game/render-config.js com
+   window.AIRA_RENDER_URL="https://SEU-SERVICO.onrender.com";
+   Caso contrário, use diretamente a URL do Render. Contas online não iniciam
+   partidas P2P silenciosamente. A opção Jogar neste PC permanece local/P2P.
 
-ATUALIZAR:
-Substitua os mesmos caminhos presentes neste pacote no GitHub e faça commit. No Render, faça Manual Deploy > Deploy latest commit. Abra /health: deve aparecer "version":"5.4.2-render-lagfix". Jogue pelo link do Render com os dois navegadores atualizados (Ctrl+Shift+R).
-Os testes locais comprovam o envio de comandos sem Supabase Realtime e a reconstrução de 720 estados de seis modos. Não houve teste de multiplayer pela internet nesta atualização.
+CONTAS E LIMITES
+O Supabase existente continua cuidando do login, saves, fila, serviços sociais e
+recompensas. Não é necessário migrar o banco. O sistema autoritativo cobre a
+simulação da partida; o sistema de economia/perfil anterior continua no cliente.
+Não é um sistema completo de proteção contra alterações dos saves.
+Por padrão, o servidor aceita 2 partidas simultâneas para não sobrecarregar a
+instância gratuita. A variável AIRA_MAX_MATCHES pode aumentar ou reduzir esse
+limite de 1 a 24; aumentar requer capacidade suficiente. O servidor tenta rodar
+60 passos de simulação/s, envia estados a cerca de 20/s (15/s em arenas grandes)
+e aceita 30 comandos/s por cliente. A latência depende da região e da conexão,
+e o plano gratuito pode dormir ou saturar. O lobby ainda depende do líder antes
+de a partida começar, e partidas ativas são armazenadas em memória: um redeploy
+ou reinício do serviço interrompe as partidas.
+
+TESTES
+Execute npm test na raiz. Testes locais: roteamento do servidor com autenticação
+e transporte simulados, dois clientes alimentados pelo motor real, desconexão do
+líder, espectador, reconexão, estados completos/diferenciais, MD3, copa, todos os
+19 modos e todos os 54 Xunks. Não houve deploy real desta versão nem medição de
+latência pela internet. O desempenho real depende da instância do Render.

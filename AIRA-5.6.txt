@@ -1,0 +1,8 @@
+RUELFLAV AIRA 5.6  /  KTRAK CALZSAN
+
+Extraia a pasta completa. No Windows x64, abra RUELFLAV_AIRA.exe e mantenha as pastas game e sdk ao lado do executável. Para jogar localmente, escolha Jogar neste PC.
+
+Nos Xunks, veja o efeito do acessório. Use G ou a tecla configurada. A recarga é de 16 segundos.
+Os 27 convidados usam a arte original em 2D na aparência padrão. Nas configurações você pode voltar aos modelos 3D.
+
+Use a mesma versão em todos os computadores. Para valer no servidor dedicado, publique a versão 5.6 completa do projeto no lugar da 5.5. O serviço web entrega o jogo e as regras da partida. A versão portátil preserva a configuração de conexão do ZIP recebido.
