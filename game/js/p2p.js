@@ -5,7 +5,7 @@ function disconnectRoom(s=room){
  if(!s||s!==room)return
  room=null
  if(!s.host){loadIsland();if(!A.maps[map])map=0}
- clearTimeout(s.timer);clearInterval(s.tick)
+ clearTimeout(s.timer);clearTimeout(s.reconnectTimer);clearInterval(s.tick)
  s.peer?.destroy()
 }
 function failRoom(s,msg){
@@ -21,11 +21,6 @@ function sendPacket(ch,packet){
  ch.send(JSON.stringify(packet))
 }
 function broadcastGame(s,game){
- if(!s.renderNet){
-   const raw=JSON.stringify({type:'state',game:AiraSnapshots.normalize(game)});
-   for(const ch of s.channels.values())if(ch.open&&(game.winner!==null||(ch.dataChannel?.bufferedAmount||0)<65536))ch.send(raw);
-   return
- }
  const now=performance.now(),next=AiraSnapshots.normalize(game),frame=s.netFrame=(s.netFrame||0)+1;
  const ack=s.netAcks||{};
  const full={type:'state',game:next,frame,ack};
@@ -47,6 +42,7 @@ function broadcastGame(s,game){
 function openRoom(host,code,watch=false,cup=null,automatic=false){
  if(room?.done)disconnectRoom()
  if(room)return
+ if(!window.localAira&&!window.AIRA_RENDER_URL){toast('Para jogar online, abra o endereço do Render.');return;}
  if(!window.Peer)throw Error('Use um navegador com suporte a Supabase Realtime.')
  online=true
  const s=room={automatic,topo:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:{ranked,...rules},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
@@ -57,25 +53,34 @@ function openRoom(host,code,watch=false,cup=null,automatic=false){
  const peer=s.peer
  s.renderNet=!!window.AiraRenderPeer&&peer instanceof window.AiraRenderPeer;
  peer.on('error',e=>{
-   if(room!==s||s.live)return
+   if(room!==s||s.live||s.matchActive)return
    if(host&&s.members.length&&['webrtc','peer-unavailable','connection-closed'].includes(e.type)){toast('Um jogador não conseguiu entrar.');return}
    const label={'unavailable-id':'Este código já existe. Crie outra sala.','peer-unavailable':'Sala não encontrada. Confira o código.','webrtc':'A rede não permitiu a conexão direta.'}
    failRoom(s,label[e.type]||'Não foi possível conectar à rede Supabase. Confira sua internet.')
  })
  peer.on('disconnected',()=>{
-   if(room===s&&!s.live&&s.host)failRoom(s,'A sala perdeu a conexão com a rede.')
+   if(room!==s)return;
+   if(s.matchActive)return dedicatedDisconnected(s);
+   if(s.resultOpen){s.lobbyLost=true;return;}
+   if(!s.live&&s.host)failRoom(s,'A sala perdeu a conexão com a rede.')
  })
+ if(s.renderNet)peer.on('battle',d=>onDedicatedPacket(s,d));
  peer.on('connection',ch=>{
    if(room!==s||!host){ch.close();return}
    bindChannel(s,ch)
  })
  peer.on('open',()=>{
    if(room!==s)return
+   if(s.renderNet){
+     if(!peer.dedicated)return failRoom(s,'Servidor antigo. Publique a atualização no Render.');
+     if(s.matchActive&&s.matchId){peer.direct({kind:'battleResume',matchId:s.matchId});return;}
+   }
    if(host){
      clearTimeout(s.timer);s.status='Sala aberta • Envie este código aos amigos'
      s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic}]
      waiting(s)
    }else{
+     if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile)});return;}
      s.uplink=peer.connect(peerKey(code),{reliable:true,serialization:'raw'})
      bindChannel(s,s.uplink)
    }
@@ -91,6 +96,11 @@ function bindChannel(s,ch){
    clearTimeout(timeout)
    if(closed||s!==room)return
    closed=true
+   if(s.renderNet&&(s.matchActive||s.dedicatedPending||s.resultOpen)) {
+     if(!s.host)s.lobbyLost=true;
+     else if(id!==null){s.channels.delete(id);(s.departed??=new Set()).add(id);if(!s.matchActive&&!s.dedicatedPending)s.members=s.members.filter(m=>m.key!==id);}
+     return;
+   }
    if(!s.host){if(s.live){topoBlocked=true;topoOverlay('Conexão perdida.','Reconectar',topoReconnect);return}return failRoom(s,'O anfitrião saiu ou a conexão foi perdida.')}
    if(id===null)return
    s.channels.delete(id);delete s.inputs[ch.slot]
@@ -109,11 +119,13 @@ function bindChannel(s,ch){
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
      const d=JSON.parse(raw)
+     if(s.renderNet&&['state','stateDelta','input'].includes(d.type))return;
      if(s.host){
        if(id===null){
          if(d.type!=='hello')return
          if(s.spinning)return rejectPeer(ch,'Sorteio em andamento');
          if(s.party&&s.rules.ranked&&!d.watch&&s.members.length>=3)return rejectPeer(ch,'Equipe ranqueada cheia');
+         if(s.renderNet&&s.matchActive)return rejectPeer(ch,'Partida em andamento. Use o código para reconectar.');
          if(s.live&&!d.watch){const m=s.members.find(m=>m.rejoin===d.rejoin&&m.accountId===d.member?.accountId);if(!m)return rejectPeer(ch,'Partida em andamento.');id=m.key;const old=s.channels.get(id);if(old&&old!==ch){s.channels.delete(id);old.close()}s.channels.set(id,ch);ch.slot=m.id;activeGame.players[m.id].bot=false;ch.last=performance.now();return;}
          if(s.members.filter(m=>d.watch?m.id>=A.capacity(s.mode):m.id<A.capacity(s.mode)).length>=(d.watch?2:s.cup?.bracket?4:s.mode===17?5:s.mode===12?3:A.capacity(s.mode)))return rejectPeer(ch,'Sala cheia')
          const member=safeMember(d.member)
@@ -204,12 +216,12 @@ function sendLobby(s,m){
  sendPacket(s.channels.get(m.key),{type:'lobby',party:s.party,automatic:s.automatic,cup:s.cup,members:s.members.map(({rejoin,...m})=>m),mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,me:m.id})
 }
 function publish(s){
- if(s!==room||s.live)return
+ if(s!==room||s.live||s.matchActive||s.dedicatedPending)return
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id
  waiting(s)
  const players=s.members.filter(m=>m.id<A.capacity(s.mode))
- if(!s.spinning&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready)){
+ if(!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready)){
    if(!s.rankDrawn){if(s.rules.ranked)return spinRanked(s);s.spinning=true;s.map=s.mode===16?12:Math.floor(Math.random()*9);map=s.map;for(const ch of s.channels.values())sendPacket(ch,{type:"rankSpin",mode:s.mode,map:s.map});showRankSpin(s,s.mode,s.map,()=>{s.rankDrawn=true;publish(s)});return;}
    s.rankDrawn=false;
    if(s.rules.ranked)return draft54(s);
@@ -219,6 +231,7 @@ function publish(s){
      const ch=s.channels.get(m.key)
      if(ch)ch.slot=m.id
    }
+   if(s.renderNet)return requestDedicated(s);
    const game=A.configure(A.create(s.mode,s.map,roster),s.rules)
    game.topo=!!s.topo;game.code=s.code;
    if(s.cup?.bracket)prepareDuel(game,s.cup)
@@ -257,7 +270,7 @@ function startPeer(s,game){
      if(!s.renderNet&&!window.localAira&&!window.airaDB?.realtime?.isConnected())return;
      const seq=s.netInputSeq=(s.netInputSeq||0)+1;
      sendPacket(s.uplink,{type:'input',u,seq});
-     if(s.renderNet){s.netInputs.push({seq,time:now,u:{...u}});if(s.netInputs.length>120)s.netInputs.shift();}
+     {s.netInputs.push({seq,time:now,u:{...u}});if(s.netInputs.length>120)s.netInputs.shift();}
      quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
      return
    }
@@ -276,16 +289,16 @@ function startPeer(s,game){
      A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
    }
    accum=Math.min(accum,1/60);
-   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(game.mode===16?150:100,Math.ceil(s.channels.size*1000/45)))||game.winner!==null){
+   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(A.large(game.mode)?70:50,Math.ceil(s.channels.size*1000/(window.localAira?90:48)))-4)||game.winner!==null){
      sent=now
      broadcastGame(s,game)
      if(game.winner!==null)finishPeer(s,game)
    }
- },s.host?1000/60:s.renderNet?1000/30:1000/15)
+ },s.host?1000/60:(s.renderNet||window.localAira)?1000/30:1000/20)
 }
 function finishPeer(s,game){
  if(s.done||advance54(game,s))return
- topoClear();s.done=true;s.live=false;s.resultOpen=true;clearInterval(s.tick)
+ topoClear();s.done=true;s.live=false;s.matchActive=false;s.resultOpen=true;clearInterval(s.tick)
  for(const m of s.members)m.ready=false
  const watch=s.watch||s.bench,me=game.players[watch?game.duel?.[0]??0:s.me]
  let loot={xp:90,coins:30,trophies:0}
@@ -293,6 +306,7 @@ function finishPeer(s,game){
    loot=A.finish(profile,game,me);topoScore(game,loot).catch(e=>toast(e.message))
  }
  recordMatch(s,game)
+ if(s.host&&s.departed?.size)s.members=s.members.filter(m=>!s.departed.has(m.key));
  finishScene(game,me,()=>report(game,me,loot,watch))
 }
 window.addEventListener('pagehide',()=>disconnectRoom())

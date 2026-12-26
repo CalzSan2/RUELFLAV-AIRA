@@ -26,12 +26,15 @@ function gallery54(id){
  const h=A.heroes[id]
  if(!h?.origin)return
  const group=A.snImages.map((n,i)=>button('galeria:'+(i+27),art(i+27)+'<span>'+A.heroes[i+27].name+'</span>','mini54 '+(id===i+27?'chosen':''))).join('')
- panel('galeria','SORTEP NIAK  /  27 Xunks','<div class="archive54"><section class="gallery54">'+group+'</section><section class="stage54"><small>ORIGINAL   /   MODELO DE ARENA</small><div class="pair54">'+art(id)+'<canvas id="preview54"></canvas></div><small>'+h.role+'   •   Arraste o modelo para girar</small><h2>'+h.name+'</h2><p><strong>'+h.attack+'</strong>  ·  '+A.basicInfo[id]+'</p><p><strong>Super  /  '+h.superName+'</strong>  ·  '+A.superInfo[id]+'</p><div class="line">'+button('train54:'+id,'Treinar','btn hot')+button('heroes','Coleção')+button('shop','Loja')+'</div></section></div>')
+ panel('galeria','SORTEP NIAK  /  27 Xunks','<div class="archive54"><section class="gallery54">'+group+'</section><section class="stage54"><small>ORIGINAL   /   ALTERNATIVA 3D</small><div class="pair54">'+art(id)+'<canvas id="preview54"></canvas></div><small>'+h.role+'   •   Arraste o modelo para girar</small><h2>'+h.name+'</h2><p><strong>'+h.attack+'</strong>  ·  '+A.basicInfo[id]+'</p><p><strong>Super  /  '+h.superName+'</strong>  ·  '+A.superInfo[id]+'</p><div class="line">'+button('train54:'+id,'Treinar','btn hot')+button('heroes','Coleção')+button('shop','Loja')+'</div></section></div>')
  turntable(el('preview54'),id,0)
 }
 function legacyAction(k,v){
- if(k==='galeria')gallery54(+v)
- else if(k==='train54'&&A.heroes[+v]?.origin){
+ if(k==='slide56'){slide56=(slide56+Number(v)+3)%3;el('feature56').outerHTML=carousel56()}
+ else if(k==='store56'){marketPage=1;shop()}
+ else if(k==='models56'){settings.models56=!settings.models56;A.save('options',settings);options()}
+ else if(k==='galeria')gallery54(+v)
+ else if(k==='train54'&&A.heroes[+v]?.origin||k==='trial56'&&A.heroes[+v]){
    if(room)return toast('Saia da sala para treinar')||true
    online=false;startGame(A.create(3,0,[A.member(profile,+v)],true),0)
  }else if(k==='ban54'){if(page==='draft54')selection54?.(+v)}
@@ -59,6 +62,7 @@ function draft54(net){
    if(!choices.some(h=>h.id===id)||page!=='draft54'||net&&room!==net)return
    clearTimeout(timer);selection54=null
    const bans=[id,opp.id]
+   if(net?.renderNet)return requestDedicated(net,bans);
    const g=A.configure(A.create(mode,map,roster,false,A.day(),bans),{ranked:true})
    g.series={score:[0,0],bans}
    if(net){
@@ -77,7 +81,7 @@ function advance54(g,net){
  if(net){net.done=true;net.live=false;net.spinning=true;clearInterval(net.tick)}
  resetGame()
  panel('between54','Ranqueada  /  Melhor de três','<div class="mid54"><small>'+(g.winner===-1?'EMPATE • REPETIR PARTIDA':'PLACAR DA SÉRIE')+'</small><h1>'+score.join(' × ')+'</h1><h2>'+A.mode(g.mode).name+'  /  '+A.maps[g.map].name+'</h2>Próxima partida em instantes…</div>',false)
- if(!net||net.host)setTimeout(()=>{
+ if(!net||net.host&&!net.dedicated)setTimeout(()=>{
    if(page!=='between54'||net&&room!==net)return
    const next=A.configure(A.create(g.mode,g.map,g.players,false,g.day,bans),{ranked:true})
    next.players.forEach((p,i)=>p.bot=g.players[i].bot||!!net&&!net.members.some(m=>m.id===i))
@@ -86,3 +90,19 @@ function advance54(g,net){
  },3000)
  return true
 }
+
+let slide56=0
+function carousel56(){
+ const [cmd,tag,title,desc,bg]=[
+ ['story','História','A origem de Aira',(profile.chapter||0)+' de 30 fases','dojo-ai'],
+ ['ruins','Evento  /  30 jogadores','Ruínas',profile.ruinChests?profile.ruinChests+' baús para abrir':'Sobreviva até o fim','ruinas-ai'],
+ ['topo','Evento  /  7 dias','De olho no topo','Ranking global','castelo-ai']
+ ][slide56]
+ return '<aside class="rail56" id="feature56"><div class="feature56" style="--scene:url(assets/sortep/'+bg+'.png)">'+button('slide56:-1','‹','prev56')+button(cmd,'<small>'+tag+'</small><strong>'+title+'</strong><span>'+desc+'</span><i>'+[0,1,2].map(i=>i===slide56?'●':'○').join(' ')+'</i>','event56')+button('slide56:1','›','next56')+'</div>'+button('club',icon('crown')+' Comunidade','btn')+button('center',icon('bolt')+' Central','btn')+'</aside>'
+}
+function previewShop56(id){
+ const h=A.heroes[id]
+ if(!h||h.origin)return
+ panel('store56','Loja  /  '+h.name,'<div class="xunkOverview"><div class="preview">'+xunkPortrait(id,0)+'</div><div><small>'+h.role+' • '+A.rarities[h.rarity]+'</small><h2>'+h.name+'</h2>'+h.bio+'</div></div><div class="move"><b>'+h.attack+'</b><p>'+A.basicInfo[id]+'</p></div><div class="move"><b>Super • '+h.superName+'</b><p>'+A.superInfo[id]+'</p></div><div class="gear56"><b>'+A.gear56[id][0]+'</b><p>'+A.gear56[id][1]+'</p></div><div class="line">'+button('store56','Voltar à loja')+button('trial56:'+id,'Treinar')+(h.story?button('story','Fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar • '+xunkPrice(h),'btn hot'))+'</div>')
+}
+pages.store56=()=>{marketPage=1;shop()}

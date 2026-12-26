@@ -3,16 +3,9 @@ let ranked=false,trainingId=0
 const rules={rapid:false,noSuper:false,power:false}
 const rankColors=['#efa15e','#c4e1fd','#ffcf38','#48f4ff','#fe728c','#d995ff']
 function center(){
- const tier=A.division(profile)
- panel('center','Central Aira','<div class="league"><div><small>LIGA • '+profile.ladder+' PONTOS</small><h2 style="color:'+rankColors[tier]+'">'+A.divisions[tier]+'</h2>'+progress(tier===5?200:profile.ladder%200,200)+'</div>'+button('ranking',ranked?'Ranqueada ✓':'Ativar ranqueada','btn hot')+'</div><small>'+A.divisions.join('  •  ')+'</small><p>Na ranqueada todos jogam no nível 11 em arenas oficiais. Vitória +32, derrota −18. A classificação fica neste dispositivo e vale contra bots ou em salas P2P.</p><div class="centralGrid">'+[
- ['story','flag','A origem de Aira','30 fases e seis chefes'],['club','crown','Comunidade','Clãs, ranking e torneios'],['extras','star','Colecionáveis','Skins, entradas e músicas'],
- ['build:'+profile.hero,'bolt','Evolução','Níveis, maestria e ULTRAFIX'],
- ['editor','flag','Criar arena','Desenhar, importar e compartilhar'],
- ['jukebox','star','Rádio Aira','Músicas e pacotes'],
- ['identity','crown','Identidade','Títulos, banners e molduras'],
- ['network','friends','Multijogador','Salas, chat e espectadores'],
- ['modes','swords','Modos','Escolher modo • arena aleatória']
- ].map(([cmd,i,title,desc])=>button(cmd,icon(i)+'<div><h3>'+title+'</h3><small>'+desc+'</small></div>','station')).join('')+'</div>')
+ const tier=A.division(profile),recent=profile.log.slice(0,10)
+ const wins=recent.filter(x=>x.result==='Vitória').length,ko=recent.reduce((n,x)=>n+(+x.kills||0),0)
+ panel('center','Central Aira','<div class="league"><div><small>LIGA • '+profile.ladder+' PONTOS</small><h2 style="color:'+rankColors[tier]+'">'+A.divisions[tier]+'</h2>'+progress(tier===5?200:profile.ladder%200,200)+'</div><div><small>RANQUEADA • MD3</small><h3>+32 por vitória  /  −18 por derrota</h3>Nível 11 para todos os participantes.</div></div><small>'+A.divisions.join('  •  ')+'</small><div class="stats56"><div><small>ÚLTIMAS '+recent.length+' PARTIDAS</small><h2>'+wins+' vitórias  ·  '+ko+' abates</h2><div>'+recent.map(x=>'<i class="'+(x.result==='Vitória'?'win56':x.result==='Empate'?'draw56':'loss56')+'">'+(x.result==='Vitória'?'V':x.result==='Empate'?'E':'D')+'</i>').join('')+'</div></div>'+button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','station')+'</div>')
 }
 function training(){
  if(!A.canSeeXunk(profile,trainingId))trainingId=profile.hero;
@@ -21,7 +14,7 @@ function training(){
  '<div class="league"><div class="face">'+art(h.id,profile.skins[h.id])+'</div><div><h2>'+h.name+' • Nv. '+a.level+'</h2><small>+'+bonus+'% de vida e dano • '+a.mastery+' de maestria</small>'+progress(a.mastery,300)+'<b>'+(a.mastery>=300?'Título conquistado':'300 pontos para o título')+' • '+A.titles[h.id]+'</b></div>'+
  (own?button('upgrade',a.level===11?'Nível máximo':icon('coin')+' Evoluir • '+A.cost(a.level),'btn hot',a.level===11):button('focus:'+h.id,'Ver Xunk'))+'</div>'+
  '<h3>Passiva • escolha uma</h3><div class="picks">'+button('talent:0','Recarga • +12% de FIX',active(!a.talent,'tab'))+button('talent:1','Fúria • +18% de dano abaixo de meia vida',active(!!a.talent,'tab'))+'</div>'+
- '<h3>Acessório • '+settings.keys.gear+' • Recarga de 16 s</h3><div class="picks">'+button('gadget:0','Turbo • +1 FIX e velocidade por 2,6 s',active(!a.gadget,'tab'))+button('gadget:1','Kit de cura • recupera 26% da vida',active(!!a.gadget,'tab'))+'</div>'+
+ '<div class="ultraHelp"><h3>'+settings.keys.gear+' • '+A.gear56[h.id][0]+' • 16 s</h3>'+A.gear56[h.id][1]+'</div>'+
  '<div class="ultraHelp"><h3>'+settings.keys.ultra+' • ULTRAFIX</h3>Carrega com o tempo e o dano causado. Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</div>')
 }
 function identity(){
@@ -42,7 +35,7 @@ function report(s,me,loot,watch=false){
  const rows=ranking.map(v=>'<div class="statLine '+(v===best?'goldRow':'')+'"><span>'+(s.mode===16?v.place+'º ':v===best?'★ ':'')+cleanName(v.name)+(v===me&&!watch?' • Você':'')+'</span><span>'+A.heroes[v.hero].name+'</span><b>'+Number(v.kills)+' / '+Number(v.deaths)+'</b><b>'+Math.round(v.damage)+'</b><b>'+Math.round(v.healing)+'</b></div>').join('')
  panel('result',title+(s.series?' • Série '+s.series.score.join(' × '):'')+(s.mode===16&&!watch?' • '+me.place+'º lugar':''),seriesPanel()+'<div class="podium"><canvas id="celebrate"></canvas><div><small>'+A.mode(s.mode).name+' • '+A.maps[s.map].name+'</small><h2>★ Destaque • '+cleanName(best.name)+'</h2>'+
  (watch?'Espectador':loot.chests?'+200 troféus • +100 Vandais • +5 baús RVM • +'+loot.xp+' XP • +'+loot.coins+' moedas':'+'+loot.xp+' XP • +'+loot.coins+' moedas • +'+medal.mastery+' de maestria'+(s.ranked?' • Liga '+(medal.delta>=0?'+':'')+medal.delta:'')+(loot.trophies?' • '+(loot.trophies>0?'+':'')+loot.trophies+' troféus':'')+(medal.title?'<p>Título conquistado • '+A.titles[me.hero]+'</p>':''))+'</div></div>'+
- (loot.chests&&!room?ruinChestButton():'')+'<div><div class="statLine"><span>Jogador</span><span>Xunk</span><b>Abates / Quedas</b><b>Dano</b><b>Cura</b></div>'+rows+'</div><div class="line">'+button('close','Menu principal')+(room?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):button('again','Jogar novamente','btn hot'))+'</div>')
+ (loot.chests&&!room?ruinChestButton():'')+'<div><div class="statLine"><span>Jogador</span><span>Xunk</span><b>Abates / Quedas</b><b>Dano</b><b>Cura</b></div>'+rows+'</div><div class="line">'+button('close','Menu principal')+(room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,watch||victory)
 }
 function launchOffline(){

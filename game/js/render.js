@@ -368,6 +368,7 @@ function render(s,me,u,overview=false){
    if(A.large(s.mode)&&!o.a.visible)continue;
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.circle.material.color.set(team(p))
+   if(crossover56(p,s)){o.a.visible=false;continue}
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
    o.crest.visible=!!p.ultra
    const monster=p.jeyMonsterUntil>s.t;

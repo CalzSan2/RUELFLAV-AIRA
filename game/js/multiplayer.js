@@ -1,5 +1,5 @@
 'use strict'
-// O código identifica o navegador anfitrião, que controla as vagas e o início.
+// A liderança da sala organiza vagas; no Render a partida é simulada no servidor.
 let room=null
 function networkMenu(){return onlineHub()}
 function showNetwork(tab){if(tab!=='friends')online=true;socialStart25();home();pages[tab]()}
@@ -92,6 +92,7 @@ async function networkAction(k,v){
  if(!s)return
  if(k==='talk')return speak(s)
  if(k==='rematch'){
+   if(s.lobbyLost){disconnectRoom();home();return onlineHub();}
    if(s.cup?.complete){disconnectRoom();club();return}
    s.resultOpen=false;waiting(s)
    if(!s.watch){

@@ -38,13 +38,13 @@ function shop(){
  if(marketPage===0){
    const got=p.giftDay===p.day.period
    html='<div class="storeLead">'+pack(p.day.period%A.kits.length,true)+card('#6affe3',chestArt(6,got),'Todo dia • 00h de Brasília','Presente diário','<p>75 moedas + 10 Vandais + 50 XP</p>',button('gift',got?'Resgatado':'Resgatar grátis','btn hot',got),'dailyGift')+'</div>'
-   html+=sortepShelf()+button('galeria:27','SORTEP NIAK  •  Explorar todos os convidados','snLink54');
+   html+=sortepShelf();
    html+=head('Ofertas do dia','Novas skins à meia-noite de Brasília')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
      const owned=has(l.key),unlocked=has('hero:'+l.id)
      return card(l.color,art(l.id,l.i),A.heroes[l.id].name+' • −30%',l.name,unlocked?'':'<p>Xunk vendido à parte</p>',owned?button('wardrobe:'+l.id,'Ver skin'):button('deal:'+l.key,cost(Math.floor(l.price*7/10))+' <s>'+l.price+'</s>','btn hot'))
    }))+'<div class="tabs">'+button('extras',icon('star')+' Edições especiais','btn hot')+button('wardrobe',icon('wardrobe')+' Ver todas as skins')+'</div>'
  }else if(marketPage===1){
-   html=shelf(A.heroes.filter(h=>!h.origin).map(h=>{
+   html=button('galeria:27','Galeria SORTEP NIAK  ·  27 convidados','snLink54')+shelf(A.heroes.filter(h=>!h.origin).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id))).map(h=>{
      const key='hero:'+h.id,on=p.hero===h.id
      return card(A.colors[h.rarity],button('focus:'+h.id,xunkPortrait(h.id,p.skins[h.id]),'viewXunk'),A.rarities[h.rarity],h.name,'<p>'+h.role+'</p>',has(key)?button('select:'+h.id,on?'Em uso':'Selecionar','btn',on):h.story?button("story","História • "+h.story):pay(key,h.price,h.rarity>=6?'gems':'coins'))
    }))

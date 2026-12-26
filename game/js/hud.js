@@ -110,6 +110,19 @@ function drawHUD(s,me,u,team,overview){
    label('✚ '+Math.ceil(p.down),X(p.x),Z(p.z),16,'#74ffb5')
  }
  for(const q of s.clones)if(q.cannon&&q.life>0){label("CANHÃO • "+Math.ceil(q.hp),X(q.x),Z(q.z)-k*1.7,12,"#ffcf63");}
+ // Retratos originais com profundidade pela posição na arena.
+ for(const p of s.players.filter(v=>!v.dead&&!v.bag&&(overview||!A.large(s.mode)||inView(v))&&(room?.watch||A.canSee(me,v))&&crossover56(v,s)).sort((a,b)=>a.z-b.z)){
+   const img=crossover56(p,s),size=k*(p.boss?3:p.ultra?2.85:2.5)
+   const w=size*img.naturalWidth/img.naturalHeight,air=p.snFlightUntil>s.t?1.55:0
+   const step=p.walk?.09*Math.abs(Math.sin(motion.time*10)):0
+   const swing=Math.sin(Math.PI*A.clamp((p.casting||0)/.48,0,1))
+   c.save();c.translate(X(p.x)+Math.cos(p.angle)*swing*k*.23,Z(p.z)-k*(air+step-.12))
+   if((p.hidden&&p.team===me.team&&!overview)||p.snGhostUntil>s.t)c.globalAlpha=.48
+   if(p.flash>.1)c.globalAlpha*=.72
+   c.drawImage(img,-w/2,-size,w,size)
+   c.restore()
+   oval(p.x+Math.cos(p.angle)*.94,p.z+Math.sin(p.angle)*.94,.1,team(p))
+ }
  drawGuide(s,me,u,c,X,Z,k)
  for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
    if(Z(p.z)<-1.2*k)continue
@@ -205,7 +218,7 @@ function drawHUD(s,me,u,team,overview){
  drawFeedback(s,me,c,X,Z,k,label)
  const size=Math.min(17,w/66)
  rect(10,H-86,194,29,'#101e42e8')
- label(settings.keys.gear+'  •  '+(me.gadget?'Kit de cura':'Turbo')+(me.gear?'  '+me.gear.toFixed(1)+'s':'  ✓'),107,H-71,14,'#8bffdd')
+ label(settings.keys.gear+'  •  '+A.gear56[me.hero][0]+(me.gear?'  '+me.gear.toFixed(1)+'s':'  ✓'),107,H-71,14,'#8bffdd')
  rect(w-252,H-86,242,29,'#18143ce8')
  rect(w-249,H-83,236*(me.ultra?me.ultra/7:me.charge/100),23,me.ultra?'#f951ba':'#933fb4')
  label(settings.keys.ultra+'  •  ULTRAFIX   '+(me.ultra?me.ultra.toFixed(1)+'s':Math.floor(me.charge)+'%'),w-131,H-71,14,'#fff2a9')
@@ -240,4 +253,15 @@ function drawHUD(s,me,u,team,overview){
    c.restore();
  }
 
+}
+
+const castImages56=new Map()
+function crossover56(p,s){
+ if(p.skin||settings.models56||!A.heroes[p.hero]?.origin||p.snFormUntil>s.t||p.hero===51&&Number.isInteger(p.snForm))return
+ let img=castImages56.get(p.hero)
+ if(!img){
+   img=new Image();img.decoding='async';img.src='assets/convidados/'+A.snImages[p.hero-27]+'.png'
+   castImages56.set(p.hero,img)
+ }
+ return img.complete&&img.naturalWidth?img:null
 }

@@ -79,9 +79,7 @@ A.extraSuper=(s,p,id=p.hero,boost=false)=>{
 A.actionPower=(s,p,u)=>{
  if(u.gear&&!p.gear){
    p.gear=16
-   if(p.gadget)A.heal(p,Math.round(p.max*.26))
-   else {p.haste=2.6;p.fix=Math.min(3,p.fix+1)}
-   A.fx(s,p,p.gadget?'#66ff9b':'#4beaff',1.36)
+   A.useGear56(s,p)
  }
  if(u.ultra&&p.charge>=100&&!p.ultra){
    p.charge=0;p.ultra=7;p.fix=3;p.cd=0
@@ -177,3 +175,76 @@ A.tickWorld=(s,dt)=>{
  })
 }
 
+
+// Acessório nativo de cada Xunk. As mesmas regras rodam no cliente e no servidor.
+A.gear56=[
+ ['Turbina','Avança 2,8 m e recupera 1 FIX.',a=>{a.dash(2.8);a.fix(1)}],
+ ['Rebite','Reduz dano por 2,8 s e limpa lentidão.',a=>{a.guard(2.8);a.p.slow=0}],
+ ['Pólen','Cura 850 PV da equipe em 5 m.',a=>a.team(5,v=>a.heal(v,850))],
+ ['Fagulha','Queima os rivais a até 4 m com 750 de dano imediato.',a=>a.foes(4,v=>a.hit(v,750))],
+ ['Dobra','Recua 3,5 m com 0,5 s de escudo.',a=>{a.shield(.5);a.dash(-3.5)}],
+ ['Clarão','Empurra os inimigos em 5 m e causa 350 de dano.',a=>a.foes(5,v=>{a.push(v,2);a.hit(v,350)})],
+ ['Apontador','Repõe 2 FIX e libera o próximo disparo.',a=>{a.fix(2);a.p.cd=0}],
+ ['Peçonha','Bloqueia a cura dos rivais em 5 m por 2 s.',a=>a.foes(5,v=>{v.poison=2;v.poisoner=a.p.id})],
+ ['Ciclo','Água cura 950 PV, Terra protege por 2,5 s, Fogo causa 650 em 4 m e Ar avança 4 m.',a=>[()=>a.heal(a.p,950),()=>a.guard(2.5),()=>a.foes(4,v=>a.hit(v,650)),()=>a.dash(4)][a.p.form||0]()],
+ ['Tranca','Afasta inimigos próximos 3 m e ganha proteção por 1,6 s.',a=>{a.foes(3,v=>a.push(v,3));a.guard(1.6)}],
+ ['Plumagem','Limpa fogo, veneno e lentidão e acelera por 2 s.',a=>{a.clean(a.p);a.speed(2)}],
+ ['Arranque','Corre mais rápido por 4 s e zera a recarga da esquiva.',a=>{a.speed(4);a.p.dodge=0}],
+ ['Rebobinar','Encerra a espera do ataque, restaura 1 FIX e 600 PV.',a=>{a.p.cd=0;a.fix(1);a.heal(a.p,600)}],
+ ['Curto','Atordoa rivais em 3,5 m por 0,55 s.',a=>a.foes(3.5,v=>a.stun(v,.55))],
+ ['Espuma','Escudo de 0,8 s para os aliados em 4 m.',a=>a.team(4,v=>a.buff(v,'shield',.8))],
+ ['Estática','Revela e desacelera rivais em 6 m por 1,5 s.',a=>a.foes(6,v=>{a.slow(v,1.5);v.revealUntil=a.s.t+2})],
+ ['Mordida','Drena 450 PV de cada rival em 3 m.',a=>a.foes(3,v=>a.drain(v,450))],
+ ['Três sabores','Recupera 450 PV, 1 FIX e ganha velocidade por 1,5 s.',a=>{a.heal(a.p,450);a.fix(1);a.speed(1.5)}],
+ ['Instinto','Avança 2 m e causa 550 de dano aos rivais em 2,8 m.',a=>{a.dash(2);a.foes(2.8,v=>a.hit(v,550))}],
+ ['Pavio','Afasta rivais em 4 m e restaura 1 FIX.',a=>{a.foes(4,v=>a.push(v,2.5));a.fix(1)}],
+ ['Gravidade','Atrai rivais em 6 m até 2,2 m em sua direção.',a=>a.foes(6,v=>a.push(v,-2.2))],
+ ['Sétimo selo','Desacelera rivais em 7 m por 1,7 s.',a=>a.foes(7,v=>a.slow(v,1.7))],
+ ['Controle','Revela o rival mais próximo em 12 m e causa 480 de dano.',a=>a.near(12,v=>{v.revealUntil=a.s.t+4;a.hit(v,480)})],
+ ['Caos','Abaixo de 50% da vida cura 1200 PV. Acima, ganha 2 FIX.',a=>a.p.hp<a.p.max/2?a.heal(a.p,1200):a.fix(2)],
+ ['Recarga','Alimenta o circuito com 22% de ULTRAFIX.',a=>a.power(22)],
+ ['Ressaca','Recua 2 m e empurra inimigos em 4 m antes de sair.',a=>{a.foes(4,v=>a.push(v,2));a.dash(-2)}],
+ ['Satélite','Causa 400 de dano e lentidão por 1 s em 4,5 m.',a=>a.foes(4.5,v=>{a.slow(v,1);a.hit(v,400)})],
+ ['Corte duplo','Duas lâminas atingem o rival mais próximo em 5 m por 410 cada.',a=>a.near(5,v=>{a.hit(v,410);a.hit(v,410)})],
+ ['Vórtice','Puxa rivais em 4,5 m e desacelera por 1 s.',a=>a.foes(4.5,v=>{a.push(v,-1.7);a.slow(v,1)})],
+ ['Passo real','Avança 3,2 m e ganha proteção por 1,2 s.',a=>{a.dash(3.2);a.guard(1.2)}],
+ ['Firewall','Limpa efeitos negativos e dá 1 s de escudo.',a=>{a.clean(a.p);a.shield(1)}],
+ ['Granito','Proteção de 3,5 s em troca de 1 s de lentidão.',a=>{a.guard(3.5);a.slow(a.p,1)}],
+ ['Ímã','Atrai o rival mais próximo em 7 m por até 3 m e causa 300 de dano.',a=>a.near(7,v=>{a.push(v,-3);a.hit(v,300)})],
+ ['Falha','Avança 4,3 m e libera a esquiva.',a=>{a.dash(4.3);a.p.dodge=0}],
+ ['Rugido','Desacelera rivais em 5 m por 2 s e acelera por 1,5 s.',a=>{a.foes(5,v=>a.slow(v,2));a.speed(1.5)}],
+ ['Corrosão','Aplica 300 de dano e bloqueia cura por 1,5 s em 4 m.',a=>a.foes(4,v=>{v.poison=1.5;v.poisoner=a.p.id;a.hit(v,300)})],
+ ['Rebote','Empurra inimigos em 4 m e limpa efeitos dos aliados próximos.',a=>{a.foes(4,v=>a.push(v,2));a.team(4,a.clean)}],
+ ['Bateria','Repõe 1 FIX e 12% de ULTRAFIX.',a=>{a.fix(1);a.power(12)}],
+ ['Geada','Congela o rival mais próximo em 6 m por 0,7 s.',a=>a.near(6,v=>a.stun(v,.7))],
+ ['Cortina','Recua 3 m e desacelera o perseguidor em 5 m por 1,8 s.',a=>{a.near(5,v=>a.slow(v,1.8));a.dash(-3)}],
+ ['Lua nova','Limpa efeitos negativos e cura 880 PV.',a=>{a.clean(a.p);a.heal(a.p,880)}],
+ ['Núcleo','Arma o próximo disparo e reduz dano por 1,8 s.',a=>{a.p.snGroghReady=true;a.fix(1);a.guard(1.8)}],
+ ['Bons ventos','Acelera aliados em 5 m por 2,5 s.',a=>a.team(5,v=>a.buff(v,'haste',2.5))],
+ ['Raízes','Limpa efeitos e cura aliados em 4 m por 480 PV.',a=>a.team(4,v=>{a.clean(v);a.heal(v,480)})],
+ ['Eclipse','Revela rivais em 9 m por 4 s e restaura 1 FIX.',a=>{a.foes(9,v=>v.revealUntil=a.s.t+4);a.fix(1)}],
+ ['Combustão','Causa 600 ao rival mais próximo em 7 m ou 900 se estiver em chamas.',a=>a.near(7,v=>a.hit(v,v.burn?900:600))],
+ ['Folhagem','Cura 620 PV e acelera aliados em 3,5 m por 1,4 s.',a=>a.team(3.5,v=>{a.heal(v,620);a.buff(v,'haste',1.4)})],
+ ['Lama','Rivais a até 3,8 m sofrem lentidão por 3 s e são empurrados.',a=>a.foes(3.8,v=>{a.push(v,1.3);a.slow(v,3)})],
+ ['Marreta','Atordoa em 2,8 m por 0,4 s e causa 490 de dano.',a=>a.foes(2.8,v=>{a.stun(v,.4);a.hit(v,490)})],
+ ['Sangria','Drena até 720 PV do inimigo mais próximo em 6 m.',a=>a.near(6,v=>a.drain(v,720))],
+ ['Salto quântico','Avança 2,5 m e limpa efeitos dos aliados em 3 m na chegada.',a=>{a.dash(2.5);a.team(3,a.clean)}],
+ ['Máscara','Acelera por 2,7 s e ganha 10% de ULTRAFIX.',a=>{a.speed(2.7);a.power(10)}],
+ ['Reflexo','Recupera até 2 FIX conforme a munição do rival mais próximo em 8 m.',a=>a.near(8,v=>a.fix(Math.min(2,Math.max(1,v.fix))))],
+ ['Direto','Avança 1,5 m e empurra o alvo mais próximo em 3 m com 650 de dano.',a=>{a.dash(1.5);a.near(3,v=>{a.push(v,2);a.hit(v,650)})}]
+]
+A.useGear56=(s,p)=>{
+ const buff=(v,key,t)=>v[key]=Math.max(v[key]||0,t)
+ const targets=r=>s.players.filter(v=>!v.bench&&A.superVulnerable(v,p)&&A.dist(p,v)<=r&&A.clear(s,p,v))
+ const hit=(v,n)=>A.hit(s,v,p,n),heal=(v,n)=>A.heal(v,n,p)
+ const act={p,s,buff,hit,heal,clean:v=>{v.poison=v.burn=v.slow=0},guard:t=>buff(p,'guard',t),shield:t=>buff(p,'shield',t),speed:t=>buff(p,'haste',t),slow:(v,t)=>buff(v,'slow',t),stun:(v,t)=>buff(v,'stun',t),
+   fix:n=>p.fix=Math.min(3,p.fix+n),power:n=>p.charge=Math.min(100,p.charge+n),
+   dash:d=>A.push(s,p,p.angle+(d<0?Math.PI:0),Math.abs(d)),
+   push:(v,d)=>{if(!v.boss)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x)+(d<0?Math.PI:0),d<0?Math.max(0,Math.min(-d,A.dist(p,v)-1)):d)},
+   drain:(v,n)=>{const hp=v.hp;hit(v,n);heal(p,Math.min(n,Math.max(0,hp-v.hp)))},
+   team:(r,f)=>s.players.filter(v=>v.team===p.team&&!v.bench&&!v.dead&&!v.bag&&A.dist(p,v)<=r).forEach(f),
+   foes:(r,f)=>targets(r).forEach(f),near:(r,f)=>{const first=targets(r).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0];if(first)f(first)}
+ }
+ A.gear56[p.hero][2](act)
+ A.fx(s,p,A.heroes[p.hero].color,1.8)
+}

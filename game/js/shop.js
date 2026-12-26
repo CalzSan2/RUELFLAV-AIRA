@@ -45,7 +45,7 @@ A.kit=(p,id)=>{
  const full=keys.reduce((n,k)=>n+A.offers.find(o=>o[0]===k)[1],0)
  return {...kit,keys,full,price:Math.floor(full*.75)}
 }
-A.collectionHeroes=p=>A.heroes.filter(h=>!h.origin||p.items.includes('hero:'+h.id));
+A.collectionHeroes=p=>A.heroes.filter(h=>p.items.includes('hero:'+h.id));
 A.canSeeXunk=(p,id)=>!!A.heroes[id]&&(!A.heroes[id].origin||p.items.includes('hero:'+id));
 // Fixed global daily seed: reopening the shop, changing tab or reloading does not reroll.
 A.sortepDaily=day=>{

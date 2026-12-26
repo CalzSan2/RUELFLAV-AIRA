@@ -6,7 +6,7 @@ let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
 function input(){
  const k=settings.keys,down=n=>keys.has(k[n])
  const actual=activeGame.players.find(p=>p.id===myId);
- const me=room?.live&&!room.host&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
+ const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
  const groundAim=[6,20,21,24,25,31,35,53].includes(me.hero)||(me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28].includes(me.stolen??me.hero));
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
@@ -106,7 +106,7 @@ function loop(now){
        else if(netFastFrames>=8&&netRenderScale<1){netRenderScale=Math.min(1,netRenderScale+.05);netFastFrames=0;resize();}
      }
      if(!netLabel){netLabel=document.createElement('div');netLabel.style.cssText='position:fixed;right:8px;bottom:8px;z-index:1000;pointer-events:none;background:#101522cc;color:#fff;padding:5px 8px;border-radius:6px;font:11px monospace';document.body.append(netLabel)}
-     netLabel.hidden=false;netLabel.textContent=Math.round(netFrames*1000/(now-netStamp))+' FPS | '+(room.host?'HOST':room.snapshotGap?Math.round(1000/room.snapshotGap)+' sync/s | '+(room.netRTT==null?'':Math.round(room.netRTT)+' ms comando | ')+Math.round(now-room.last)+' ms desde pacote':'SYNC ...')+' | '+(room.renderNet?'RENDER V2':'REDE ALTERNATIVA')+' | '+Math.round(netRenderScale*100)+'% 3D';
+     netLabel.hidden=false;netLabel.textContent=Math.round(netFrames*1000/(now-netStamp))+' FPS | '+(room.host&&!room.dedicated?'HOST LOCAL':room.snapshotGap?Math.round(1000/room.snapshotGap)+' sync/s | '+(room.netRTT==null?'':Math.round(room.netRTT)+' ms comando | ')+Math.round(now-room.last)+' ms desde pacote':'SYNC ...')+' | '+(room.dedicated?'RENDER DEDICADO':'REDE LOCAL/P2P')+' | '+Math.round(netRenderScale*100)+'% 3D';
    }else if(netLabel)netLabel.hidden=true;
    netFrames=0;netStamp=now;
  }

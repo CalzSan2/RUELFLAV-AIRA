@@ -11,7 +11,7 @@ function motionTime(s){
 }
 // Ease only remote snapshots. Skip teleports and never delay the local firing direction.
 function visualGame(s,me,u,dt){
- if(!online||!room||room.host||s.practice)return s
+ if(!online||!room||(room.host&&!room.dedicated)||s.practice)return s
  const now=performance.now(),live=new Set(),step=Math.min(.05,Math.max(0,dt||0))
  function sample(p,key){
    live.add(key);
@@ -28,9 +28,9 @@ function visualGame(s,me,u,dt){
    }
    // Short, bounded extrapolation keeps moving targets smooth between packets.
    // Long network gaps cannot make them drift indefinitely.
-   const gap=room.snapshotGap||100;
+   const gap=Math.min(125,room.snapshotGap||60);
    const age=Math.min(.12,Math.max(0,(now-q.received)/1000-gap/2000));
-   const k=1-Math.exp(-step*24);
+   const k=1-Math.exp(-step*(gap>80?15:23));
    q.x+=(q.tx+q.vx*age-q.x)*k;q.z+=(q.tz+q.vz*age-q.z)*k;
    return {...p,x:q.x,z:q.z};
  }
@@ -50,7 +50,7 @@ function visualGame(s,me,u,dt){
  const players=s.players.map(p=>{
    if(p!==me||room.watch)return sample(p,'p'+p.id);
    if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
-     motion.local=null;return p;
+     motion.local=null;return sample(p,'p'+p.id);
    }
    let q=motion.local;
    if(!q||Math.hypot(q.x-p.x,q.z-p.z)>Math.max(3.2,Math.min(5,(room.netRTT||0)*.008+2))){
@@ -62,7 +62,7 @@ function visualGame(s,me,u,dt){
      const target={...p};
      const history=room.netInputs||[];
      const ackIndex=history.findIndex(e=>e.seq===room.netAck);
-     if(room.renderNet&&ackIndex>=0){
+     if(ackIndex>=0){
        // Reapply movement that has not yet been reflected in the host snapshot.
        let cursor=Math.max(now-320,history[ackIndex].time+16);
        let cmd=history[ackIndex].u;
@@ -82,7 +82,7 @@ function visualGame(s,me,u,dt){
    const x=local.x,z=local.z;
    A.move(s,local,q.dx*k,q.dz*k);
    q.dx*=1-k;q.dz*=1-k;
-   q.x=local.x;q.z=local.z;
+   q.lastX=q.x;q.lastZ=q.z;q.x=local.x;q.z=local.z;
    return {...local,angle:Number.isFinite(u.a)?u.a:p.angle,vx:step?(x-(q.lastX??x))/step:p.vx,vz:step?(z-(q.lastZ??z))/step:p.vz,walk:len>.04};
  });
  if(motion.local){motion.local.lastX=motion.local.x;motion.local.lastZ=motion.local.z;}

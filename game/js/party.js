@@ -2,8 +2,8 @@
 function partyMarkup(){
  const s=room;if(!s?.party||!s.entered||s.live)return '';
  const others=s.members.filter(m=>m.id!==s.me&&m.id<A.capacity(s.mode));
- const side=(list,cls)=>'<div class="partySide '+cls+'">'+list.slice(0,2).map(m=>'<div class="partyMate">'+art(m.hero,m.skin)+'<b>'+cleanName(m.name)+'</b><small>'+A.heroes[m.hero].name+' · '+(m.ready?'✓ Pronto':'Aguardando')+'</small></div>').join('')+'</div>';
- return side(others.filter((_,i)=>i%2===0),'partyLeft')+side(others.filter((_,i)=>i%2===1),'partyRight')+'<div class="partyStatus">Equipe '+s.members.length+' · '+s.code+' '+button('heroes','Trocar Xunk')+' '+button('network','Gerenciar')+'</div>';
+ const side=(list,cls)=>'<div class="partySide '+cls+'">'+list.slice(0,2).map(m=>'<div class="partyMate">'+art(m.hero,m.skin)+'<b>'+cleanName(m.name)+'</b><small>'+A.heroes[m.hero].name+'<br>'+(m.ready?'✓ Pronto':'Aguardando')+'</small></div>').join('')+'</div>';
+ return side(others.filter((_,i)=>i%2===0),'partyLeft')+side(others.filter((_,i)=>i%2===1),'partyRight')+'<div class="partyStatus">Equipe '+s.members.length+' · '+s.code+' '+button('network','Gerenciar')+'</div>';
 }
 function syncPartyMember(){const s=room;if(!s?.party||!s.entered||s.live)return;const member=A.member(profile);if(s.host){Object.assign(s.members.find(m=>m.key===0),safeMember(member),{ready:false});publish(s)}else sendPacket(s.uplink,{type:'member',member});}
 function syncPartyMode(){const s=room;if(!s?.party||!s.host||s.live)return;if(s.members.length>A.capacity(mode))return; s.mode=mode;s.map=map;s.rules.ranked=ranked;s.members.forEach((m,i)=>{m.id=s.rules.ranked?i*2:i;m.ready=false});publish(s);}

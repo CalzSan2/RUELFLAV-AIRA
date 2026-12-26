@@ -156,7 +156,7 @@ function previewArena(s,id){
 function updateLineup(s,now){
  const board=el('lineup')
  if(board.hidden)return false
- if(!online||room?.host)s.countdown=Math.max(0,(lineupUntil-now)/1000)
+ if(!online||room?.host&&!room.dedicated)s.countdown=Math.max(0,(lineupUntil-now)/1000)
  if(s.countdown>0){
    el('seconds').textContent=Math.min(5,Math.ceil(s.countdown))
    el('countBar').style.transform='scaleX('+s.countdown/5+')'

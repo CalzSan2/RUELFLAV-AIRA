@@ -16,12 +16,25 @@ function toast(msg){clearTimeout(toastTimer);el('toast').textContent=msg;el('toa
 function button(action,label,cls='btn',disabled=false){return '<button data-do="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 
 function art(id,skin=0){
+ if(!skin&&id===8)return '<img class="jone" draggable="false" src="assets/characters/ktrak.png" alt="Ktrak Calzsan">'
  if(!skin&&A.heroes[id]?.origin)return '<img class="snOriginal" draggable="false" src="assets/convidados/'+A.snImages[id-27]+'.png" alt="'+A.heroes[id].name+'">'
  if(id===11&&!skin)return '<img class="jone" draggable="false" src="assets/characters/laranja.png" alt="Laranja Player">'
  if(id===7&&!skin)return '<img class="jone" draggable="false" src="assets/characters/jone.png" alt="Jone Pikes">'
  return id===0&&!skin?'<img draggable="false" src="assets/characters/finn.png" alt="Finn">':'<canvas data-art="'+id+'" data-skin="'+skin+'"></canvas>'
 }
-function paint(){document.querySelectorAll('canvas[data-art]').forEach(c=>{if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9);else portrait(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art')})}
+const portraitObserver56=new IntersectionObserver(entries=>{
+ for(const {target:c,isIntersecting} of entries)if(isIntersecting&&c.isConnected&&c.hasAttribute('data-art')){
+   portraitObserver56.unobserve(c);portrait(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art')
+ }
+},{rootMargin:'110px'})
+function paint(){
+ portraitObserver56.disconnect()
+ document.querySelectorAll('canvas[data-art]').forEach(c=>{
+   if(c.closest('.owned56 .lineup,.shelves,.sortepPackGrid'))return portraitObserver56.observe(c)
+   if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9);else portrait(c,+c.dataset.art,+c.dataset.skin)
+   c.removeAttribute('data-art')
+ })
+}
 function home(){
  A.roll(profile)
  const p=profile,h=A.heroes[p.hero],m=A.mode(mode)
@@ -36,8 +49,8 @@ function home(){
  '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+icon('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+icon('next')+'</button></div>'+
  button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(ranked?'Ranqueada':m.name)+'<small>'+(ranked?'Modo e arena por sorteio':'Arena aleatória')+'</small></div>'+icon('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
- homeWing()+button('ruins',icon('skull')+'<span><b>RUÍNAS</b><small>Arena aleatória</small></span>'+icon('next')+(p.ruinChests?'<span class="badge">'+p.ruinChests+'</span>':''),'ruinLink homeEvent')+topoTile('topoLink homeEvent')+button('center',icon('bolt')+' Central','btn hot hubLink')+button('play',icon('play')+(room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
- paint()
+ carousel56()+button('play',icon('play')+(room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
+ el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint()
 }
 function panel(id,title,html,close=true,footer=""){
  if(page!==id)el('toast').className=''
@@ -57,23 +70,28 @@ function xunkPortrait(id,skin){
 let xunkClass="";
 function heroes(){
  const visible=A.collectionHeroes(profile);
- if(!A.canSeeXunk(profile,focusId))focusId=profile.hero;
+ if(!has('hero:'+focusId))focusId=profile.hero;
  if(xunkClass&&A.heroes[focusId].role!==xunkClass){const next=visible.find(c=>c.role===xunkClass);if(next)focusId=next.id;else xunkClass='';}
  const h=A.heroes[focusId],p=profile,skin=p.skins[h.id]||0
  const own=has('hero:'+h.id),equipped=p.hero===h.id
- const total=visible.length, collected=visible.filter(c=>has('hero:'+c.id)).length
- const classFilters=button('galeria:27','◆ SORTEP NIAK  ·  Ver os 27 convidados','snLink54')+'<div class="xunkClassFilters">'+button('xunkClass:','Todas',active(!xunkClass,'classFilter'))+Object.keys(A.classes).map(c=>button('xunkClass:'+c,c+' · '+visible.filter(h=>h.role===c).length,active(xunkClass===c,'classFilter'))).join('')+'</div>'+(xunkClass?'<p class="xunkClassHint">'+A.classes[xunkClass]+'</p>':'');
- const lineup=[...visible.filter(h=>h.origin).map(h=>h.id),18,17,...visible.filter(h=>!h.origin&&h.id!==18&&h.id!==17).map(h=>h.id)].filter(id=>!xunkClass||A.heroes[id].role===xunkClass).map(id=>{
+ const total=A.heroes.length,collected=visible.length
+ const classFilters='<div class="xunkClassFilters">'+button('xunkClass:','Todos',active(!xunkClass,'classFilter'))+[...new Set(visible.map(c=>c.role))].map(c=>button('xunkClass:'+c,c,active(xunkClass===c,'classFilter'))).join('')+'</div>'
+ const lineup=visible.map(h=>h.id).filter(id=>!xunkClass||A.heroes[id].role===xunkClass).map(id=>{
    const c=A.heroes[id],unlocked=has('hero:'+id)
-   return button('focus:'+id,'<div class="face">'+xunkPortrait(id,p.skins[id])+'</div><h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+(unlocked?A.rarities[c.rarity]:xunkPrice(c))+'</small><small class="xunkRole">'+c.role+'</small>'+(c.origin?'<span class="sortepBadge">SORTEP NIAK</span>':'')+(unlocked?(p.hero===id?'<span class="wearing">✓</span>':''):'<span class="xunkLock">🔒</span><span class="lockedLabel">Não desbloqueado</span>'),active(id===h.id,'xunkCard')+(c.rarity>=6?' heroicFrame':'')+(unlocked?'':' lockedXunk'))
+   return button('focus:'+id,'<div class="face">'+xunkPortrait(id,p.skins[id])+'</div><h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard')+(c.rarity>=6?' heroicFrame':''))
  }).join('')
  const display='<div class="xunkOverview"><div class="preview">'+xunkPortrait(h.id,skin)+'</div><div><small style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+' • '+h.role+'</small><h2>'+h.name+'</h2>'+(h.origin?'<span class="sortepBadge large">PERSONAGEM DE SORTEP NIAK</span>':'')+'<p class="xunkClassHint">'+A.classes[h.role]+'</p><p>'+h.bio+'</p><small>♥ '+h.hp+' PV • '+h.speed+' m/s</small></div></div>'
  const forms=A.forms[h.id]
  const specs='<div class="move"><h3>'+h.attack+'</h3><p>'+A.basicInfo[h.id]+'</p>'+(forms?'<b>'+settings.keys.form+' • Alternar modo</b>'+forms.map(f=>'<p><strong style="color:'+f.color+'">'+f.name+' ('+f.damage+')</strong> '+f.info+'</p>').join(''):'<small>Dano '+h.count+' × '+h.damage+' • Alcance '+h.range+' m</small>')+'</div>'+
  '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+A.superInfo[h.id]+'</p><small>'+settings.keys.special+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+settings.keys.wake+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
- const actions='<div class="actions">'+button('try','Treinar')+(own?button('select:'+h.id,equipped?'Em uso':'Selecionar','btn hot',equipped):h.story?button('story','Fase '+h.story+' • História','btn hot'):button('buy:hero:'+h.id,'Comprar • '+xunkPrice(h),'btn hot'))+'</div>'
+ const actions='<div class="actions">'+button('try','Treinar')+button('select:'+h.id,equipped?'Em uso':'Selecionar','btn hot',equipped)+'</div>'
  const skins=button('wardrobe:'+h.id,icon('wardrobe')+' Ver skins','btn seeLooks')
- panel('heroes','Xunks • '+collected+'/'+total,'<div class="xunks"><div><div class="xunkCollection"><strong>Coleção de Xunks</strong><b>'+collected+'/'+total+'</b>'+progress(collected,total)+'</div>'+classFilters+'<div class="lineup">'+lineup+'</div><p class="fixHelp">FIX • Três cargas por Xunk. Cada ataque básico usa uma. Elas recarregam em sequência.</p></div><div class="xunkInfo">'+display+specs+actions+'<div class="picks">'+skins+button('build:'+h.id,'Evolução • Nv. '+A.train(profile,h.id).level,'btn hot')+'</div>'+'</div></div>')
+ const left=document.querySelector('.owned56 .lineup')?.scrollTop||0
+ panel('heroes','Meus Xunks  •  '+collected+' / '+total,'<div class="xunks owned56"><div class="shelf56">'+classFilters+'<div class="lineup">'+lineup+'</div>'+button('store56','Conhecer Xunks na loja  ›','btn')+'</div><div class="xunkInfo"><div class="quick56">'+actions+'<div class="picks">'+skins+button('build:'+h.id,'Evolução • Nv. '+A.train(profile,h.id).level,'btn')+'</div></div><div class="info56">'+display+'<div class="gear56"><b>'+settings.keys.gear+' • '+A.gear56[h.id][0]+'  /  16 s</b><p>'+A.gear56[h.id][1]+'</p></div>'+specs+'</div></div></div>')
+ const list=document.querySelector('.owned56 .lineup')
+ list.scrollTop=left
+ const sel=list.querySelector('.active')
+ if(sel){const b=sel.getBoundingClientRect(),l=list.getBoundingClientRect();if(b.bottom>l.bottom||b.top<l.top)sel.scrollIntoView({block:'nearest'})}
 }
 let modeGroup="";
 function modes(){return modes54()}
@@ -127,7 +145,7 @@ function account(){
 function options(){
  function range(key,label,max=100,min=0,step=1){return '<label class="line">'+label+' <input data-set="'+key+'" type="range" min="'+min+'" step="'+step+'" max="'+max+'" value="'+settings[key]+'"><output>'+settings[key]+'</output></label>'}
  function select(key,label,opts){return '<label>'+label+' <select data-set="'+key+'">'+opts.map(v=>'<option '+(v===settings[key]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
- panel('settings','Configurações','<div class="row">'+range('music','Música')+range('sfx','Efeitos')+'</div><div class="row">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia')+'</div><div class="row">'+range('sensitivity','Sensibilidade da mira',2,.3,.1)+select('lang','Idioma',['pt-BR'])+'</div><h2>Controles</h2><p>Segure o botão esquerdo para mirar e solte para atacar. Botão direito: ataque rápido no inimigo visível mais próximo. Use '+settings.keys.pass+' para passar. Shift esquiva. Use '+settings.keys.wake+' após 12 ataques certeiros para melhorar o próximo Super. Cada ataque básico que causar dano soma um acerto. O Super carrega com 7. Durante a partida, use o botão Ⅱ para abrir o menu. Clique abaixo e pressione a nova tecla.</p><div class="tabs">'+Object.entries(settings.keys).map(([k,v],i)=>button('key:'+k,['Cima','Esquerda','Baixo','Direita','Super','Emote','Modo de luta','Passe','Acessório','ULTRAFIX','Gange'][i]+' • '+v)).join('')+'</div>'+button('jukebox','Rádio Aira')+button('credits','Créditos • SORTEP NIAK'))
+ panel('settings','Configurações','<div class="row">'+range('music','Música')+range('sfx','Efeitos')+'</div><div class="row">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia')+'</div><div class="row">'+range('sensitivity','Sensibilidade da mira',2,.3,.1)+select('lang','Idioma',['pt-BR'])+'</div><h2>Controles</h2><p>Segure o botão esquerdo para mirar e solte para atacar. Botão direito: ataque rápido no inimigo visível mais próximo. Use '+settings.keys.pass+' para passar. Shift esquiva. Use '+settings.keys.wake+' após 12 ataques certeiros para melhorar o próximo Super. Cada ataque básico que causar dano soma um acerto. O Super carrega com 7. Durante a partida, use o botão Ⅱ para abrir o menu. Clique abaixo e pressione a nova tecla.</p><div class="tabs">'+Object.entries(settings.keys).map(([k,v],i)=>button('key:'+k,['Cima','Esquerda','Baixo','Direita','Super','Emote','Modo de luta','Passe','Acessório','ULTRAFIX','Gange'][i]+' • '+v)).join('')+'</div>'+button('models56',settings.models56?'Crossovers • Modelos 3D':'Crossovers • Artes originais')+button('jukebox','Rádio Aira')+button('credits','Créditos • SORTEP NIAK'))
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu}
@@ -193,14 +211,14 @@ async function click(cmd){
    break
  case 'credits':openCredits();break
  case 'close':
-   if(page==='result'&&room){if(room.party){room.resultOpen=false;room.done=false;room.entered=true}else disconnectRoom()}
+   if(page==='result'&&room){if(room.party&&!room.lobbyLost){room.resultOpen=false;room.done=false;room.entered=true}else disconnectRoom()}
    if(page==='chest'){pass();document.querySelectorAll('.rewards')[chestIndex%10]?.scrollIntoView({block:'nearest'});return}
    binding=''
    if(activeGame){paused=false;closePanel();return}
    closePanel();home();break
  case 'offline':if(room?.party){toast('Saia da equipe primeiro');break}online=false;profile=local;home();break
  case 'xunkClass':if(v&&!Object.hasOwn(A.classes,v))return;xunkClass=v;heroes();break
- case 'focus':if(!A.canSeeXunk(profile,+v))return toast('Xunk exclusivo de pacote da loja');focusId=+v;if(xunkClass&&A.heroes[focusId].role!==xunkClass)xunkClass='';heroes();if(matchMedia('(max-aspect-ratio:1/1)').matches)document.querySelector('.content').scrollTop=0;break
+ case 'focus':if(!has('hero:'+v))return previewShop56(+v);focusId=+v;if(xunkClass&&A.heroes[focusId].role!==xunkClass)xunkClass='';heroes();break
  case 'cycle':{
    let list=A.heroes.filter(h=>has('hero:'+h.id)),i=list.findIndex(h=>h.id===profile.hero)
    if(list.length===1){focusId=0;return heroes()}
