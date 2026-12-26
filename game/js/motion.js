@@ -12,41 +12,84 @@ function motionTime(s){
 // Ease only remote snapshots. Skip teleports and never delay the local firing direction.
 function visualGame(s,me,u,dt){
  if(!online||!room||room.host||s.practice)return s
- const now=performance.now(),live=new Set()
+ const now=performance.now(),live=new Set(),step=Math.min(.05,Math.max(0,dt||0))
  function sample(p,key){
-   live.add(key)
-   let q=motion.samples.get(key)
-   if(!q||Math.hypot(q.x-p.x,q.z-p.z)>2.6||p.dead){
-     q={x:p.x,z:p.z,t:s.t}
-     motion.samples.set(key,q)
+   live.add(key);
+   let q=motion.samples.get(key);
+   if(!q||p.dead||Math.hypot(q.tx-p.x,q.tz-p.z)>Math.max(2.6,Math.hypot(p.vx||0,p.vz||0)*.25+1.5)){
+     q={x:p.x,z:p.z,tx:p.x,tz:p.z,t:s.t,received:now,vx:0,vz:0};
+     motion.samples.set(key,q);
    }
    if(q.t!==s.t){
-     q.start=now;q.duration=A.clamp((s.t-q.t)*1000,65,180)
-     q.ox=q.x;q.oz=q.z;q.t=s.t
+     const elapsed=Math.max(.016,s.t-q.t);
+     const vx=(p.x-q.tx)/elapsed,vz=(p.z-q.tz)/elapsed;
+     q.vx=Number.isFinite(p.vx)?p.vx:vx;q.vz=Number.isFinite(p.vz)?p.vz:vz;
+     q.tx=p.x;q.tz=p.z;q.t=s.t;q.received=now;
    }
-   if(q.duration){
-     const f=Math.min(1,(now-q.start)/q.duration)
-     q.x=q.ox+(p.x-q.ox)*f;q.z=q.oz+(p.z-q.oz)*f
+   // Short, bounded extrapolation keeps moving targets smooth between packets.
+   // Long network gaps cannot make them drift indefinitely.
+   const gap=room.snapshotGap||100;
+   const age=Math.min(.12,Math.max(0,(now-q.received)/1000-gap/2000));
+   const k=1-Math.exp(-step*24);
+   q.x+=(q.tx+q.vx*age-q.x)*k;q.z+=(q.tz+q.vz*age-q.z)*k;
+   return {...p,x:q.x,z:q.z};
+ }
+ function movePrediction(p,cmd,time){
+   if(!cmd||time<=0)return;
+   const len=Math.hypot(cmd.x||0,cmd.z||0);
+   if(len<=.04)return;
+   const h=A.heroes[p.hero];
+   const speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,h.speed*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1);
+   const sign=p.invertUntil>s.t?-1:1;
+   // Substeps avoid skipping walls when replaying several delayed commands.
+   for(let left=Math.min(time,.35);left>1e-6;left-=1/60){
+     const n=Math.min(left,1/60)*speed/Math.max(len,.4)*sign;
+     A.move(s,p,(cmd.x||0)*n,(cmd.z||0)*n);
    }
-   return {...p,x:q.x,z:q.z}
  }
  const players=s.players.map(p=>{
-   if(p!==me||room.watch)return sample(p,'p'+p.id)
-   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash||p.vault||topoBlocked||s.countdown>0){motion.local=null;return p}
+   if(p!==me||room.watch)return sample(p,'p'+p.id);
+   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
+     motion.local=null;return p;
+   }
    let q=motion.local;
-   if(!q||Math.hypot(q.x-p.x,q.z-p.z)>2.4)q=motion.local={x:p.x,z:p.z,t:s.t};
-   const step=Math.min(.05,Math.max(0,dt||0)),len=Math.hypot(u.x||0,u.z||0);
-   const h=A.heroes[p.hero],speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,h.speed*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1);
-   const sign=p.invertUntil>s.t?-1:1, vx=len?(u.x||0)*speed/Math.max(len,.4)*sign:0,vz=len?(u.z||0)*speed/Math.max(len,.4)*sign:0;
-   if(q.t!==s.t||q.tx===undefined){q.t=s.t;q.received=now;q.tx=p.x;q.tz=p.z;}
-   const local={...p,x:q.x,z:q.z};A.move(s,local,vx*step,vz*step);
-   if(q.tx!==undefined){const age=Math.min(.15,(now-q.received)/1000+.05),target={...p,x:q.tx,z:q.tz};A.move(s,target,(p.vx||0)*age,(p.vz||0)*age);const k=1-Math.exp(-(len?3:9)*step);A.move(s,local,(target.x-local.x)*k,(target.z-local.z)*k)}
-   q.x=local.x;q.z=local.z;return {...local,angle:Number.isFinite(u.a)?u.a:p.angle,vx,vz,walk:len>.04};
- })
- const shots=s.shots.map(b=>sample(b,'b'+b.id))
- const ball=s.ball.owner<0?sample(s.ball,'ball'):s.ball
- for(const key of motion.samples.keys())if(!live.has(key))motion.samples.delete(key)
- return {...s,players,shots,ball}
+   if(!q||Math.hypot(q.x-p.x,q.z-p.z)>Math.max(3.2,Math.min(5,(room.netRTT||0)*.008+2))){
+     q=motion.local={x:p.x,z:p.z,t:-1,dx:0,dz:0};
+   }
+   const local={...p,x:q.x,z:q.z};
+   movePrediction(local,u,step);
+   if(q.t!==s.t){
+     const target={...p};
+     const history=room.netInputs||[];
+     const ackIndex=history.findIndex(e=>e.seq===room.netAck);
+     if(room.renderNet&&ackIndex>=0){
+       // Reapply movement that has not yet been reflected in the host snapshot.
+       let cursor=Math.max(now-320,history[ackIndex].time+16);
+       let cmd=history[ackIndex].u;
+       for(let i=ackIndex+1;i<history.length;i++){
+         const entry=history[i];
+         if(entry.time>cursor){movePrediction(target,cmd,(entry.time-cursor)/1000);cursor=entry.time;}
+         cmd=entry.u;
+       }
+       movePrediction(target,cmd,Math.max(0,now-cursor)/1000);
+     }else{
+       const age=Math.min(.12,(room.snapshotGap||80)/2000);
+       A.move(s,target,(p.vx||0)*age,(p.vz||0)*age);
+     }
+     q.t=s.t;q.dx=target.x-local.x;q.dz=target.z-local.z;
+   }
+   const len=Math.hypot(u.x||0,u.z||0),k=1-Math.exp(-step*(len?11:17));
+   const x=local.x,z=local.z;
+   A.move(s,local,q.dx*k,q.dz*k);
+   q.dx*=1-k;q.dz*=1-k;
+   q.x=local.x;q.z=local.z;
+   return {...local,angle:Number.isFinite(u.a)?u.a:p.angle,vx:step?(x-(q.lastX??x))/step:p.vx,vz:step?(z-(q.lastZ??z))/step:p.vz,walk:len>.04};
+ });
+ if(motion.local){motion.local.lastX=motion.local.x;motion.local.lastZ=motion.local.z;}
+ const shots=s.shots.map(b=>sample(b,'b'+b.id));
+ const ball=s.ball.owner<0?sample(s.ball,'ball'):s.ball;
+ for(const key of motion.samples.keys())if(!live.has(key))motion.samples.delete(key);
+ return {...s,players,shots,ball};
 }
 function animateXunk(o,p,s,object,dt){
  const a=o.pose??={x:p.x,z:p.z,yaw:p.angle,stride:0,run:0,forward:0,side:0,born:motion.time,fly:0,feet:o.legs.map(l=>l.position.y)}

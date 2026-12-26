@@ -5,7 +5,7 @@ const root=path.join(__dirname,'game'), peers=new Map();
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,peers:peers.size}));}
+ if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,peers:peers.size,version:'5.4.2-render-lagfix'}));}
  if(['/render-config.js','/game/render-config.js'].includes(url.pathname)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});return res.end('window.AIRA_RENDER_URL=location.origin;');}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
  let file;try{file=path.resolve(root,'.'+decodeURIComponent(url.pathname.replace(/^\/game(?=\/|$)/,'')));}catch{res.writeHead(400);return res.end();}
@@ -14,8 +14,14 @@ const server=http.createServer((req,res)=>{
  if(file.endsWith(path.sep))file+='index.html';
  fs.stat(file,(err,st)=>{if(err||!st.isFile()){res.writeHead(404);return res.end('Não encontrado');}res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});if(req.method==='HEAD')return res.end();fs.createReadStream(file).pipe(res);});
 });
-const wss=new WebSocketServer({server,path:'/relay',maxPayload:200000,perMessageDeflate:false});
-const send=(ws,p)=>{if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<524288)ws.send(JSON.stringify(p));};
+const wss=new WebSocketServer({server,path:'/relay',maxPayload:1048576,perMessageDeflate:false});
+const send=(ws,p)=>{
+ if(ws?.readyState!==WebSocket.OPEN)return;
+ // Deltas can safely be discarded under pressure: each is based on a full keyframe.
+ if(p.kind==='data'&&typeof p.data==='string'&&p.data.startsWith('{"type":"stateDelta",')&&ws.bufferedAmount>65536)return;
+ if(ws.bufferedAmount>1048576){ws.close(1013,'slow connection');return;}
+ ws.send(JSON.stringify(p));
+};
 wss.on('connection',ws=>{
  let id=null,checking=false, count=0,windowStart=Date.now();ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});
  const timer=setTimeout(()=>{if(!id)ws.close(1008,'registration timeout');},12000);

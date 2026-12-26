@@ -1,0 +1,22 @@
+AIRA 5.4 - Render
+1. Extraia o ZIP. Envie o CONTEÚDO da pasta extraída ao repositório GitHub, incluindo package.json, server.js, render.yaml e game/.
+2. No Render, crie Web Service (não Static Site), conecte o repositório.
+3. Runtime Node; Root Directory vazio se os arquivos estão na raiz (ou AIRA-5.4 se manteve a pasta).
+4. Build Command: npm install --omit=dev
+5. Start Command: npm start
+6. Health Check Path: /health. Clique Deploy.
+7. Abra a URL HTTPS fornecida pelo Render para jogar. O relay é escolhido automaticamente. Para manter GitHub Pages, edite game/render-config.js e defina window.AIRA_RENDER_URL com a URL real do serviço. Todos os jogadores devem usar a mesma versão e o mesmo relay.
+8. Se necessário, adicione a URL do Render às URLs de redirecionamento permitidas no Supabase Auth.
+Contas, saves, fila e social continuam no Supabase existente. A simulação ainda roda no anfitrião; Render encaminha pacotes, não é servidor autoritativo. Plano gratuito pode suspender por inatividade. Não foi realizado deploy real nem teste multiplayer remoto.
+
+ATUALIZAÇÃO 5.4.2 - CORREÇÕES DE LAG
+- Os comandos do convidado não dependem do Supabase Realtime quando a sala usa Render.
+- Inputs Render até 30 por segundo, estados em torno de 20 por segundo (15 em arenas grandes, ajustados conforme o número de conexões).
+- Estados completos periódicos e deltas independentes: a perda de um delta não compromete os seguintes.
+- Predição local de movimento, suavização dos demais objetos e redução temporária automática da resolução 3D se o FPS estiver baixo.
+- Diagnóstico na partida: FPS, sync/s, tempo entre comando e confirmação, idade do último pacote, indicador RENDER V2 e escala 3D.
+- O anfitrião ainda simula a partida; o servidor Render não é autoritativo.
+
+ATUALIZAR:
+Substitua os mesmos caminhos presentes neste pacote no GitHub e faça commit. No Render, faça Manual Deploy > Deploy latest commit. Abra /health: deve aparecer "version":"5.4.2-render-lagfix". Jogue pelo link do Render com os dois navegadores atualizados (Ctrl+Shift+R).
+Os testes locais comprovam o envio de comandos sem Supabase Realtime e a reconstrução de 720 estados de seis modos. Não houve teste de multiplayer pela internet nesta atualização.

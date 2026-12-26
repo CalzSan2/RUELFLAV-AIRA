@@ -1,5 +1,5 @@
 'use strict'
-// Supabase cuida da sinalização. Depois do handshake, o canal Supabase Realtime liga os dois navegadores.
+// Salas no Render usam WebSocket, sem depender do Supabase Realtime.
 const peerKey=code=>'ruelflav-v23-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -21,13 +21,27 @@ function sendPacket(ch,packet){
  ch.send(JSON.stringify(packet))
 }
 function broadcastGame(s,game){
- // Uma serialização por atualização, compartilhada por todos os participantes.
- const payload=JSON.stringify({type:'state',game},(k,v)=>{
-   if(k==='ticket'||k==='brain'||k==='memory'||k==='rushHits'||k==='queued')return
-   return typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v
- })
+ if(!s.renderNet){
+   const raw=JSON.stringify({type:'state',game:AiraSnapshots.normalize(game)});
+   for(const ch of s.channels.values())if(ch.open&&(game.winner!==null||(ch.dataChannel?.bufferedAmount||0)<65536))ch.send(raw);
+   return
+ }
+ const now=performance.now(),next=AiraSnapshots.normalize(game),frame=s.netFrame=(s.netFrame||0)+1;
+ const ack=s.netAcks||{};
+ const full={type:'state',game:next,frame,ack};
+ const keyframe=!s.netTxBase||now-s.netTxBase.time>=1000||game.winner!==null||s.netTxBase.game.players.length!==next.players.length;
+ if(keyframe)s.netTxBase={frame,game:next,time:now};
+ const base=s.netTxBase;
+ const rawFull=JSON.stringify(full);
+ const rawDelta=keyframe?null:JSON.stringify(AiraSnapshots.delta(base,next,frame,ack));
  for(const ch of s.channels.values()){
-   if(ch.open&&(game.winner!==null||ch.dataChannel?.bufferedAmount<65536||!ch.dataChannel))ch.send(payload)
+   if(!ch.open||(game.winner===null&&(ch.dataChannel?.bufferedAmount||0)>32768))continue;
+   const useDelta=!keyframe&&ch.netBase===base.frame&&rawDelta.length<rawFull.length;
+   if(ch.send(useDelta?rawDelta:rawFull)!==false){
+     // If this link missed the baseline, use its own full snapshot now and
+     // continue full snapshots until the next shared keyframe.
+     if(!useDelta)ch.netBase=frame;
+   }
  }
 }
 function openRoom(host,code,watch=false,cup=null,automatic=false){
@@ -41,6 +55,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false){
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
  try{s.peer=new (window.AIRA_RENDER_URL&&!window.localAira?window.AiraRenderPeer:window.Peer)(id,{secure:true,debug:0})}catch{return failRoom(s,'Não foi possível iniciar o Supabase Realtime.')}
  const peer=s.peer
+ s.renderNet=!!window.AiraRenderPeer&&peer instanceof window.AiraRenderPeer;
  peer.on('error',e=>{
    if(room!==s||s.live)return
    if(host&&s.members.length&&['webrtc','peer-unavailable','connection-closed'].includes(e.type)){toast('Um jogador não conseguiu entrar.');return}
@@ -91,7 +106,7 @@ function bindChannel(s,ch){
  ch.on('close',drop);ch.on('error',drop)
  ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),rejoin:topoToken()})})
  ch.on('data',raw=>{
-   if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:160000))return
+   if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
      const d=JSON.parse(raw)
      if(s.host){
@@ -118,6 +133,7 @@ function bindChannel(s,ch){
        else if(s.live&&ch.slot<A.capacity(s.mode)&&d.type==='input'){
          ch.last=performance.now()
          s.inputs[ch.slot]=A.controls(d.u)
+         if(Number.isSafeInteger(d.seq)&&d.seq>=0)(s.netPendingAcks??={})[ch.slot]=d.seq
        }
        return
      }
@@ -140,15 +156,32 @@ function bindChannel(s,ch){
        clearTimeout(s.timer)
        Object.assign(s,{me:d.me,mode:d.mode,map:d.map,members,status:window.AIRA_RENDER_URL?'Conectado via Render':'Conectado via Supabase'})
        waiting(s)
-     }else if(d.type==='state'&&s.me!==null){
-       const g=d.game
-       const received=performance.now();if(s.lastSnapshotAt){const gap=received-s.lastSnapshotAt;s.snapshotGap=s.snapshotGap?0.85*s.snapshotGap+0.15*gap:gap;}s.lastSnapshotAt=received;
-       if(!validState(s,g)||g.series&&(!s.rules.ranked||!Array.isArray(g.series.score)||g.series.score.length!==2||!g.series.score.every(x=>x===0||x===1)))throw Error()
-       g.ranked=s.rules.ranked
-       if(!s.live)startPeer(s,g)
-       else activeGame=g
-       s.last=performance.now()
-       if(g.winner!==null)finishPeer(s,g)
+     }else if((d.type==='state'||d.type==='stateDelta')&&s.me!==null){
+       if(Number.isSafeInteger(d.frame)&&d.frame<=(s.netRxFrame||0))return;
+       const g=AiraSnapshots.decode(s.netRxBase,d);
+       if(!g)return; // a new full snapshot will restore a missed baseline
+       if(!validState(s,g)||g.series&&(!s.rules.ranked||!Array.isArray(g.series.score)||g.series.score.length!==2||!g.series.score.every(x=>x===0||x===1)))throw Error();
+       const received=performance.now();
+       if(s.lastSnapshotAt&&s.live){const gap=received-s.lastSnapshotAt;s.snapshotGap=s.snapshotGap?0.85*s.snapshotGap+0.15*gap:gap;}
+       s.lastSnapshotAt=received;
+       // Retain immutable geometry across snapshots to avoid rebuilding the spatial grid.
+       const previousGame=s.live?activeGame:null;
+       if(previousGame&&g.walls&&AiraSnapshots.equal(previousGame.walls,g.walls))g.walls=previousGame.walls;
+       if(previousGame&&g.bushes&&AiraSnapshots.equal(previousGame.bushes,g.bushes))g.bushes=previousGame.bushes;
+       if(d.type==='state'&&Number.isSafeInteger(d.frame)){const baseline=structuredClone(g);if(g.walls)baseline.walls=g.walls;if(g.bushes)baseline.bushes=g.bushes;s.netRxBase={frame:d.frame,game:baseline};}
+       if(Number.isSafeInteger(d.frame))s.netRxFrame=d.frame;
+       const ack=d.ack?.[s.me];
+       if(Number.isSafeInteger(ack)&&ack!==s.netAck){
+         s.netAck=ack;
+         const entry=s.netInputs?.find(x=>x.seq===ack);
+         if(entry){const rtt=received-entry.time;s.netRTT=s.netRTT==null?rtt:s.netRTT*.85+rtt*.15;}
+       }
+       g.ranked=s.rules.ranked;
+       if(!s.live)startPeer(s,g);
+       else activeGame=g;
+       s.last=received;
+       if(g.winner!==null)finishPeer(s,g);
+
      }
    }catch{ch.close();drop()}
  })
@@ -208,7 +241,7 @@ function lobbyAction(s,key,cmd){
  publish(s)
 }
 function startPeer(s,game){
- s.spinning=false;s.done=s.resultOpen=false;s.inputs={};s.live=true;mode=s.mode;map=s.map;ranked=!!s.rules?.ranked
+ clearInterval(s.tick);s.spinning=false;s.done=s.resultOpen=false;s.inputs={};s.netPendingAcks={};s.netAcks={};s.netInputs=[];s.netAck=null;s.netRTT=null;s.netTxBase=null;s.lastSnapshotAt=0;s.snapshotGap=0;s.live=true;mode=s.mode;map=s.map;ranked=!!s.rules?.ranked
  s.bench=!!game.players[s.me]?.bench
  startGame(game,s.watch||s.bench?game.duel?.[0]??0:s.me)
  let prev=performance.now(),accum=0,sent=0
@@ -219,8 +252,12 @@ function startPeer(s,game){
    if(!s.host){
      if(now-s.last>15000){if(!topoBlocked){topoBlocked=true;topoOverlay('Conexão perdida.','Reconectar',topoReconnect)}return}
      if(s.watch)return
-     if(!s.uplink?.open||s.uplink.dataChannel?.bufferedAmount>65536||!window.airaDB?.realtime?.isConnected())return;
-     sendPacket(s.uplink,{type:'input',u})
+     if(!s.uplink?.open||(s.uplink.dataChannel?.bufferedAmount||0)>32768)return;
+     // Render is independent of Supabase Realtime; only the fallback needs it.
+     if(!s.renderNet&&!window.localAira&&!window.airaDB?.realtime?.isConnected())return;
+     const seq=s.netInputSeq=(s.netInputSeq||0)+1;
+     sendPacket(s.uplink,{type:'input',u,seq});
+     if(s.renderNet){s.netInputs.push({seq,time:now,u:{...u}});if(s.netInputs.length>120)s.netInputs.shift();}
      quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
      return
    }
@@ -236,15 +273,15 @@ function startPeer(s,game){
    s.inputs[s.me]=u
    for(const ch of s.channels.values())if(now-ch.last>550)s.inputs[ch.slot]={}
    let steps=0;while(accum>=1/60&&steps++<5){
-     A.step(game,s.inputs,1/60);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
+     A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
    }
    accum=Math.min(accum,1/60);
-   if(now-sent>=Math.max(game.mode===16?150:100,Math.ceil(s.channels.size*1000/45))||game.winner!==null){
+   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(game.mode===16?150:100,Math.ceil(s.channels.size*1000/45)))||game.winner!==null){
      sent=now
      broadcastGame(s,game)
      if(game.winner!==null)finishPeer(s,game)
    }
- },s.host?1000/60:1000/15)
+ },s.host?1000/60:s.renderNet?1000/30:1000/15)
 }
 function finishPeer(s,game){
  if(s.done||advance54(game,s))return

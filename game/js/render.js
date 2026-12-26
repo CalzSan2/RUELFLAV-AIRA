@@ -328,8 +328,9 @@ function arena(s){
  }
  resize()
 }
+let netRenderScale=1;
 function resize(){
- const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio,settings.quality==='Baixa'?1:2,settings.res/w)
+ const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio,settings.quality==='Baixa'?1:2,settings.res/w)*(online&&room?.live?netRenderScale:1)
  const hud=el('hud');hud.width=w*ratio;hud.height=h*ratio
  if(renderer)renderer.setSize(w*ratio,h*ratio,false)
  setArenaLens(false)
