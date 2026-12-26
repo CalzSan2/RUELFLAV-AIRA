@@ -192,7 +192,7 @@ const penalty61=(()=>{
   const step=clamp(flight/.62),t=clamp((flight-.62)/.67),after=q.phase==='result'?2.1-q.delay:0
   const end=q.result==='TEMPO ESGOTADO'
   const dive=q.dive||{x:0,y:0},shot=q.shot||{x:0,y:0}
-  const leap=clamp((t-.045)*1.16),dx=2.8*dive.x,reach=clamp((Math.abs(dx)-.18)/1.9)
+  const leap=1-(1-clamp((t-.045)*1.16))**1.35,dx=2.8*dive.x,reach=clamp((Math.abs(dx)-.18)/1.9)
   const mates=s.players.filter(v=>v.team===q.team&&v.id!==q.shooter&&!v.bench).slice(0,2)
   for(let i=0;i<mates.length;i++){
    const o=actor(mates[i]),x=i?2.96:-2.65
@@ -233,7 +233,64 @@ const penalty61=(()=>{
    save.arms[i].rotation.set(-.26-.18*brace-stretch*(.41+lift*.96)-impact*.22,0,sign*(.46+.1*brace+stretch*((lead?1.6:.84)+.53*lift)))
    save.elbows[i].rotation.x=-.47*(1-stretch)-.33*impact
   }
+  // Anticipation, contact, follow-through, landing and reactions stay local.
+  // No animation reads either private choice before the shared flight.
+  const ease65=n=>clamp(n)**2*(3-2*clamp(n))
+  const swing65=(n,start,duration)=>Math.sin(Math.PI*clamp((n-start)/duration))
+  const clock=now*.001,idle=1-ease65(flight/.28),breath=Math.sin(clock*3.9),sway=Math.sin(clock*4.8)
+  const run=Math.sin(step*Math.PI),stride=Math.sin(step*Math.PI*3.5)*run
+  const plant=swing65(flight,.31,.32),strike=swing65(flight,.535,.38)
+  const recover=swing65(flight,.76,.44),hit65=ease65(after/.43),goal=q.result==='GOL!'
   const deflect=q.result==='DEFESA!'
+  const wave65=goal?hit65:0
+  const direction=shot.x||0
+  kick.a.position.x+=.058*sway*idle+.055*stride-.09*plant
+  kick.a.position.y+=.065*Math.abs(stride)+wave65*.105*Math.abs(Math.sin(after*6.5))
+  kick.a.rotation.y+=.13*plant-.24*strike-direction*t*.24
+  kick.body.rotation.x=.065+.037*breath*idle+.18*plant+.11*strike+.08*recover+.18*hit65*(goal?-1:1)
+  kick.body.rotation.z=.05*stride-.14*strike+.03*sway*idle
+  kick.head.rotation.x=.095+.12*plant-.17*t+.32*hit65*(goal?-.45:1)
+  kick.head.rotation.y=.07*sway*idle-.42*direction*t-kick.body.rotation.y*.49
+  kick.legs[0].rotation.x=.39*stride+.51*plant-1.22*strike+.31*recover
+  kick.legs[1].rotation.x=-.51*stride-.22*plant+.21*strike
+  for(let i=0;i<2;i++){
+   const sign=i?1:-1,phase=clock*3+i*2
+   kick.knees[i].rotation.x+=.13*idle+.45*Math.max(0,sign*stride)+.33*recover
+   kick.arms[i].rotation.x+=sign*(.09*sway*idle-.43*stride)+.05*breath-.34*wave65
+   kick.arms[i].rotation.z+=sign*(.08+.035*Math.sin(phase)+wave65*(1.82+.23*Math.sin(after*7)))
+   kick.elbows[i].rotation.x-=.16*run+.24*wave65
+  }
+  const weight=(1-leap)*sway,load=swing65(flight,.36,.37),land=swing65(after,.015,.41)
+  const spring=1-ease65(after/1.12),up=ease65((after-.37)/.77)
+  save.a.position.x+=.21*weight-.25*dx*up
+  save.a.position.z+=.13*load+.21*launch
+  save.a.rotation.z=-roll*(1-up)+.065*weight+.15*land*Math.sign(dx)
+  save.a.position.y=Math.max(.01,save.a.position.y+.13*launch+.045*Math.abs(weight)-.21*load)
+  save.body.rotation.x+=.16*(1-leap)+.14*load+.25*land+.22*swing65(after,.37,.69)
+  save.head.rotation.x=-.21*(1-leap)-.32*leap*dive.y-.14*deflect*hit65
+  save.head.rotation.y-=.13*weight+.26*t*direction
+  save.body.rotation.y=.13*weight-.18*dx*launch
+  for(let i=0;i<2;i++){
+    const side=i?1:-1,foot=Math.max(0,side*weight),lead=side*dx>=0
+    save.legs[i].rotation.x-=.19*brace+.32*load+.23*foot+.47*land
+    save.knees[i].rotation.x+=.34*foot+.65*load+.56*land+.6*swing65(after,.33,.8)
+    save.arms[i].rotation.x+=.12*weight-.29*load-.35*land-.29*impact
+    save.arms[i].rotation.z+=side*(.11*breath*(1-leap)+.33*load+.23*launch-.47*land+(deflect?.44:0)*up)
+    save.elbows[i].rotation.x-=.22*foot+.36*load+(lead?.28:.5)*land+.14*spring
+  }
+  mates.forEach((mate,i)=>{
+    const o=rigs.get(mate.id),phase=clock*3.8+i*1.85,cheer=goal?ease65((after-.08*i)/.29):0
+    o.body.rotation.x=.065+.085*run+(goal?-.12:.22)*hit65
+    o.body.rotation.y=.08*Math.cos(phase)
+    o.head.rotation.x=.044*Math.sin(phase)+.26*hit65*(goal?-1:1)
+    o.head.rotation.y+=.22*direction*t
+    for(let j=0;j<2;j++){
+     const side=j?1:-1
+     o.arms[j].rotation.set(-.21+.13*Math.sin(phase+j)-.74*run,0,side*(.1+.07*Math.cos(phase)+cheer*(2.11+.31*Math.sin(phase*2))))
+     o.elbows[j].rotation.x=-.26-.44*run-.38*cheer
+     o.knees[j].rotation.x=.06+.22*cheer*Math.abs(Math.cos(after*6))
+    }
+  })
   ball.position.set(shot.x*2.8*t+(deflect?after*1.34:0),Math.max(.229,.229+(1.338+shot.y*1.29)*t+.63*Math.sin(t*Math.PI)-after*after*4),8-7.86*t+(end?0:deflect?Math.min(4,after*4):-Math.min(1.35,after*5)))
   ball.rotation.set(-t*22,t*11,0)
   ball.children[0].castShadow=true

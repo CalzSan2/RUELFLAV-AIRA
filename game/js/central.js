@@ -5,7 +5,7 @@ const rankColors=['#efa15e','#c4e1fd','#ffcf38','#48f4ff','#fe728c','#d995ff']
 function center(){
  const tier=A.division(profile),recent=profile.log.slice(0,10)
  const wins=recent.filter(x=>x.result==='Vitória').length,ko=recent.reduce((n,x)=>n+(+x.kills||0),0)
- panel('center','Central Aira',button('players57',icon('trophy')+' Ver jogadores • Ranking de troféus','btn hot')+'<div class="league"><div><small>LIGA • '+profile.ladder+' PONTOS</small><h2 style="color:'+rankColors[tier]+'">'+A.divisions[tier]+'</h2>'+progress(tier===5?200:profile.ladder%200,200)+'</div><div><small>RANQUEADA • MD3</small><h3>+32 por vitória  /  −18 por derrota</h3>Nível 11 para todos os participantes.</div></div><small>'+A.divisions.join('  •  ')+'</small><div class="stats56"><div><small>ÚLTIMAS '+recent.length+' PARTIDAS</small><h2>'+wins+' vitórias  ·  '+ko+' abates</h2><div>'+recent.map(x=>'<i class="'+(x.result==='Vitória'?'win56':x.result==='Empate'?'draw56':'loss56')+'">'+(x.result==='Vitória'?'V':x.result==='Empate'?'E':'D')+'</i>').join('')+'</div></div>'+button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','station')+'</div>')
+ panel('center','Central Aira',progressLink65()+button('players57',icon('trophy')+' Ver jogadores • Ranking de troféus','btn hot')+'<div class="league"><div><small>LIGA • '+profile.ladder+' PONTOS</small><h2 style="color:'+rankColors[tier]+'">'+A.divisions[tier]+'</h2>'+progress(tier===5?200:profile.ladder%200,200)+'</div><div><small>RANQUEADA • MD3</small><h3>+32 por vitória  /  −18 por derrota</h3>Nível 11 para todos os participantes.</div></div><small>'+A.divisions.join('  •  ')+'</small><div class="stats56"><div><small>ÚLTIMAS '+recent.length+' PARTIDAS</small><h2>'+wins+' vitórias  ·  '+ko+' abates</h2><div>'+recent.map(x=>'<i class="'+(x.result==='Vitória'?'win56':x.result==='Empate'?'draw56':'loss56')+'">'+(x.result==='Vitória'?'V':x.result==='Empate'?'E':'D')+'</i>').join('')+'</div></div>'+button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','station')+'</div>')
 }
 function training(){
  if(!A.canSeeXunk(profile,trainingId))trainingId=profile.hero;
@@ -15,7 +15,7 @@ function training(){
  const content='<div class="label57"><h3>'+h.name+'</h3><b>'+(max?'Nível máximo':'Nível '+a.level+' → '+(a.level+1))+'</b></div><div class="levels57">'+Array.from({length:11},(_,i)=>'<i class="'+(i<a.level?'lit':'')+'">'+(i+1)+'</i>').join('')+'</div><div class="stats57">'+stat('Vida',h.hp)+stat('Dano base',h.damage)+'<div class="stat57"><small>Bônus atual</small><b>+'+bonus+'%</b></div></div>'+
  '<section class="master57"><b>Maestria • '+a.mastery+' / 300</b>'+progress(a.mastery,300)+'<small>'+(a.mastery>=300?'Título conquistado':'Prêmio')+' • '+A.titles[h.id]+'</small></section>'+
  '<h3>Passiva equipada</h3><div class="traits57">'+button('talent:0','<b>Recarga</b><small>+12% de FIX</small>',active(!a.talent,'trait57'))+button('talent:1','<b>Fúria</b><small>+18% de dano com menos de 50% de vida</small>',active(!!a.talent,'trait57'))+'</div>'+
- '<div class="gear56"><b>'+settings.keys.gear+' • '+A.gear56[h.id][0]+' • 16 s</b><p>'+A.gear56[h.id][1]+'</p></div><div class="move"><b>'+settings.keys.ultra+' • ULTRAFIX</b><p>Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</p></div>'
+ gearCard651(h.id)+'<div class="move"><b>'+settings.keys.ultra+' • ULTRAFIX</b><p>Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</p></div>'
  studio57('training',h.id,profile.skins[h.id]||0,content,button('upgrade',max?'Nível máximo':profile.coins<cost?'Faltam '+(cost-profile.coins)+' moedas':icon('coin')+' Evoluir • '+cost,'btn hot',!own||max||profile.coins<cost))
 }
 function identity(){
@@ -64,3 +64,33 @@ function extraAction(k,v){
  return networkAction(k,v)
 }
 
+
+function journey65(){
+ const total=A.story.length, at=Math.max(0,Math.min(total,Math.trunc(profile.chapter)||0))
+ const percent=Math.round(100*at/total)
+ return {at,total,percent}
+}
+function progressLink65(){
+ const {at,total,percent}=journey65()
+ return button('progress65','Progresso • '+percent+'%　'+(at===total?'História concluída':'Ver o que falta')+'  ›','btn path65')
+}
+function progress65(){
+ const {at,total,percent}=journey65(),done=at===total,next=Math.min(total-1,at)
+ const memory=new Set(A.story.map((_,i)=>i).filter(i=>profile.memories?.includes(i)))
+ const missing=A.medals.filter(([,key,goal])=>(profile.all[key]||0)<goal)
+ const medals=A.medals.length-missing.length
+ const chapter=A.chapters[Math.floor(next/5)]
+ const num=n=>String(n).padStart(2,'0')
+ const hero='<section class="map65" style="--land:url(assets/sortep/'+chapter[1]+'-ai.png)"><div class="wheel65" style="--pc:'+percent+'%"><strong>'+percent+'%</strong></div><div><small>HISTÓRIA　 /　 '+at+' DE '+total+' FASES</small><h2>'+(done?'Você zerou Aira!':'Faltam '+(100-percent)+'% para zerar')+'</h2><p>'+(done?'Você venceu a última fase. Pode voltar para buscar as memórias.':'Vença '+(total-at===1?'a última fase.':'as '+(total-at)+' fases restantes em ordem.')+'<br>Próxima fase '+num(at+1)+' • '+A.story[next][0])+ '</p>'+button('scene:'+next,done?'Rever final':at?'Continuar história':'Começar história','btn hot')+'</div></section>'
+ const chapters=A.chapters.map(([name],i)=>{
+  const count=Math.min(5,Math.max(0,at-5*i)),lock=at<5*i,open=count<5&&!lock
+  return button('chapter:'+i,'<small>CAP. '+num(i+1)+'　 ·　'+(lock?'Após a fase '+5*i:open?'Em curso':'✓ Concluído')+'</small><b>'+name+'</b>'+progress(count,5)+'<span>'+count+' / 5 fases</span>','chapter65 '+(open?'now65':''),lock)
+ }).join('')
+ const memories=A.story.map(([title],i)=>memory.has(i)?'':button('scene:'+i,num(i+1)+' • '+title,'btn',i>at)).join('')
+ const achievements=missing.map(([name,key,goal])=>{
+  const n=profile.all[key]||0
+  return '<article class="quest58"><small>'+n+' / '+goal+'</small><h3>'+name+'</h3>'+progress(n,goal)+'<small>Restam '+(goal-n)+'</small></article>'
+ }).join('')
+ const extra='<h2>Extras opcionais</h2><p>Você pode zerar a história sem completar estes desafios.</p><details><summary>Memórias　'+memory.size+' / '+total+'</summary><p>Encontre o fragmento e vença a fase na mesma partida. Escolha uma fase disponível para recuperar a memória.</p>'+(memories||'Todas as memórias recuperadas!')+'</details><details><summary>Conquistas　'+medals+' / '+A.medals.length+'</summary><div class="cards58">'+(achievements||'Todas as conquistas desbloqueadas!')+'</div></details>'
+ panel('progress65','Progresso de Aira','<div class="journey65">'+hero+'<h2>Capítulos</h2><div class="chapters65">'+chapters+'</div>'+extra+'</div>')
+}

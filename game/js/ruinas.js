@@ -79,10 +79,5 @@ function ruinMenu(){
 }
 function ruinVault(showReward=false){
  const p=profile,c=p.ruinChest&&(showReward||!p.ruinChest.reward)?p.ruinChest:{stage:1}
- const r=c.reward
- panel('ruinVault','Ruínas • Baús RVM','<div class="vault"><h2>'+(r?'Recompensa recebida!':'Estágio '+c.stage+' de 10')+'</h2><small>'+p.ruinChests+' baús disponíveis</small>'+
- button('ruinRoll',chestArt(c.stage,!!r),'bigChest',!!r)+
- (r?'<div class="prize">'+icon('coin')+r.coins+' moedas '+icon('gem')+r.gems+' Vandais • '+r.xp+' XP</div>'+skinPrize(r.skin)+(p.ruinChests?button('ruinVault','Próximo baú','btn hot'):button('ruins','Voltar ao evento','btn hot')):
- '<p>O baú pode melhorar até o estágio 10. Clique para tentar a sorte!</p>'+button('ruinRoll','Abrir baú','btn hot'))+'</div>')
+ panel('ruinVault','Ruínas • Baú RVM',vaultPage64(c,true))
 }
-

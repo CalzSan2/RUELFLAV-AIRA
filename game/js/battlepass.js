@@ -60,19 +60,23 @@ A.roll=(p,now=Date.now())=>{
 A.level=p=>1+Math.floor(p.xp/300)
 A.availableXP=p=>Math.max(0,p.xp-(p.spentXP||0))
 A.chestReward=stage=>({coins:40+stage*25,gems:stage*4+(stage===10?60:0),xp:100+stage*35})
-A.openChest=(p,i)=>{
+A.openChest=(p,i,seal=false)=>{
  if(!Number.isInteger(i)||i<0||i>=A.tier(p))throw Error('Patamar bloqueado')
  const c=p.chests[i]??={stage:1}
- return A.rollChest(p,c)
+ return A.rollChest(p,c,seal)
 }
-A.openRuinChest=p=>{
+A.openRuinChest=(p,seal=false)=>{
  if(!p.ruinChests)throw Error('Você já abriu todos os baús de Ruínas.')
  if(!p.ruinChest||p.ruinChest.reward)p.ruinChest={stage:1}
- A.rollChest(p,p.ruinChest)
+ A.rollChest(p,p.ruinChest,seal)
  if(p.ruinChest.reward)p.ruinChests--
 }
-A.rollChest=(p,c)=>{
+A.rollChest=(p,c,seal=false)=>{
  if(c.reward)throw Error('Este baú já foi aberto')
+ if(seal){
+   if(c.sealed||c.stage>=10)throw Error('Selo indisponível neste baú')
+   c.sealed=true;c.stage++;return
+ }
  if(c.stage<10&&Math.random()<.78){c.stage++;return}
  const r=c.reward=A.chestReward(c.stage)
  p.coins+=r.coins;p.gems+=r.gems;p.xp+=r.xp;p.passXP+=r.xp

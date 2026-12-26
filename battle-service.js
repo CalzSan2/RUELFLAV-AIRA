@@ -11,7 +11,7 @@ const rankedModes=[0,2,3,4,5,6,9,10,13,14,18];
 function member(A,m){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk inválido.');
  // Online already uses equalized character levels (see owner.js).
- return {accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
+ return {accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
 }
 function readCup(c){
  if(!c)return null;
@@ -100,13 +100,13 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
    const time=now(),g=codec.normalize(m.game),frame=++m.frame;
    const key=force||!m.base||time-m.base.time>=1000||m.game.winner!==null;
    if(key)m.base={frame,game:g,time};
-   const full=JSON.stringify({kind:'battleState',matchId:m.id,round:m.round,type:'state',frame,game:g,ack:m.acks});
+   let full;const fullPacketText=()=>full??=JSON.stringify({kind:'battleState',matchId:m.id,round:m.round,type:'state',frame,game:g,ack:m.acks});
    const delta=key?null:JSON.stringify({kind:'battleState',matchId:m.id,round:m.round,...codec.delta(m.base,g,frame,m.acks)});
    for(const p of m.participants.values()){
      if(!isOpen(p.ws))continue;
-     if(!force&&p.ws.bufferedAmount>65536)continue;
-     const useDelta=delta&&p.base===m.base.frame&&delta.length<full.length;
-     if(send(p.ws,useDelta?delta:full)!==false&&!useDelta)p.base=frame;
+     if(!force&&p.ws.bufferedAmount>32768)continue;
+     const useDelta=delta&&p.base===m.base.frame;
+     if(send(p.ws,useDelta?delta:fullPacketText())!==false&&!useDelta)p.base=frame;
    }
    m.lastSent=time;
  }
@@ -186,8 +186,8 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
        }
        m.acc=Math.max(0,Math.min(m.acc,STEP*2));
        if(m.game.winner!==null){finish(m,time);continue;}
-       const interval=m.engine.A.large(m.mode)?1000/15:1000/20;
-       if(time-m.lastSent>=interval-5)broadcast(m);
+       const interval=m.engine.A.large(m.mode)?1000/18:1000/24;
+       if(time-m.lastSent>=interval-8)broadcast(m);
      }catch(e){
        log.error?.('battle failed:',m.id,e.stack||e.message);
        for(const p of m.participants.values())if(isOpen(p.ws))error(p.ws,'A partida foi interrompida pelo servidor.');

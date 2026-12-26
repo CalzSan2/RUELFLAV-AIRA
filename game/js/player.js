@@ -57,7 +57,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
      if(!pool.includes(hero))hero=pick()
      used.add(hero);current.add(hero)
    }
-   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,gange:!!h?.gange,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:practice?100:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)

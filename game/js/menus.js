@@ -5,6 +5,7 @@ let settings=A.load('options',defaults),local=A.roll(A.load('profile',A.profile(
 // Profiles that already played before 6.0 can revisit the school from Help.
 if(local.academy60==null)local.academy60=(local.log?.length||local.trophies||local.xp)?'done':0
 A.ensureIdentity(local);A.save('profile',local)
+if(settings.visualXunk!=='Camadas 6.5')settings.visualXunk='Clássico 6.3'
 if(!settings.keys.wake)settings.keys.wake=[...'BVNMLKJH'].find(v=>!Object.values(settings.keys).includes(v))
 for(const [cmd,key] of [['gear','G'],['ultra','X']])if(!settings.keys[cmd])settings.keys[cmd]=[...key+'VXCGHTZY'].find(v=>!Object.values(settings.keys).includes(v))
 if(!settings.keys.pass)settings.keys.pass=[...'RTYUIOPG'].find(k=>!Object.values(settings.keys).includes(k))
@@ -58,6 +59,9 @@ function panel(id,title,html,close=true,footer=""){
  page=id;el('modal').hidden=false
  el('modal').innerHTML='<div role="dialog" aria-label="'+title+'" class="panel rim"><header><h1>'+title+'</h1><div class="funds">'+(activeGame?'':icon('coin')+profile.coins+icon('gem')+profile.gems)+'</div>'+(close?button('close','×','close rim'):'')+'</header><div class="content">'+html+'</div>'+footer+'</div>'
  document.querySelector('.content').scrollTop=y;paint()
+ if(id==='chest'||id==='ruinVault'){
+   try{vault63(!!document.querySelector('.vault .prize'))}catch(err){console.warn(err);document.querySelector('.vault .bigChest').innerHTML=chestArt(+document.querySelector('.vault').dataset.level,!!document.querySelector('.vault .prize'))}
+ }
 }
 function closePanel(){el('toast').className='';page='';el('modal').hidden=true;el('modal').innerHTML=''}
 const grid=a=>'<div class="grid">'+a.join('')+'</div>'
@@ -67,6 +71,14 @@ function xunkPortrait(id,skin){
  return art(id,skin)
 }
 let xunkClass="",infoMode57=false;
+function gearCard651(id){
+ const [title,description]=A.gear56[id],owned=has('gear:'+id),missing=A.powerPrice-profile.coins
+ const price=A.powerPrice.toLocaleString('pt-BR')
+ const label=owned?'✓ Acessório adquirido':'Comprar acessório • '+price+' moedas'
+ return '<div class="gear56 gear651"><b>'+settings.keys.gear+' • '+title+' / 16 s</b><p>'+description+'</p>'+
+ button('buy:gear:'+id,label,owned?'btn':'btn hot',owned||!has('hero:'+id)||missing>0)+
+ (!owned?'<small>'+(missing>0?'Faltam '+missing.toLocaleString('pt-BR')+' moedas. ':'')+'Uso grátis no treino.</small>':'')+'</div>'
+}
 function heroes(){
  const visible=A.collectionHeroes(profile);
  if(!has('hero:'+focusId))focusId=profile.hero;
@@ -82,8 +94,8 @@ function heroes(){
  const forms=A.forms[h.id]
  const specs='<div class="move"><h3>'+h.attack+'</h3><p>'+A.basicInfo[h.id]+'</p>'+(forms?'<b>'+settings.keys.form+' • Alternar modo</b>'+forms.map(f=>'<p><strong style="color:'+f.color+'">'+f.name+' ('+f.damage+')</strong> '+f.info+'</p>').join(''):'<small>Dano '+h.count+' × '+h.damage+' • Alcance '+h.range+' m</small>')+'</div>'+
  '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+A.superInfo[h.id]+'</p><small>'+settings.keys.special+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+settings.keys.wake+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
- const actions='<div class="actions">'+button('try','Treinar')+button('select:'+h.id,equipped?'Em uso':'Selecionar','btn hot',equipped)+'</div>'
- const gear='<div class="gear56"><b>'+settings.keys.gear+' • '+A.gear56[h.id][0]+' / 16 s</b><p>'+A.gear56[h.id][1]+'</p></div>'
+ const actions='<div class="actions">'+button('try','Treino livre')+button('select:'+h.id,equipped?'Em uso':'Selecionar','btn hot',equipped)+'</div>'
+ const gear=gearCard651(h.id)
  const tabs='<div class="label57">'+button('collection57','Coleção • '+collected+' / '+total,'soft57 '+(!infoMode57?'picked':''))+button('bio57','Habilidades','soft57 '+(infoMode57?'picked':''))+'</div>'
  const content=infoMode57?'<div class="bio57"><div class="move"><h3>'+h.name+'</h3><p>'+h.bio+'</p><b>♥ '+h.hp+' PV base • '+h.speed+' m/s</b></div>'+gear+specs+'</div>':classFilters+'<div class="roster57">'+lineup+'</div>'+button('store56','Conhecer Xunks na loja  ›','btn')
  studio57('heroes',h.id,skin,tabs+content,actions)
@@ -118,7 +130,7 @@ function account(){
  const head=banner58('NÍVEL '+A.level(p)+' • '+esc25(profileBadge(p)),esc25(p.name),'<code>'+p.accountId+'</code> '+button('copy57','Copiar ID','btn')+progress(p.xp%300,300),'<canvas id="profile58"></canvas>','castelo-ai')
  const stats=[['Troféus',p.trophies],['Partidas',a.games],['Vitórias',a.wins],['Abates',a.kills],['Aproveitamento',Math.round(100*(a.wins||0)/Math.max(1,a.games||0))+'%'],['Xunks',A.collectionHeroes(p).length+' / '+A.heroes.length]]
  let content=''
- if(!tab)content='<div class="cards58">'+stats.map(([title,n])=>'<article class="quest58"><small>'+title+'</small><h2>'+(n||0)+'</h2></article>').join('')+'</div><div class="bar57"><b>'+esc25(A.heroes[p.hero].name)+' • '+esc25(p.clan||'Sem clã')+'</b>'+button('players57','Ranking de jogadores','btn hot')+'</div>'
+ if(!tab)content=progressLink65()+'<div class="cards58">'+stats.map(([title,n])=>'<article class="quest58"><small>'+title+'</small><h2>'+(n||0)+'</h2></article>').join('')+'</div><div class="bar57"><b>'+esc25(A.heroes[p.hero].name)+' • '+esc25(p.clan||'Sem clã')+'</b>'+button('players57','Ranking de jogadores','btn hot')+'</div>'
  if(tab===1)content='<div class="bar57"><input id="nickname" maxlength="16" value="'+esc25(p.name)+'">'+button('rename','Salvar nome','btn hot')+button('identity','Títulos e visual')+'</div><div class="tabs">'+[...new Set([...p.items,'effect:0'])].filter(k=>/^(effect|emote|avatar):/.test(k)).map(k=>{
  const [type,n]=k.split(':');return button('equip:'+k,icon(A.labels[n]?n:'bolt')+(k==='effect:0'?'Impacto padrão':A.item(k)),active(String(p[type])===n,'btn'))
  }).join('')+'</div>'
@@ -130,23 +142,11 @@ function account(){
 
 let chestIndex=0,chestBusy=false
 function chestArt(stage,open=false){
- const c=['#2699eb','#147afb','#26cebc','#2ec575','#884cff','#b645fc','#ff4984','#ff7426','#ffbc20','#ffee66'][stage-1]
- return '<svg class="rvm '+(open?'unlocked':'')+'" viewBox="0 0 240 192" fill="'+c+'" stroke="#0b1336" stroke-width="6" stroke-linejoin="round" aria-label="Baú RVM">'+
- '<ellipse fill="#06112c" opacity=".45" stroke="none" cx="120" cy="171" rx="102" ry="14"/>'+
- '<g class="lid"><path d="M20 93V66Q20 33 52 33H188Q220 33 220 66V93Z"/><path fill="#fff" opacity=".35" stroke="none" d="M24 62Q32 36 53 36H187Q204 36 210 53H48Z"/><path fill="url(#gold)" d="M39 87V56Q39 42 49 32H74Q61 45 61 63V87ZM179 87V63Q179 45 166 32H191Q201 42 201 56V87Z"/></g>'+
- '<path d="M23 88H217L212 153Q210 167 194 167H46Q30 167 28 153Z"/><path fill="#141353" opacity=".33" stroke="none" d="M31 103H210L208 144H35Z"/>'+
- '<path fill="url(#gold)" d="M15 80H225V102H206V144H215V158L204 168H178V144H184V102H56V144H62V168H36L25 158V144H34V102H15Z"/>'+
- '<path fill="#ffea75" d="M84 75H156L162 82V124L151 135H89L78 124V82Z"/><rect x="86" y="84" width="68" height="40" rx="6" fill="#201950" stroke="#dc7c16" stroke-width="3"/>'+
- '<text x="120" y="117" text-anchor="middle" style="font:28px Lucky" fill="#ffe550" stroke="none">RVM</text></svg>'
+ return '<img class="rvm thumb64" draggable="false" alt="Baú RVM · '+(open?'Aberto':'Estágio '+stage)+'" src="assets/real62/vault'+(open?'Open':'')+'64.webp">'
 }
 function chest(){
- const c=profile.chests[chestIndex]||{stage:1},done=!!c.reward
- const reward=c.reward||A.chestReward(c.stage)
- const meter=Array.from({length:10},(_,i)=>'<i class="'+(i<c.stage?'lit':'')+'"></i>').join('')
- panel('chest','Baú RVM • Patamar '+(chestIndex+1),'<div class="vault"><h2>'+(done?'Recompensa recebida!':'Estágio '+c.stage+' de 10')+'</h2><div class="stages">'+meter+'</div>'+
- button('roll:'+chestIndex,chestArt(c.stage,done),'bigChest',done)+
- '<div class="prize">'+icon('coin')+reward.coins+' moedas '+icon('gem')+reward.gems+' Vandais • '+reward.xp+' XP</div>'+skinPrize(reward.skin)+
- (done?button('pass','Voltar ao passe','btn hot'):'<p>'+(c.stage===10?'O prêmio máximo é seu. Clique para abrir!':'Clique no baú • 78% de chance de melhorar, 22% de abrir agora. Pode vir uma skin!')+'</p>'+button('roll:'+chestIndex,c.stage===10?'Abrir baú':'Tentar a sorte','btn hot'))+'</div>')
+ const c=profile.chests[chestIndex]||{stage:1}
+ panel('chest','Baú RVM',vaultPage64(c))
 }
 function passReady57(p,range=-1){
  const owned=new Set(p.passClaims),start=range<0?0:range*10,end=Math.min(A.tier(p),range<0?90:start+10)
@@ -179,11 +179,11 @@ function options(){
  function select(key,label,opts){return '<label>'+label+' <select data-set="'+key+'">'+opts.map(v=>'<option '+(v===settings[key]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
  const tab=filters58.settings,labels={up:'Cima',left:'Esquerda',down:'Baixo',right:'Direita',special:'Super',mood:'Emote',form:'Modo de luta',pass:'Passe',gear:'Acessório',ultra:'ULTRAFIX',wake:'Gange'}
  const groups=[
- '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('lang','Idioma',['pt-BR'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
+ '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('visualXunk','Visual dos Xunks',['Clássico 6.3','Camadas 6.5'])+select('lang','Idioma',['pt-BR'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>Escolha uma ação e pressione a nova tecla. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure o botão esquerdo para mirar e solte para atacar. O botão direito ataca o rival visível mais próximo. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos • SORTEP NIAK')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.3',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.5.1 CLÁSSICO',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu}
@@ -191,14 +191,20 @@ let binding=''
 document.addEventListener('input',e=>{
  const key=e.target.dataset.set
  if(!key)return
- settings[key]=['quality','lang'].includes(key)?e.target.value:+e.target.value
+ settings[key]=['quality','lang','visualXunk'].includes(key)?e.target.value:+e.target.value
  if(e.target.type==='range')e.target.nextElementSibling.value=settings[key]
  A.save('options',settings)
+ if(key==='visualXunk'){
+  portraitCache.clear()
+  if(!activeGame)home()
+  toast('Visual dos Xunks • '+settings.visualXunk+(activeGame?' • A partir da próxima partida':''))
+ }
 })
 async function change(action,v){
  A.change(profile,action,v);A.save('profile',profile);syncPartyMember()
  home()
  if(action==='select')closePanel()
+ else if(page==='training')training()
  else pages[page]?.()
  if(['kit','sortepPack','deal','gift'].includes(action))toast(action==='gift'?'Presente diário resgatado!':(action==='kit'||action==='sortepPack')?'Pacote adquirido!':'Skin adquirida!')
  // Somente compras possuem uma chave de item textual. O passe usa um índice numérico.
@@ -209,6 +215,8 @@ async function change(action,v){
 }
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
+ if(k==='test651')return swapTrial651()
+ if(k==='progress65')return progress65()
  if(k==='penPractice')return penalty61.practice()
  if(k==='academy')return academy60.start(true)
  if(k==='filter58'){
@@ -251,11 +259,11 @@ async function click(cmd){
  case 'market':marketPage=+v;shop();document.querySelector('.content').scrollTop=0;break
  case 'gift':case 'kit':case 'sortepPack':case 'deal':return change(k,['kit','sortepPack'].includes(k)?+v:v)
  case 'chest':chestIndex=+v;chest();break
- case 'roll':
+ case 'seal64':case 'roll':
    if(chestBusy||page!=='chest'||chestIndex!==+v)return
    chestBusy=true
    try{
-     await change('chest',+v)
+     await change(k==='seal64'?'seal64':'chest',+v)
      const c=profile.chests[+v]
      tone(295,.32,false,c.reward?1280:410+c.stage*43)
    }finally{chestBusy=false}
@@ -280,10 +288,10 @@ async function click(cmd){
  case 'ruins':ruinMenu();break
  case 'eventSelect':if(room?.party)return toast('Escolha o modo pelo menu da equipe');mode=16;map=12;ranked=false;closePanel();home();if(v==='net')return showNetwork('network');online=false;return launchOffline()
  case 'ruinVault':return ruinVault()
- case 'ruinRoll':
+ case 'ruinSeal64':case 'ruinRoll':
    if(page!=='ruinVault'||chestBusy)return
    chestBusy=true
-   try{A.openRuinChest(profile);A.save('profile',profile);home();ruinVault(true);tone(330,.2,false,profile.ruinChest.reward?1200:570)}
+   try{A.openRuinChest(profile,k==='ruinSeal64');A.save('profile',profile);home();ruinVault(true);tone(330,.2,false,profile.ruinChest.reward?1200:570)}
    finally{chestBusy=false}
    break
  case 'modeGroup':modeGroup=v;return modes();
@@ -297,7 +305,7 @@ async function click(cmd){
  case 'look':lookId=+v;wardrobe();break
  case 'patamares':passPage=+v;pass();document.querySelector('.content').scrollTop=0;break
  case 'play':if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
- case 'try':if(!A.canSeeXunk(profile,focusId))return toast('Desbloqueie o Xunk primeiro');if(room?.party)return toast('Saia da equipe para treinar');startGame(A.create(3,map,[A.member(profile,focusId)],true),0);break
+ case 'try':return playTrial651(focusId,profile.skins[focusId]||0,map)
  case 'pause':if(activeGame?.winner===null)pauseGame();break
  case 'exit':return leaveGame()
  case 'again':if(page==='result'&&topoReplay)return topoSolo();closePanel();return click('play')

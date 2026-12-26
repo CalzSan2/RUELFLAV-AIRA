@@ -20,7 +20,11 @@ function start(leader,other,extra={}){
  return service.matches.get(joined.packet.matchId);
 }
 function step(ms){const end=clock+ms;while(clock+1000/60<=end+1e-6){clock+=1000/60;service.tick();}clock=end;service.tick();}
+guest.lobbyMember.hasGear=true;
+host.lobbyMember.hasGear='true';
 const m=start(host,guest);
+assert.equal(m.game.players[0].hasGear,false);
+assert.equal(m.game.players[1].hasGear,true);
 assert.equal(m.game.players[0].bot,false);assert.equal(m.game.players[1].bot,false);
 assert.equal(m.game.players[1].hero,1);
 assert.equal(sent.filter(x=>x.packet.kind==='battleJoined').length,2);

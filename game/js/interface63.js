@@ -39,7 +39,7 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  c.save();c.translate(w/2,9);c.scale(scale,scale)
  const duel=!A.survival(s.mode)&&!s.practice,half=duel?224:177
  plate(-half,0,half*2,57,14)
- const mode=s.school60?'ACADEMIA  /  FINN':s.practice?'TREINO  ·  ESC PARA SAIR':title
+ const mode=s.school60?'ACADEMIA  /  FINN':s.practice?'TREINO  ·  ESC PARA TROCAR':title
  const time=s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'GOL DE OURO   '+clock:clock
  txt(mode,0,16,14,gold,318)
  txt(s.practice?A.mode(s.mode,s.day).name:time,0,39,22,ivory,305,'center',true)
@@ -95,7 +95,7 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  if(ball)key(-126,-61,'M2 / '+keys.pass,'Passar',190)
  else key(-126,-61,next||me.hero===51?keys.form:me.hero===28?'→':keys.mood,change,189)
  key(76,-61,'SHIFT',me.dodge?'Esquiva · '+me.dodge.toFixed(1)+'s':'Esquiva',177)
- key(-253,-24,keys.gear,A.gear56[me.hero][0]+(me.gear?' · '+me.gear.toFixed(1)+'s':''),202,me.gear?muted:aqua)
+ key(-253,-24,keys.gear,!me.hasGear?'Acessório bloqueado':me.gearReady65>s.t?'Básico +  '+(me.gearReady65-s.t).toFixed(1)+'s':A.gear56[me.hero][0]+(me.gear?' · '+me.gear.toFixed(1)+'s':''),202,!me.hasGear?muted:me.gearReady65>s.t?gold:me.gear?muted:aqua)
  key(-43,-24,keys.ultra,'Ultrafix  '+(me.ultra?me.ultra.toFixed(1)+'s':Math.floor(me.charge)+'%'),172,'#efbaff')
  bar(-10,-8,132,3,me.ultra?me.ultra/7:me.charge/100,'#db89ff')
  key(136,-24,[keys.up,keys.left,keys.down,keys.right].join(''),'Mover',121)

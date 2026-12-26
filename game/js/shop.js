@@ -22,7 +22,7 @@ A.item=key=>{
  let [k,n]=key.split(':'),h=A.heroes[n]
  const look=A.looksAll.find(l=>l.key===key)
  if(look)return h.name+' • '+look.name
- return {coins:n+' moedas',gems:n+' Vandais',avatar:'Avatar '+A.labels[n],emote:'Emote '+A.labels[n],effect:'Impacto '+A.impacts[n]?.name,hero:h?.name,gange:'Gange • '+h?.name,skin:h?.name+' • '+h?.skin,exclusive:h?.name+' • Estelar',limited:h?.name+' • '+(n==='2'?'Luar':'Magma')}[k]
+ return {coins:n+' moedas',gems:n+' Vandais',avatar:'Avatar '+A.labels[n],emote:'Emote '+A.labels[n],effect:'Impacto '+A.impacts[n]?.name,hero:h?.name,gear:'Acessório • '+h?.name,gange:'Gange • '+h?.name,skin:h?.name+' • '+h?.skin,exclusive:h?.name+' • Estelar',limited:h?.name+' • '+(n==='2'?'Luar':'Magma')}[k]
 }
 A.give=(p,key)=>{
  let [k,n]=key.split(':')
@@ -67,6 +67,7 @@ A.dailyLooks=(day,p)=>{
  const pool=A.looksAll.filter(l=>l.price>0&&l.currency!=='gems'&&!A.heroes[l.id].origin)
  return [0,1,2].map(i=>pool[(A.storeSeed(p,"skin")+day*11+i*(1+A.storeSeed(p,"style")%Math.floor((pool.length-1)/2)))%pool.length])
 }
+A.powerPrice=6000
 A.change=(p,action,value)=>{
  A.roll(p)
  const owns=k=>p.items.includes(k)
@@ -98,6 +99,7 @@ A.change=(p,action,value)=>{
      check(look&&!owns(value))
      pay(Math.floor(look.price*7/10));A.give(p,value);break
    }
+   case 'seal64':A.openChest(p,value,true);break
    case 'chest':A.openChest(p,value);break
    case 'name': check(typeof value==='string'&&/^[\p{L}\d _-]{1,16}$/u.test(value)&&value.trim());p.name=value.trim();break
    case 'select':check(Number.isInteger(value)&&owns('hero:'+value));p.hero=value;break
@@ -110,7 +112,11 @@ A.change=(p,action,value)=>{
      break
    }
    case 'buy':{
-     if(/^gange:\d+$/.test(value)){const id=Number(value.split(':')[1]);check(A.heroes[id]&&owns('hero:'+id)&&!owns(value));pay(6000);A.give(p,value);break}
+     if(typeof value==='string'&&/^(gear|gange):(0|[1-9]\d*)$/.test(value)){
+       const id=Number(value.split(':')[1])
+       check(A.heroes[id]&&owns('hero:'+id)&&!owns(value))
+       pay(A.powerPrice);A.give(p,value);break
+     }
      const look=A.looksAll.find(l=>l.key===value);
      if(look&&A.heroes[look.id].origin)check(owns('hero:'+look.id));
      if(/^hero:\d+$/.test(value))check(!A.heroes[+value.split(':')[1]]?.origin);

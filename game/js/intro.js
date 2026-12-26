@@ -19,7 +19,7 @@ function openCredits(){
  enter.textContent='Voltar';enter.focus()
 }
 const updateNotes=el('updateNotes'),updateContinue=el('updateContinue')
-const updateKey='aira-update-notes-6.3';let updateSeen=false
+const updateKey='aira-update-notes-6.5.1';let updateSeen=false
 function showUpdateNotes(){
  try{updateSeen=updateSeen||localStorage.getItem(updateKey)==='1'}catch{}
  if(updateSeen)return false

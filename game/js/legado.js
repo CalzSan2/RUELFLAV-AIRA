@@ -45,8 +45,7 @@ function legacyAction(k,v){
 
  else if(k==='galeria')gallery54(+v)
  else if(k==='train54'&&A.heroes[+v]?.origin||k==='trial56'&&A.heroes[+v]){
-   if(room)return toast('Saia da sala para treinar')||true
-   online=false;startGame(A.create(3,0,[A.member(profile,+v)],true),0)
+   playTrial651(+v,profile.skins[+v]||0,0)
  }else if(k==='ban54'){if(page==='draft54')selection54?.(+v)}
  else return false
  return true

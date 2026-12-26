@@ -29,8 +29,8 @@ function visualGame(s,me,u,dt){
    // Short, bounded extrapolation keeps moving targets smooth between packets.
    // Long network gaps cannot make them drift indefinitely.
    const gap=Math.min(125,room.snapshotGap||60);
-   const age=Math.min(.12,Math.max(0,(now-q.received)/1000-gap/2000));
-   const k=1-Math.exp(-step*(gap>80?15:23));
+   const age=Math.min(.115,Math.max(0,(now-q.received)/1000)+Math.min(.035,gap/3000));
+   const k=1-Math.exp(-step*(gap>80?24:31));
    q.x+=(q.tx+q.vx*age-q.x)*k;q.z+=(q.tz+q.vz*age-q.z)*k;
    return {...p,x:q.x,z:q.z};
  }
@@ -42,14 +42,16 @@ function visualGame(s,me,u,dt){
    const speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,h.speed*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1);
    const sign=p.invertUntil>s.t?-1:1;
    // Substeps avoid skipping walls when replaying several delayed commands.
-   for(let left=Math.min(time,.35);left>1e-6;left-=1/60){
+   for(let left=Math.min(time,.42);left>1e-6;left-=1/60){
      const n=Math.min(left,1/60)*speed/Math.max(len,.4)*sign;
      A.move(s,p,(cmd.x||0)*n,(cmd.z||0)*n);
    }
  }
  const players=s.players.map(p=>{
    if(p!==me||room.watch)return sample(p,'p'+p.id);
-   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
+   const roll=room.roll63,rollAge=roll?(now-roll.at)/1000:99
+   const predicting=rollAge<.18&&(p.dash||room.netAck==null||room.netAck<roll.seq)
+   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash&&!predicting&&rollAge>.55||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
      motion.local=null;return sample(p,'p'+p.id);
    }
    let q=motion.local;
@@ -57,8 +59,14 @@ function visualGame(s,me,u,dt){
      q=motion.local={x:p.x,z:p.z,t:-1,dx:0,dz:0};
    }
    const local={...p,x:q.x,z:q.z};
+   if(predicting){
+    const dx=14*Math.cos(roll.a),dz=14*Math.sin(roll.a)
+    A.move(s,local,dx*step,dz*step)
+    q.x=local.x;q.z=local.z;q.dx=q.dz=0;q.t=-1
+    return {...local,walk:true,vx:dx,vz:dz,dash:.18-rollAge,dashAngle:roll.a}
+   }
    movePrediction(local,u,step);
-   if(q.t!==s.t){
+   if(q.t!==s.t&&!(rollAge<.55&&(p.dash||room.netAck<roll?.seq))){
      const target={...p};
      const history=room.netInputs||[];
      const ackIndex=history.findIndex(e=>e.seq===room.netAck);
@@ -83,7 +91,8 @@ function visualGame(s,me,u,dt){
    A.move(s,local,q.dx*k,q.dz*k);
    q.dx*=1-k;q.dz*=1-k;
    q.lastX=q.x;q.lastZ=q.z;q.x=local.x;q.z=local.z;
-   return {...local,angle:Number.isFinite(u.a)?u.a:p.angle,vx:step?(x-(q.lastX??x))/step:p.vx,vz:step?(z-(q.lastZ??z))/step:p.vz,walk:len>.04};
+   const fired=room.fire63==null?99:(now-room.fire63)/1000
+   return {...local,casting:fired<.48?Math.max(.001,.48-fired):p.casting,angle:Number.isFinite(u.a)?u.a:p.angle,vx:step?(x-(q.lastX??x))/step:p.vx,vz:step?(z-(q.lastZ??z))/step:p.vz,walk:len>.04};
  });
  if(motion.local){motion.local.lastX=motion.local.x;motion.local.lastZ=motion.local.z;}
  const shots=s.shots.map(b=>sample(b,'b'+b.id));
@@ -219,7 +228,18 @@ function drawGuide(s,me,u,c,X,Z,k){
    c.fillStyle=col;c.beginPath();c.arc(x,z,2,0,pi*2);c.fill()
  }
  c.save();c.lineCap='round';c.globalAlpha=ready?.93:.53
- if(!ball&&me.hero===23){
+ if(!ball&&me.hero===26&&me.gearReady65>s.t){
+   const d=A.orbitDistance65(u.distance),x=Math.cos(a),z=Math.sin(a)
+   for(let side=-1;side<=1;side++){
+    c.beginPath()
+    for(let i=0;i<=28;i++){
+     const t=i/56,r=d*Math.sin(Math.PI*t),q=side*d*.23*Math.sin(2*Math.PI*t)
+     c.lineTo(X(base.x+x*r-z*q),Z(base.z+z*r+x*q)-lift)
+    }
+    c.lineWidth=2;c.strokeStyle='#ffdc77';c.stroke()
+   }
+   cross({x:base.x+x*d,z:base.z+z*d},12,'#fff6bb',lift)
+ }else if(!ball&&me.hero===23){
    const radius=me.fix>=3?8:me.fix===2?6:4.5,half=me.fix<=1?Math.PI:Math.acos(.47);
    c.beginPath();c.moveTo(X(base.x),Z(base.z));for(let i=-24;i<=24;i++){const q=path(a+i*half/24,radius,.1);c.lineTo(X(q.x),Z(q.z));}c.closePath();c.fillStyle=color+'24';c.fill();c.strokeStyle=color+'ba';c.stroke();
  }else if(!ball&&(me.hero===6||(me.hero===20||me.hero===21||me.hero===24||me.hero===25))){

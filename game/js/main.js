@@ -57,7 +57,10 @@ window.addEventListener('keydown',e=>{
      tone(495,.15,false,720+selectedForm*140)
    }
  }
- if(!page&&activeGame){keys.add(key);if(!e.repeat&&key==='SHIFT')dodgeTap=true;if(!e.repeat&&key===settings.keys.wake)wakeTap=true;if(!e.repeat&&key===settings.keys.special)cast=true;if(key===settings.keys.pass)passClick=true;if(key===settings.keys.gear)gearTap=true;if(key===settings.keys.ultra)ultraTap=true}
+ if(!page&&activeGame){keys.add(key);if(!e.repeat&&key==='SHIFT')dodgeTap=true;if(!e.repeat&&key===settings.keys.wake)wakeTap=true;if(!e.repeat&&key===settings.keys.special)cast=true;if(key===settings.keys.pass)passClick=true;if(!e.repeat&&key===settings.keys.gear){
+     if(activeGame.players[myId]?.hasGear)gearTap=true
+     else toast('Acessório bloqueado • Xunks → Habilidades')
+   }if(key===settings.keys.ultra)ultraTap=true}
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toUpperCase()))
 function aim(e){pointer.x=e.clientX;pointer.y=e.clientY}
@@ -88,7 +91,7 @@ function pauseGame(){
  clearInput()
  paused=true
  if(activeGame.penaltyPractice)return panel('pause','Treino de pênaltis','<h2>Chute e defesa</h2><p>Segure o botão esquerdo e risque na direção desejada. O alvo acompanha o movimento. Solte para confirmar. O placar reinicia a cada cinco duplas de cobranças.</p>'+button('close','Continuar','btn hot')+button('exit','Sair do treino'))
- panel('pause',activeGame.practice?'Treino':online?'Partida em andamento':'Pausa','<h2>'+A.mode(activeGame.mode,activeGame.day).name+'</h2><p>'+A.mode(activeGame.mode,activeGame.day).info.replace(String(A.modes[activeGame.mode].goal),activeGame.meta||A.modes[activeGame.mode].goal)+'</p><p>'+Object.values(settings.keys).slice(0,4).join(' ')+' para mover • Mouse para atacar • '+settings.keys.special+' para usar o Super • '+settings.keys.form+' para alternar o modo de luta • Shift esquiva • '+settings.keys.wake+' para preparar a Gange</p>'+button('close','Continuar','btn hot')+button('exit',activeGame.practice?'Sair do treino':'Abandonar partida','btn red'))
+ trialMenu651(activeGame.players[myId])
 }
 function resetGame(){
  penalty61.reset()
@@ -134,7 +137,7 @@ function loop(now){
    const focus=s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
    render(visual,visual.players[focus],focus===myId?u:{a:visual.players[focus].angle,distance:5})
    if(s.school60)academy60.tick(s,dt)
-   if(s.winner!==null&&!online&&!advance54(s,null)){
+   if(s.winner!==null&&!s.practice&&!online&&!advance54(s,null)){
      finishScene(s,p,()=>{if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);topoReplay=!!s.topo;if(s.topo)topoScore(s,loot).catch(e=>toast(e.message));report(s,p,loot)}})
    }
  }
@@ -142,3 +145,11 @@ function loop(now){
 }
 for(let i=0;i<23;i++)el('dust').insertAdjacentHTML('beforeend','<i style="left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*13+'s;animation-duration:'+(7+Math.random()*6)+'s"></i>')
 home();requestAnimationFrame(loop)
+
+function flush63(e){
+ if(!e.repeat&&online&&room?.dedicated&&room.live&&activeGame&&!paused&&!page&&!activeGame.penalties){
+   if(e.type.startsWith('key')&&e.key!=='Shift'&&!Object.values(settings.keys).includes(e.key.toUpperCase()))return
+   room.flush63?.()
+ }
+}
+for(const type of ['keydown','keyup','pointerup','pointerdown'])window.addEventListener(type,flush63)

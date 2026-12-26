@@ -8,7 +8,7 @@ function pickXunk(id){
 function skinPrize(key){
  const l=A.looksAll.find(v=>v.key===key)
  if(!l)return ''
- return button('won:'+l.key,'<canvas data-art="'+l.id+'" data-skin="'+l.i+'"></canvas><div>Skin '+l.tier+'<h3>'+A.item(key)+'</h3></div>','wonSkin')
+ return button('won:'+l.key,'<img class="prizeLook64" src="'+portraitPath63(l.id,l.i)+'" alt=""><div>Skin '+l.tier+'<h3>'+A.item(key)+'</h3></div>','wonSkin')
 }
 function wardrobe(){
  if(!A.canSeeXunk(profile,closetId)){closetId=profile.hero;lookId=profile.skins[closetId]||0;}

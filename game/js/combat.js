@@ -37,7 +37,7 @@ A.hit=(s,p,k,damage,ticket)=>{
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
  if(p.hp)return
  if(p.cubes){s.cubes.push({x:p.x,z:p.z,n:p.cubes,id:++s.seq});p.max-=400*p.cubes;p.cubes=0;}
- p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
+ p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
  A.onKO(s,p,k);A.fx(s,p,'#ff7454',3)
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
@@ -220,6 +220,8 @@ function act(s,p,u,dt){
  if((u.fire||p.queued)&&p.cd<=0&&p.fix>0&&(p.hero!==41||p.snGroghReady)){
    if(!u.fire){p.angle=p.queued.angle;u={...u,distance:p.queued.distance}}
    p.queued=null
+   const mod65=p.gearReady65>s.t?A.basicGear65[p.hero][1]:null,firstShot65=s.shots.length,firstDrop65=s.drops.length
+   if(mod65)p.gearReady65=0
    p.spawnShield=0;p.fix--;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
    if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}p.reload=0;}
@@ -230,7 +232,7 @@ function act(s,p,u,dt){
      const point=A.landing(p,{a:p.angle,distance:u.distance},s);A.land(s,point);
      s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.8,duration:.8,ticket:{},cdTerminal:true,death:p.deaths,skin:p.skin,color:A.looks(24)[p.skin]?.color||h.superColor,r:2.2,damage:h.damage});
    }else if(p.hero===23){
-     const phase=p.fix, radius=phase===2?8:phase===1?6:4.5, damage=phase===2?750:phase===1?1150:1650, ticket={};
+     const phase=p.fix, radius=(phase===2?8:phase===1?6:4.5)+(mod65?.reach||0), damage=(phase===2?750:phase===1?1150:1650)*(mod65?.damage||1), ticket={};
      const color=A.looks(23)[p.skin]?.color||h.color;
      A.fx(s,p,color,radius);Object.assign(s.fx.at(-1),{dcPhase:phase,angle:p.angle,time:.65});
      for(const v of A.targets(s,p)){
@@ -249,7 +251,7 @@ function act(s,p,u,dt){
      s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:p.hero===20?.78:.62,duration:p.hero===20?.78:.62,ticket:{},numeral:(p.hero===20||p.hero===21)?p.hero-14:0,zone:p.hero===21?2:0,color:(p.hero===20||p.hero===21)?(A.looks(p.hero)[p.skin]?.color||h.color):null,r:p.hero===21?2.1:p.hero===20?2.15:1.68,damage:h.damage*(A.survival(s.mode)?.65:1)})
      A.fx(s,p,'#ffba1e',.65)
    }else if(p.hero===9||p.hero===16||(p.hero===7||p.hero===11)&&p.form===0){
-     const f=A.form(p),ticket={}
+     const style=A.form(p),f=mod65?{...style,range:style.range+(mod65.reach||0),damage:style.damage*(mod65.damage||1)}:style,ticket={}
      if(p.hero===11)A.push(s,p,p.angle,1.3)
      if(s.mode===9&&A.dist(p,s.target)<=f.range&&Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>.47&&A.clear(s,p,s.target))A.droneHit(s,p)
      for(const v of A.targets(s,p)){
@@ -268,7 +270,8 @@ function act(s,p,u,dt){
    }else{
      volley(s,p,h.count,p.hero===5?.072:.17,h.damage,p.hero===4?23:16,h.range)
    }
-   p.cd=h.delay*(p.ultra?.7:1)
+   if(mod65)A.modifyBasic65(s,p,u,firstShot65,firstDrop65,mod65)
+   p.cd=h.delay*(p.ultra?.7:1)*(mod65?.delay||1)
  }
  if(!s.noSuper&&u.special&&p.ult<=0){
    const id=p.stolen??p.hero,boost=p.armed
@@ -518,7 +521,7 @@ A.step=(s,inputs,dt)=>{
    return false
  })
  s.shots=s.shots.filter(b=>{
-   if(b.orbit){const p=s.players.find(v=>v.id===b.owner);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=10*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);}}b.life=b.duration-b.age;return b.age<b.duration;}
+   if(b.orbit){const p=s.players.find(v=>v.id===b.owner);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);}}b.life=b.duration-b.age;return b.age<b.duration;}
 
    const travel=Math.min(dt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz)*travel/.17))
    b.life-=travel
@@ -827,9 +830,9 @@ function snBorrow(s,p,id,power,u,boost=false,depth=0){
  id=snSafeCopy(id);
  if(id>=27)return snCast(s,p,id,power,u,boost,depth);
  // Existing AIRA fighters retain their own genuine cast implementation.
- const saved={hero:p.hero,skin:p.skin,form:p.form,fix:p.fix,cd:p.cd,ult:p.ult,armed:p.armed,trigger:p.trigger,queued:p.queued,passBlock:p.passBlock,stolen:p.stolen,casting:p.casting};
+ const saved={gearReady65:p.gearReady65,hero:p.hero,skin:p.skin,form:p.form,fix:p.fix,cd:p.cd,ult:p.ult,armed:p.armed,trigger:p.trigger,queued:p.queued,passBlock:p.passBlock,stolen:p.stolen,casting:p.casting};
  try{
-   Object.assign(p,{hero:id,skin:0,form:0,fix:Math.max(1,p.fix),cd:0,ult:0,armed:boost,trigger:false,queued:null,passBlock:false,stolen:null});
+   Object.assign(p,{gearReady65:0,hero:id,skin:0,form:0,fix:Math.max(1,p.fix),cd:0,ult:0,armed:boost,trigger:false,queued:null,passBlock:false,stolen:null});
    act(s,p,{a:p.angle,distance:u.distance,fire:!power,special:power},0);
  }finally{Object.assign(p,saved)}
 }
