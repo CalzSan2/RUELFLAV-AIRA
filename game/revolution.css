@@ -1,0 +1,80 @@
+/* Aira 2.0 */
+#sky{background:linear-gradient(0deg,#080c31ed 0%,#32185960 26%,transparent 58%,#0b104e80),url(assets/sortep/espaco-ai.png) center/cover}
+#home{--ink:#111531;background:radial-gradient(ellipse 25% 7% at 50% 76%,#5ffffebb 1%,#58faff46 37%,transparent 70%)}
+#home:before{content:"";position:absolute;left:50%;top:74%;width:22rem;height:4.2rem;translate:-50% -50%;border-radius:50%;border:.19rem solid #b8fffd;box-shadow:inset 0 0 1.5rem #58eaff,0 0 1.4rem #1ad8ff,0 .44rem #152e77,0 .76rem #6953d4;background:linear-gradient(#173f78c9,#24cff870)}
+#home .title{font-size:2.54rem;transform:skew(-8deg) rotate(-3deg);top:4%}
+#home .title b{color:#ffe462}
+#home .hero{height:min(54vh,41vw);bottom:25%}
+#home .hero .jone{object-fit:contain}
+#home .nav{gap:.86rem;top:47%}
+#home .tile,#home .wing .btn,#home .hubLink,#home .social .square{border-color:#142144;background:linear-gradient(135deg,#344b84f7,#151e51f7 65%,#232455);box-shadow:inset 0 0 0 .105rem #7090dcaa,0 .24rem #080f30,0 .52rem 1rem #0b143558}
+#home .tile{height:3.94rem;border-radius:.66rem;letter-spacing:.055em;text-align:left}
+#home .tile:nth-child(2){background:linear-gradient(120deg,#9943ec,#52229a 77%,#7933b1)}
+#home .tile:last-child{background:linear-gradient(120deg,#14aebb,#096481 66%,#093e69)}
+#home .tile:hover,#home .wing button:hover,#home .hubLink:hover{filter:brightness(1.29);translate:.32rem 0}
+#home .mode{font-size:1.24rem;padding-right:1.2rem}
+#home .play{border-radius:.72rem;letter-spacing:.065em}
+#home .social{display:flex;top:58%;right:calc(var(--gap) + .5rem);gap:1.04rem}
+#home .social .small{font-size:.91rem;width:4.6rem}
+#home .social .square{width:3.64rem;height:3.38rem}
+#home .hubLink{top:47.7%;width:8.1rem;min-width:0;padding:.62rem .3rem;font-size:1.02rem}
+.wing{position:absolute;right:var(--gap);top:18%;width:17.5rem;display:grid;grid-template-columns:1fr 1fr;gap:.72rem;transform:skew(-4deg)}
+.wing .btn{font-size:.97rem;min-width:0;padding:.65rem .3rem;gap:.18rem}
+.wing .btn .icon{width:1.4rem;height:1.4rem}
+.wing .btn:last-child{position:absolute;top:calc(29.7vh);width:8.8rem}
+.bookBtn{isolation:isolate;grid-column:1/-1;display:block;text-align:left;min-height:8rem;height:19vh;position:relative;border:3px solid #170f2a;overflow:hidden;border-radius:.9rem;padding:.74rem;background:linear-gradient(100deg,#321239f7,#530e1166),url(assets/sortep/dojo-ai.png) center/cover;box-shadow:inset 0 0 0 .12rem #ffb443,0 .24rem #110f32}
+.bookBtn small{font-size:.74rem;color:#ffdc7b}
+.bookBtn h3{font-size:1.72rem;margin:.42rem 0}
+.bookBtn progress{width:54%;height:.45rem}
+.bookBtn img{position:absolute;width:62%;height:115%;right:-9%;top:2%;z-index:-1;object-fit:contain;transform:scaleX(-1);filter:drop-shadow(0 0 .66rem #ff972779)}
+.wing .btn:nth-child(2){grid-column:1/-1;font-size:1.07rem}
+.panel{background:linear-gradient(124deg,#243571,#131940 72%);border-color:#0b1233}
+.panel header{background:linear-gradient(112deg,#166fd9,#393eaa)}
+.bookHero,.cut{isolation:isolate;position:relative;border-radius:1rem;overflow:hidden;border:.15rem solid #6160a7;box-shadow:0 .23rem #0a0d29}
+.bookHero:before,.cut:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d1138eb 0%,#1914428c 61%,transparent),var(--scene) center/cover;z-index:-1}
+.bookHero{padding:1.44rem}
+.bookHero h2{font-size:2.28rem;margin:.4rem 0}
+.bookHero p,.bookHero progress{max-width:65%}
+.bookHero small,.script small{color:#85f7ff;letter-spacing:.06em}
+.episodes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}
+.episode{position:relative;display:flex;flex-direction:column;gap:.42rem;justify-content:start;text-align:center;padding:.58rem .3rem 1rem;border:2px solid #4457a3;border-radius:.8rem;background:radial-gradient(circle at 50% 26%,#4964bb,#1d2a64 72%);box-shadow:0 .23rem #09113b}
+.episode:disabled{filter:grayscale(.7);opacity:.67}
+.episode.active{border-color:gold;box-shadow:inset 0 0 1rem #ffcc4677}
+.episode span{position:absolute;left:.2rem;top:.1rem;font-family:Lucky;font-size:1.35rem;z-index:1;text-shadow:0 2px 4px #000}
+.episode :is(canvas,img){width:100%;height:7.3rem;object-fit:contain}
+.episode h3{font-size:1.06rem;margin:0}
+.episode small{color:#81ffe4;font-size:.84rem}
+.cut{height:min(28rem,58vh);display:flex;align-items:end}
+.cut:before{background:linear-gradient(0deg,#14132c,transparent 67%),var(--scene) center/cover;animation:panScene 14s ease-out forwards}
+.cast{position:absolute;inset:3% 8% 8%;display:flex;align-items:end;justify-content:space-between;z-index:-1}
+.cast :is(canvas,img){height:100%;width:48%;object-fit:contain;animation:castIn .48s ease-out both;filter:drop-shadow(0 0 1.1rem #b7d9ff77)}
+.cast :first-child,.cast.reverse :last-child{filter:brightness(.5) saturate(.65);scale:.81}
+.cast.reverse :first-child{filter:drop-shadow(0 0 1rem #8bcdff66);scale:1}
+.script{padding:1.1rem 1.6rem;width:100%;background:linear-gradient(90deg,#0a1641eb,#261242e8);border-top:2px solid #58eaff;animation:castIn .35s both}
+.script h2,.script p{margin:.15rem 0}
+.roomTools{background:#121d4a;border-radius:.6rem;padding:.7rem}
+.roomTools summary{cursor:pointer;color:#ffdc6b}
+.roomTools .tabs{margin:.66rem 0}
+.roomTools .btn{font-size:.87rem}
+.chat select{max-width:100%;padding:.26rem}
+@keyframes panScene{to{transform:scale(1.21) translateX(2%)}}
+@keyframes castIn{from{transform:translateY(3rem);opacity:0}}
+@media(max-aspect-ratio:1/1){
+ #home .social{top:53%;gap:.45rem}
+ #home .hero{height:40vw}
+ #home:before{width:38vw}
+ .wing{width:15rem;top:21%}
+ .bookBtn{height:15vh}
+ .wing .btn:last-child{top:26.7vh;width:7rem}
+ #home .hubLink{width:7.3rem}
+ .episodes{grid-template-columns:repeat(3,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.cut:before,.cast :is(canvas,img),.script{animation:none}}
+.bookHero{min-height:max-content;padding:1.14rem 1.45rem}
+.bookHero p{margin:.35rem 0 .6rem}
+.bookHero progress{display:block}
+.content:has(.bookHero,.cut){grid-auto-rows:max-content;gap:.8rem}
+.content:has(.roomTools){grid-auto-rows:max-content}
+.chat select{width:100%}
+@media(min-aspect-ratio:1/1){.panel:has(.episodes){width:min(66rem,95vw)}}
+

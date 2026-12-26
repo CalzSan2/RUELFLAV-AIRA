@@ -1,0 +1,844 @@
+'use strict'
+A.fx=(s,p,color,n=1)=>s.fx.push({x:p.x,z:p.z,color,n,id:++s.seq,time:.35})
+A.hit=(s,p,k,damage,ticket)=>{
+ if(p.box){if(!k||p.dead)return;p.hp-=damage*(1+.1*(k.cubes||0));if(p.hp<=0){p.dead=1;s.cubes.push({x:p.x,z:p.z,n:1,id:++s.seq});A.fx(s,p,"#aaff44",2)}return}
+ if(p.vault){A.vaultHit(s,p,k,damage,ticket);return}
+ if(A.brothers(p,k)||p.dead||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))return
+ if(k&&snIncoming(s,p,k,damage))return;
+ if(k){
+   damage*=1+.1*(k.cubes||0);
+   if(k.hero===23&&k.hp<k.max*.3)damage*=1.25
+   if(k.horde)damage*=.26+s.wave*.021
+   if(k.storyDamage)damage*=k.storyDamage
+   A.credit(s,k,ticket)
+   damage*= (1+.035*(k.level-1))*(k.ultra?1.32:1)*(k.talent===1&&k.hp<k.max*.5?1.18:1)
+   if(p.ultra)damage*=.75
+ }
+ if(p.jeyMonsterUntil>s.t)damage*=.7
+ if(k&&p.guard>0)damage*=.52
+ if(k&&(s.mode===7||s.mode===8))damage*=.54
+ if(k){
+   const dealt=Math.min(damage,p.hp)
+   if(dealt>=35){p.snLastDmg=dealt;p.snGroghReady=true;}
+   if(damage>=35){
+     // One hit marker per volley, even when multiple pellets connect.
+     const hit=s.fx.find(f=>f.time===.35&&f.source===k.id&&f.target===p.id)
+     if(hit)hit.damage+=Math.round(dealt)
+     else{
+       const style=A.impacts[k.effect]||A.impacts[0]
+       A.fx(s,p,style.color,1.15)
+       Object.assign(s.fx.at(-1),{source:k.id,target:p.id,damage:Math.round(dealt),style:k.effect||0})
+     }
+   }
+   A.onDamage(s,p,k,dealt)
+   k.damage+=dealt
+   if(!k.ultra)k.charge=Math.min(100,k.charge+dealt*.008)
+ }
+ p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
+ if(p.hp)return
+ if(p.cubes){s.cubes.push({x:p.x,z:p.z,n:p.cubes,id:++s.seq});p.max-=400*p.cubes;p.cubes=0;}
+ p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
+ if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
+ A.onKO(s,p,k);A.fx(s,p,'#ff7454',3)
+ if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
+ if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,vx:0,vz:0})
+ p.carrying=false
+}
+A.landing=(p,u,s=A)=>{
+ const d=A.clamp(u.distance??6,0,A.heroes[p.hero].range)
+ return {x:A.clamp(p.x+Math.cos(u.a)*d,-s.W+.1,s.W-.1),z:A.clamp(p.z+Math.sin(u.a)*d,-s.H+.1,s.H-.1)}
+}
+function volley(s,p,count,spread,damage,speed,range,power=false,element=null){
+ const ticket=power?null:{}
+ if(p.skin===8&&!s.ranked&&!power){speed*=1.14;range*=1.05}
+ for(let j=0;j<count;j++){
+   const a=p.angle+(j-(count-1)/2)*spread
+   const spell=element==='cycle'?A.forms[8][j%4]:element
+   const flavor=!power&&p.hero===17?j:undefined
+   s.shots.push({ticket,flavor,effect:p.hero===19&&!power?'foster':(p.hero===14||p.hero===23&&!power)?'water':spell?.effect,color:A.flavors[flavor]||spell?.color||(p.skin?A.skinColors[p.skin]:p.hero>=11?A.heroes[p.hero].superColor:null),id:++s.seq,x:p.x,z:p.z,owner:p.id,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,r:power?(p.wake?.42:.34):.19,life:range/speed,damage:damage*(p.boss?1.5:A.survival(s.mode)?.56:1),power,egg:p.hero===10,pencil:p.hero===6})
+ }
+}
+function effect(s,p,v,kind,angle){
+ if(v.vault||v.dead||v.bag||v.flight>0||v.snGhostUntil>s.t||v.snFlightUntil>s.t||v.shield>0||v.dash)return
+ if(kind==='toxin'){v.poison=2;v.poisoner=p.id}
+ if(kind==='water')v.slow=1.7
+ if(kind==='earth')p.guard=1.4
+ if(kind==='fire'||kind==='foster'){v.snBlackFire=false;v.burn=kind==='foster'?3:2;v.burner=p.id;v.burnDps=kind==='foster'?200:210}
+ if(kind==='wind')for(let i=0;i<14;i++)A.move(s,v,.2*Math.cos(angle),.2*Math.sin(angle))
+}
+function tickStatus(s,p,dt){
+ for(const [status,owner,dps] of [['poison','poisoner',90],['burn','burner',p.burnDps||210]]){
+   if(p[status]<=0)continue
+   const amount=Math.min(dt,p[status])
+   p[status]=p[status]<=dt+1e-9?0:p[status]-dt
+   const rest=p.rest
+   A.hit(s,p,s.players.find(o=>o.id===p[owner]),amount*dps)
+   p.rest=status==='burn'&&p.snBlackFire?Math.max(rest,3.5):rest
+   if(p.dead)return
+ }
+}
+
+// Supers direcionais e telegrafados. O estado usa drops/shots/storms já sincronizados pelo anfitrião.
+A.reworkedSupers=Object.freeze([3,7,13,14,19,23,24])
+A.castReworked=(s,p,id,boost,u)=>{
+ const a=p.angle,castId=++s.seq,color=A.heroes[id].superColor
+ const point=dist=>({x:A.clamp(p.x+Math.cos(a)*dist,-s.W+.5,s.W-.5),z:A.clamp(p.z+Math.sin(a)*dist,-s.H+.5,s.H-.5)})
+ const target=range=>point(A.clamp(Number.isFinite(u.distance)?u.distance:range,0,range))
+ const drop=(q,kind,life,r,extra={})=>s.drops.push({...q,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,castId,life,duration:life,r,superKind:kind,color,boost:!!boost,...extra})
+ const shot=(kind,speed,range,r,damage)=>s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,r,life:range/speed,damage,superKind:kind,color,boost:!!boost,hits:{}})
+ switch(id){
+  case 3: // Fissura: três erupções em sequência, uma por alvo.
+   for(let j=1;j<=(boost?4:3);j++)drop(point(j*2.6),'brasa',.35+j*.25,boost?2.2:1.9)
+   break
+  case 7: shot('venom',18,boost?14:11,.46,1600);break
+  case 14: shot('bubble',11,boost?12:9,boost?.83:.68,0);break
+  case 13:{const q=target(boost?11:9);A.land(s,q);drop(q,'zapp',.7,boost?5:4);break}
+  case 19:{
+   for(let j=1;j<=(boost?4:3);j++){const q=point(j*2.4);if(!A.clear(s,p,q,.2))break;drop(q,'foster',.4+j*.14,boost?2:1.7)}
+   break
+  }
+  case 23:{const q=target(boost?9:7);A.land(s,q);drop(q,'dc',.55,boost?3.4:2.8,{phase:0});p.fix=3;p.reload=0;break}
+  case 24:{const q=target(boost?13:10);A.land(s,q);drop(q,'cd',.85,boost?4.5:3.3);break}
+ }
+}
+A.superVulnerable=(v,p)=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&!v.snGhostUntil&&!v.snFlightUntil&&!v.shield&&!v.spawnShield&&!v.dash&&!A.brothers(v,p)
+A.resolveReworked=(s,p,d)=>{
+ if(!p)return false
+ const targets=()=>[...A.targets(s,p),...(s.boxes||[])].filter(v=>A.superVulnerable(v,p)&&A.dist(d,v)<=d.r+(v.vault?1:0)&&A.clear(s,d,v))
+ const pulse=(r=d.r)=>{A.fx(s,d,d.color,r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65})}
+ switch(d.superKind){
+  case 'brasa':
+   A.breakWalls(s,d,d.r)
+   for(const v of targets()){const key='brasaSuper'+p.id;if(v[key]===d.castId)continue;v[key]=d.castId;A.hit(s,v,p,1900);if(d.boost&&!v.box&&!v.vault&&!v.dead)effect(s,p,v,'fire')}
+   pulse();break
+  case 'dc':
+   if(!d.phase){
+    for(const v of targets())if(!v.box&&!v.vault){const dist=A.dist(v,d);if(dist>.75)A.push(s,v,Math.atan2(d.z-v.z,d.x-v.x),Math.min(1.5,dist-.65))}
+    pulse();d.phase=1;d.life=d.duration=.55;return true
+   }
+   for(const v of targets()){A.hit(s,v,p,2200);if(!v.box&&!v.vault&&!v.dead)A.push(s,v,Math.atan2(v.z-d.z,v.x-d.x),2)}
+   pulse();break
+  case 'cd':
+   for(const v of targets())if(!v.box&&!v.vault){v.invertUntil=Math.max(v.invertUntil||0,s.t+1.5);A.fx(s,v,d.color,1)}
+   if(!p.dead)p.overloadUntil=s.t+3
+   pulse();break
+  case 'zapp':
+  case 'foster':
+   s.storms.push({...d,id:++s.seq,life:d.superKind==='zapp'?(d.boost?6:4):5,duration:d.superKind==='zapp'?(d.boost?6:4):5,next:.5,ticks:0});pulse();break
+ }
+ if(s.mode===9&&A.dist(s.target,d)<=d.r&&d.superKind!=='cd')A.droneHit(s,p)
+ return false
+}
+A.tickReworkedField=(s,b,p,dt)=>{
+ if(!p)return false
+ b.life-=dt;b.next-=dt
+ if(['snMudPool','snLava','snHole'].includes(b.superKind)){snFieldTick(s,b,p,dt);if(b.next<=1e-8)b.next+=.5;return b.life>1e-8;}
+ if(b.next<=1e-8){
+  b.next+=.5;b.ticks++
+  const candidates=[...A.targets(s,p),...(s.boxes||[])].filter(v=>A.superVulnerable(v,p))
+  if(b.superKind==='snFirewall'){
+   for(const v of candidates)if(A.dist(v,b)<=b.r&&A.clear(s,b,v)){
+     const key='snFireWall'+p.id;if((v[key]||0)>s.t)continue;v[key]=s.t+.49;A.hit(s,v,p,b.damage*.5);
+   }
+  }else if(b.superKind==='foster'){
+   for(const v of candidates)if(A.dist(v,b)<=b.r&&A.clear(s,b,v)){
+    const key='fosterSuper'+p.id;if((v[key]||0)>s.t)continue;v[key]=s.t+.49;A.hit(s,v,p,325)
+   }
+  }else if(b.superKind==='zapp'){
+   let from=b,used=new Set()
+   for(let j=0;j<3;j++){
+    const v=candidates.filter(v=>!v.dead&&!used.has(v.id)&&A.dist(from,v)<=(j?3.6:b.r)&&A.clear(s,from,v)).sort((a,c)=>A.dist(from,a)-A.dist(from,c))[0]
+    if(!v)break
+    used.add(v.id);A.hit(s,v,p,430)
+    A.fx(s,v,b.color,.7);Object.assign(s.fx.at(-1),{superLink:true,fromX:from.x,fromZ:from.z,time:.35})
+    from=v
+   }
+  }
+ }
+ return b.life>1e-8
+}
+
+function act(s,p,u,dt){
+ if(p.invertUntil>s.t)u={...u,x:-(u.x||0),z:-(u.z||0),a:Number.isFinite(u.a)?u.a+Math.PI:u.a};
+ if(!p.bot&&!s.noSuper){
+   if(u.special&&p.ult<=1&&!p.flight&&s.ball.owner!==p.id)p.request54=s.t+.16
+   if(p.request54>s.t&&p.ult<=0&&!p.flight&&s.ball.owner!==p.id)u={...u,special:true}
+ }
+ if(u.special&&!s.noSuper&&p.ult<=0&&s.ball.owner!==p.id)u={...u,fire:false}
+ const tap=u.fire&&!p.trigger
+ p.trigger=!!u.fire
+ if(p.stun||p.bag||p.flight||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
+ if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
+ if(p.stun||p.bag){p.vx=p.vz=0;p.walk=false;return}
+ if(A.forms[p.hero]?.[u.form]&&u.form!==p.form&&Number.isInteger(u.form)){
+   p.form=u.form
+   if(p.hero===51){p.snForm=snRandom(p);A.fx(s,p,A.heroes[p.snForm].color,1.5)}
+   A.fx(s,p,A.form(p).color,1.2)
+ }
+ const h=A.heroes[p.hero],len=Math.hypot(u.x||0,u.z||0)||0
+ if(u.dodge&&!p.dodge&&!p.flight&&!(p.snNoDodgeUntil>s.t)&&s.ball.owner!==p.id){
+   p.dodge=3;p.dash=.18;p.dashAngle=len?Math.atan2(u.z||0,u.x||0):u.a??p.angle
+   p.queued=null;A.fx(s,p,'#90f8ff',1.3)
+ }
+ if(p.dash){
+   p.walk=true;p.vx=14*Math.cos(p.dashAngle);p.vz=14*Math.sin(p.dashAngle)
+   A.move(s,p,p.vx*dt,p.vz*dt);return
+ }
+ p.walk=len>.04;p.vx=p.vz=0
+ if(p.walk){
+   const speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*dt/Math.max(len,.4)*(s.mode===17&&p.boss?.4:1)
+   const x=p.x,z=p.z;A.move(s,p,(u.x||0)*speed,(u.z||0)*speed);p.vx=(p.x-x)/dt;p.vz=(p.z-z)/dt
+ }
+ if(Number.isFinite(u.a))p.angle=u.a
+ if(u.mood&&p.mood<=0)p.mood=2
+ if(p.flight>0||p.snFlightUntil>s.t)return
+ if(p.snAttackLock>s.t)return
+ if(s.ball.owner===p.id){
+   if(u.fire||u.pass){
+     const target=u.pass?A.passTarget(s,p,p.angle):null
+     if(u.pass&&!target)return
+     const point=target&&A.passPoint(s,p,target)
+     const a=point?Math.atan2(point.z-p.z,point.x-p.x):p.angle
+     const speed=point?point.speed:26
+     Object.assign(s.ball,{owner:-1,x:p.x,z:p.z,vx:speed*Math.cos(a),vz:speed*Math.sin(a),sender:p.id,lock:.05})
+     p.cd=.32;p.passBlock=!p.bot
+     A.fx(s,p,target?'#3affbd':'#ffdc46')
+   }
+   return
+ }
+ A.wakePower(s,p,u);A.actionPower(s,p,u);if(p.hero===26)p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1
+ if(!u.fire&&!u.special)p.passBlock=false
+ if(p.passBlock)return
+ if(p.hero===22){
+   const target=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);
+   if(!target)p.remoteTarget=null;
+   if(target&&(tap||(p.bot&&u.fire&&p.cd<=0))&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
+   if(!p.bot)u={...u,fire:tap&&!target};else if(target)u={...u,fire:false};
+ }
+ // Preserve a quick tap made just before a FIX or cooldown completes.
+ if(!p.bot&&tap&&!u.special&&(p.cd>0||p.fix===0))p.queued={until:s.t+.13,angle:p.angle,distance:u.distance}
+ if((u.fire||p.queued)&&p.cd<=0&&p.fix>0&&(p.hero!==41||p.snGroghReady)){
+   if(!u.fire){p.angle=p.queued.angle;u={...u,distance:p.queued.distance}}
+   p.queued=null
+   p.spawnShield=0;p.fix--;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
+   if(p.hero>=27){snCast(s,p,p.hero,false,u);}
+   else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}p.reload=0;}
+
+   else if(p.hero===25){
+ const point=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.62,duration:.62,ticket:{},waterVal:true,color:A.looks(25)[p.skin]?.color||h.color,r:2.2,damage:1100,valPhase:2-p.fix});
+ }else if(p.hero===24){
+     const point=A.landing(p,{a:p.angle,distance:u.distance},s);A.land(s,point);
+     s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.8,duration:.8,ticket:{},cdTerminal:true,death:p.deaths,skin:p.skin,color:A.looks(24)[p.skin]?.color||h.superColor,r:2.2,damage:h.damage});
+   }else if(p.hero===23){
+     const phase=p.fix, radius=phase===2?8:phase===1?6:4.5, damage=phase===2?750:phase===1?1150:1650, ticket={};
+     const color=A.looks(23)[p.skin]?.color||h.color;
+     A.fx(s,p,color,radius);Object.assign(s.fx.at(-1),{dcPhase:phase,angle:p.angle,time:.65});
+     for(const v of A.targets(s,p)){
+       if(v.dead||v.team===p.team||v.shield||v.spawnShield||v.flight||v.dash||v.bag||A.dist(p,v)>radius||!A.clear(s,p,v))continue;
+       const angle=Math.atan2(v.z-p.z,v.x-p.x);
+       if(phase!==0&&Math.cos(angle-p.angle)<.47)continue;
+       A.hit(s,v,p,damage,ticket);if(v.dead)continue;
+       if(phase===2){A.push(s,v,angle+Math.PI,Math.min(2.5,Math.max(0,A.dist(p,v)-1)));v.slow=1.2;}
+       if(phase===0)A.push(s,v,angle,2);
+       A.fx(s,v,color,1.4);
+     }
+     if(s.mode===9&&A.dist(p,s.target)<=radius&&A.clear(s,p,s.target)&&(phase===0||Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>=.47))A.droneHit(s,p);
+   }else if(p.hero===22){volley(s,p,1,0,h.damage,19,h.range);const shot=s.shots.at(-1);shot.color=A.looks(22)[p.skin]?.color||h.color;shot.remote=true;shot.skin=p.skin;shot.damage=h.damage;}
+   else if(p.hero===6||(p.hero===20||p.hero===21)){
+     const point=A.landing(p,{a:p.angle,distance:u.distance},s)
+     s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:p.hero===20?.78:.62,duration:p.hero===20?.78:.62,ticket:{},numeral:(p.hero===20||p.hero===21)?p.hero-14:0,zone:p.hero===21?2:0,color:(p.hero===20||p.hero===21)?(A.looks(p.hero)[p.skin]?.color||h.color):null,r:p.hero===21?2.1:p.hero===20?2.15:1.68,damage:h.damage*(A.survival(s.mode)?.65:1)})
+     A.fx(s,p,'#ffba1e',.65)
+   }else if(p.hero===9||p.hero===16||(p.hero===7||p.hero===11)&&p.form===0){
+     const f=A.form(p),ticket={}
+     if(p.hero===11)A.push(s,p,p.angle,1.3)
+     if(s.mode===9&&A.dist(p,s.target)<=f.range&&Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>.47&&A.clear(s,p,s.target))A.droneHit(s,p)
+     for(const v of A.targets(s,p)){
+       if(v.dead||v.team===p.team||A.dist(v,p)>f.range)continue
+       const angle=Math.atan2(v.z-p.z,v.x-p.x)
+       if(Math.cos(angle-p.angle)<.47||!A.clear(s,p,v))continue
+       A.hit(s,v,p,f.damage*(A.survival(s.mode)?.56:1),ticket)
+       effect(s,p,v,f.effect,p.angle)
+     }
+   }else if(p.hero===18&&p.jeyMonsterUntil>s.t){
+     const ticket={}; A.fx(s,p,"#b346ff",3);
+     for(const v of A.targets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(p,v)<3.5&&A.clear(s,p,v))A.hit(s,v,p,h.damage*3,ticket);
+     if(s.mode===9&&A.dist(p,s.target)<3.5)A.droneHit(s,p);
+   }else if(A.forms[p.hero]){
+     const f=A.form(p);volley(s,p,1,0,f.damage,f.speed,f.range,false,f)
+   }else{
+     volley(s,p,h.count,p.hero===5?.072:.17,h.damage,p.hero===4?23:16,h.range)
+   }
+   p.cd=h.delay*(p.ultra?.7:1)
+ }
+ if(!s.noSuper&&u.special&&p.ult<=0){
+   const id=p.stolen??p.hero,boost=p.armed
+   p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
+   A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
+   if(id>=27){snCast(s,p,id,true,u,boost);return;}
+   if(A.reworkedSupers.includes(id)){p.burst=0;A.castReworked(s,p,id,boost,u);return;}
+   switch(id){
+     default:A.extraSuper(s,p,id,boost);break
+     case 26:{const q=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...q,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.85,duration:.85,r:3,damage:boost?1400:1100,genteSuper:true,color:A.looks(26)[p.skin]?.color||'#ffcf22'});break;}
+     case 25:{const width=boost?3.5:2.5;for(const v of A.targets(s,p)){const dx=v.x-p.x,dz=v.z-p.z,along=dx*Math.cos(p.angle)+dz*Math.sin(p.angle),side=Math.abs(-dx*Math.sin(p.angle)+dz*Math.cos(p.angle));if(v.team!==p.team&&!v.dead&&along>=0&&along<=16&&side<=width){A.hit(s,v,p,1800);if(!v.dead)A.push(s,v,p.angle,2);}}for(let j=1;j<=8;j++){const q={x:p.x+Math.cos(p.angle)*j*2,z:p.z+Math.sin(p.angle)*j*2};A.fx(s,q,"#43dfff",width);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});}valChain(s,p,s.storms.filter(q=>q.valPool&&q.owner===p.id),false);break;}
+     case 22:{s.clones=s.clones.filter(q=>!q.cannon||q.owner!==p.id);const q={id:++s.seq,owner:p.id,x:p.x+Math.cos(p.angle)*1.5,z:p.z+Math.sin(p.angle)*1.5,cannon:true,hp:A.ownerControls?.kitaa?.hp??5200,life:1,cd:A.ownerControls?.kitaa?.interval??1.5,skin:p.hero===22?p.skin:0};A.land(s,q);s.clones.push(q);break;}
+     case 20:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:1.05,duration:1.05,ticket:{},numeral:6,color:A.looks(20)[p.skin]?.color||'#21e5ff',r:boost?5:4,damage:boost?3000:2250,shock:true});break;}
+     case 21:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.62,ticket:{},numeral:7,color:'#ffae38',r:boost?5:4,damage:900,zone:5,trap:true});break;}
+     case 18:{
+       p.jeyMonsterUntil=s.t+(boost?10:7);A.fx(s,p,'#b346ff',3);break
+     }
+     case 17:A.spill(s,p,boost);break
+     case 0:volley(s,p,boost?11:7,.119,990,18,18,true,boost?{effect:"fire"}:null);break
+     case 1:p.shield=boost?5:3;if(boost)for(const v of s.players)if(!v.dead&&v.team===p.team&&A.dist(p,v)<5)v.shield=Math.max(v.shield,2);break
+     case 2:for(let v of s.players)if(!v.dead&&p.team===v.team&&A.dist(v,p)<(boost?9:6)){if(boost)v.poison=v.burn=0;A.heal(v,boost?3000:2400,p);A.fx(s,v,'#38ff81',2)}break
+     case 4:{
+       const distance=A.clamp(Number.isFinite(u.distance)?u.distance:6,1,12);
+       let x=p.x,z=p.z;
+       for(let i=0;i<distance;i+=.25){const nx=p.x+Math.cos(p.angle)*i,nz=p.z+Math.sin(p.angle)*i;if(Math.abs(nx)>s.W-.5||Math.abs(nz)>s.H-.5||A.solid(s,nx,nz,.3))break;x=nx;z=nz;}
+       s.storms.push({id:++s.seq,owner:p.id,x,z,r:boost?6:5,life:3,next:.5,astral:true,skin:p.hero===4?p.skin:0,boost:!!boost,ticks:0});
+       p.astralCast=s.t+.8;break
+     }
+     case 10:
+       p.flight=7;p.eggs=0;p.slow=p.burn=p.poison=0
+       p.eggBoost=boost
+       break
+     case 9:A.buildDoors(s,p,boost);break
+     case 8:volley(s,p,boost?24:16,Math.PI/(boost?12:8),1210,16,15,true,'cycle');break
+     case 6:volley(s,p,boost?5:3,boost?.295:.46,1940,17,16,true);break
+     case 5:volley(s,p,boost?36:24,Math.PI/(boost?18:12),1500,12,13,true,boost?{effect:"wind"}:null);break
+   }
+ }
+}
+function tickFlight(s,p,dt){
+ if(!p.flight)return
+ p.flight=p.flight<=dt+1e-8?0:p.flight-dt
+ while(p.eggs<14&&7-p.flight+1e-8>=(p.eggs+1)*.5){
+   p.eggs++
+   s.drops.push({id:++s.seq,x:p.x,z:p.z,fromX:p.x,fromZ:p.z,owner:p.id,egg:true,life:.32,r:p.eggBoost?2.48:1.72,damage:(A.survival(s.mode)?345:570)*(p.eggBoost?1.35:1)})
+ }
+ if(!p.flight){
+   A.land(s,p)
+   A.fx(s,p,'#fff1aa',1.4)
+ }
+}
+function objectives(s,dt){
+ const alive=s.players.filter(p=>!p.dead)
+ if(s.practice)return
+ if(s.mode===16){
+   s.radius=A.clamp(116*(1-s.t/149),0,116)
+   for(const p of alive)if(Math.hypot(p.x,p.z)>s.radius||s.radius===0)
+     A.hit(s,p,null,dt*(s.radius<10?2400:s.radius<45?970:560))
+   const left=alive.filter(p=>!p.dead)
+   if(left.length<=1||!s.left){
+     left.sort((a,b)=>b.hp-a.hp||b.kills-a.kills||b.damage-a.damage)
+     left.forEach((p,i)=>p.place=i+1)
+     s.winner=left[0]?.team??-1
+   }
+   return
+ }
+ if(s.mode>=10)return A.newGoals(s,dt)
+ if(s.mode===3){
+   const teams=[0,1].map(t=>alive.filter(p=>p.team===t))
+   if(!teams[0].length||!teams[1].length||s.left<=0){
+     const total=side=>side.length*1000+side.reduce((hp,v)=>hp+v.hp/v.max,0)
+     let diff=total(teams[0])-total(teams[1])
+     const winner=diff===0?-1:diff>0?0:1
+     if(winner!==-1&&++s.score[winner]===2)s.winner=winner
+     else {s.breakTime=2.8;s.roundWinner=winner}
+     s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];if(s.winner===null)s.fx=[]
+   }
+   return
+ }
+ if(s.mode===0){
+   for(const p of alive){
+     if(!p.carrying&&A.dist(p,s.bases[p.team])<2.25){p.carrying=true;A.fx(s,p,'#44ccff')}
+     if(p.carrying&&A.dist(p,s.target)<1.85){
+       p.carrying=false;s.score[p.team]++;A.fx(s,p,'#ffcb33',2)
+       s.target=s.spots[(s.score[0]+s.score[1])%s.spots.length]
+     }
+   }
+ }else if(A.survival(s.mode)){
+   s.radius=Math.max(.6,(A.powerMode(s.mode)?116-s.t*.78:38-s.t*.47))
+   for(let p of alive)if(Math.hypot(p.x,p.z)>s.radius)A.hit(s,p,null,dt*1300)
+   const left=s.players.filter(p=>!p.dead)
+   const teams=[...new Set(left.map(p=>p.team))]
+   if(teams.length<=1)s.winner=teams[0]??-1
+   else if(s.left<=0){
+     const hp=t=>left.filter(p=>p.team===t).reduce((n,p)=>n+p.hp,0)
+     teams.sort((a,b)=>hp(b)-hp(a));s.winner=hp(teams[0])===hp(teams[1])?-1:teams[0]
+   }
+   for(let p of s.players)if(p.dead&&p.down>0){
+     p.down=Math.max(0,p.down-dt)
+     const saving=left.some(v=>v.team===p.team&&A.dist(v,p)<1.75)
+     p.revive=saving?p.revive+dt:0
+     if(p.revive>=2){
+       p.dead=0;p.hp=p.max*.5;p.rest=2;p.shield=1;p.down=0;p.revive=0
+       A.fx(s,p,'#53ffcb',2)
+     }
+   }
+ }else if(s.mode===2){
+   const b=s.ball,owner=alive.find(p=>p.id===b.owner)
+   if(owner){b.x=owner.x;b.z=owner.z;b.vx=b.vz=0}
+   else{
+     b.lock=(b.lock||0)-dt
+     A.footballMove(s,b,dt);
+     b.vx*=1-dt*1.26;b.vz*=1-dt*1.26
+     if(b.lock<=0)b.owner=alive.find(p=>!p.flight&&!p.bag&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1)?.id??-1
+   }
+   if(Math.abs(b.x)>=s.W+.25&&Math.abs(b.z)<3.05){
+     const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
+     if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
+     s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
+     s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.goalTime=s.t;s.lastGoal=b.x>0?0:1
+     Object.assign(b,{owner:-1,vx:0,vz:0});s.goalPause=3.6;s.goalScorer=last.id;s.goalDest=null;s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:b.x,z:b.z};
+   }
+ }else if(s.mode===4){
+   const tick=s.t>=s.tileTime
+   if(tick)s.tileTime+=4
+   for(const cell of s.tiles){
+     const touch=alive.filter(v=>A.dist(cell,v)<1.38)
+     if(touch.length&&touch.every(v=>v.team===touch[0].team))cell.owner=touch[0].team
+     if(tick&&cell.owner!==-1)s.score[cell.owner]++
+   }
+ }else if(s.mode===5){
+   for(const team of [0,1]){
+     const on=s.pair.every(q=>alive.some(v=>v.team===team&&A.dist(v,q)<2.15))
+     s.hold[team]=on?s.hold[team]+dt:0
+     if(s.hold[team]>=2){
+       s.score[team]++;s.hold=[0,0]
+       for(const q of s.pair)A.fx(s,q,'#abff52',2)
+       const i=(s.score[0]+s.score[1])%4
+       s.pair=[s.spots[i*2+1],s.spots[i*2+2]]
+       break
+     }
+   }
+ }else if(s.mode===6){
+   if(s.t>=s.nextPulse){
+     for(const p of alive){
+       if(A.dist(p,s.target)<=3.75){s.score[p.team]++;A.fx(s,p,'#fff464',2)}
+       else A.hit(s,p,null,1000)
+     }
+     s.nextPulse+=9;s.target=s.spots[(s.nextPulse/9-1)%s.spots.length]
+   }
+ }
+ if(s.mode!==2&&!A.survival(s.mode)&&Math.max(...s.score)>=(s.meta||A.modes[s.mode].goal)&&s.score[0]!==s.score[1])s.winner=Number(s.score[1]>s.score[0])
+ if(s.mode===2&&!s.practice&&s.left<=0&&s.winner===null&&!s.goalPause){
+   if(s.score[0]!==s.score[1])s.winner=+(s.score[1]>s.score[0]);
+   else if(s.footballPhase==='regular'){s.footballPhase='golden';s.left=60;Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1});for(const p of s.players)A.spawn(s,p)}
+   else A.startPenalties(s);
+ }
+}
+A.step=(s,inputs,dt)=>{
+ if(s.winner!==null)return
+ if(s.penalties){A.penaltyStep(s,inputs,dt);return}
+ s.t+=dt
+ if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){p.cubes=(p.cubes||0)+q.n;p.max+=400*q.n;p.hp+=400*q.n;q.n=0;A.fx(s,p,'#aaff44',2.4)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)}
+ if(s.goalPause>0){
+   s.goalPause=Math.max(0,s.goalPause-dt);s.fx=s.fx.filter(f=>(f.time-=dt)>0);
+   for(const p of s.players){p.flash=Math.max(0,(p.flash||0)-dt);p.walk=false;p.vx=p.vz=0;}
+   if(s.goalPause<=2.45&&!s.goalDest){s.goalDest=s.players.map(p=>{const copy={...p};A.spawn(s,copy);return {x:copy.x,z:copy.z,angle:copy.angle}});}
+   if(s.goalDest){const u=A.clamp((2.45-s.goalPause)/1.65,0,1),v=u*u*(3-2*u);s.players.forEach((p,i)=>{const dest=s.goalDest[i],from=s.goalFrom[i],x=from.x+(dest.x-from.x)*v,z=from.z+(dest.z-from.z)*v;p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.walk=Math.hypot(p.vx,p.vz)>.25;if(p.walk)p.angle=Math.atan2(p.vz,p.vx);else p.angle=dest.angle;p.x=x;p.z=z;});s.ball.x=s.goalBall.x*(1-v);s.ball.z=s.goalBall.z*(1-v);}
+   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2});for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
+   return;
+ }
+ if(s.breakTime>0){
+   s.breakTime=Math.max(0,s.breakTime-dt)
+   if(!s.breakTime){
+     s.round=1+s.score[0]+s.score[1]
+     for(const p of s.players)if(!p.bench){A.spawn(s,p);}
+   }
+   return
+ }
+ s.doors=s.doors.filter(d=>(d.life-=dt)>1e-8)
+ s.droneWait=Math.max(0,(s.droneWait||0)-dt)
+ if(s.mode===2&&!s.practice)s.left=Math.max(0,s.left-dt)
+ s.fx=s.fx.filter(f=>(f.time-=dt)>0)
+ for(let p of s.players){
+   if(p.dead){
+     if(s.mode!==17&&!(s.mode===12&&p.team===1)&&!A.survival(s.mode)&&(s.mode!==3||s.practice)&&(p.dead-=dt)<=0){A.spawn(s,p);A.fx(s,p,"#75faff",2)}
+     continue
+   }
+   for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','ultra','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
+   A.tickExtra(s,p,dt);snTickPlayer(s,p,dt)
+   if(p.dead||p.bag)continue
+   tickFlight(s,p,dt)
+   tickStatus(s,p,dt)
+   if(p.dead)continue
+   if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3&&p.cd===0){
+     p.reload+=dt*(p.talent===0?1.12:1)*(p.ultra?1.65:1)*(s.rapid?1.65:1)/A.fixTime(p)
+     if(p.reload>=1){p.fix++;p.reload=0}
+   }
+   if(!p.rest&&!p.poison)A.heal(p,p.max*.063*dt)
+ }
+ // Todos os efeitos do passo anterior terminam antes de qualquer novo ataque.
+ for(const p of s.players){
+   if(p.dead)continue
+   if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
+     p.brain=A.think(s,p);p.think=s.t+(A.large(s.mode)?.35+(p.id%11)*.017:.12)
+   }
+   act(s,p,p.bot?p.brain||{}:inputs[p.id]||{},dt)
+ }
+ // Separate players even when several bots converge on the same pickup.
+ for(const p of s.players)for(const q of s.players){
+   if(p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.id>=q.id)continue
+   const d=A.dist(p,q),min=p.boss||q.boss?1.48:1.04
+   if(d>=min)continue
+   const ratio=(min-d)*.48/(d||1),dx=(d?p.x-q.x:1)*ratio,dz=(p.z-q.z)*ratio
+   A.move(s,p,dx,dz);A.move(s,q,-dx,-dz)
+ }
+ if(s.story!=null)A.storyTick(s)
+ A.tickRibbons(s)
+ A.tickWorld(s,dt)
+ s.drops=s.drops.filter(d=>{
+   d.life-=dt
+   if(d.life>1e-8)return true
+   if(d.shock)A.breakWalls(s,d,d.r);
+   const p=s.players.find(v=>v.id===d.owner)
+   if(d.superKind?.startsWith('sn'))return snImpact(s,p,d);
+   if(d.superKind)return A.resolveReworked(s,p,d);
+   if(d.cdTerminal){
+     if(!p||p.dead||p.deaths!==d.death||A.solid(s,d.x,d.z,.48))return false;
+     const own=s.clones.filter(v=>v.terminal&&v.owner===p.id);if(own.length>=3)s.clones=s.clones.filter(v=>v!==own[0]);
+     const q={x:d.x,z:d.z,id:++s.seq,owner:p.id,terminal:true,hp:1800,life:6,skin:d.skin};s.clones.push(q);
+     for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(q,v)<=d.r&&A.clear(s,q,v)){A.hit(s,v,p,d.damage,d.ticket);v['cdEdge'+p.id]=s.t+1;}
+     A.fx(s,q,d.color,2.2);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false;
+   }
+   if(s.mode===9&&A.dist(d,s.target)<d.r)A.droneHit(s,p)
+   for(let v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&A.dist(v,d)<=d.r+(v.vault?1.2:0))A.hit(s,v,p,d.damage+(d.numeral===6&&A.dist(v,d)<d.r*.45?350:0),d.ticket)
+   if(d.shock)for(const v of s.players)if(!v.dead&&v.team!==p.team&&!A.brothers(v,p)&&A.dist(v,d)<=d.r){v.stun=Math.max(v.stun||0,1.1);v.slow=Math.max(v.slow||0,2.2);}
+   for(const q of s.clones)if((q.cannon||q.terminal||q.genteNode)&&q.life>0&&s.players[q.owner].team!==p.team&&A.dist(q,d)<=d.r){q.hp-=d.damage;if(q.hp<=0)q.life=0;}
+   if(d.genteSuper){for(let j=0;j<6;j++){const a=j*Math.PI/3;s.shots.push({id:++s.seq,owner:p.id,x:d.x,z:d.z,vx:Math.cos(a)*5,vz:Math.sin(a)*5,r:.32,life:7,damage:450,gente:true,bounce:true,color:d.color});}}
+   if(d.waterVal){
+     const own=s.storms.filter(q=>q.valPool&&q.owner===p.id),phase=d.valPhase||0;
+     if(phase===2&&own.length){const nearest=[...own].sort((a,b)=>A.dist(a,d)-A.dist(b,d))[0];if(A.dist(nearest,d)<=6)valChain(s,p,[nearest],true);}
+     const remaining=s.storms.filter(q=>q.valPool&&q.owner===p.id);if(remaining.length>=4)s.storms=s.storms.filter(q=>q!==remaining[0]);
+     s.storms.push({id:++s.seq,owner:p.id,x:d.x,z:d.z,r:phase===1?3:2.2,life:8,duration:8,valPool:true,valPhase:phase,color:d.color,next:0});
+   }
+   if(d.zone)s.storms.push({id:++s.seq,owner:d.owner,x:d.x,z:d.z,r:d.r,life:d.zone,duration:d.zone,numeral:7,color:d.color,trap:!!d.trap,next:.25});
+   A.fx(s,d,d.color||(d.egg?'#fff2ae':A.impacts[p.effect]?.color||'#ffba1e'),d.r)
+   return false
+ })
+ s.shots=s.shots.filter(b=>{
+   if(b.orbit){const p=s.players.find(v=>v.id===b.owner);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=10*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);}}b.life=b.duration-b.age;return b.age<b.duration;}
+
+   const travel=Math.min(dt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz)*travel/.17))
+   b.life-=travel
+   const owner=s.players.find(p=>p.id===b.owner)
+   for(let i=0;i<steps;i++){
+     b.x+=b.vx*travel/steps;b.z+=b.vz*travel/steps
+     if(b.power&&[0,6].includes(owner.hero))A.breakWalls(s,b,b.r);
+     const barrier=s.doors.find(d=>d.snHits>0&&Math.abs(b.x-d.x)<d.w/2+b.r*.65&&Math.abs(b.z-d.z)<d.h/2+b.r*.65);
+     if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
+     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce)return false;b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
+     if(s.mode===9&&!s.droneWait&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
+     const clone=s.clones.find(q=>q.life>0&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
+     if(clone){if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
+     let v=(s.boxes?[...A.targets(s,owner),...s.boxes]:A.targets(s,owner)).find(p=>!p.dead&&!p.bag&&!p.flight&&!(p.snGhostUntil>s.t&&p.snGhostUntil>0)&&!(p.snFlightUntil>s.t)&&p.team!==owner.team&&!(b.hits&&b.hits[p.id])&&A.dist(b,p)<b.r+(p.vault?1.4:p.boss?1:.56))
+     if(!v)continue
+     if(b.sortep==='sticky'){
+       if(!v.box&&!v.vault&&A.superVulnerable(v,owner)){v.snSticky??=[];if(v.snSticky.length<5)v.snSticky.push({owner:owner.id,damage:b.damage,left:3,next:s.t+.12,death:v.deaths,ticket:b.ticket});}
+       else A.hit(s,v,owner,b.damage,b.ticket);return false;
+     }
+     if(b.sortep==='moon'||b.sortep==='gas'||b.sortep==='mud'||b.sortep==='mudMini'){
+       const before=v.hp;A.hit(s,v,owner,b.damage,b.ticket);
+       if(v.hp<before&&!v.dead&&!v.box&&!v.vault){
+         if(b.sortep==='gas')v.snBlindUntil=s.t+2;
+         if(b.sortep==='mud'||b.sortep==='mudMini'){v.snAttackLock=s.t+.5;if(b.sortep==='mud')s.storms.push({id:++s.seq,owner:owner.id,x:v.x,z:v.z,r:1.1,life:1.15,duration:1.15,damage:45,next:.4,superKind:'snMudPool',color:b.color});}
+       }return false;
+     }
+     if(b.sortep==='blackfire'){
+       if(!v.box&&!v.vault&&A.superVulnerable(v,owner)){v.burn=5;v.rest=Math.max(v.rest,3.5);v.burner=owner.id;v.burnDps=b.boost?400:300;v.snBlackFire=true;A.fx(s,v,'#6136a8',1.25);}
+       return false;
+     }
+     if(b.sortep==='wand'){
+       if(A.superVulnerable(v,owner)){A.hit(s,v,owner,b.damage);if(!v.dead&&!v.box&&!v.vault){v.invertUntil=s.t+3;v.poison=3;v.poisoner=owner.id;}}return false;
+     }
+     if(b.sortep==='flower'){
+       A.fx(s,b,b.color,1.65);for(const q of [...A.targets(s,owner),...(s.boxes||[])])if(A.superVulnerable(q,owner)&&A.dist(q,b)<=1.65&&A.clear(s,b,q))A.hit(s,q,owner,b.damage,b.ticket);return false;
+     }
+     if(b.sortep==='iceOrb'){
+       if(A.superVulnerable(v,owner)){b.hits[v.id]=true;A.hit(s,v,owner,b.damage);effect(s,owner,v,'water',owner.angle);}continue;
+     }
+     if(b.superKind==='bubble'){
+       if(A.superVulnerable(v,owner)&&!v.box&&!v.vault){v.stun=Math.max(v.stun||0,b.boost?2.1:1.65);A.fx(s,v,'#66fafa',1.1)}
+       return false
+     }
+     if(b.superKind==='venom'){
+       if(!A.superVulnerable(v,owner))return false
+       b.hits[v.id]=true;A.hit(s,v,owner,b.damage);
+       if(!v.box&&!v.vault&&!v.dead){effect(s,owner,v,'toxin',owner.angle);if(b.boost)effect(s,owner,v,'water',owner.angle)}
+       A.fx(s,v,b.color,.8);continue
+     }
+     const before=v.hp;A.hit(s,v,owner,b.damage,b.ticket);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
+     if(v.shield)A.fx(s,b,'#81eaff',.68)
+     return false
+   }
+   return b.life>1e-8
+ })
+ for(const p of s.players)if(p.hero===26&&!p.dead){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}
+ tickCD(s,dt);
+ for(const q of s.clones)if(q.genteNode)q.life-=dt; s.clones=s.clones.filter(q=>!q.genteNode||q.life>0&&q.hp>0);
+ A.updateBushVision(s);
+ objectives(s,dt)
+}
+
+// Shootout: five kicks per side, then sudden death. The host owns the state.
+A.startPenalties=s=>{
+ s.penalties={score:[0,0],taken:[0,0],team:0,elapsed:0,result:'',delay:0};
+ A.setupPenalty(s)
+}
+A.setupPenalty=s=>{
+ const q=s.penalties,side=q.team===0?1:-1;
+ const roster=s.players.filter(p=>p.team===q.team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot));
+ const shooter=roster[q.taken[q.team]%roster.length];q.shooter=shooter.id;q.elapsed=0;q.delay=0;q.result='';q.flying=false;q.power=0;q.held=false;
+ for(const p of s.players){A.spawn(s,p);p.x=-side*8;p.z=(p.id-2.5)*3;p.hidden=false;p.walk=false}
+ shooter.x=side*(s.W-8);shooter.z=0;shooter.angle=side===1?0:Math.PI;
+ const keeper=s.players.filter(p=>p.team!==q.team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot))[0];q.keeper=keeper.id;keeper.x=side*(s.W-1);keeper.z=0;
+ Object.assign(s.ball,{x:shooter.x,z:0,owner:shooter.id,vx:0,vz:0});s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.ribbons=[];
+}
+A.penaltyStep=(s,inputs,dt)=>{
+ const q=s.penalties;s.t+=dt
+ if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){p.cubes=(p.cubes||0)+q.n;p.max+=400*q.n;p.hp+=400*q.n;q.n=0;A.fx(s,p,'#aaff44',2.4)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)};q.elapsed+=dt;
+ if(q.delay>0){q.delay-=dt;if(q.delay<=0){if(q.taken[0]===q.taken[1]&&q.taken[0]>=5&&q.score[0]!==q.score[1]){s.winner=+(q.score[1]>q.score[0]);return}q.team=1-q.team;A.setupPenalty(s)}return}
+ const p=s.players[q.shooter],keeper=s.players[q.keeper],side=q.team===0?1:-1,u=inputs[p.id]||{};
+ const k=inputs[keeper.id]||{},ball=s.ball;
+ keeper.z=A.clamp(keeper.z+(keeper.bot?Math.sign((q.flying?ball.z:Math.sin(q.elapsed*2)*2)-keeper.z):k.z||0)*5.5*dt,-2.9,2.9);keeper.angle=side===1?Math.PI:0;
+ if(!p.bot&&Number.isFinite(u.a)&&!q.flying)p.angle=u.a;
+ const finish=goal=>{q.taken[q.team]++;if(goal)q.score[q.team]++;q.result=goal?'GOL!':'DEFESA / FORA!';q.delay=1.5;ball.vx=ball.vz=0;A.fx(s,ball,goal?'#ffdf45':'#72caff',3)};
+ if(!q.flying){
+   if(u.aiming){q.held=true;q.power=Math.min(1,q.power+dt)}
+   if(!(u.fire||p.bot&&q.elapsed>=1.4||q.elapsed>=15))return;
+   if(!p.bot&&!u.fire){finish(false);return}
+   const angle=p.bot?Math.atan2((Math.random()-.5)*6,side*8):p.angle;
+   const speed=14+14*(p.bot?.7:Math.max(.25,q.power));
+   Object.assign(ball,{owner:-1,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed});q.flying=true;q.flight=0;return;
+ }
+ q.flight+=dt;const ox=ball.x,oz=ball.z;ball.x+=ball.vx*dt;ball.z+=ball.vz*dt;
+ if(Math.hypot(ball.x-keeper.x,ball.z-keeper.z)<(k.dodge?1.35:.85)){finish(false);return}
+ if(side*ball.x>=s.W+.25){finish(Math.abs(ball.z)<3.05);return}
+ if(q.flight>2||Math.abs(ball.z)>s.H||side*ball.x<side*p.x-2){finish(false)}
+}
+A.footballMove=(s,b,dt)=>{
+ const x=b.x+b.vx*dt,z=b.z+b.vz*dt;
+ if(Math.abs(z)>s.H-.25)b.vz*=-.65;else if(!A.solid(s,b.x,z,.25))b.z=z;else b.vz*=-.65;
+ const mouth=Math.abs(b.z)<3.05;
+ if(Math.abs(x)>s.W-.25&&!mouth)b.vx*=-.65;
+ else if(!A.solid(s,x,b.z,.25))b.x=A.clamp(x,-s.W-1.9,s.W+1.9);else b.vx*=-.65;
+}
+
+// Visibility is individual, not shared by teammates.
+A.canSee=(observer,target)=>!target.hidden||observer.team===target.team||(target.bushWitnesses||[]).includes(observer.id);
+A.updateBushVision=s=>{
+ const bushes=(s.bushes||A.maps[s.map].features||[]).filter(q=>q.type===3);
+ const inside=p=>!p.dead&&!p.flight&&!p.bag&&bushes.some(q=>A.dist(p,q)<1.35);
+ const next=s.players.map(p=>({p,inBush:inside(p),was:!!p.inBush,hidden:!!p.hidden}));
+ for(const n of next){
+  const p=n.p;
+  if(!n.inBush){p.inBush=false;p.hidden=false;p.bushWitnesses=[];continue;}
+  if(!n.was){p.bushWitnesses=next.filter(q=>q.p.team!==p.team&&!q.p.dead&&!q.p.bag&&!q.p.flight&&A.dist(q.p,p)<=15&&A.clear(s,q.p,p)&&(!q.inBush||A.dist(q.p,p)<2.7)).map(q=>q.p.id);}
+  p.inBush=true;p.hidden=!(p.revealUntil>s.t);
+ }
+};
+
+function tickCD(s,dt){
+ for(const q of s.clones.filter(q=>q.terminal)){
+ const p=s.players[q.owner];if(!p||p.dead){q.life=0;continue;}if(q.hp<=0){for(const v of s.players)if(v.team!==p.team&&A.dist(q,v)<=2.5)A.hit(s,v,p,650,{});A.fx(s,q,'#ffb548',2.5);q.life=0;}else q.life-=dt;
+ }
+ s.clones=s.clones.filter(q=>!q.terminal||q.life>0);
+ const cross=(a,b,v)=>(b.x-a.x)*(v.z-a.z)-(b.z-a.z)*(v.x-a.x);
+ for(const p of s.players){const nodes=s.clones.filter(q=>q.terminal&&q.owner===p.id);if(!nodes.length)continue;const mult=p.overloadUntil>s.t?1.5:1;
+ for(const v of s.players){if(v.dead||v.team===p.team||v.bag||v.flight)continue;let near=nodes.some(q=>A.dist(q,v)<=2.2&&A.clear(s,q,v));for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;if(l<.25||l>49||!A.clear(s,a,b))continue;const k=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/l,0,1);if(Math.hypot(v.x-a.x-k*dx,v.z-a.z-k*dz)<.55)near=true;}
+ const key='cdEdge'+p.id;if(near&&!(v[key]>s.t)){const before=v.hp;A.hit(s,v,p,850*mult,{});if(v.hp<before){v[key]=s.t+1;A.fx(s,v,"#45eaff",.85);}}
+ if(!near&&nodes.length===3){const [a,b,c]=nodes;if(![[a,b],[b,c],[c,a]].every(([x,y])=>A.dist(x,y)<=7&&A.clear(s,x,y))||!nodes.every(q=>A.clear(s,q,v)))continue;const signs=[cross(a,b,v),cross(b,c,v),cross(c,a,v)];if(Math.abs(cross(a,b,c))>1&&(signs.every(x=>x>=0)||signs.every(x=>x<=0))){const k='cdArea'+p.id;if(!(v[k]>s.t)){A.hit(s,v,p,105*mult);v[k]=s.t+.25;}}}
+ }
+ }
+}
+
+function valChain(s,p,seeds,credit){const queue=[...seeds],seen=new Set(),hits=new Map();while(queue.length){const q=queue.shift();if(seen.has(q.id))continue;seen.add(q.id);for(const b of s.storms)if(b.valPool&&b.owner===p.id&&!seen.has(b.id)&&A.dist(b,q)<=6)queue.push(b);for(const v of A.targets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(v,q)<=q.r+.6&&(hits.get(v.id)||0)<2){hits.set(v.id,(hits.get(v.id)||0)+1);A.hit(s,v,p,credit?850:650,{});if(!v.dead)v.slow=Math.max(v.slow||0,1.4);}A.fx(s,q,q.color,q.r+.6);Object.assign(s.fx.at(-1),{dcPhase:3,time:.85});}s.storms=s.storms.filter(q=>!seen.has(q.id));}
+
+function gentePulse(s,p,nodes,color,credit=true){const [a,b]=nodes,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;for(let j=0;j<=12;j++){const f=j/12;A.fx(s,{x:a.x+dx*f,z:a.z+dz*f},color,.8);}for(const v of s.players){if(v.dead)continue;const f=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/(l||1),0,1);if(Math.hypot(v.x-a.x-dx*f,v.z-a.z-dz*f)>1.35)continue;if(v.team!==p.team)A.hit(s,v,p,credit?1250:550,credit?{}:null);else{const heal=Math.min(credit?800:350,v.max-v.hp);v.hp+=heal;p.healing=(p.healing||0)+heal;}}}
+
+// Sortep Niak: six original borrowed moves, with the shared rotating index used by ZTAAA.
+const snPick=(p,id)=>id===28?A.snPower(p):A.snById[id];
+function snCast(s,p,id,power,u,boost=false,depth=0){
+ if(depth>1)id=27;
+ // Mimics retain the original Xunk identity and stats; borrowed effects share the normal battle engine.
+ if(id===51){if(!p.snForm)p.snForm=snRandom(p);return snBorrow(s,p,p.snForm,power,u,boost,depth+1);}
+ if(id===52){
+   if(p.snFormUntil>s.t&&p.snForm)return snBorrow(s,p,p.snForm,power,u,boost,depth+1);
+   if(power){p.snForm=snRandom(p);p.snFormUntil=s.t+5;A.heal(p,p.max,p);A.fx(s,p,'#35e08a',2);return;}
+   const target=snNearest(s,p,13);if(target){const source=snSafeCopy(target.hero);snBorrow(s,p,source,false,u,false,depth+1);snBorrow(s,p,source,true,u,false,depth+1);}return;
+ }
+ if(id===31&&p.snFormUntil>s.t&&p.snForm&&depth===0)return snBorrow(s,p,p.snForm,power,u,boost,depth+1);
+ const copy=snPick(p,id),name=copy.name,angle=p.angle,dx=Math.cos(angle),dz=Math.sin(angle),ticket=power?null:{};
+ if(id===28){p.snLast=name;p.snCycle=((p.snCycle||0)+1)%A.snPowers.length;}
+ const powerScale=boost?1.25:1,base=id===28?900:1250,src=A.heroes[copy.id],dmg=src.damage;
+ const point=(distance,side=0)=>({x:A.clamp(p.x+dx*distance-dz*side,-s.W+.5,s.W-.5),z:A.clamp(p.z+dz*distance+dx*side,-s.H+.5,s.H-.5)});
+ const aimed=range=>A.clamp(Number.isFinite(u.distance)?u.distance:range,0,range);
+ const shot=(kind,damage,speed,range,r=.27,effect=null,offset=0)=>s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(angle+offset)*speed,vz:Math.sin(angle+offset)*speed,r,life:range/speed,damage,sortep:kind,color:copy.color,ticket,power,effect,boost});
+ const drop=(kind,q,life,r,damage)=>s.drops.push({...q,fromX:q.x,fromZ:q.z,owner:p.id,id:++s.seq,life,duration:life,r,damage,superKind:kind,color:copy.color,boost,ticket,angle});
+ const target=()=>snNearest(s,p,copy.superRange),center=(range)=>point(aimed(range));
+ const rain=(kind,count,radius,damage,range,delay=.6)=>{const q=center(range);for(let j=0;j<count;j++){const a=angle+j*2*Math.PI/count,off=j===0?0:radius;drop(kind,{x:A.clamp(q.x+Math.cos(a)*off,-s.W+.5,s.W-.5),z:A.clamp(q.z+Math.sin(a)*off,-s.H+.5,s.H-.5)},delay+j*.13,1.25,damage)}};
+ const melee=(damage,range)=>{A.fx(s,point(1.2),copy.color,1.5);for(const v of [...A.targets(s,p),...(s.boxes||[])])if(A.superVulnerable(v,p)&&A.dist(p,v)<=range&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-angle)>.45&&A.clear(s,p,v)){A.hit(s,v,p,damage,ticket);if(!v.dead&&!v.box&&!v.vault)A.push(s,v,angle,2.2)}};
+ const field=(kind,q,life,r,damage,extra={})=>s.storms.push({...q,id:++s.seq,owner:p.id,life,duration:life,r,damage,color:copy.color,superKind:kind,next:.15,ticks:0,...extra});
+ const dart=type=>{
+   if(type===0)shot('wind',800,17,13,.35,'wind');
+   if(type===1)snWall(s,p,point(3),angle,6,3,copy.color);
+   if(type===2)shot('fireball',1050,19,13,.35,'fire');
+   if(type===3){drop('snPotion',{x:p.x,z:p.z},.55,1,Math.min(p.snLastDmg||0,1800));}
+ };
+ if(!power){
+   switch(name){
+    case '985':if(id===30&&p.form===1){shot('spear',1050,21,15);break}if(p.snAbsorbReady){const source=snSafeCopy(p.snAbsorbSource);p.snAbsorbReady=false;snBorrow(s,p,source,false,u,false,depth+1);snBorrow(s,p,source,true,u,false,depth+1);}else{p.snAbsorbHits=3;p.snAbsorbUntil=s.t+3;A.fx(s,p,copy.color,1.4)}break;
+    case 'UIYE':drop('snStone',center(12),.62,1.4,dmg);break;
+    case 'Rtess':case 'Hock':melee(dmg,src.range);break;
+    case 'Atizz':shot('sword',dmg,24,16,.25);break;
+    case 'Grizz':{const q=point(11);A.fx(s,q,copy.color,1);Object.assign(s.fx.at(-1),{superLink:true,fromX:p.x,fromZ:p.z,time:.2});shot('ray',dmg,35,11,.28);break}
+    case 'OUIP':drop('snAcid',center(13),.65,1.5,dmg);break;
+    case 'Jetde':p.snRepelUntil=s.t+1;p.snReflectTicket={};A.fx(s,p,copy.color,1.5);break;
+    case 'Ytiri':shot('chain',dmg,22,13,.28,'wind');break;
+    case 'Lkugh':shot('sticky',dmg,13,12,.34);break;
+    case 'Grogh':if(p.snLastDmg||id===28){shot('energy',dmg,21,14,.32);p.snGroghReady=false}else A.fx(s,p,copy.color,.6);break;
+    case 'Dart':dart(Math.floor(Math.random()*4));break;
+    case 'Yoi':shot('sand',dmg,16,13,.35);break;
+    case 'Perry':for(let j=-1;j<=1;j++)shot('leaf',430,17+j*2,13,.22,null,j*.14);break;
+    case 'Verry':shot('mud',620,15,12,.32);shot('mudMini',300,14,12,.24,null,.12);break;
+    case 'Vlad':shot('blood',dmg,15,12,.3);break;
+    case 'Kl,o':shot('spear',dmg,25,15,.25);break;
+    case 'Jimmy':drop('snLightning',center(13),.55,1.4,dmg);break;
+    case 'Knunka':{
+      const distance=aimed(8),start={x:p.x,z:p.z},advance=Math.max(0,(distance-1.1)*.5);
+      for(let left=advance;left>1e-6;left-=.15){const step=Math.min(left,.15),before={x:p.x,z:p.z};A.move(s,p,dx*step,dz*step);if(A.dist(before,p)<step*.8)break;}
+      const end={x:p.x,z:p.z};for(let j=0;j<4;j++){const t=j/3;A.fx(s,{x:start.x+(end.x-start.x)*t,z:start.z+(end.z-start.z)*t},copy.color,.55);Object.assign(s.fx.at(-1),{time:.28,dcPhase:3})}
+      const hand=point(.95);A.fx(s,hand,'#67baff',1.25);Object.assign(s.fx.at(-1),{superLink:true,fromX:p.x,fromZ:p.z,time:.22});
+      for(const v of [...A.targets(s,p),...(s.boxes||[])])if(A.superVulnerable(v,p)&&A.dist(hand,v)<=2.05&&A.dist(p,v)<=3.05&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-angle)>.45&&A.clear(s,p,v))A.hit(s,v,p,base,ticket);
+      if(s.mode===9&&A.dist(hand,s.target)<=2.05&&A.clear(s,p,s.target))A.droneHit(s,p);break;
+    }
+    case 'Rojo':shot('knife',900,22,15,.24);break;
+    case 'Xillen':shot('ray',950,23,15,.28);break;
+    case 'Thuvaa':shot('ice',850,20,13,.27,'water');break;
+    case 'Trefoh':shot('flower',1050,14,11,.38);break;
+    case 'Flame':shot('fireball',950,16,12,.35,'fire');break;
+   }
+ }else{
+   switch(name){
+    case 'Rojo':{
+      const d=aimed(12),center=point(d),a=angle;
+      // Five swords rain vertically onto a compact patch; positions stay fixed after casting.
+      for(let j=0;j<5;j++){const ang=a+(j-1)*Math.PI/2,offset=j===0?0:1.65;
+        const q={x:A.clamp(center.x+Math.cos(ang)*offset,-s.W+.5,s.W-.5),z:A.clamp(center.z+Math.sin(ang)*offset,-s.H+.5,s.H-.5)};
+        drop('snSword',q,.65+j*.10,boost?1.65:1.25,650);
+      }break;
+    }
+    case '985':drop('snCrash',center(12),.45,2.25,1900*powerScale);break;
+    case 'UIYE':{const v=target();if(v){p.snForm=snSafeCopy(v.hero);p.snFormUntil=s.t+3;A.fx(s,p,copy.color,2)}break}
+    case 'Rtess':drop('snMagnet',center(9),.42,3.4,0);break;
+    case 'Atizz':for(let j=-1;j<=1;j++)shot('sword',720*powerScale,22+j*2,16,.28,null,j*.12);break;
+    case 'Grizz':drop('snWall',center(10),.62,1.8,1450*powerScale);break;
+    case 'OUIP':rain('snMeteor',4,2.05,950*powerScale,12);break;
+    case 'Jetde':p.snAbsorbBubbleUntil=s.t+3;p.snRepelUntil=0;p.snStored=[];A.fx(s,p,copy.color,2);break;
+    case 'Ytiri':p.snGhostUntil=s.t+3;A.fx(s,p,'#d6e4ef',2);break;
+    case 'Lkugh':if(id===40&&p.form===1)rain('snStar',7,2.25,420*powerScale,12,.45);else if(id===40&&p.form===2)field('snHole',center(7),2.8,3.3,280*powerScale);else shot('moon',2000*powerScale,10,15,.64);break;
+    case 'Grogh':shot('reflect',Math.min(2500,(p.snLastDmg||1050)*1.15)*powerScale,18,14,.35);shot('energy',900,21,14,.3,null,.10);p.snGroghReady=false;break;
+    case 'Dart':for(let j=0;j<4;j++)dart(j);break;
+    case 'Yoi':shot('gas',500*powerScale,10,10,.65);break;
+    case 'Perry':rain('snTree',3,1.8,1100*powerScale,12,.68);break;
+    case 'Verry':drop('snMudPool',center(11),.5,4,0);break;
+    case 'Hock':p.snFlightUntil=s.t+2.35;rain('snMoonShard',5,2.3,850*powerScale,12,1.12);break;
+    case 'Vlad':{const v=target();if(v&&A.clear(s,p,v)&&A.superVulnerable(v,p)){const before=v.hp;A.hit(s,v,p,v.max*.03*powerScale);A.heal(p,Math.max(0,before-v.hp),p);if(!v.dead)v.slow=2;A.fx(s,v,copy.color,1.3);Object.assign(s.fx.at(-1),{superLink:true,fromX:p.x,fromZ:p.z,time:.45});}break}
+    case 'Kl,o':drop('snLava',point(3.2),.42,2,0);break;
+    case 'Jimmy':p.snFlightUntil=s.t+5;p.snJimmyUntil=s.t+5;p.snJimmyNext=s.t+.1;break;
+    case 'Knunka':shot('blackfire',0,11,12,.39);break;
+    case 'Xillen':drop('snLightning',point(aimed(10)),.48,boost?2.6:2.1,1800*powerScale);break;
+    case 'Thuvaa':shot('iceOrb',950*powerScale,9,12,.60,'water');s.shots.at(-1).hits={};break;
+    case 'Trefoh':shot('wand',850*powerScale,15,12,.35);break;
+    case 'Flame':{
+      const q=point(aimed(7)); // wall across the aim, not a circle on the target
+      for(let j=-2;j<=2;j++){const v={x:A.clamp(q.x-dz*j*1.3,-s.W+.5,s.W-.5),z:A.clamp(q.z+dx*j*1.3,-s.H+.5,s.H-.5)};drop('snFirewall',v,.5,1.05,450*powerScale);}
+      break;
+    }
+   }
+ }
+}
+function snImpact(s,p,d){
+ if(!p)return false;
+ if(d.superKind==='snPotion'){if(!p.dead)A.heal(p,d.damage,p);A.fx(s,p,'#68ff92',1);return false;}
+ if(d.superKind==='snMagnet'){
+   for(const v of s.players)if(A.superVulnerable(v,p)&&A.dist(v,d)<=d.r&&A.clear(s,p,v)){const dist=A.dist(p,v);A.push(s,v,Math.atan2(p.z-v.z,p.x-v.x),Math.max(0,Math.min(4,dist-1.2)));v.stun=Math.max(v.stun,1)}
+   A.fx(s,d,d.color,d.r);return false;
+ }
+ if(d.superKind==='snMudPool'||d.superKind==='snLava'){const lava=d.superKind==='snLava';s.storms.push({...d,id:++s.seq,life:lava?8.5:5,duration:lava?8.5:5,next:.15,damage:lava?190:70});return false}
+ if(d.superKind==='snFirewall'){
+   s.storms.push({...d,id:++s.seq,life:3,duration:3,next:.35,ticks:0});return false;
+ }
+ A.fx(s,d,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.45})
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(A.superVulnerable(v,p)&&A.dist(d,v)<=d.r+(v.vault?1:0)&&A.clear(s,d,v))A.hit(s,v,p,d.damage,d.ticket);
+ if(d.superKind==='snWall')snWall(s,p,d,d.angle||p.angle,2,99,d.color);
+ if(s.mode===9&&A.dist(d,s.target)<=d.r)A.droneHit(s,p);
+ return false;
+}
+
+// Shared, JSON-safe crossover state. All timers use the authoritative simulation clock.
+const snSafeCopy=id=>Number.isInteger(id)&&A.heroes[id]&&![28,30,31,51,52].includes(id)?id:27;
+const snRandom=p=>{const pool=A.snPowers.filter(h=>h.id!==p.snForm&&h.id!==30&&h.id!==31);return pool[Math.floor(Math.random()*pool.length)].id};
+const snNearest=(s,p,r)=>s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&A.canSee(p,v)&&A.dist(p,v)<=r&&!(v.snFlightUntil>s.t)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
+function snBorrow(s,p,id,power,u,boost=false,depth=0){
+ id=snSafeCopy(id);
+ if(id>=27)return snCast(s,p,id,power,u,boost,depth);
+ // Existing AIRA fighters retain their own genuine cast implementation.
+ const saved={hero:p.hero,skin:p.skin,form:p.form,fix:p.fix,cd:p.cd,ult:p.ult,armed:p.armed,trigger:p.trigger,queued:p.queued,passBlock:p.passBlock,stolen:p.stolen,casting:p.casting};
+ try{
+   Object.assign(p,{hero:id,skin:0,form:0,fix:Math.max(1,p.fix),cd:0,ult:0,armed:boost,trigger:false,queued:null,passBlock:false,stolen:null});
+   act(s,p,{a:p.angle,distance:u.distance,fire:!power,special:power},0);
+ }finally{Object.assign(p,saved)}
+}
+function snWall(s,p,q,a,life,hits,color){
+ if(A.solid(s,q.x,q.z,.55))return;
+ const horizontal=Math.abs(Math.sin(a))>Math.abs(Math.cos(a));
+ s.doors.push({...q,id:++s.seq,owner:p.id,team:p.team,w:horizontal?3:.48,h:horizontal?.48:3,life,duration:life,snHits:hits,color});
+ // Do not trap the caster or enemies inside the solid wall.
+ for(const v of s.players)if(!v.dead&&Math.abs(v.x-q.x)<(horizontal?1.5:.24)+.5&&Math.abs(v.z-q.z)<(horizontal?.24:1.5)+.5){
+  const offset=horizontal?v.z-q.z:v.x-q.x;if(horizontal)v.z=q.z+(offset<0?-1:1)*.85;else v.x=q.x+(offset<0?-1:1)*.85;A.land(s,v);
+ }
+}
+function snReflectShot(s,p,k,damage,ticket=null){
+ const a=k?Math.atan2(k.z-p.z,k.x-p.x):p.angle;
+ s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(a)*19,vz:Math.sin(a)*19,r:.32,life:.85,damage:Math.min(2600,damage),sortep:'reflect',color:'#67e8f9',ticket});
+}
+function snIncoming(s,p,k,dmg){
+ if(!k||k===p)return false;
+ if(p.snAbsorbHits>0&&p.snAbsorbUntil>s.t){
+   if(dmg<35)return true;
+   p.snAbsorbHits--;p.snAbsorbSource=k.hero;A.fx(s,p,'#ff1744',.8);
+   if(!p.snAbsorbHits){p.snAbsorbReady=true;A.credit(s,p,{})}
+   return true
+ }
+ if(p.snAbsorbBubbleUntil>s.t){if(dmg>=35){p.snStored??=[];if(p.snStored.length<8)p.snStored.push({damage:Math.min(2400,dmg),attacker:k.id});}return true}
+ if(p.snRepelUntil>s.t){if(dmg>=35){snReflectShot(s,p,k,dmg*1.05,p.snReflectTicket);p.snRepelUntil=0}return true}
+ return false
+}
+function snTickPlayer(s,p,dt){
+ if(p.snGhostUntil&&p.snGhostUntil<=s.t)p.snGhostUntil=0;
+ if(p.snFormUntil&&p.snFormUntil<=s.t){if(p.hero===52)A.heal(p,p.max,p);p.snFormUntil=0;p.snForm=null;A.fx(s,p,A.heroes[p.hero].color,1.1)}
+ if(p.snAbsorbUntil<=s.t)p.snAbsorbHits=0;
+ if(p.snAbsorbBubbleUntil&&p.snAbsorbBubbleUntil<=s.t){p.snAbsorbBubbleUntil=0;for(const q of p.snStored||[]){const target=s.players[q.attacker];snReflectShot(s,p,target&&!target.dead?target:snNearest(s,p,18),q.damage*1.12)}p.snStored=[]}
+ if(p.snJimmyUntil>s.t&&p.snJimmyNext<=s.t){p.snJimmyNext=s.t+.48;const v=snNearest(s,p,12);if(v)s.drops.push({id:++s.seq,owner:p.id,x:v.x,z:v.z,fromX:v.x,fromZ:v.z,r:1.35,damage:440,life:.55,duration:.55,superKind:'snLightning',color:'#60a5fa'})}
+ if(p.snFlightUntil&&p.snFlightUntil<=s.t){p.snFlightUntil=0;A.land(s,p)}
+ if(p.snSticky?.length){p.snSticky=p.snSticky.filter(b=>{
+   const owner=s.players[b.owner];if(!owner||p.dead||b.death!==p.deaths)return false;
+   if(s.t>=b.next){b.next+=.34;b.left--;A.hit(s,p,owner,b.damage,b.ticket);A.fx(s,p,'#c084fc',1.1)}
+   return b.left>0&&!p.dead
+ })}
+}
+function snFieldTick(s,b,p,dt){
+ const targets=()=>s.players.filter(v=>A.superVulnerable(v,p)&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&A.dist(b,v)<=b.r&&A.clear(s,b,v));
+ if(b.superKind==='snHole'){
+   for(const v of targets()){const d=A.dist(v,b);if(d>.6)A.move(s,v,(b.x-v.x)/d*dt*2.8,(b.z-v.z)/d*dt*2.8)}
+ }
+ if(b.superKind==='snMudPool')for(const v of targets()){v.slow=Math.max(v.slow,.25);v.snNoDodgeUntil=s.t+.25}
+ if(b.superKind==='snLava')for(const v of targets())if(!(v.snLavaEscapeUntil>s.t)){v.snTrapUntil=s.t+.22}
+ if(b.next>1e-8)return;
+ for(const v of targets()){
+   if(b.superKind==='snLava'&&v.snLavaEscapeUntil>s.t)continue;
+   A.hit(s,v,p,b.damage);
+ }
+}

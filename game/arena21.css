@@ -1,0 +1,89 @@
+#lineup{
+ position:absolute;inset:0;z-index:7;overflow:hidden;cursor:default;
+ background:linear-gradient(#04133488,transparent 14%,transparent 88%,#04133488);
+ font-weight:900;text-align:center
+}
+#lineup[hidden],#lineup:not([hidden])~#pause{display:none}
+#lineup header,#lineup footer{
+ position:absolute;left:50%;transform:translateX(-50%);border:2px solid #6bcfff9e;
+ background:linear-gradient(125deg,#072453f5,#171841e8);box-shadow:0 3px 0 #0713359c;
+ border-radius:1rem;overflow:hidden;max-width:96vw
+}
+#lineup header{top:1.25vh;display:flex;align-items:center;gap:1.2rem;padding:.42rem 1.16rem .52rem;text-align:left;white-space:nowrap}
+#lineup header small{display:block;color:#94eaff;letter-spacing:.11em;font-size:.61rem;text-transform:uppercase}
+#lineup h1{font:1.55rem/1 Lucky,Arial;color:white;margin:.22rem 0 0;text-shadow:0 .12rem #0855b9}
+#lineup aside{display:flex;align-items:center;gap:.5rem;border-left:1px solid #72dcff69;padding-left:1.1rem}
+#lineup aside small{max-width:4.3rem;white-space:normal;text-align:right;color:#fff}
+#seconds{font:2.3rem/1 Lucky,Arial;width:1ch;text-align:center;color:#ffe25b}
+#countBar{height:.2rem;position:absolute;left:0;right:0;bottom:0;background:#ffe04c;transform-origin:left}
+#lineup footer{bottom:1.6vh;padding:.48rem 1.15rem;font-size:clamp(10px,.86rem,18px);width:max-content;max-width:88vw}
+
+#lineup{background:linear-gradient(90deg,#071a38d9,transparent 23% 77%,#071a38d9),linear-gradient(#08173787,transparent 28% 72%,#08173787)}
+#lineup footer{max-width:60vw}
+.deck{position:absolute;top:3vh;bottom:3vh;width:16.7vw;display:flex;flex-direction:column;gap:1.4vh;justify-content:center}
+.side0{left:1.1vw}.side1{right:1.1vw}
+.playerTicket{position:relative;isolation:isolate;min-height:0;overflow:hidden;border:.16rem solid var(--team);border-radius:.9rem;background:radial-gradient(ellipse at 50% 30%,var(--team),#192b57 87%);box-shadow:0 .21rem #081a37,0 .5rem 1rem #0c213d45}
+.playerTicket.mine{box-shadow:0 0 1rem #ffda5c80,0 .22rem #b97025}
+.playerTicket em,.spawnPin b,.playerTicket b{font-style:normal;background:var(--team);color:#0b2041;padding:.12em .38em;border-radius:.38em;font-weight:1000}
+.playerTicket strong,.playerTicket small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.24}
+.playerTicket small{font-size:.78em;color:var(--team)}
+.playerTicket div :is(img,canvas){width:100%;height:100%;object-fit:contain}
+.classic .playerTicket{height:28vh;transform:skew(-3deg)}
+.classic .playerTicket div{position:absolute;inset:0 0 17%;transform:skew(3deg)}
+.classic .playerTicket em,.classic .playerTicket b{position:absolute;top:.37rem;z-index:1}
+.classic .playerTicket em{left:.38rem;font-size:1.04rem}
+.classic .playerTicket b{right:.38rem;color:white;background:#0d1944;font-size:.68rem}
+.classic .playerTicket.mine b{background:#ffe057;color:#14204a}
+.classic .playerTicket section{position:absolute;bottom:0;width:100%;padding:.3rem .2rem;background:#0a193ce8}
+.classic .count5 .playerTicket div{right:48%;bottom:0}
+.classic .count5 .playerTicket section{left:45%;top:40%;width:55%;background:transparent;font-size:.76rem;text-shadow:0 1px 4px #000}
+.royale .deck{gap:.52vh}
+.royale .playerTicket{display:flex;align-items:center;gap:.31rem;text-align:left;flex:1;border-radius:.46rem;border-width:1px;font-size:1.78vh;background:#0a1b3ee8;padding:0 .3rem}
+.royale .playerTicket div{width:4.8vh;height:100%;flex:none;background:linear-gradient(145deg,var(--team),#322056)}
+.royale .playerTicket section{min-width:0;flex:1}
+.royale .playerTicket b{font-size:.66em}
+.royale .playerTicket em{width:1.92em;text-align:center;padding:.13em 0;flex:none}
+.spawnPin{position:absolute;transform:translate(-50%,calc(-100% - 1.9rem));display:flex;gap:.28em;align-items:center;color:white;border-radius:.55em;background:#071936ef;padding:.16em .5em .16em .17em;box-shadow:0 2px 5px #02183563;border:1px solid var(--team);font-size:.88rem;white-space:nowrap}
+.spawnPin:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:.42em solid transparent;border-top:.55em solid var(--team)}
+.spawnPin.mine{z-index:2;box-shadow:0 0 0 .14rem #ffde43,0 0 1rem #ffd548}
+.spawnPin.compact{padding:.13em;transform:translate(-50%,calc(-100% - .83rem));font-size:.93rem}
+.spawnPin.compact b{width:1.9em}
+.royale .spawnPin.mine:before{content:'VOCÊ';position:absolute;bottom:112%;left:50%;transform:translateX(-50%);background:#ffdf59;color:#0b1a3e;padding:.12em .42em;border-radius:.3em;font-size:.85em}
+.royale .playerTicket.mine{background:#754316}
+.ruinLink,.ruinBanner,.temple{background:radial-gradient(circle at 78% 30%,#f6bf5099,transparent 36%),repeating-linear-gradient(125deg,transparent 0 2.4rem,#ffeeb70c 2.45rem 2.7rem),linear-gradient(112deg,#0f2345,#097875 64%,#144461);color:white;border:.18rem solid #ffd270;box-shadow:0 .26rem #0d2043;border-radius:.9rem}
+.ruinLink{position:absolute;top:7%;left:31.6%;translate:-50%;display:grid;gap:.05rem;transform:skew(-6deg);padding:.35rem 1.8rem}
+.ruinLink b{font:1.44rem Lucky;color:#ffe19c;text-shadow:0 .13rem #142045}
+.ruinLink small,.ruinBanner small,.temple small{font-size:.7rem;font-weight:1000;letter-spacing:.12em}
+.ruinBanner{display:flex;justify-content:space-between;width:100%;padding:.72rem 1.65rem;text-align:left;margin-bottom:1.2rem}
+.ruinBanner h2,.temple h1{margin:.2rem 0;color:#ffe59c;font-size:2.28rem}
+.ruinPrize{display:flex;align-items:center;gap:.48em;font-weight:1000;font-size:1.18rem}
+.ruinPrize :is(.icon,.rvm){width:2.65em;height:2.45em;margin-left:.5rem}
+.ruinPrize .icon:first-child{margin:0}
+.temple{display:flex;justify-content:space-between;align-items:center;padding:1.5rem 2.2rem;margin:.25rem 0 1rem;overflow:hidden}
+.temple section{max-width:74%}
+.temple h1{font-size:4.2rem}
+.temple p{max-width:34rem;font-weight:800}
+.temple .ruinPrize{margin:1rem 0 .4rem}
+.relic{transform:rotate(-10deg);display:grid;place-items:center;width:11rem;height:11rem;background:#ffe287;border-radius:50%;border:.55rem double #bc692a;box-shadow:0 .56rem #875629,0 0 3rem #ffef8973}
+.relic .icon{width:76%;height:76%}
+.ruinSlots{max-height:37vh;overflow:auto}
+@media(max-aspect-ratio:4/3){
+ .royale .playerTicket div,.royale .playerTicket b{display:none}
+ .royale .playerTicket{font-size:1.58vw}
+ .classic .playerTicket{height:22vw}
+ .classic .count5 .playerTicket{height:14vh}
+ .classic .spawnPin{font-size:.68rem}
+ .ruinPrize{font-size:.9rem}
+}
+
+.royale .playerTicket b{position:absolute;top:.22rem;right:.25rem}
+.royale .playerTicket strong{padding-right:2.55rem}
+.classic .spawnPin small{max-width:7.4vw;text-overflow:ellipsis;overflow:hidden}
+@media(max-aspect-ratio:4/3){.ruinLink{top:16%;left:31%}.royale .playerTicket strong{padding:0}}
+
+.classic .spawnPin.rightPin{transform:translate(1.43rem,-63%)}
+.classic .spawnPin.leftPin{transform:translate(calc(-100% - 1.43rem),-63%)}
+.classic .rightPin:after,.classic .leftPin:after{top:50%;border:.4em solid transparent;transform:translateY(-50%)}
+.classic .rightPin:after{right:100%;left:auto;border-right:.6em solid var(--team)}
+.classic .leftPin:after{left:100%;border-left:.6em solid var(--team)}
+

@@ -1,0 +1,135 @@
+'use strict'
+A.spawn=(s,p)=>{
+ p.remoteTarget=null;p.charging=false;p.snCycle=0;p.snLast=null;p.snBlackFire=false;Object.assign(p,{snForm:null,snFormUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snStored:[],snAbsorbHits:0,snAbsorbUntil:0,snAbsorbReady:false,snGhostUntil:0,snFlightUntil:0,snJimmyUntil:0,snSticky:[],snTrapUntil:0,snLavaEscapeUntil:0,snAttackLock:0,snNoDodgeUntil:0,snBlindUntil:0,snLastDmg:0,snGroghReady:false});
+ let x=p.team?12.4:-12.4,z=[0,-5.8,5.8][p.id>>1]||0
+ if(s.mode===1){x=[-12.5,12.5,-8,8,-8,8][p.id];z=[0,0,7,7,-7,-7][p.id]}
+ if(s.mode===7){
+   const i=(p.team+s.rotation)%3+(p.id>=3?3:0)
+   x=[-12.4,5.6,5.6,-12.4,8,8][i];z=[-1.6,6.9,-6.9,1.6,6.9,-6.9][i]
+ }
+ if(s.duel)z=0
+ if(s.mode===8)z=[0,-2,2][p.id>>1]
+
+ if(!s.practice){
+   x*=s.mode===2?1.72:1.36*A.scaleX;z*=1.34*A.scaleZ
+ }
+ if(s.practice){x=p.id?3.5:-3.5;z=0}
+ Object.assign(p,{x,z,brain:null,memory:[],retreat:false,retreatGoal:null,retreatUntil:0,dodgeUntil:0,ultra:0,stun:0,bag:0,rush:0,haste:0,padCD:0,trapCD:0,portalCD:0,hidden:false,inBush:false,bushWitnesses:[],revealUntil:0,jeyBoost:0,jeyMonsterUntil:0,flight:0,eggs:0,carrying:false,passBlock:false,trigger:false,queued:null,angle:x>0?Math.PI:0,hp:p.max,fix:p.hero===26?1:3,reload:0,form:p.form||0,slow:0,poison:0,burn:0,guard:0,vx:0,vz:0,casting:0,dead:0,shield:0,spawnShield:s.practice?0:2,cd:0,rest:0,flash:0,walk:false})
+ if(A.large(s.mode)&&!s.practice){
+   const spot=A.ruinSpawns[A.powerMode(s.mode)?Math.floor(p.team*30/(s.mode===1?10:5)+(s.mode===1?0:Math.floor(p.id/5)))%30:(p.id+s.rotation)%30]
+   p.x=spot.x;p.z=spot.z;p.angle=Math.atan2(-p.z,-p.x)
+ }
+ A.newSpawn(s,p)
+ A.land(s,p)
+}
+A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
+ if(mode===16)map=12
+ else if(map===12)map=0
+ const s={...A.bounds(mode),ribbons:[],mode,rotation:mode===16?Math.floor(Math.random()*30):mode===7?Math.floor(Math.random()*3):0,map,day,practice,t:0,left:practice?999:A.survival(mode)?90:mode===3?55:120,players:[],storms:[],clones:[],shots:[],drops:[],doors:[],round:1,breakTime:0,score:[0,0],hold:[0,0],tileTime:4,ball:{x:0,z:0,vx:0,vz:0,owner:-1},radius:38,fx:[],winner:null,seq:0}
+ if(A.large(mode)){s.left=155;s.radius=116}
+ if(A.powerMode(mode)&&!practice){s.walls=[];s.bushes=[];s.boxes=[];s.cubes=[];const point=()=>({x:(Math.random()*2-1)*85,z:(Math.random()*2-1)*58});const free=q=>!A.ruinSpawns.some(v=>A.dist(v,q)<5)&&!A.solid(s,q.x,q.z,2);for(let i=0;i<180;i++){const q=point();if(free(q))s.walls=[...s.walls,{...q,w:2+Math.random()*4,h:1.5+Math.random()*3,id:i}];} // invalidate construction cache after mutating walls
+ s.walls=s.walls.slice();for(let i=0;i<150;i++){const q=point();if(free(q))s.bushes.push({...q,type:3});}for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
+
+ const count=practice?2:A.capacity(mode)
+ const roster=A.heroes.map(h=>h.id).filter(id=>!bans.includes(id)&&!A.ownerControls?.blocked?.includes(id))
+ // Reserve every human choice before selecting bots, including later slots.
+ const used=new Set(Array.from({length:count},(_,id)=>mode===17&&id>=5?null:humans[id]?.hero).filter(id=>id!=null))
+ const previous=A.previousBotHeroes||new Set(), current=new Set()
+ const pool=roster.length?roster:A.heroes.map(h=>h.id)
+ const pick=()=>{
+   const fresh=pool.filter(id=>!used.has(id)), repeated=pool.filter(id=>used.has(id))
+   const candidates=fresh.length&&(!repeated.length||Math.random()>=.10)?fresh:repeated.length?repeated:fresh
+   const varied=candidates.filter(id=>!previous.has(id))
+   const choices=varied.length?varied:candidates
+   return choices[Math.floor(Math.random()*choices.length)]
+ }
+ for(let id=0;id<count;id++){
+   let h=humans[id],hero=h?.hero
+   if(mode===17&&id>=5){h=null;hero=id===5?1:[1,13,3][id%3]}
+   if(!h&&mode===12&&id>=3)hero=[16,14,3][id-3]
+   if(!h){
+     if(!pool.includes(hero))hero=pick()
+     used.add(hero);current.add(hero)
+   }
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,gange:!!h?.gange,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
+   Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:practice?100:0,damage:0,healing:0})
+   A.spawn(s,p);s.players.push(p)
+ }
+ if(!practice)A.previousBotHeroes=current
+ A.prepareMode(s);A.initExpansion(s);s.left=mode===17?0:120;s.footballPhase="regular";if(mode===18)A.initVaults(s)
+ return s
+}
+A.move=(s,p,dx,dz,r=.48)=>{
+ if(p.vault||p.box)return;
+ let x=A.clamp(p.x+dx,-s.W+r,s.W-r),z=A.clamp(p.z+dz,-s.H+r,s.H-r)
+ if(p.flight||!A.solid(s,x,p.z,r))p.x=x
+ if(p.flight||!A.solid(s,p.x,z,r))p.z=z
+}
+A.prepareMode=s=>{
+ const point=(x,z)=>{
+   for(let r=0;r<=4;r+=.5)for(let i=0;i<12;i++){
+     const a=x+Math.cos(i*Math.PI/6)*r,b=z+Math.sin(i*Math.PI/6)*r
+     if(Math.abs(b)<s.H-.7&&Math.abs(a)<s.W-.7&&!A.blocked(s.map,a,b,.7))return {x:a,z:b}
+   }
+   return {x:0,z:0}
+ }
+ s.spots=[[0,0],[-6,6],[7,-6],[0,8.5],[-8,-5],[8,5],[0,-8.5],[-9,0],[9,0]].map(([x,z])=>point(x*A.scaleX,z*A.scaleZ))
+ s.target=s.spots[0];s.nextPulse=9
+ s.bases=[{x:-28,z:0},{x:28,z:0}]
+ s.pair=[s.spots[1],s.spots[2]]
+ if(s.mode===4){
+   s.tiles=[]
+   for(let x of [-15,-9,-3,3,9,15])for(let z of [-8,-2.3,2.3,8])s.tiles.push({...point(x*A.scaleX,z*A.scaleZ),owner:-1})
+ }
+}
+A.buildDoors=(s,p,boost=false)=>{
+ const span=boost?2:1,extent=2*span+1
+ const across=Math.abs(Math.cos(p.angle))>=Math.abs(Math.sin(p.angle))
+ const direction=Math.sign(across?Math.cos(p.angle):Math.sin(p.angle))
+ const x=A.clamp(p.x+(across?2.25*direction:0),-s.W+(across?.28:extent),s.W-(across?.28:extent))
+ const z=A.clamp(p.z+(across?0:2.25*direction),-s.H+(across?extent:.28),s.H-(across?extent:.28))
+ for(let i=-span;i<=span;i++){
+   const b={id:++s.seq,owner:p.id,team:p.team,center:i===0,life:boost?8:5,duration:boost?8:5,x:x+(across?0:i*2),z:z+(across?i*2:0),w:across?.48:2,h:across?2:.48}
+   s.doors.push(b);A.fx(s,b,'#4bffff')
+ }
+ // Move anyone caught in the new barrier onto the nearest walkable side.
+ for(const v of [...s.players,...(s.mode===2?[s.ball]:[])]){
+   const r=v===s.ball?.25:.48
+   if(v.dead||v.flight||!A.solid(s,v.x,v.z,r))continue
+   search:for(let d=.25;d<=5;d+=.25)for(let j=0;j<16;j++){
+     let a=v.x+d*Math.cos(j*Math.PI/8),b=v.z+d*Math.sin(j*Math.PI/8)
+     if(Math.abs(a)<s.W-r&&Math.abs(b)<s.H-r&&!A.solid(s,a,b,r)){v.x=a;v.z=b;break search}
+   }
+ }
+}
+A.passTarget=(s,p,angle)=>{
+ const rank=v=>Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-angle)*4-A.dist(v,p)*.06+(A.clear(s,p,v,.26)?2:0)
+ return s.players.filter(v=>v.team===p.team&&v!==p&&!v.dead&&!v.flight&&!v.bag).sort((a,b)=>rank(b)-rank(a))[0]
+}
+// Estimate the intercept with a moving teammate under the ball's drag.
+A.passPoint=(s,p,mate)=>{
+ const d=A.dist(p,mate),speed=Math.min(38,10+1.65*d)
+ const t=Math.min(.65,-Math.log(Math.max(.1,1-1.26*d/speed))/1.26)
+ const point={x:A.clamp(mate.x+(mate.vx||0)*t,-s.W+.5,s.W-.5),z:A.clamp(mate.z+(mate.vz||0)*t,-s.H+.5,s.H-.5)}
+ const q=A.clear(s,p,point,.26)&&!A.solid(s,point.x,point.z,.26)?point:mate
+ return {x:q.x,z:q.z,speed}
+}
+A.droneHit=(s,p)=>{
+ if(s.mode!==9||s.droneWait>0)return
+ s.score[p.team]++;A.fx(s,s.target,'#ffce45',2)
+ s.droneWait=.65
+ const n=s.score[0]+s.score[1]
+ s.target=s.spots[(n*4)%s.spots.length]
+}
+
+A.land=(s,p)=>{
+ if(!A.solid(s,p.x,p.z,.48))return
+ for(let d=.16;d<12;d+=.16)for(let i=0;i<32;i++){
+   const x=p.x+d*Math.cos(i*Math.PI/16),z=p.z+d*Math.sin(i*Math.PI/16)
+   if(Math.abs(x)<s.W-.48&&Math.abs(z)<s.H-.48&&!A.solid(s,x,z,.48)){
+     p.x=x;p.z=z;return
+   }
+ }
+}
+
