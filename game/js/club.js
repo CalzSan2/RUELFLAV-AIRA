@@ -9,15 +9,12 @@ function rosterLog(s){
  for(const m of s.members)if(m.clanId===p.clanId)set.add(cleanName(m.name))
  p.clanRoster=[...set].slice(-60);saveClub()
 }
-function club(){
- const p=profile
- const ranking=(p.ranking||[]).slice().sort((a,b)=>b.points-a.points||b.kills-a.kills)
- panel('club','Comunidade','<div class="league"><div><small>CLÃ • '+(p.clan?'ATIVO':'LIVRE')+'</small><h2>'+ (p.clan?cleanName(p.clan):'Crie seu clã')+'</h2><small>'+(p.clanId||'')+'</small><small>'+(p.clan?[...new Set([p.name,...p.clanRoster||[]])].map(cleanName).join(' • '):'Amigos podem entrar no seu clã pela sala P2P.')+'</small></div>'+(p.clan?button('leaveClan','Sair do clã'):'<input maxlength="16" id="clanName" placeholder="Nome do clã">'+button('createClan','Criar','btn hot'))+'</div>'+
- '<div class="tabs">'+button('network','Sala P2P')+button('cup','Criar torneio','btn hot')+button('friends','Amigos')+button('identity','Título')+'</div>'+
- '<h2>Ranking P2P</h2><small>Histórico neste dispositivo • 10 pontos por vitória, 3 por empate e 1 por abate. Jogadores atualizados são identificados pelo ID permanente.</small>'+
+function competition57(){
+ const p=profile,ranking=(p.ranking||[]).slice().sort((a,b)=>b.points-a.points||b.kills-a.kills)
+ return button('cup','Criar torneio','btn hot')+'<h2>Ranking P2P</h2><small>Histórico neste dispositivo • 10 pontos por vitória, 3 por empate e 1 por abate. Jogadores atualizados são identificados pelo ID permanente.</small>'+
  (ranking.map((r,i)=>'<div class="statLine"><b>#'+(i+1)+'　'+cleanName(r.name)+'</b><span>'+cleanName(r.clan||'Sem clã')+'</span><span>'+r.wins+' vit.</span><span>'+r.kills+' abates</span><b>'+r.points+' pts</b></div>').join('')||'<p>Termine uma partida com amigos para entrar no ranking.</p>')+
  '<h2>Galeria de campeões</h2>'+((p.cups||[]).map(v=>'<div class="row">'+cleanName(v.name)+' • '+v.names.map(cleanName).join(' + ')+' • '+v.score+'</div>').join('')||'<small>As copas concluídas ficam aqui.</small>')+
- '<h2>Denúncias da sala</h2>'+((p.reports||[]).map(r=>'<div class="row">'+cleanName(r.name)+' • '+reasons[r.reason]+' • '+new Date(r.at).toLocaleDateString('pt-BR')+'</div>').join('')||'<small>Use as opções da sala para denunciar e silenciar. O anfitrião pode remover jogadores.</small>'))
+ '<h2>Denúncias da sala</h2>'+((p.reports||[]).map(r=>'<div class="row">'+cleanName(r.name)+' • '+reasons[r.reason]+' • '+new Date(r.at).toLocaleDateString('pt-BR')+'</div>').join('')||'<small>Use as opções da sala para denunciar e silenciar. O anfitrião pode remover jogadores.</small>')
 }
 function tournament(){
  panel('cup','Torneio P2P','<div class="tabs">'+button('draw:0','Final por equipes',active(!bracket,'tab'))+button('draw:1','Eliminatórias • 4 jogadores',active(bracket,'tab'))+'</div><div class="league"><div><small>TORNEIO PERSONALIZADO</small><h2>'+cupName+'</h2></div>'+icon('trophy')+'</div><div class="line"><input id="cupName" value="'+cupName+'" maxlength="16">'+(bracket?'<b>2 semifinais + final</b>':button('rounds:3','Melhor de 3',active(cupLength===3,'tab'))+button('rounds:5','Melhor de 5',active(cupLength===5,'tab')))+'</div><small>'+(bracket?'Quatro jogadores disputam três duelos de mata-mata na arena escolhida. As vagas 1 e 2 jogam a primeira semifinal. As vagas 3 e 4 jogam a segunda. Quem aguarda assiste e continua para a próxima partida.':'Escolha o modo e a arena. Use Revanche até decidir o campeão.')+'</small><div class="tabs">'+(bracket?[3]:[0,2,3,4,5,6,9,10,13,14]).map(i=>button('cupMode:'+i,A.modes[i].name,active(mode===i,'tab'))).join('')+'</div><div class="tabs">'+A.maps.slice(0,12).map((m,i)=>button('cupMap:'+i,m.name,active(map===i,'tab'))).join('')+'</div>'+button('startCup','Criar sala do torneio','btn hot'))
@@ -68,7 +65,7 @@ function readCup(c){
 function roomTools(s){
  const list=s.members.filter(m=>m.id!==s.me)
  const opt=m=>'<option value="'+m.id+'">'+m.name+'</option>'
- return '<details class="roomTools" '+(s.tools?'open':'')+'><summary>Amigos, presentes, clãs e denúncias</summary><div class="tabs"><select id="recipient">'+list.map(opt).join('')+'</select>'+button('giftPeer','Presentear')+button('joinClan','Entrar no clã')+button('mute','Silenciar / ouvir')+(s.host?button('kick','Remover','btn red'):'')+'</div><div class="tabs"><select id="reason">'+reasons.map((r,i)=>'<option value="'+i+'">'+r+'</option>').join('')+'</select>'+button('flagPeer','Denunciar')+'</div><small>Denúncias são salvas aqui e enviadas ao anfitrião. O anfitrião também retransmite as mensagens diretas.</small></details>'
+ return '<details class="roomTools" '+(s.tools?'open':'')+'><summary>Amigos, presentes, clãs e denúncias</summary><div class="tabs"><select id="recipient">'+list.map(opt).join('')+'</select>'+button('giftPeer','Presentear')+button('joinClan','Convidar para o clã')+button('mute','Silenciar / ouvir')+(s.host?button('kick','Remover','btn red'):'')+'</div><div class="tabs"><select id="reason">'+reasons.map((r,i)=>'<option value="'+i+'">'+r+'</option>').join('')+'</select>'+button('flagPeer','Denunciar')+'</div><small>Denúncias são salvas aqui e enviadas ao anfitrião. O anfitrião também retransmite as mensagens diretas.</small></details>'
 }
 function peerTo(s,id,msg){
  if(id===s.me)receiveSocial(s,msg)
@@ -125,12 +122,7 @@ function tellHost(s,data){
 }
 function socialAction(k,v){
  const s=room
- if(k==='createClan'){
-   const text=el('clanName').value.trim()
-   if(!text)throw Error('Digite o nome do clã.')
-   profile.clan=cleanName(text);profile.clanId=A.identityCode(true);profile.clanRoster=[];saveClub();club()
- }else if(k==='leaveClan'){profile.clan='';profile.clanId='';profile.clanRoster=[];saveClub();club()}
- else if(k==='cup'){
+ if(k==='cup'){
    if(map===12)map=0
    if([1,7,8,11,12,15,16].includes(mode))mode=2
    bracket=false;cupLength=3;tournament()
@@ -170,8 +162,8 @@ function socialAction(k,v){
      tellHost(s,{kind:'present',to:id,token:crypto.randomUUID()});waiting(s);toast('Presente enviado')
    }
    if(k==='joinClan'){
-     if(!target.clan)throw Error('Este jogador está sem clã.')
-     profile.clan=target.clan;profile.clanId=target.clanId;profile.clanRoster=[];saveClub();tellHost(s,{kind:'clan',clan:profile.clan,clanId:profile.clanId})
+     if(!A.playerIdValid(target.accountId))throw Error('ID indisponível.')
+     socialAction('s25clan',target.accountId)
    }
  }else return false
  return true
@@ -190,3 +182,38 @@ function prepareDuel(g,c){
  }
 }
 
+
+let clubTab57='roster',confirmClan57='',crest57=0
+const crests57=['crown','bolt','flag','skull','trophy','star']
+function crestChoices57(n){
+ return '<div class="crests57">'+crests57.map((k,i)=>button('s25crest:'+i,icon(k),'soft57 '+(n===i?'picked':'')).replace('<button','<button aria-label="Emblema '+(i+1)+'"')).join('')+'</div>'
+}
+function log57(c){return c.messages.map(m=>'<p><b>'+esc25(m.name)+'</b> '+esc25(m.text)+'</p>').join('')||'<p>Comece uma conversa com o clã.</p>'}
+function club(){
+ const p=profile,uid=p.accountId,hasClan=!!p.clan
+ if(page!=='club'){clubTab57='roster';confirmClan57=''}
+ const c=hasClan?clanData25():null,leader=c?.leader===uid
+ if(c)c.members[uid]=p.name
+ const keys=c?Object.keys(c.members).filter(A.playerIdValid).sort((a,b)=>Number(b===c.leader)-Number(a===c.leader)||Number(!!c.captains?.[b])-Number(!!c.captains?.[a])):[]
+ const role=id=>id===c.leader?'Líder':c.captains?.[id]?'Capitão':'Membro'
+ const banner='<div class="clanTop57"><div class="crest57">'+icon(crests57[c?.crest||0]||'crown')+'</div><div><small>'+(hasClan?role(uid)+' • '+keys.length+' / 50':'COMUNIDADE AIRA')+'</small><h2>'+esc25(p.clan||'Forme seu clã')+'</h2><code>'+esc25(p.clanId||'Equipe, chat e torneios')+'</code></div>'+(c?button('s25copy','Copiar ID','soft57'):'')+'</div>'
+ const tabs=(hasClan?[['roster','Membros'],['chat','Chat'],['manage','Gestão']]:[['roster','Meu clã']]).concat([['cups','Competições']])
+ let view=''
+ if(clubTab57==='cups')view=competition57()
+ else if(!c){
+   view='<div class="clanNew57"><section><small>FUNDAR CLÃ</small><h2>Escolha um emblema</h2>'+crestChoices57(crest57)+'<input id="clanName" placeholder="Nome do clã" maxlength="16">'+button('s25make','Criar clã','primary57')+'</section><section><small>ENTRAR POR CONVITE</small><h2>Junte-se aos amigos</h2><p>Envie seu ID de jogador ao líder. Quando ele enviar o convite, aceite na aba Amigos.</p><code>'+esc25(uid)+'</code><div>'+button('copy57','Copiar ID','soft57')+button('s25inbox','Convites • '+inbox25().filter(x=>x.kind==='clan').length,'soft57')+'</div></section></div>'
+ }else if(clubTab57==='chat'){
+   view='<div class="social25log">'+log57(c)+'</div><div class="bar57"><input id="clanText25" maxlength="240" placeholder="Mensagem ao clã">'+button('s25message','Enviar','primary57')+'</div>'
+ }else if(clubTab57==='manage'){
+   const end=leader?'Encerrar clã':'Sair do clã'
+   view=(leader?'<h3>Identidade do clã</h3>'+crestChoices57(c.crest||0)+'<textarea id="clanDesc25" maxlength="300" placeholder="Descrição e regras">'+esc25(c.description)+'</textarea>'+button('s25desc','Salvar descrição','primary57'):'<p>'+esc25(c.description||'Sem descrição.')+'</p>')+
+   (leader||c.captains?.[uid]?'<h3>Aviso do clã</h3><div class="bar57"><input id="notice57" maxlength="120" placeholder="Aviso fixado" value="'+esc25(c.notice||'')+'">'+button('s25pin','Fixar','soft57')+'</div>':'')+
+   '<div class="bar57">'+(confirmClan57==='leave'?'<b>Confirmar? '+(leader?'O clã será encerrado.':'Você sairá do clã.')+'</b>'+button('s25leave','Confirmar','danger57')+button('s25confirm:','Cancelar','soft57'):button('s25confirm:leave',end,'danger57'))+'</div>'
+ }else{
+   view='<div class="bar57"><p>'+esc25(c.description||'O líder pode definir a descrição em Gestão.')+'</p>'+(leader?button('friends','Convidar amigos','primary57'):button('s25refresh','Sincronizar','soft57'))+'</div>'+
+   (leader?'<div class="bar57"><input id="clanPlayer57" maxlength="16" placeholder="AIRA-XXXXX.XXXXX">'+button('s25invite','Convidar por ID','soft57')+'</div>':'')+
+   keys.map(id=>'<article class="friend57"><div class="initial57" style="--tone:'+(id===c.leader?37:c.captains?.[id]?276:205)+'">'+icon(id===c.leader?'crown':c.captains?.[id]?'star':'friends')+'</div><div class="who57"><small>'+role(id)+'</small><b>'+esc25(c.members[id])+(id===uid?' • Você':'')+'</b><code>'+id+'</code></div><div class="tools57">'+(id!==uid&&room?.host&&!room.live?button('s25team:'+id,'Equipe','soft57'):'')+(leader&&id!==uid?(confirmClan57===id?button('s25kick:'+id,'Confirmar remoção','danger57')+button('s25confirm:','Cancelar','soft57'):button('s25role:'+id,c.captains?.[id]?'Rebaixar':'Promover','soft57')+button('s25confirm:'+id,'Remover','soft57')):'')+'</div></article>').join('')
+ }
+ panel('club','Comunidade','<div class="social57 clan57">'+banner+'<nav>'+tabs.map(([k,n])=>button('s25tab:'+k,n,'soft57 '+(clubTab57===k?'picked':''))).join('')+'</nav>'+(c?.notice?'<p class="notice57">★ '+esc25(c.notice)+'</p>':'')+'<section class="clanView57">'+view+'</section></div>')
+ if(el('clanText25'))refreshClan28()
+}

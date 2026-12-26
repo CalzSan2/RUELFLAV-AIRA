@@ -163,7 +163,7 @@ function portrait(canvas,id,skin){
    portraitRenderer??=new T.WebGLRenderer({alpha:true,antialias:true})
    const r=portraitRenderer,sc=scene3(),cam=new T.OrthographicCamera(-1.68,1.68,1.68,-1.68,.1,80)
    r.setSize(512,512,false);cam.position.set(-3,3,9);cam.lookAt(0,1.32,0)
-   if(skin>=4||id===10||id>=17){cam.zoom=id>=27?.76:skin===8?.75:id===10&&skin===6||id>=17?.79:.89;cam.updateProjectionMatrix()}
+   if(skin>=4||id===10||id>=17){cam.zoom=id>=27?1.04:skin===8?.75:id===10&&skin===6||id>=17?.79:.89;cam.updateProjectionMatrix()}
    model(sc,id,skin);r.render(sc,cam)
    canvas.getContext('2d').drawImage(r.domElement,0,0)
    const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);portraitCache.set(cacheKey,copy)
@@ -245,11 +245,17 @@ function arena(s){
    }
  }
  for(const q of s.bushes||m.features||[]){
-   const c=['','','#2a9fee','#288444','#f89d39','#9554f8','#d53457'][q.type]
+   const c=['','',m.theme==='ice'?'#298bd4':'#128ac0','#196343','#f89d39','#9554f8','#d53457'][q.type]
    box(c,q.x,.016,q.z,1.92,.042,1.92)
-   if(q.type===3)for(let j=0;j<5;j++)shape(scene,'orb',j%2?'#338654':'#55c85e',q.x+.568*Math.cos(j*1.257),.345,q.z+.568*Math.sin(j*1.257),.998,.882,.957)
+   if(q.type===3){
+     const leaf=({space:'#87aaff',ice:'#81efcc',cactus:'#bbdc59',neon:'#55fac6',ruin:'#adcf51'})[m.theme]||'#70d955'
+     for(let j=0;j<5;j++)shape(scene,'orb',j%2?'#2d985b':leaf,q.x+.57*Math.cos(j*1.257),.32,q.z+.57*Math.sin(j*1.257),1.07,j%2?.86:1.05,1.06)
+   }
    if(q.type===6)for(let j=-1;j<=1;j++)shape(scene,'cone','#faf3d6',q.x+j*.449,.29,q.z,.434,.622,.427)
-   if(q.type===2)for(let j=-1;j<=1;j++)box('#58d6ff',q.x+.22*j,.044,q.z+j*.471,1.095,.041,.114)
+   if(q.type===2){
+     box('#19b4dc',q.x,.04,q.z,1.76,.04,1.72)
+     for(let j=-1;j<=1;j++)box(j?'#60dcf5':'#c2faff',q.x+.22*j,.071,q.z+j*.471,j?1.03:.58,.035,.092)
+   }
  }
  for(let b of []){
    const {x,z,w,h}=b
@@ -368,7 +374,7 @@ function render(s,me,u,overview=false){
    if(A.large(s.mode)&&!o.a.visible)continue;
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.circle.material.color.set(team(p))
-   if(crossover56(p,s)){o.a.visible=false;continue}
+
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
    o.crest.visible=!!p.ultra
    const monster=p.jeyMonsterUntil>s.t;

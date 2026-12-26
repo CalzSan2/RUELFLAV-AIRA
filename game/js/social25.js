@@ -5,19 +5,175 @@ const socialKey=id=>'aira-social-v25-'+id.toLowerCase().replace('.','-');
 const esc25=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inbox25=()=>profile.socialInbox??=[];
 const clanData25=()=> (profile.clanData??={})[profile.clanId]??={description:'',messages:[],members:{},leader:profile.accountId};
-function socialStart25(){if(socialPeer||!window.Peer)return;try{socialPeer=new Peer(socialKey(profile.accountId),{secure:true,debug:0});socialPeer.on('open',()=>{socialOnline=true});socialPeer.on('disconnected',()=>{socialOnline=false;try{socialPeer.reconnect()}catch{}});socialPeer.on('error',()=>{socialOnline=false});socialPeer.on('connection',ch=>{ch.on('data',raw=>{try{const d=JSON.parse(raw);if(!A.playerIdValid(d.from)||ch.peer!==socialKey(d.from)||!['friend','accepted','team','clan','message','clanJoin','clanSync','donation'].includes(d.kind))return;if(d.kind==='donation'){donationReceive(d,ch);return}if(d.kind==='clanJoin'){if(d.clanId!==profile.clanId||clanData25().leader!==profile.accountId||!clanData25().invited?.[d.from])return;const c=clanData25();c.members[d.from]=cleanName(d.name);delete c.invited[d.from];saveClub();syncClan28();}else if(d.kind==='clanSync'){if(d.clanId!==profile.clanId||d.from!==clanData25().leader)return;const c=clanData25();for(const [id,n] of Object.entries(d.members||{}))if(A.playerIdValid(id))c.members[id]=cleanName(n);for(const m of (Array.isArray(d.messages)?d.messages:[]).slice(-200))storeMessage25(m);c.description=String(d.description||'').slice(0,300);saveClub();}else if(d.kind==='message'){if(d.clanId!==profile.clanId||!clanData25().members[d.from])return;storeMessage25(d); }else if(d.kind==='accepted'){const f=A.load('friendIds',{});f[d.from]=cleanName(d.name);A.save('friendIds',f)}else{inbox25().push({kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()});profile.socialInbox= inbox25().slice(-50);saveClub();toast('Novo convite de '+cleanName(d.name))}ch.send(JSON.stringify({ack:true}));if(page==='friends')friendsMenu();if(page==='club')refreshClan28()}catch{}})})}catch{socialOnline=false}}
-function send25(id,data,quiet=false){if(!A.playerIdValid(id)||id===profile.accountId)throw Error('ID inválido');if(!socialPeer?.open)throw Error('Rede social Online indisponível. Reabra o jogo.');const ch=socialPeer.connect(socialKey(id),{reliable:true});let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timer);ch.close();if(!quiet)toast(ok?'Entregue!':'Amigo indisponível ou sem conexão.')};const timer=setTimeout(()=>finish(false),10000);ch.on('open',()=>ch.send(JSON.stringify({...data,from:profile.accountId,name:profile.name})));ch.on('data',raw=>{try{if(JSON.parse(raw).ack)finish(true)}catch{}});ch.on('error',()=>finish(false))}
-function storeMessage25(d){const c=clanData25();if(c.messages.some(m=>m.id===d.id))return;c.messages.push({id:String(d.id).slice(0,80),name:cleanName(d.name),text:String(d.text).slice(0,240),at:Date.now()});c.messages=c.messages.slice(-200);saveClub()}
-const oldFriends25=friendsMenu;friendsMenu=function(){oldFriends25();const f=A.load('friendIds',{});document.querySelector('.content').insertAdjacentHTML('beforeend','<h2>Convites sociais</h2><small>Convites diretos exigem que ambos estejam online.</small><div class="row"><input id="socialTarget" placeholder="AIRA-XXXXX.XXXXX" maxlength="16">'+button('s25request','Solicitar amizade')+'</div>'+Object.entries(f).filter(([id])=>A.playerIdValid(id)).map(([id,n])=>'<div class="row">'+esc25(n)+' '+button('s25team:'+id,'Convidar equipe')+(profile.clan?button('s25clan:'+id,'Convidar clã'):'')+'</div>').join('')+inbox25().map((d,i)=>'<div class="row">'+esc25(d.name)+' • '+({friend:'Amizade',team:'Equipe',clan:'Clã'}[d.kind]||'Convite')+button('s25accept:'+i,'Aceitar')+button('s25reject:'+i,'Recusar')+'</div>').join(''))};
-const oldClub25=club;club=function(){oldClub25();if(!profile.clan)return;const c=clanData25();c.members[profile.accountId]=profile.name;saveClub();document.querySelector('.content').insertAdjacentHTML('beforeend','<h2>Chat do clã</h2><div class="social25log">'+c.messages.map(m=>'<p><b>'+esc25(m.name)+'</b> '+esc25(m.text)+'</p>').join('')+'</div><div class="row"><input id="clanText25" maxlength="240" placeholder="Escreva uma mensagem">'+button('s25message','Enviar')+'</div><h2>Descrição e membros</h2><textarea id="clanDesc25" maxlength="300">'+esc25(c.description)+'</textarea>'+button('s25desc','Salvar descrição')+Object.entries(c.members).map(([id,n])=>'<p>'+esc25(n)+' • '+esc25(id)+' • '+(id===c.leader?'Líder':'Membro')+'</p>').join('')+button('friends','Convidar amigos'))};
-const oldSocial25=socialAction;socialAction=function(k,v){if(!k.startsWith('s25'))return oldSocial25(k,v);if(k==='s25request')send25(el('socialTarget').value.trim().toUpperCase(),{kind:'friend'});if(k==='s25team'){if(!room?.host||room.live)throw Error('Crie uma equipe primeiro e seja o líder.');send25(v,{kind:'team',code:room.code})}if(k==='s25clan'){if(!profile.clan)throw Error('Crie um clã primeiro');if(clanData25().leader!==profile.accountId)throw Error('Somente o líder pode convidar.');(clanData25().invited??={})[v]=true;saveClub();send25(v,{kind:'clan',clanId:profile.clanId,clan:profile.clan})}if(k==='s25desc'){if(clanData25().leader!==profile.accountId)throw Error('Somente o líder pode editar.');clanData25().description=el('clanDesc25').value.slice(0,300);saveClub();syncClan28();club()}if(k==='s25message'){const text=el('clanText25').value.trim();if(!text)return true;const d={kind:'message',clanId:profile.clanId,id:profile.accountId+'-'+Date.now(),name:profile.name,text};storeMessage25(d);for(const id of Object.keys(clanData25().members))if(id!==profile.accountId&&A.playerIdValid(id))try{send25(id,d,true)}catch{};club()}if(k==='s25accept'||k==='s25reject'){const d=inbox25()[+v];if(!d)return true;if(k==='s25accept'){if(d.kind==='friend'){send25(d.from,{kind:'accepted'});const f=A.load('friendIds',{});f[d.from]=d.name;A.save('friendIds',f)}if(d.kind==='team'){if(room)throw Error('Saia da equipe atual primeiro');openRoom(false,parseCode(d.code))}if(d.kind==='clan'){if(!A.clanIdValid(d.clanId))throw Error('Clã inválido');if(profile.clan)throw Error('Saia do clã atual primeiro');profile.clan=d.clan;profile.clanId=d.clanId;const c=clanData25();c.leader=d.from;c.members[d.from]=d.name;c.members[profile.accountId]=profile.name;saveClub();send25(d.from,{kind:'clanJoin',clanId:profile.clanId},true)}}inbox25().splice(+v,1);saveClub();if(!room||d.kind!=='team')friendsMenu()}return true};
-// Keep clan chat received through the existing room relay.
-const oldReceive25=receiveSocial;receiveSocial=function(s,d){oldReceive25(s,d);if(d.kind==='direct'&&d.tag==='Clã'&&profile.clan&&d.from!==s.me){const m=s.members.find(m=>m.id===d.from);if(m?.clanId===profile.clanId){clanData25().members[m.accountId||m.name]=m.name;storeMessage25({id:Date.now()+'-'+d.from,name:d.name,text:d.text});if(page==='club')refreshClan28()}}};
-window.addEventListener('load',socialStart25);window.addEventListener('pagehide',()=>socialPeer?.destroy());
-pages.friends=friendsMenu;pages.club=club;
-
-function syncClan28(){const c=clanData25();if(c.leader!==profile.accountId)return;for(const id of Object.keys(c.members))if(id!==profile.accountId&&A.playerIdValid(id))try{send25(id,{kind:'clanSync',clanId:profile.clanId,members:c.members,messages:c.messages,description:c.description},true)}catch{}}
-function refreshClan28(){const log=document.querySelector('.social25log');if(!log)return;log.innerHTML=clanData25().messages.map(m=>'<p><b>'+esc25(m.name)+'</b> '+esc25(m.text)+'</p>').join('');log.scrollTop=log.scrollHeight;}
+function requestList57(){
+ socialStart25();friendsMenu();friendTab57='requests';friendQuery57='';friendsMenu()
+}
+let inviteTimer57
+function alert57(d){
+ badge57()
+ if(activeGame||room?.spinning||page==='draft54'||page==='between54'||d.kind!=='team'){toast('Novo convite de '+d.name);return}
+ let slot=el('invite57')
+ if(!slot){slot=document.createElement('aside');slot.id='invite57';slot.setAttribute('role','status');document.body.append(slot)}
+ slot.innerHTML='<div><small>CONVITE DE EQUIPE</small><h3>'+esc25(d.name)+'</h3><code>'+esc25(d.code)+'</code></div>'+button('s25quick:'+d.at,room?'Ver':'Entrar','btn hot')+button('s25dismiss','Depois','btn')
+ tone(610,.18,false,915);clearTimeout(inviteTimer57);inviteTimer57=setTimeout(()=>slot.remove(),12000)
+}
+function clearClan57(){
+ profile.clan='';profile.clanId='';profile.clanRoster=[];saveClub();if(!activeGame)syncPartyMember();clubTab57='roster';confirmClan57=''
+}
+function notifyMember57(id,data){
+ try{send25(id,{...data,clanId:profile.clanId},true)}catch{}
+}
+function syncClan28(){
+ const c=clanData25();if(c.leader!==profile.accountId)return
+ for(const id of Object.keys(c.members))if(id!==c.leader&&A.playerIdValid(id))notifyMember57(id,{kind:'clanSync',members:c.members,description:c.description,crest:c.crest,captains:c.captains,notice:c.notice,messages:c.messages.slice(-30)})
+}
+function clanPacket57(d){
+ if(!profile.clan||d.clanId!==profile.clanId)return false
+ const c=clanData25(),leader=c.leader===profile.accountId
+ if(d.kind==='clanJoin'){
+   if(!leader||!c.invited?.[d.from]||Object.keys(c.members).length>=50)return false
+   c.members[d.from]=cleanName(d.name);delete c.invited[d.from];saveClub();syncClan28()
+ }else if(d.kind==='clanAsk'){
+   if(!leader)return false
+   if(c.members[d.from])syncClan28();else notifyMember57(d.from,{kind:'clanRemove'})
+ }else if(d.kind==='clanSync'){
+   if(d.from!==c.leader||!d.members?.[profile.accountId])return false
+   c.members={};c.captains={}
+   for(const [id,n] of Object.entries(d.members).slice(0,50))if(A.playerIdValid(id)){c.members[id]=cleanName(n);if(d.captains?.[id]===true)c.captains[id]=true}
+   c.crest=crests57[d.crest]?Number(d.crest):0;c.description=String(d.description||'').slice(0,300);c.notice=String(d.notice||'').slice(0,120)
+   for(const m of (Array.isArray(d.messages)?d.messages:[]).slice(-30))storeMessage25(m,true)
+   saveClub()
+ }else if(d.kind==='clanRemove'){
+   if(d.from!==c.leader)return false
+   clearClan57();toast('Você não faz mais parte deste clã.')
+ }else if(d.kind==='clanLeave'){
+   if(!leader||!c.members[d.from])return false
+   delete c.members[d.from];if(c.captains)delete c.captains[d.from];saveClub();syncClan28()
+ }else if(d.kind==='clanNotice'){
+   if(!leader||!c.members[d.from]||!c.captains?.[d.from])return false
+   c.notice=String(d.notice||'').slice(0,120);saveClub();syncClan28()
+ }else if(d.kind==='message'){
+   if(!c.members[d.from])return false
+   storeMessage25({...d,name:c.members[d.from]})
+ }else return false
+ if(page==='club'){if(el('clanText25')&&profile.clan)refreshClan28();else if(clubTab57!=='manage'||!profile.clan)club()}
+ return true
+}
+function receive57(ch,raw){
+ if(typeof raw!=='string'||raw.length>60000)return
+ const d=JSON.parse(raw)
+ if(!A.playerIdValid(d.from)||ch.peer!==socialKey(d.from)||d.from===profile.accountId)return
+ if(d.kind==='donation')return donationReceive(d,ch)
+ if(d.kind==='accepted'){
+   const f=A.load('friendIds',{});f[d.from]=cleanName(d.name);A.save('friendIds',f);toast(cleanName(d.name)+' aceitou a amizade.')
+ }else if(['team','friend','clan'].includes(d.kind)){
+   if(d.kind==='team'&&!roomKey57(d.code)||d.kind==='clan'&&!A.clanIdValid(d.clanId))return
+   const item={kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()}
+   profile.socialInbox=inbox25().filter(x=>x.kind!==d.kind||x.from!==d.from).slice(-49);profile.socialInbox.push(item);saveClub();alert57(item)
+ }else if(!clanPacket57(d))return
+ ch.send(JSON.stringify({ack:true}));refreshFriends57()
+}
+function socialStart25(){
+ if(socialPeer||!window.Peer)return
+ try{
+   socialPeer=new Peer(socialKey(profile.accountId),{secure:true,debug:0})
+   socialPeer.on('open',()=>{socialOnline=true;badge57()
+     if(profile.clan&&clanData25().leader!==profile.accountId)notifyMember57(clanData25().leader,{kind:'clanAsk'})
+   })
+   socialPeer.on('disconnected',()=>{socialOnline=false;badge57();try{socialPeer.reconnect()}catch{}})
+   socialPeer.on('error',()=>{socialOnline=!!socialPeer.open;badge57()})
+   socialPeer.on('connection',ch=>ch.on('data',raw=>{try{receive57(ch,raw)}catch{}}))
+ }catch{socialOnline=false}
+}
+function send25(id,data,quiet=false,onDelivered=null){if(!A.playerIdValid(id)||id===profile.accountId)throw Error('ID inválido');if(!socialPeer?.open)throw Error('Rede social Online indisponível. Reabra o jogo.');const ch=socialPeer.connect(socialKey(id),{reliable:true});let done=false;const finish=ok=>{if(done)return;done=true;clearTimeout(timer);ch.close();if(ok)onDelivered?.();if(!quiet)toast(ok?'Entregue!':'Amigo indisponível ou sem conexão.')};const timer=setTimeout(()=>finish(false),10000);ch.on('open',()=>ch.send(JSON.stringify({...data,from:profile.accountId,name:profile.name})));ch.on('data',raw=>{try{if(JSON.parse(raw).ack)finish(true)}catch{}});ch.on('error',()=>finish(false))}
+function storeMessage25(d,batch=false){const c=clanData25();if(c.messages.some(m=>m.id===d.id))return;c.messages.push({id:String(d.id).slice(0,80),name:cleanName(d.name),text:String(d.text).slice(0,240),at:Date.now()});c.messages=c.messages.slice(-200);if(!batch)saveClub()}
+function refreshClan28(){
+ const log=document.querySelector('.social25log')
+ if(log){log.innerHTML=log57(clanData25());log.scrollTop=log.scrollHeight}
+}
+function handleRequest57(index,accept){
+ const d=inbox25()[index];if(!d)return
+ const discard=()=>{
+   profile.socialInbox=inbox25().filter(x=>x!==d);saveClub();refreshFriends57();el('invite57')?.remove()
+   if(page==='club')club()
+ }
+ if(!accept)return discard()
+ if(d.kind==='team'){
+   if(room||activeGame)throw Error('Saia da sala atual antes de entrar.')
+   const code=parseCode(d.code);discard();online=true;topoMode=false;openRoom(false,code)
+ }else if(d.kind==='friend'){
+   send25(d.from,{kind:'accepted'},false,()=>{const f=A.load('friendIds',{});f[d.from]=d.name;A.save('friendIds',f);discard()})
+ }else if(d.kind==='clan'){
+   if(profile.clan||!A.clanIdValid(d.clanId))throw Error('Verifique o clã ou saia do seu primeiro.')
+   if(room||activeGame)throw Error('Saia da sala para aceitar o convite.')
+   send25(d.from,{kind:'clanJoin',clanId:d.clanId},false,()=>{
+     if(profile.clan)return
+     profile.clan=d.clan;profile.clanId=d.clanId
+     const c=clanData25();c.leader=d.from;c.members={[d.from]:d.name,[profile.accountId]:profile.name}
+     discard();notifyMember57(c.leader,{kind:'clanAsk'})
+     if(!activeGame&&page==='friends')club()
+   })
+ }
+}
+const oldSocial25=socialAction
+socialAction=function(k,v){
+ if(!k.startsWith('s25'))return oldSocial25(k,v)
+ const uid=profile.accountId,c=profile.clan?clanData25():null,leader=c&&c.leader===uid
+ if(k==='s25room'){teamMenu();return true}
+ if(k==='s25dismiss'){el('invite57')?.remove();return true}
+ if(k==='s25quick'){
+   el('invite57')?.remove();if(activeGame||room?.spinning)return true
+   if(room)requestList57();else handleRequest57(inbox25().findIndex(d=>d.kind==='team'&&d.at===+v),true)
+   return true
+ }
+ if(k==='s25inbox'){requestList57();return true}
+ if(k==='s25accept'||k==='s25reject'){handleRequest57(+v,k==='s25accept');return true}
+ if(k==='s25team'){
+   if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
+   send25(v,{kind:'team',code:room.code});toast('Enviando convite…');return true
+ }
+ if(k==='s25tab'){clubTab57=v;confirmClan57='';club();return true}
+ if(k==='s25crest'&&crests57[+v]){
+   if(!c)crest57=+v;else if(leader){c.crest=+v;saveClub();syncClan28()}
+   document.querySelectorAll('.crests57 button').forEach((b,i)=>b.classList.toggle('picked',i===+v));return true
+ }
+ if(k==='s25make'&&!c){
+   const name=el('clanName').value.trim()
+   if(!/[\p{L}\d]/u.test(name))throw Error('Digite um nome para o clã.')
+   profile.clan=cleanName(name);profile.clanId=A.identityCode(true);profile.clanRoster=[]
+   const group=clanData25();group.crest=crest57;group.members[uid]=profile.name
+   saveClub();syncPartyMember();club();return true
+ }
+ if(!c)throw Error('Crie ou entre em um clã primeiro.')
+ if(k==='s25copy'){navigator.clipboard?.writeText(profile.clanId).then(()=>toast('ID do clã copiado!'),()=>toast(profile.clanId));return true}
+ if(k==='s25confirm'){confirmClan57=v;club();return true}
+ if(k==='s25refresh'){send25(c.leader,{kind:'clanAsk',clanId:profile.clanId});return true}
+ if(k==='s25leave'&&confirmClan57==='leave'){
+   if(leader)for(const id of Object.keys(c.members))if(id!==uid)notifyMember57(id,{kind:'clanRemove'})
+   if(!leader)notifyMember57(c.leader,{kind:'clanLeave'})
+   clearClan57();club();return true
+ }
+ if(k==='s25message'){
+   const text=el('clanText25').value.trim().slice(0,240);if(!text)return true
+   const d={kind:'message',id:uid+'-'+Date.now(),name:profile.name,text}
+   storeMessage25(d);for(const id of Object.keys(c.members))if(id!==uid)notifyMember57(id,d)
+   el('clanText25').value='';refreshClan28();return true
+ }
+ if(k==='s25pin'&&!leader&&c.captains?.[uid]){send25(c.leader,{kind:'clanNotice',notice:el('notice57').value,clanId:profile.clanId});return true}
+ if(!leader)throw Error('Apenas o líder pode fazer isso.')
+ if(k==='s25clan'||k==='s25invite'){
+   const id=k==='s25invite'?el('clanPlayer57').value.trim().toUpperCase():v
+   if(!A.playerIdValid(id)||c.members[id]||Object.keys(c.members).length>=50)throw Error('Confira o ID e as vagas do clã.')
+   send25(id,{kind:'clan',clanId:profile.clanId,clan:profile.clan})
+   ;(c.invited??={})[id]=true;saveClub();toast('Enviando convite…');return true
+ }
+ if(k==='s25role'&&c.members[v]&&v!==uid){c.captains??={};c.captains[v]=!c.captains[v]}
+ if(k==='s25kick'&&confirmClan57===v&&v!==uid&&c.members[v]){delete c.members[v];if(c.captains)delete c.captains[v];notifyMember57(v,{kind:'clanRemove'});confirmClan57=''}
+ if(k==='s25desc')c.description=el('clanDesc25').value.trim().slice(0,300)
+ if(k==='s25pin')c.notice=el('notice57').value.trim().slice(0,120)
+ saveClub();syncClan28();club();return true
+}
+window.addEventListener('pagehide',()=>socialPeer?.destroy())
+pages.friends=friendsMenu;pages.club=club
+const oldReceive25=receiveSocial;receiveSocial=function(s,d){oldReceive25(s,d);if(d.kind==='direct'&&d.tag==='Clã'&&profile.clan&&d.from!==s.me){const m=s.members.find(m=>m.id===d.from);if(m?.clanId===profile.clanId){if(!clanData25().members[m.accountId])return;storeMessage25({id:Date.now()+'-'+d.from,name:d.name,text:d.text});if(page==='club')refreshClan28()}}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='clanText25'){e.preventDefault();e.stopPropagation();try{socialAction('s25message','')}catch(err){toast(err.message)}}},true);
-
-function socialRestart25(){if(socialPeer){socialPeer.destroy();socialPeer=null}socialOnline=false;socialStart25()}

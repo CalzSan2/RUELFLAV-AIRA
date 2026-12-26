@@ -104,6 +104,7 @@ A.maps[12]=(()=>{
      wall(x+a*4,z-b*8,2,4)
    }
    if(i%3!==1)features.push({type:3,x:x-a*5,z:z+b*4})
+   if(i%2===0)wall(x-a*4,z+b*10,3,1.5)
  })
  for(const x of [-1,1])for(const z of [-1,1])wall(7*x,7*z,2.5,2.5)
  const near=(x,z,r)=>r>3?blocks:cells.get(Math.floor(x/12)*100+Math.floor(z/12))||[]
@@ -111,8 +112,43 @@ A.maps[12]=(()=>{
 })()
 
 
-// Arbustos simétricos nas arenas padrão, sem sobrepor paredes.
-for(let i=0;i<12;i++){const m=A.maps[i];if(!m||i===9)continue;m.features??=[];for(const [x,z] of [[5,10],[11,-11],[18,7],[23,-8],[8,0]]){if([1,-1].every(d=>!A.blocked(i,x*d,z*d,1.5)&&!m.features.some(q=>Math.hypot(q.x-x*d,q.z-z*d)<3)))for(const d of [1,-1])m.features.push({type:3,x:x*d,z:z*d});}}
+// Rotas espelhadas, cursos de água e ilhas de cobertura por arena.
+for(const i of [0,1,2,3,4,5,6,7,8,10,11,12]){
+ const m=A.maps[i],wide=i===12,tiles=m.features??=[]
+ let seed=971+i*1039
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const free=(x,z,r)=>!A.blocked(i,x,z,r)&&!tiles.some(t=>Math.abs(x-t.x)<r+.8&&Math.abs(z-t.z)<r+.8)
+ const safe=(x,z)=>wide?Math.hypot(x,z)>7&&!A.ruinSpawns.some(q=>Math.hypot(x-q.x,z-q.z)<3.2):
+   Math.abs(z)>1.8&&!(Math.abs(x)>18&&Math.abs(Math.abs(z)-13.4)<2.3)&&Math.hypot(x,z)>4
+ if(!wide){
+   // Coberturas laterais, mantendo a linha de gol, os portais e o eixo do meio.
+   let count=0
+   for(let n=0;n<240&&count<7;n++){
+     const x=Math.floor(rnd()*26)+2,z=(rnd()<.5?-1:1)*(4+Math.floor(rnd()*12))
+     const [w,h]=[[4,1.5],[1.6,4],[2.6,2.6],[3,1.5]][(i+count)%4]
+     if(!safe(x,z)||x>18&&Math.abs(Math.abs(z)-13.4)<3.5||!free(x,z,Math.max(w,h)/2+1.65))continue
+     for(const d of [-1,1])m.blocks.push({x:x*d,z:z*d,w,h})
+     count++
+   }
+ }
+ for(const type of [2,3]){
+   const goal=wide?(type===2?34:45):type===2?4+i%3:9+i%4
+   let made=0
+   for(let n=0;n<goal*70&&made<goal;n++){
+     const x=2+Math.floor(rnd()*(wide?85:27)),z=(rnd()<.5?-1:1)*(3+Math.floor(rnd()*(wide?54:12)))
+     const line=(made+i)%3,dx=line===1?0:1.88,dz=line===1?1.88:0
+     const patch=[[0,0],[dx,dz],...(type===2||wide?[[0,1.88],[1.88,1.88],[1.88,0]]:line===2?[[0,1.88]]:[])]
+     const points=[]
+     for(const [a,b] of patch)for(const s of [-1,1]){
+       const X=s*(x+a),Z=s*(z+b)
+       if(points.some(t=>t.x===X&&t.z===Z))continue
+       if(safe(X,Z)&&free(X,Z,1.02))points.push({type,x:X,z:Z})
+     }
+     if(points.length<(type===2?7:4))continue
+     tiles.push(...points);made++
+   }
+ }
+}
 
 for(const [id,name,color,coat,damage,attack,superName,special] of [[20,'Six','#21e5ff','#12365b',1250,'Queda do Seis','Impacto Gravitacional','Um 6 colossal cai do céu: 2250 de dano (+350 no centro), atordoa por 1,1 s e aplica lentidão por 2,2 s.'],[21,'Seven','#ffae38','#592044',1100,'Selo Sete','Domínio do Sete','Selo gigante por 5 s: 600 de dano por segundo e lentidão.']]){
  A.heroes.push({id,name,color,coat,damage,attack,superName,special,rarity:4,role:'Detonador',hp:4600,speed:5.3,delay:.9,range:14,count:1,price:3500,superColor:color,skin:'Neon',bio:'Irmãos numerais: não causam dano um ao outro quando estão a até 6 m.'});

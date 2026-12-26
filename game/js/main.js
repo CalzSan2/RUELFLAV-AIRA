@@ -12,7 +12,8 @@ function input(){
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
  if(quickTap){
-   const foe=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0];
+   const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
+   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&A.clear(activeGame,me,p)))||candidates59[0];
    if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
  }
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));

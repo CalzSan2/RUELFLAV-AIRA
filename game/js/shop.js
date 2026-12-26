@@ -47,21 +47,25 @@ A.kit=(p,id)=>{
 }
 A.collectionHeroes=p=>A.heroes.filter(h=>p.items.includes('hero:'+h.id));
 A.canSeeXunk=(p,id)=>!!A.heroes[id]&&(!A.heroes[id].origin||p.items.includes('hero:'+id));
-// Fixed global daily seed: reopening the shop, changing tab or reloading does not reroll.
-A.sortepDaily=day=>{
+A.storeSeed=(p,tag)=>{
+ let h=2166136261
+ for(const ch of (p?.accountId||'local')+':'+tag)h=Math.imul(h^ch.charCodeAt(0),16777619)
+ return (h^(h>>>16))>>>0
+}
+A.sortepDaily=(day,p)=>{
  const pool=A.heroes.filter(h=>h.origin==='Sortep Niak').map(h=>h.id);
  // Duas vagas por dia. Em 27 dias cada convidado aparece duas vezes.
- return [0,1].map(i=>pool[((day*2+i)*11)%pool.length])
+ return [0,1].map(i=>pool[(day*2+A.storeSeed(p,"guest")+i*(1+A.storeSeed(p,"pair")%(pool.length-1)))%pool.length])
 };
 A.sortepPack=(p,id)=>{
- if(!A.sortepDaily(p.day.period).includes(id))return null;
+ if(!A.sortepDaily(p.day.period,p).includes(id))return null;
  const h=A.heroes[id],skin=A.looks(id).find(l=>l.i===1);
  const currency=h.rarity>=6?'gems':'coins',price=Math.max(1,Math.floor(h.price*.85));
  return {id,h,skin,currency,price,owned:p.items.includes('hero:'+id)};
 };
 A.dailyLooks=(day,p)=>{
- const pool=A.looksAll.filter(l=>l.price>0&&l.currency!=='gems'&&(!A.heroes[l.id].origin||p?.items.includes('hero:'+l.id)))
- return [0,1,2].map(i=>pool[(day*11+i*23)%pool.length])
+ const pool=A.looksAll.filter(l=>l.price>0&&l.currency!=='gems'&&!A.heroes[l.id].origin)
+ return [0,1,2].map(i=>pool[(A.storeSeed(p,"skin")+day*11+i*(1+A.storeSeed(p,"style")%Math.floor((pool.length-1)/2)))%pool.length])
 }
 A.change=(p,action,value)=>{
  A.roll(p)

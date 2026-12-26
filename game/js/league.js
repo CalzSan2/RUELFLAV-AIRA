@@ -108,7 +108,8 @@ A.tickExtra=(s,p,dt)=>{
    }
  }
  p.hidden=false
- if(!p.flight)for(const q of A.maps[s.map].features||[]){
+ if(!p.flight)for(const q of s.bushes||A.maps[s.map].features||[]){
+   if(Math.abs(q.x-p.x)>1.2||Math.abs(q.z-p.z)>1.2)continue
    const d=A.dist(p,q)
    if(d>1.19)continue
    switch(q.type){

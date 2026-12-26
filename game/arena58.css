@@ -1,0 +1,35 @@
+#modal .panel:has(.page58){width:min(68rem,94vw)}
+#modal .content:has(.page58){display:block;padding:1rem}
+.page58{display:grid;gap:.85rem;font:800 1rem Nunito;min-width:0}
+.banner58{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:linear-gradient(94deg,#0a173df5,#1b2559b0 56%,#5227755c),var(--bg58) center 45%/cover;border:1px solid #89b7ec66;border-radius:1rem;padding:1.25rem 1.55rem;min-height:8rem;position:relative;overflow:hidden}
+.banner58 small,.quest58 small{color:#89eaff;text-transform:uppercase;font-size:.78rem;letter-spacing:.08em}
+.banner58 h2,.quest58 h2{font-size:1.85rem;margin:.2rem 0;color:#ffe181}
+.banner58 progress{display:block;margin-top:.55rem;width:100%;height:.6rem}
+.banner58 code{user-select:text}.banner58 canvas{position:absolute;width:13rem;height:13rem;right:4%;touch-action:none;cursor:grab}
+.tabs58,.prefs58,.keys58,.cards58{display:grid;gap:.65rem}
+.tabs58{display:flex}.tabs58 button,.keys58 button{flex:1;font:900 1rem Nunito;color:#c5defe;background:#1a3665;border-radius:.65rem;padding:.72rem;border:1px solid #6581b14d}
+.tabs58 .selected,.tabs58 button:hover,.keys58 button:hover{background:#2062bc;color:white;box-shadow:inset 0 -.2rem #61e3ff}
+.prefs58{grid-template-columns:1fr 1fr}
+.prefs58 label,.quest58,.page58>.line{padding:1rem;background:linear-gradient(135deg,#213d74,#14274e);border-radius:.86rem;border:1px solid #87b4f339}
+.prefs58 label,.keys58 button,.quest58 footer{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.prefs58 input{min-width:0;width:52%}.prefs58 select{background:#081b3a;color:white;padding:.7rem;border-radius:.6rem}
+.keys58,.cards58{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keys58 kbd{background:#091632;color:#ffdd79;border:1px solid #528cd8;padding:.35rem .58rem;border-radius:.4rem}
+.quest58{display:grid;gap:.55rem;align-content:space-between}
+.quest58 h3{font-size:1.05rem;margin:0}
+.quest58 progress{width:100%;height:.64rem}
+.quest58.available{border-color:#5eedd0;background:linear-gradient(110deg,#144954,#102547)}
+.quest58.done{opacity:.68}.quest58 svg{width:1.2rem;height:1.2rem;vertical-align:middle}
+.quest58 footer{font-size:.87rem;color:#ffdf78}
+.quest58 .btn{font-size:.84rem;padding:.5rem}
+.page58 .ranges{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center}
+.page58 .ranges button{flex:1;white-space:nowrap}
+.track58{display:grid;gap:.7rem;grid-template-columns:repeat(5,minmax(0,1fr))}
+#modal .track58 .rewards{min-width:0;display:flex;flex-direction:column;gap:.5rem;align-items:stretch;padding:.52rem;border-radius:.88rem;background:#112244;border:1px solid #84cfff40}
+#modal .track58 .rewards h2{margin:0;font-size:1.05rem;text-align:center;color:#ffe188}
+#modal .track58 .rewards h2:before{content:'Patamar '}
+#modal .track58 .card{display:flex;flex-direction:column;gap:.34rem;justify-content:center;align-items:center;text-align:center;min-width:0;width:100%;font:800 .89rem Nunito;padding:.45rem;height:auto;min-height:6.1rem}
+#modal .track58 .card:nth-child(3){background:linear-gradient(140deg,#713c73,#3d2b60);border-color:#f3bd69}
+#modal .track58 .btn{font-size:.82rem;padding:.4rem .6rem}
+.track58 .passChest svg{height:3.4rem;width:5rem}.track58 .passChest h3{font-size:.9rem}
+@media(max-aspect-ratio:4/3){.track58{grid-template-columns:repeat(3,minmax(0,1fr))}.cards58,.keys58{grid-template-columns:1fr 1fr}}

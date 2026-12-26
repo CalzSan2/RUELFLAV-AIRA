@@ -27,8 +27,14 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  else if(map===12)map=0
  const s={...A.bounds(mode),ribbons:[],mode,rotation:mode===16?Math.floor(Math.random()*30):mode===7?Math.floor(Math.random()*3):0,map,day,practice,t:0,left:practice?999:A.survival(mode)?90:mode===3?55:120,players:[],storms:[],clones:[],shots:[],drops:[],doors:[],round:1,breakTime:0,score:[0,0],hold:[0,0],tileTime:4,ball:{x:0,z:0,vx:0,vz:0,owner:-1},radius:38,fx:[],winner:null,seq:0}
  if(A.large(mode)){s.left=155;s.radius=116}
- if(A.powerMode(mode)&&!practice){s.walls=[];s.bushes=[];s.boxes=[];s.cubes=[];const point=()=>({x:(Math.random()*2-1)*85,z:(Math.random()*2-1)*58});const free=q=>!A.ruinSpawns.some(v=>A.dist(v,q)<5)&&!A.solid(s,q.x,q.z,2);for(let i=0;i<180;i++){const q=point();if(free(q))s.walls=[...s.walls,{...q,w:2+Math.random()*4,h:1.5+Math.random()*3,id:i}];} // invalidate construction cache after mutating walls
- s.walls=s.walls.slice();for(let i=0;i<150;i++){const q=point();if(free(q))s.bushes.push({...q,type:3});}for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
+ if(A.powerMode(mode)&&!practice){s.walls=[];s.bushes=[];s.boxes=[];s.cubes=[];const point=()=>({x:(Math.random()*2-1)*85,z:(Math.random()*2-1)*58});const free=q=>!A.ruinSpawns.some(v=>A.dist(v,q)<5)&&!A.solid(s,q.x,q.z,2);for(let i=0;i<215;i++){const q=point();if(free(q))s.walls=[...s.walls,{...q,w:2+Math.random()*4,h:1.5+Math.random()*3,id:i}];} // invalidate construction cache after mutating walls
+ s.walls=s.walls.slice();for(let i=0;i<122;i++){
+   const q=point(),type=i%3===0?2:3
+   for(const [x,z] of [[0,0],[1.86,0],[0,1.86],[1.86,1.86]]){
+     const t={type,x:q.x+x,z:q.z+z}
+     if(free(t)&&!s.bushes.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<1.8))s.bushes.push(t)
+   }
+ }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
 
  const count=practice?2:A.capacity(mode)
  const roster=A.heroes.map(h=>h.id).filter(id=>!bans.includes(id)&&!A.ownerControls?.blocked?.includes(id))

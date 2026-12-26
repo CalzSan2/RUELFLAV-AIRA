@@ -94,6 +94,7 @@ A.onDamage=(s,v,p,d)=>{
 }
 A.onKO=(s,v,p)=>{
  s.lastKO={t:s.t,x:v.x,z:v.z,by:p?.id??-1,id:v.id}
+ s.feed59=[s.lastKO,...(s.feed59||[]).slice(0,2)]
  if(!p)return
  p.streak++
  if(s.mode===10){s.score[p.team]+=v.bounty;p.bounty=Math.min(6,p.bounty+1)}

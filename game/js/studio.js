@@ -220,20 +220,24 @@ function turntable(canvas,id,skin,victory=null){
    const r=portraitRenderer??=new T.WebGLRenderer({alpha:true,antialias:true})
    const sc=scene3(),cam=new T.OrthographicCamera(-1.88,1.88,1.88,-1.88,.1,80)
    cam.position.set(0,2.81,9);cam.lookAt(0,1.46,0)
+   if(id>=27){cam.zoom=1.19;cam.lookAt(0,1.25,0);cam.updateProjectionMatrix()}
    const o=model(sc,id,skin),ctx=canvas.getContext('2d')
    canvas.width=canvas.height=448
    const began=performance.now()
-   let angle=-.25,drag=null,last=0,auto=true
-   canvas.onpointerdown=e=>{drag=e.clientX;auto=false;canvas.setPointerCapture(e.pointerId)}
-   canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.018;drag=e.clientX}}
-   canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+   const lobby=canvas.id==='spinLobby57'
+   let angle=-.25,drag=null,last=0,auto=true,origin=0,rotating=false
+   canvas.onpointerdown=e=>{if(e.button!==0)return;origin=drag=e.clientX;rotating=false;canvas.setPointerCapture(e.pointerId)}
+   canvas.onpointermove=e=>{if(drag===null)return;if(!rotating&&Math.abs(e.clientX-origin)<5)return
+     rotating=true;auto=false;angle+=(e.clientX-drag)*.018;drag=e.clientX;canvas.dataset.turned='1'}
+   canvas.onpointerup=canvas.onpointercancel=()=>{drag=null}
+   canvas.onclick=e=>{if(rotating){e.preventDefault();e.stopPropagation();rotating=false}}
    canvas.ondblclick=()=>auto=true
    function frame(now){
      if(!canvas.isConnected)return
      requestAnimationFrame(frame)
-     if(now-last<33||document.hidden)return
+     if(now-last<33||document.hidden||!canvas.getClientRects().length||canvas.closest('#home')&&page)return
      last=now;const t=now*.001
-     if(victory===null){if(auto)angle+=.012;o.a.rotation.y=angle;o.body.position.y=.037*Math.sin(t*3)}
+     if(victory===null){if(auto)angle=lobby||canvas.id==='spin'||canvas.id==='stage57'?Math.sin((t-began*.001)*.85)*.44-.1:angle+.012;o.a.rotation.y=angle;o.body.position.y=.037*Math.sin(t*3)}
      else if(victory){o.a.rotation.y=Math.sin(t*2)*.48;o.body.rotation.z=Math.sin(t*6)*.078;o.a.position.y=.335*Math.abs(Math.sin(t*4));o.gun.rotation.x=-1.1+.45*Math.sin(t*6)}
      else{o.head.rotation.x=.38+.16*Math.sin(t*3);o.body.rotation.x=.21;o.a.rotation.y=-.44+.18*Math.sin(t*2);o.gun.rotation.x=.74}
      if(o.eclipse)animateEclipse(o,t);animateBurnedFoster(o,t);animateSortep3D(o,{walk:victory===true,casting:victory===true?.24*(1+Math.sin(t*4)):0},t)

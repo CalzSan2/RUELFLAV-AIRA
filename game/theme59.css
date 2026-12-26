@@ -1,0 +1,24 @@
+.panel:has(.modes59,.shop59){width:min(1150px,96vw);background:#091831}
+.content:has(.modes59,.shop59){display:block;background:linear-gradient(135deg,#142e53,#091632)}
+.shop59{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.shop59>header,.modes59 .rank54{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:linear-gradient(105deg,#36186afa,#291a59ca 60%,#45148166),url(assets/sortep/espaco-ai.png) center 42%/cover;border:1px solid #b794ff77;border-radius:18px}
+.shop59>header{margin-top:12px;background-image:linear-gradient(100deg,#09365c,#06496a88,#071936ed),url(assets/sortep/castelo-ai.png)}
+.shop59>header h2{margin:2px 0;color:white;font-size:clamp(19px,2vw,29px)}
+.shop59>header small{display:block;color:#89ffec;font-size:12px;letter-spacing:1px}
+.shop59>header div+div{text-align:right;font-variant-numeric:tabular-nums}
+.shop59 .marketNav,.modes59 .filters54{position:sticky;top:0;z-index:6;background:#0b1933;padding:9px;border-radius:14px;gap:6px}
+.shop59 .marketNav .tab,.modes59 .filter54{border:1px solid #779eff40;border-radius:10px;background:#18305a;color:#e5f2ff;box-shadow:none}
+.shop59 .marketNav .active,.modes59 .filter54.chosen{background:#61f2db;color:#082748}
+.shop59 article:is(.merch,.cargo,.dailyGift,.sortepPack,.cosmetic){border:1px solid color-mix(in srgb,var(--accent) 60%,#203050);border-radius:18px;background:radial-gradient(ellipse at 17% 52%,color-mix(in srgb,var(--accent) 46%,#10244a),#112248 70%);box-shadow:inset 0 -4px #070d263d}
+.shop59 .marketHead h2{color:#ffdb80}
+.modes59 .filters54{align-items:center}
+#find59{margin-left:auto;background:#06132d;color:white;border:1px solid #5480ad;border-radius:10px;padding:10px;width:170px;font-size:14px}
+#find59::placeholder{color:#acceec}
+.modes59 .tile54{display:block;position:relative;overflow:hidden;padding:0 0 12px;background:linear-gradient(155deg,var(--hue),#0a1835);height:100%;border-radius:18px}
+.modes59 .tile54[hidden]{display:none}
+.modes59 .tile54>div{padding:8px 15px}
+.modes59 .tile54 h3{font-size:21px}
+.scene59{display:flex;align-items:center;justify-content:flex-start;padding:12px 16px;background:linear-gradient(90deg,#071632af,transparent),var(--scene) center 43%/cover;border-bottom:2px solid #ffffff25}
+.scene59 svg{filter:drop-shadow(0 3px 3px #0009)}
+.s0,.s5{--scene:url(assets/sortep/ruinas-ai.png)}.s1{--scene:url(assets/sortep/castelo-ai.png)}.s2{--scene:url(assets/sortep/vulcao-ai.png)}.s3{--scene:url(assets/sortep/dojo-ai.png)}.s4{--scene:url(assets/sortep/espaco-ai.png)}
+@media(max-width:740px){.modes59 .filters54{position:static}.modes59 .filter54{padding:6px}.shop59>header{padding:10px}.shop59 .marketNav{gap:2px;padding:4px}.shop59 .marketNav .tab{font-size:11px}}

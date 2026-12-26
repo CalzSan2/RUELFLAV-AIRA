@@ -17,22 +17,32 @@ function modes54(){
  const cards=ids.map(i=>{
   const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
   const size=({1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
-  return button('mode:'+i,icon(m.icon)+'<div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+m.info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
+  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+m.info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
  }).join('')
- panel('modes','Escolha o modo',button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 2 banimentos · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- '<div class="filters54">'+filter+'</div>'+(modeGroup==='Eventos'?topoTile():'')+'<div class="tiles54">'+cards+'</div>')
+ panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 2 banimentos · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
+ '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(modeGroup==='Eventos'?topoTile():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+ el('find59').oninput=ev=>{
+  let found=0
+  for(const card of document.querySelectorAll('.modes59 .tile54')){
+   card.hidden=!norm59(card.textContent).includes(norm59(ev.target.value))
+   if(!card.hidden)found++
+  }
+  el('empty59').hidden=!!found
+ }
 }
+function original57(id){return '<img class="snOriginal" draggable="false" src="assets/convidados/'+A.snImages[id-27]+'.png" alt="'+A.heroes[id].name+'">'}
 function gallery54(id){
  const h=A.heroes[id]
  if(!h?.origin)return
- const group=A.snImages.map((n,i)=>button('galeria:'+(i+27),art(i+27)+'<span>'+A.heroes[i+27].name+'</span>','mini54 '+(id===i+27?'chosen':''))).join('')
- panel('galeria','SORTEP NIAK  /  27 Xunks','<div class="archive54"><section class="gallery54">'+group+'</section><section class="stage54"><small>ORIGINAL   /   ALTERNATIVA 3D</small><div class="pair54">'+art(id)+'<canvas id="preview54"></canvas></div><small>'+h.role+'   •   Arraste o modelo para girar</small><h2>'+h.name+'</h2><p><strong>'+h.attack+'</strong>  ·  '+A.basicInfo[id]+'</p><p><strong>Super  /  '+h.superName+'</strong>  ·  '+A.superInfo[id]+'</p><div class="line">'+button('train54:'+id,'Treinar','btn hot')+button('heroes','Coleção')+button('shop','Loja')+'</div></section></div>')
+ const group=A.snImages.map((n,i)=>button('galeria:'+(i+27),original57(i+27)+'<span>'+A.heroes[i+27].name+'</span>','mini54 '+(id===i+27?'chosen':''))).join('')
+ panel('galeria','SORTEP NIAK  /  27 Xunks','<div class="archive54"><section class="gallery54">'+group+'</section><section class="stage54"><small>SORTEP NIAK   /   AIRA 3D</small><div class="pair54">'+original57(id)+'<canvas id="preview54"></canvas></div><small>'+h.role+'   •   Arraste o modelo para girar</small><h2>'+h.name+'</h2><p><strong>'+h.attack+'</strong>  ·  '+A.basicInfo[id]+'</p><p><strong>Super  /  '+h.superName+'</strong>  ·  '+A.superInfo[id]+'</p><div class="line">'+button('train54:'+id,'Treinar','btn hot')+button('heroes','Coleção')+button('shop','Loja')+'</div></section></div>')
  turntable(el('preview54'),id,0)
 }
 function legacyAction(k,v){
  if(k==='slide56'){slide56=(slide56+Number(v)+3)%3;el('feature56').outerHTML=carousel56()}
  else if(k==='store56'){marketPage=1;shop()}
- else if(k==='models56'){settings.models56=!settings.models56;A.save('options',settings);options()}
+
  else if(k==='galeria')gallery54(+v)
  else if(k==='train54'&&A.heroes[+v]?.origin||k==='trial56'&&A.heroes[+v]){
    if(room)return toast('Saia da sala para treinar')||true

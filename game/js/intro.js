@@ -5,6 +5,7 @@ function hideCredits(){
  if(enter.disabled)return
 
  intro.hidden=true;
+ socialStart25();
  if(!intro.classList.contains('again')&&showUpdateNotes())return
  el('home').inert=false;el('modal').inert=false
 }
@@ -14,7 +15,7 @@ function openCredits(){
  enter.textContent='Voltar';enter.focus()
 }
 const updateNotes=el('updateNotes'),updateContinue=el('updateContinue')
-const updateKey='aira-update-notes-5.6';let updateSeen=false
+const updateKey='aira-update-notes-5.9';let updateSeen=false
 function showUpdateNotes(){
  try{updateSeen=updateSeen||localStorage.getItem(updateKey)==='1'}catch{}
  if(updateSeen)return false
