@@ -1,0 +1,7 @@
+AIRA 6.8.1 — VISUAIS SINAL ABERTO
+Base: AIRA 6.8.0. Não altera poderes, conta, preços, recompensas, arenas ou regras.
+- Zíper e Batuque com modelos 3D arredondados, olhos, cabelo, roupa e instrumentos com mais relevo e contraste.
+- Três skins distintas para cada Xunk, com acessórios, paletas e silhuetas próprias. As chaves e os preços anteriores foram preservados.
+- Fio visual que liga a Zíper à agulha enquanto ela vai e volta; não afeta colisões ou dano.
+- Pênaltis, melhorias de desempenho e desafio semanal do clã continuam na versão.
+Teste numa pasta separada. Para atualizar o GitHub de uma instalação 6.8.0, use o patch correspondente. Não há publicação automática.

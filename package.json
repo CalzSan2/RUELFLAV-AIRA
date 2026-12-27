@@ -1,13 +1,13 @@
 {
   "name": "aira-render",
-  "version": "6.7.1",
+  "version": "6.8.2",
   "private": true,
   "engines": {
     "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/dedicated-service.test.js && node tests/dedicated-client.test.js && node tests/dedicated-engine.test.js && node tests/dedicated-heroes.test.js && node tests/server-routing.test.js && node tests/network-snapshot.test.js && node tests/render-input.test.js && node tests/gear.test.js && node tests/accessories65.test.js && node tests/gear-shop.test.js && node tests/camera66.test.js && node tests/penalties.test.js && node tests/vault64.test.js && node tests/powers67.test.js"
+    "test": "node tests/perf-loop.test.js && node tests/penalty-precision.test.js && node tests/penalty-classic.test.js && node tests/sinal.test.js && node tests/sinal-clan.test.js && node tests/pulso-modes.test.js && node tests/pulso-heroes.test.js"
   },
   "dependencies": {
     "ws": "8.18.3"

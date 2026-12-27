@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const dir=path.join(__dirname,'../game/js');
+const main=fs.readFileSync(path.join(dir,'main.js'),'utf8');
+const renderer=fs.readFileSync(path.join(dir,'render.js'),'utf8');
+let now=0,scheduled=0,resizes=0;
+const c=vm.createContext({performance:{now:()=>now},requestAnimationFrame(){scheduled++},activeGame:{practice:true},document:{hidden:false},el:()=>({hidden:true}),renderer:{},paused:false,online:false,room:null,netRenderScale:1,previous:0,chase3:{step(){}},updateLineup:()=>true,resize(){resizes++}});
+vm.runInContext(main.slice(main.indexOf('let netFrames='),main.indexOf('for(let i=0;i<23;')),c);
+for(let f=0;f<80;f++){now=f*40;c.now=now;vm.runInContext('loop(now)',c)}
+assert.ok(c.netRenderScale<1);assert.ok(resizes>=1);assert.equal(scheduled,80);
+assert.ok(renderer.includes(')*netRenderScale'),'Adaptive scale must not depend on multiplayer');
+const before=scheduled;c.chase3.step=()=>{throw new Error('transient draw error')};
+assert.throws(()=>vm.runInContext('loop(now+40)',c));assert.equal(scheduled,before+1,'An error must not kill requestAnimationFrame');
+console.log('Adaptive resolution works offline; frame callback stays scheduled after an exception.');
+const THREE=require('../game/vendor/three.min.js');
+const g=vm.createContext({window:{THREE},console});
+vm.runInContext(renderer,g);
+const r=vm.runInContext('(()=>{const sc=new T.Scene(),g=group(sc);return {g,one:ring(g,1,"white"),two:shape(g,"box","white",0,0,0,1,1,1)}})()',g);
+let ringDisposed=0,sharedDisposed=0;
+r.one.geometry.addEventListener('dispose',()=>ringDisposed++);
+r.one.material.addEventListener('dispose',()=>ringDisposed++);
+r.two.geometry.addEventListener('dispose',()=>sharedDisposed++);
+r.two.material.addEventListener('dispose',()=>sharedDisposed++);
+g.root=r.g;vm.runInContext('disposeTransientRenderObject(root)',g);
+assert.equal(ringDisposed,2);assert.equal(sharedDisposed,0);
+console.log('Transient rings are freed; shared shape geometry/material survives.');

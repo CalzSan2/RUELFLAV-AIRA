@@ -1,0 +1,35 @@
+RUELFLAV AIRA 6.8.2 — PULSO DA FRONTEIRA
+Criador: KTRAK CALZSAN
+
+Este pacote completo continua a 6.8.1; não substitua a sua cópia anterior até conferir.
+Para jogar offline, abra game/index.html como antes. Para publicação, publique o conteúdo
+completo do repositório e atualize também seu servidor dedicado Render. Nenhum repositório
+ou servidor foi alterado automaticamente.
+
+NOVOS XUNKS
+- Nimbo (Épico): jatos duplos de 720; marca com dois acertos e ricochete de vento.
+  Super: avanço + Corredor de Vento (aliados acelerados).
+- Tatuí (Mítico): arco de 1360; placa de proteção a cada três ataques acertados.
+  Super: rolamento, empurrão e barreira frontal.
+- Lúmina (Lendária): faísca de 980, cura um aliado ferido por disparo.
+  Super: Farol Vivo destrutível, cura e visão limitada por obstáculos.
+Todos recebem Gange e três skins de geometria própria:
+ Nimbo: Tempestade, Piloto Solar, Capitão Celeste;
+ Tatuí: Obsidiana, Guardião de Jade, Magma;
+ Lúmina: Nebulosa, Jardim Real, Eclipse.
+Skin original mais três opções pagas (350/750/1500 moedas), com compra e equipagem.
+
+ARENAS
+- Estação Suspensa: plataformas móveis, alertas e rotas laterais sempre abertas.
+- Bosque Biolume: clareiras alternam luz e revelam aliados/inimigos somente com linha de visão.
+Entram no sorteio dos modos normais compatíveis.
+
+NÚCLEO EM MOVIMENTO
+Novo modo 3x3. Controle do círculo do núcleo empurra-o até a base rival.
+Quando os dois times ocupam a área, o reator não avança. Sem jogadores, fica no lugar.
+Duração de 2 min 30 s. Se acabar o tempo, vence quem avançou mais; se estiver
+exatamente no centro, começa morte súbita de 15 s, vencendo o primeiro avanço válido.
+
+PRESERVADO: pênaltis 3D e precisão, Zíper com cordinha, Batuque, arenas Sinal Aberto,
+Torre de Transmissão, tutorial, baús, loja, contas e outros sistemas.
+Testes: npm test. Servidor dedicado: npm install && npm start.

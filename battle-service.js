@@ -66,7 +66,7 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
    if([...matches.values()].filter(m=>!m.ended).length>=maxMatches)throw Error('Servidor cheio. Tente novamente em instantes.');
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
-   if(!Number.isInteger(mode)||!A.modes[mode]||!Number.isInteger(map)||map<0||map>12||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
+   if(!Number.isInteger(mode)||!A.modes[mode]||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
