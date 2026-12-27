@@ -1,0 +1,16 @@
+#home .wallet .tvLaunch{display:inline-flex;align-items:center;justify-content:center;gap:.38em;white-space:nowrap;background:linear-gradient(155deg,#294466,#131c37);color:#ffdc83;border:1px solid #edb65b;border-radius:10px;padding:.65em .85em;font:bold clamp(11px,1.05vw,18px) system-ui;cursor:pointer}
+#home .tvLaunch:hover{filter:brightness(1.35)}
+#tvBox{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(215px,1fr);gap:clamp(10px,1.6vw,32px);align-items:center;text-align:left;font:600 clamp(13px,1.1vw,20px) system-ui;color:#fff}
+#tvBox button{cursor:pointer;font:inherit;color:inherit}
+#tvBox .tvScreen{position:relative;background:#050915;border-radius:15px;overflow:hidden;border:1px solid #546689}
+#tvBox video{display:block;width:100%;aspect-ratio:16/9;max-height:63vh;object-fit:contain}
+#tvBox h3{font:bold 1em system-ui;color:#fed68a;letter-spacing:.14em;margin:.75em 0}
+#tvBox [data-tv]{display:flex;width:100%;gap:.8em;align-items:center;text-align:left;background:#101d35;border:1px solid #485774;padding:.5em;border-radius:10px;margin:0 0 .5em}
+#tvBox [data-tv]:hover,#tvBox [aria-pressed=true]{background:#263e60;border-color:#ffce69}
+#tvBox img{width:37%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+#tvBox small{display:block;color:#9ce6ff;font-size:.8em;margin-bottom:.35em}
+#tvBox .tvGo,#tvBox .tvErr{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;border-radius:24px;background:#ffcf75;color:#10192f;padding:.75em 1.4em;white-space:nowrap;box-shadow:0 6px 30px #0008}
+#tvBox .tvErr{white-space:normal;width:80%}
+#tvBox [hidden]{display:none!important}
+@media(max-width:740px) and (orientation:portrait){#tvBox{grid-template-columns:1fr}#home .wallet .tvLaunch{font-size:10px;padding:4px}}
+#tvBox aside{max-height:61vh;overflow:auto;padding-right:8px}#tvBox img{max-width:116px}#tvBox h3{margin:.36em 0}

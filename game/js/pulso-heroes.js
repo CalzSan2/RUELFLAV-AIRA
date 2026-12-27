@@ -1,23 +1,31 @@
 'use strict';
 // AIRA Talk 02 – Pulso da Fronteira. Shared authoritative mechanics; no DOM.
 if(!A.pulsoHero){
- const ids=[29,30,31];
+ const ids=[29,30,31,32,33];
  A.pulsoHero=id=>ids.includes(id);
  const data=[
   {id:29,name:'Nimbo',rarity:3,role:'Algoz',hp:4400,speed:6.75,damage:720,delay:.64,range:12.5,count:2,attack:'Rajada Cruzada',superName:'Corredor de Vento',special:'Avança rapidamente e deixa uma corrente de vento por 4 s. Aliados na corrente recebem velocidade extra.',price:1900,color:'#70d9ff',coat:'#2474ac',superColor:'#8aefff',skin:'Tempestade',bio:'Piloto das nuvens, Nimbo costura o campo com jatos de vento e abre atalhos para a equipe.'},
   {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Rola até 8 m, empurra o primeiro rival e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
   {id:31,name:'Lúmina',rarity:5,role:'Suporte',hp:4600,speed:5.9,damage:980,delay:.69,range:13,count:1,attack:'Faísca Guiada',superName:'Farol Vivo',special:'Instala um farol destrutível com 2100 PV por 5 s. Cura aliados próximos e ilumina rivais visíveis, nunca através de muros.',price:4500,color:'#ffdd8a',coat:'#8762b8',superColor:'#ffe38d',skin:'Nebulosa',bio:'Lúmina leva a luz da floresta para as arenas. Sua lanterna ajuda companheiros e afasta rivais.'}
  ];
+ data.push({id:32,name:'Coral',rarity:3,role:'Suporte',hp:4900,speed:5.95,damage:590,delay:.77,range:11,count:3,attack:'Leque de Maré',superName:'Onda Viva',special:'Restaura 1700 PV de aliados e de Coral num raio de 8 metros.',price:1900,color:'#ff8176',coat:'#188e9e',superColor:'#63ffdb',skin:'Abissal',bio:'Guardiã dos recifes de Âmbar. Sua voz acalma as marés.'},
+ {id:33,name:'Prisma',rarity:4,role:'Detonador',hp:4450,speed:6.35,damage:1140,delay:.64,range:14,count:1,attack:'Facho Polar',superName:'Refração',special:'Libera 14 raios de 900 de dano em círculo, atravessando até 10 metros.',price:2600,color:'#a685ff',coat:'#292970',superColor:'#99ecff',skin:'Aurora',bio:'Um cristal do Jardim de Vidro que aprendeu a dobrar a luz.'});
  A.heroes.push(...data);
+ A.basicInfo[32]='Três gotas em leque. Cada uma causa 590 de dano.';
+ A.basicInfo[33]='Feixe preciso de 1140 de dano a longa distância.';
  A.basicInfo[29]='Dois jatos de 720 em sequência. Acertar ambos marca o rival por 5 s. O próximo ataque que atinge o marcado rebate vento em outro rival próximo.';
  A.basicInfo[30]='Golpe em arco de 1360 a curta distância. A cada 3 ataques acertados, recebe uma placa que absorve até 35% do dano por 3,5 s.';
  A.basicInfo[31]='Faísca de 980 de dano. Cura até 360 PV do primeiro aliado ferido atravessado, sem gastar a faísca.';
  const skinData={
+ 32:[['Original','#ff8176'],['Abissal','#4076ee'],['Manga','#ffb43a'],['Lagoa','#17e4a2']],
+ 33:[['Original','#a685ff'],['Aurora','#6dffe8'],['Rubí','#fa425e'],['Solar','#ffd943']],
  29:[['Original','#70d9ff'],['Tempestade','#8d8aff'],['Piloto Solar','#ff9f43'],['Capitão Celeste','#8bf5db']],
  30:[['Original','#a782ef'],['Obsidiana','#778395'],['Guardião de Jade','#6fe4a4'],['Magma','#ff7546']],
  31:[['Original','#ffdd8a'],['Nebulosa','#bbaaff'],['Jardim Real','#93e8ae'],['Eclipse','#ffc862']]
  };
  for(const [id,title,wake,description] of [
+ [32,'Guardiã do Recife','Maré Alta','A onda alcança 11 metros e recupera 2300 PV.'],
+ [33,'Mil Reflexos','Espectro','O Super libera 20 raios com alcance de 13 metros.'],
  [29,'Além das Nuvens','Céu em Movimento','Após o Super reforçado, jatos mais largos por 7 segundos.'],
  [30,'Casco Inabalável','Casco Reforçado','Barreira maior e mais duradoura, por 6 segundos.'],
  [31,'Luz da Fronteira','Luz da Equipe','Farol cura mais; faísca cura mais e vai mais longe por 7 segundos.']
@@ -44,6 +52,19 @@ if(!A.pulsoHero){
  A.pulsoCast=(s,p,id,power,u={},boost=false,mod=null)=>{
    const h=A.heroes[id],angle=Number.isFinite(p.angle)?p.angle:0,color=char(s,p,id),gange=p.pulsoGangeUntil>s.t;
    const shot=(key,damage,speed,range,r,extra={})=>s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,r,life:range/speed,damage:scaled(s,p,damage),color,[key]:true,...extra});
+   if(id===32||id===33){
+    const coral=id===32
+    if(power&&coral){
+     let r=boost?11:8
+     for(const ally of s.players)if(ally.team===p.team&&alive(ally)&&A.dist(p,ally)<=r){heal(ally,boost?2300:1700,p);A.fx(s,ally,'#5dfcc7',1.6)}
+     A.fx(s,p,'#5dfcc7',r);return
+    }
+    const count=power?(boost?20:14):h.count,vel=power?19:coral?18:25,ticket={}
+    for(let i=0;i<count;i++){
+     const a=angle+(power?i*2*Math.PI/count:coral?(i-1)*.22:0)
+     shot('refraction',power?900:h.damage*(mod?.damage||1),vel,power?(boost?13:10):h.range,power?.32:.27,{vx:Math.cos(a)*vel,vz:Math.sin(a)*vel,ticket,color:power?['#92f8ff','#fd84ee','#ffdc6b'][i%3]:color})
+    }return
+   }
    if(power){
      if(boost&&p.hero===id)p.pulsoGangeUntil=s.t+7;
      if(id===29||id===30){

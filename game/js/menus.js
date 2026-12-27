@@ -45,7 +45,7 @@ function home(){
  const countPass=passReady57(p),ready=A.tasks(p.hero,p.day.period).filter(t=>p[t.scope][t.key]>=t.goal&&!p[t.scope].claims.includes(t.id)).length
  function amount(id,n){return button('shop',sigil62(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
  el('home').innerHTML=button('profile','<span class="avatar '+p.avatar+'">'+avatar+'</span><span class="rank">'+A.level(p)+'</span><div><span class="thick">'+p.name+'</span><small>'+icon('trophy')+p.trophies+' <span class="badgeTitle">'+profileBadge(p)+'</span></small></div>','profile rim banner'+p.banner+' frame'+p.frame)+
- '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+'<button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
+ '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+'<button class="tvLaunch" data-do="airaTV">▶ AIRA TV</button><button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
  '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,sigil62(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
  button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+
  '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">'+sigil62('gift')+'</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
@@ -185,10 +185,10 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.2 PULSO DA FRONTEIRA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.3 SINAL DIRETO',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
-const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu}
+const pages={airaTV:tvLobby,story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu}
 let binding=''
 document.addEventListener('input',e=>{
  const key=e.target.dataset.set
@@ -329,3 +329,39 @@ document.addEventListener('click',ev=>{
 })
 
 window.dispatchEvent(new Event('airaMenusReady'))
+
+const showsTV=[
+ ['AIRA TOON','A Oficina que Acordou','T1 • EP 03','AIRA-TOON-T01E03','AIRA-TOON-T01E03-Capa'],
+ ['AIRA TOON','A Última Ilha','T1 • EP 02','AIRA-TOON-T01E02-A-Ultima-Ilha','AIRA-TOON-T01E02-Capa'],
+ ['AIRA TOON','O Dia em que o Gol Fugiu','T1 • EP 01','AIRA-TOON-T01E01-5-VOZES','AIRA-TOON-T01E01-Capa'],
+ ['AIRA TALK','Sinal Direto','EP 02','AIRA-TALK-02','AIRA-TALK-02-Capa'],
+ ['AIRA TALK','Sinal Aberto','EP 01','AIRA-Talk-01-Sinal-Aberto','AIRA-Talk-01-Capa']
+]
+function tvLobby(){
+ panel('airaTV','AIRA TV','<section id="tvBox"><div class="tvScreen"><video controls playsinline preload="none" aria-label="Reprodutor AIRA TV"></video><button class="tvGo"></button><p class="tvErr" hidden>Vídeo indisponível. Extraia a pasta completa do jogo e confira a pasta game/tv.</p></div><aside>'+['AIRA TOON','AIRA TALK'].map(channel=>'<h3>'+channel+'</h3>'+showsTV.map(([type,title,ep,file,cover],i)=>type===channel?'<button data-tv="'+i+'"><img src="tv/'+cover+'.jpg" alt=""><span><small>'+ep+'</small>'+title+'</span></button>':'').join('')).join('')+'</aside></section>')
+ const box=el('tvBox'),v=box.querySelector('video'),go=box.querySelector('.tvGo'),err=box.querySelector('.tvErr')
+ const key='aira-tv:'+ (profile.accountId||profile.playerId||profile.name)
+ let id=-1,seek=0,prev=0
+ function save(){if(id<0||!v.currentTime)return
+  try{localStorage.setItem(key+':'+id,v.ended||v.duration-v.currentTime<3?'0':String(v.currentTime))}catch{}}
+ function choose(i){
+  if(i===id)return
+  save();v.pause();id=i;seek=0;prev=0
+  const [type,title,ep,file,cover]=showsTV[i]
+  v.poster='tv/'+cover+'.jpg';v.src=(window.AIRA_MEDIA_URL||'tv/')+file+'.mp4';v.setAttribute('aria-label',type+' • '+title)
+  try{seek=Number(localStorage.getItem(key+':'+i))||0}catch{}
+  v.load();go.hidden=false;err.hidden=true
+  go.textContent=seek>3?'▶ Continuar em '+Math.floor(seek/60)+':'+String(Math.floor(seek%60)).padStart(2,'0'):'▶ Assistir'
+  box.querySelectorAll('[data-tv]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tv===i)))
+ }
+ v.onloadedmetadata=()=>{if(seek>3&&seek<v.duration-3)v.currentTime=seek;seek=0}
+ v.onplaying=()=>{go.hidden=true;err.hidden=true}
+ v.onended=()=>{save();go.textContent='▶ Rever';go.hidden=false}
+ v.ontimeupdate=()=>{if(Math.abs(v.currentTime-prev)>3){save();prev=v.currentTime}}
+ v.onerror=()=>{err.hidden=false;go.hidden=true}
+ go.onclick=()=>v.play().catch(e=>{if(e.name!=='AbortError')err.hidden=false})
+ box.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>choose(+b.dataset.tv))
+ choose(0)
+ const cleanup=new MutationObserver(()=>{if(!box.isConnected||el('modal').hidden){cleanup.disconnect();save();v.pause();v.removeAttribute('src');v.load()}})
+ cleanup.observe(el('modal'),{childList:true,attributes:true,attributeFilter:['hidden']})
+}

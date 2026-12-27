@@ -79,7 +79,7 @@ document.addEventListener('pointerdown',()=>{
  if(!ac&&window.AudioContext){
    ac=new AudioContext();mixer=ac.createGain();mixer.connect(ac.destination);songIndex=songs[settings.song]&&songUnlocked(settings.song)?settings.song:1
    setInterval(()=>{
-     const muted=document.hidden||!playing||!settings.music
+     const muted=!!document.querySelector("#tvBox")||document.hidden||!playing||!settings.music
      mixer.gain.setTargetAtTime(muted?0:settings.music*.009,ac.currentTime,.04)
      if(muted||ac.state!=='running')return
      nextNote=Math.max(ac.currentTime,nextNote)

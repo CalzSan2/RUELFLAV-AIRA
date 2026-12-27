@@ -183,6 +183,8 @@ function drawHUD(s,me,u,team,overview){
  let msg=s.t<4&&!s.practice?(s.story!=null?'Fase '+(s.story+1)+' • '+A.story[s.story][0]:mode.info):''
  if(Math.max(...s.hold)>0)msg=(s.hold[me.team]?'Aliados':'Rivais')+' fecham o circuito em '+(2-Math.max(...s.hold)).toFixed(1)+' s'
  if(s.goalTime&&s.t-s.goalTime<2)msg=s.lastGoal===me.team?'GOL DA SUA EQUIPE!':'Gol dos rivais'
+ if(s.mode===20&&s.t>4)msg='COROAS • '+s.players.filter(a=>a.captain683).map(a=>a.name||A.heroes[a.hero].name).join('  ×  ')
+ if(s.mode===21&&s.t>4){const local=s.players[typeof myId==='number'?myId:0],target=s.players.find(a=>a.id===local?.revenge683);if(target)msg='REVANCHE +2 • '+(target.name||A.heroes[target.hero].name)}
  if(s.mode===19&&s.reactor){const r=s.reactor;msg=r.blue&&r.red?'NÚCLEO DISPUTADO • PARADO':r.direction?'NÚCLEO EM AVANÇO • '+(r.direction>0?'AZUL':'VERMELHO'):'NÚCLEO PARADO • APROXIME-SE';if(r.sudden)msg='MORTE SÚBITA • '+msg;}
  if(s.map===16&&s.pulsoWarning)msg='⚠ PONTES VÃO SE MOVER';
  if(s.map===17&&s.t<3)msg='CLAREIRAS LUMINOSAS ALTERNAM A CADA 9 S';

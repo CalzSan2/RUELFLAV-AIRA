@@ -8,6 +8,8 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
   30:[['#e2ad74','#a55e43','#8752c4','#492b68','#bc87ff','#fbc96a','#ffdfaa'],['#999aab','#514966','#363453','#17182b','#c8eaff','#b7bad0','#deddec'],['#a9d7b3','#558d70','#26886a','#173e48','#6bffba','#f4c95f','#e2f9d4'],['#dd8156','#913a38','#8c342f','#3d2534','#ff8238','#ffd052','#ffc896']],
   31:[['#fee2b3','#d6a773','#6251a4','#3b2b70','#9aafff','#ffcd63','#fff2ca'],['#ceb9ff','#8b79c9','#5b318c','#231e54','#80f5f5','#f6a8ff','#e0d8ff'],['#e6edb5','#9cb875','#447b67','#234b4b','#ff9bc0','#ffe17e','#fbf4cc'],['#cab8eb','#89739e','#242c5d','#171831','#a9bfed','#ffd579','#f3e3fb']]
  };
+ const tint=A.looks(id)[v].color
+ if(id>=32)P[id]=Array(4).fill(id===32?[tint,'#be435a','#197e90','#153354','#65fada','#ffcf74','#fff3df']:[tint,'#453993','#333273','#141433','#74f9ff','#ffdb95','#e4ebff'])
  const [fur,shade,coat,deep,accent,gold,cream]=P[id][v],ink='#151c36',white='#fffefa';
  const legs=[],arms=[],gun=group(body,tat?-.70:.67,.88,.32);
  const gSphere=geometries.pulsoSphere??=new T.SphereGeometry(.5,24,16),gCylinder=geometries.pulsoCyl??=new T.CylinderGeometry(.5,.5,1,24),gCone=geometries.pulsoCone??=new T.CylinderGeometry(0,.5,1,20),gTorus=geometries.pulsoTorus??=new T.TorusGeometry(.5,.055,10,36);
@@ -47,6 +49,25 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
    O(arm,fur,s*.21,-.43,.14,tat?.43:.35,.34,.40);
    if(tat)for(let j=0;j<3;j++)K(arm,cream,s*.21+(j-1)*.11,-.49,.34,.10,.19,.11).rotation.x=1.2;
    else O(arm,cream,s*.25,-.42,.27,.16,.16,.15);
+ }
+ if(id>=32){
+   if(id===32){
+    O(head,fur,0,.1,0,1.38,1.17,1.05)
+    for(const side of [-1,1]){
+     for(let j=0;j<3;j++)O(head,j===1?accent:fur,side*.67,.33-j*.23,-.04,.41,.2,.22).rotation.z=side*(.65-j*.58)
+     for(let j=0;j<3;j++)K(head,j===1?cream:fur,side*(.09+.15*j),.72-j*.06,0,.2,.39,.2).rotation.z=-side*j*.29
+     eye(head,side,side*.25,.14,.51,.34,.4)
+     O(head,cream,side*.38,-.075,.48,.19,.07,.09)
+    }smile(head,0,-.12,.54)
+   }else{
+    B(head,deep,0,.13,0,1.04,.88,.86)
+    for(let j=0;j<7;j++)J(head,j%2?accent:fur,(j-3)*.17,.62-.07*Math.abs(j-3),0,.29,.81-.12*Math.abs(j-3),.42).rotation.z=(3-j)*.22
+    B(head,ink,0,.14,.45,1.14,.42,.12)
+    for(const side of [-1,1])B(head,accent,side*.25,.14,.53,.29,.095,.055,true).rotation.z=side*.24
+    J(body,fur,0,.87,.53,.43,.52,.31)
+   }
+   C(gun,deep,0,0,.26,.32,.72).rotation.x=Math.PI/2;J(gun,accent,0,0,.64,.32,.32,.28)
+   return {a,body,head,legs,arms,gun}
  }
  if(nim){
    // Cloud ace: a swept layered cloud crest rather than a static sphere head.

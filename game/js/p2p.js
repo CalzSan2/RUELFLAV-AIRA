@@ -1,6 +1,6 @@
 'use strict'
-// Salas no Render usam WebSocket, sem depender do Supabase Realtime.
-const peerKey=code=>'ruelflav-v23-'+code.toLowerCase().replace('.','-')
+// Salas no Render usam WebSocket, sem depender do WebRTC.
+const peerKey=code=>'ruelflav-p683-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
  room=null
@@ -42,27 +42,27 @@ function broadcastGame(s,game){
 function openRoom(host,code,watch=false,cup=null,automatic=false){
  if(room?.done)disconnectRoom()
  if(room)return
- if(!window.localAira&&!window.AIRA_RENDER_URL){toast('Para jogar online, abra o endereço do Render.');return;}
- if(!window.Peer)throw Error('Use um navegador com suporte a Supabase Realtime.')
+
+ if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
  const s=room={automatic,topo:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:{ranked,...rules},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
- try{s.peer=new (window.AIRA_RENDER_URL&&!window.localAira?window.AiraRenderPeer:window.Peer)(id,{secure:true,debug:0})}catch{return failRoom(s,'Não foi possível iniciar o Supabase Realtime.')}
+ try{s.peer=new window.Peer(id,{secure:true,debug:0})}catch{return failRoom(s,'Não foi possível iniciar o WebRTC.')}
  const peer=s.peer
- s.renderNet=!!window.AiraRenderPeer&&peer instanceof window.AiraRenderPeer;
+ s.renderNet=false;
  peer.on('error',e=>{
    if(room!==s||s.live||s.matchActive)return
    if(host&&s.members.length&&['webrtc','peer-unavailable','connection-closed'].includes(e.type)){toast('Um jogador não conseguiu entrar.');return}
    const label={'unavailable-id':'Este código já existe. Crie outra sala.','peer-unavailable':'Sala não encontrada. Confira o código.','webrtc':'A rede não permitiu a conexão direta.'}
-   failRoom(s,label[e.type]||'Não foi possível conectar à rede Supabase. Confira sua internet.')
+   failRoom(s,label[e.type]||'Não foi possível conectar à rede P2P. Confira sua internet.')
  })
  peer.on('disconnected',()=>{
    if(room!==s)return;
    if(s.matchActive)return dedicatedDisconnected(s);
    if(s.resultOpen){s.lobbyLost=true;return;}
-   if(!s.live&&s.host)failRoom(s,'A sala perdeu a conexão com a rede.')
+   if(!peer.destroyed)setTimeout(()=>{if(room===s&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1800)
  })
  if(s.renderNet)peer.on('battle',d=>onDedicatedPacket(s,d));
  peer.on('connection',ch=>{
@@ -70,7 +70,8 @@ function openRoom(host,code,watch=false,cup=null,automatic=false){
    bindChannel(s,ch)
  })
  peer.on('open',()=>{
-   if(room!==s)return
+   if(room!==s||s.peerOpened)return
+   s.peerOpened=true;
    if(s.renderNet){
      if(!peer.dedicated)return failRoom(s,'Servidor antigo. Publique a atualização no Render.');
      if(s.matchActive&&s.matchId){peer.direct({kind:'battleResume',matchId:s.matchId});return;}
@@ -81,7 +82,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false){
      waiting(s)
    }else{
      if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile)});return;}
-     s.uplink=peer.connect(peerKey(code),{reliable:true,serialization:'raw'})
+     s.uplink=peer.connect(peerKey(code),{reliable:true,serialization:'binary'})
      bindChannel(s,s.uplink)
    }
  })
@@ -166,7 +167,7 @@ function bindChannel(s,ch){
        })
        if(!ids.has(d.me)||s.watch!==(d.me>=A.capacity(d.mode)))throw Error()
        clearTimeout(s.timer)
-       Object.assign(s,{me:d.me,mode:d.mode,map:d.map,members,status:window.AIRA_RENDER_URL?'Conectado via Render':'Conectado via Supabase'})
+       Object.assign(s,{me:d.me,mode:d.mode,map:d.map,members,status:'Conectado • P2P'})
        waiting(s)
      }else if((d.type==='state'||d.type==='stateDelta')&&s.me!==null){
        if(Number.isSafeInteger(d.frame)&&d.frame<=(s.netRxFrame||0))return;
@@ -266,8 +267,8 @@ function startPeer(s,game){
      if(now-s.last>15000){if(!topoBlocked){topoBlocked=true;topoOverlay('Conexão perdida.','Reconectar',topoReconnect)}return}
      if(s.watch)return
      if(!s.uplink?.open||(s.uplink.dataChannel?.bufferedAmount||0)>32768)return;
-     // Render is independent of Supabase Realtime; only the fallback needs it.
-     if(!s.renderNet&&!window.localAira&&!window.airaDB?.realtime?.isConnected())return;
+     // Render is independent of WebRTC; only the fallback needs it.
+
      const seq=s.netInputSeq=(s.netInputSeq||0)+1;
      sendPacket(s.uplink,{type:'input',u,seq});
      {s.netInputs.push({seq,time:now,u:{...u}});if(s.netInputs.length>120)s.netInputs.shift();}
@@ -289,12 +290,12 @@ function startPeer(s,game){
      A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
    }
    accum=Math.min(accum,1/60);
-   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(A.large(game.mode)?70:50,Math.ceil(s.channels.size*1000/(window.localAira?90:48)))-4)||game.winner!==null){
+   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(A.large(game.mode)?70:50,Math.ceil(s.channels.size*1000/(90)))-4)||game.winner!==null){
      sent=now
      broadcastGame(s,game)
      if(game.winner!==null)finishPeer(s,game)
    }
- },s.host?1000/60:(s.renderNet||window.localAira)?1000/30:1000/20)
+ },s.host?1000/60:1000/30)
 }
 function finishPeer(s,game){
  if(s.done||advance54(game,s))return

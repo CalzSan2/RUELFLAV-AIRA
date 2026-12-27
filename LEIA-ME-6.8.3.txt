@@ -1,0 +1,5 @@
+RUELFLAV AIRA 6.8.3 • Sinal Direto
+Extraia o ZIP completo. Abra game/index.html no Edge ou Chrome e selecione Jogar neste PC ou entre na sua conta. A pasta game também pode ser publicada em hospedagem estática HTTPS.
+Em Equipe, crie uma sala e compartilhe o código. Cada pessoa deve usar a versão 6.8.3 e marcar Pronto. O anfitrião precisa ficar conectado. Não é necessário executar o servidor dedicado. PeerJS usa sinalização pública e recursos de conectividade ICE na internet. Algumas redes bloqueiam WebRTC. A busca automática e as contas online usam Supabase. O anfitrião simula a batalha, portanto use salas com pessoas de confiança.
+A versão sem vídeos e o patch incluem a interface AIRA TV. Para ver os episódios, coloque os MP4 em game/tv com os nomes indicados em game/tv/VIDEOS.txt. O pacote completo já inclui os vídeos.
+A versão 6.8.3 substitui as instruções antigas sobre Render. Os scripts de servidor são opcionais e não são usados pelas salas P2P.

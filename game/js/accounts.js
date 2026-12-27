@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id), msg=$('accountMessage');
  async function loadGame(local){
    for(const src of window.airaScripts){
-     const file=local&&src.startsWith('js/realtime.js')?'vendor/peerjs.min.js':src
+     const file=src.startsWith('js/realtime.js')?'vendor/peerjs.min.js':src
      await new Promise((ok,fail)=>{const script=document.createElement('script');script.onload=ok;script.onerror=()=>fail(Error('Falha ao carregar '+file));script.src=file;document.body.appendChild(script)})
    }
    $('accountGate').hidden=true;$('accountStatus').hidden=false
