@@ -36,6 +36,8 @@ function drawHUD(s,me,u,team,overview){
  if(s.mode===18)for(const q of s.vaults){const col=q.team?'#ff5664':'#52e1ff';if(!renderer){rect(X(q.x,q.z)-k*1.4,Z(q.z,q.x)-k*1.4,k*2.8,k*2.1,s.t-(q.lastHit??-10)<.32?'#ff202b':col);label('▣',X(q.x,q.z),Z(q.z,q.x),24,'#ffe36b');}rect(X(q.x,q.z)-55,Z(q.z,q.x)-k*2.4,110,9,'#10151b');if(q.hp>0)rect(X(q.x,q.z)-54,Z(q.z,q.x)-k*2.4+1,108*q.hp/q.max,7,col);label(Math.ceil(q.hp).toLocaleString('pt-BR')+' PV',X(q.x,q.z),Z(q.z,q.x)-k*2.4-13,15,col);}
 
  for(const q of s.boxes||[])if(!q.dead&&inView(q)&&(!third||view66.visible(s,me,q,.8))){if(!renderer)rect(X(q.x,q.z)-k*.5,Z(q.z,q.x)-k*.5,k,k,'#b78035');label('RVM '+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*.8,12,'#ffdc75')}for(const q of s.cubes||[])if(inView(q)&&(!third||view66.visible(s,me,q,.7))){if(!renderer)oval(q.x,q.z,.5,'#aaff44');label('◆ '+q.n,X(q.x,q.z),Z(q.z,q.x)-k*.65,14,'#aaff44')}
+ if(!overview&&me.hero===28&&!me.dead){const beat=((s.t%1)+1)%1;const cx=w/2,cy=H-115;rect(cx-75,cy-10,150,12,'#282334');rect(cx-75,cy-10,150*beat,12,A.sinalBeat(s.t)?'#ffd573':'#b973e4');label('♫  '+(me.sinalCombo>=2?'PRÓXIMA ONDA AMPLA':(me.sinalCombo||0)+'/2  •  NO COMPASSO'),cx,cy-24,13,'#ffe7a0')}
+ if(!overview&&s.map===15&&Math.abs(Math.abs(me.x)-13)<1.6&&Math.abs(me.z)<1.6)label('CORRENTE DE AR • PULE',w/2,H/2+75,15,'#baf6ff');
  if(overview)return
  supply67.vignette(c,s,me,w,H)
  if(third&&s.mode===2){
@@ -176,10 +178,14 @@ function drawHUD(s,me,u,team,overview){
  else if(s.mode===12)title+='  •  ONDA '+s.wave+' / 20'
  else if(s.mode===11)title+=' • '+s.score[0]+'% PV'
  else if(s.mode===18)title+=' • PROTEJA SEU COFRE'
+ else if(s.mode===19&&s.reactor)title+=' • '+(s.reactor.sudden?'MORTE SÚBITA':clock)
  else if(s.mode!==2&&!A.survival(s.mode))title+='  •  META '+(s.meta||mode.goal)
  let msg=s.t<4&&!s.practice?(s.story!=null?'Fase '+(s.story+1)+' • '+A.story[s.story][0]:mode.info):''
  if(Math.max(...s.hold)>0)msg=(s.hold[me.team]?'Aliados':'Rivais')+' fecham o circuito em '+(2-Math.max(...s.hold)).toFixed(1)+' s'
  if(s.goalTime&&s.t-s.goalTime<2)msg=s.lastGoal===me.team?'GOL DA SUA EQUIPE!':'Gol dos rivais'
+ if(s.mode===19&&s.reactor){const r=s.reactor;msg=r.blue&&r.red?'NÚCLEO DISPUTADO • PARADO':r.direction?'NÚCLEO EM AVANÇO • '+(r.direction>0?'AZUL':'VERMELHO'):'NÚCLEO PARADO • APROXIME-SE';if(r.sudden)msg='MORTE SÚBITA • '+msg;}
+ if(s.map===16&&s.pulsoWarning)msg='⚠ PONTES VÃO SE MOVER';
+ if(s.map===17&&s.t<3)msg='CLAREIRAS LUMINOSAS ALTERNAM A CADA 9 S';
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}

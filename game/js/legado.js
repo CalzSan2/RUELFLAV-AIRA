@@ -11,7 +11,7 @@ function clock54(){
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function modes54(){
- const groups={'Sobrevivência':[1,7,8,15],'Robozão':[17,12],'Futebol':[2],'Combate':[3,10,11,14],'Objetivos':[0,4,5,6,9,13,18],'Eventos':[16]}
+ const groups={'Sobrevivência':[1,7,8,15],'Robozão':[17,12],'Futebol':[2],'Combate':[3,10,11,14],'Objetivos':[0,4,5,6,9,13,18,19],'Eventos':[16]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
  const ids=groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]
  const cards=ids.map(i=>{

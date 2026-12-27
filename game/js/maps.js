@@ -41,12 +41,15 @@ A.modes=[
 ].map(([name,info,goal,icon])=>({name,info,goal,icon}))
 A.survival=mode=>[1,7,8,15,16].includes(mode)
 A.team=(mode,id)=>mode===17?+(id>=5):mode===11?+(id===1):mode===12?+(id>=3):mode===1||mode===15||mode===16?id:mode===7||mode===8?id%5:id%2
+// A cobrança pode passar das traves. O goleiro continua limitado à boca do gol.
+A.penaltyAim=(x,y,keeper=false)=>({x:A.clamp(x,keeper?-1:-1.65,keeper?1:1.65),y:A.clamp(y,-1,keeper?1:1.65)});
+A.penaltyOnTarget=shot=>Math.abs(shot.x*2.8)+.23<=3.14&&1.57+shot.y*1.29+.23<=3.18;
 A.controls=u=>{
  const num=(x,n)=>Number.isFinite(x)?A.clamp(x,-n,n):0
  const pick=u?.pen61
  if(pick&&Number.isSafeInteger(pick.turn)&&pick.turn>0){
    const pen61={turn:pick.turn}
-   if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){pen61.x=num(pick.x,1);pen61.y=num(pick.y,1)}
+   if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){Object.assign(pen61,A.penaltyAim(pick.x,pick.y))}
    return {pen61}
  }
  return {pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,ultra:!!u?.ultra,pass:!!u?.pass,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,mood:!!u?.mood}

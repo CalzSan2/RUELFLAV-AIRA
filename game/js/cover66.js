@@ -75,7 +75,7 @@ const cover66=(()=>{
    const metal=wood?'#323b40':tech?'#1c2541':frost?'#41789d':'#483a3e'
    const rim=wood?'#ce8951':tech?m.cap:frost?'#d1fcff':m.cap
    const gold=wood?'#e6aa5d':tech?m.cap:frost?'#92eaff':'#ba824b'
-   const maxWall=Math.max(1,A.wallList(s).length),batch=[],dummy=new T.Object3D()
+   const maxWall=Math.max(1,A.wallList(s).length+24),batch=[],dummy=new T.Object3D()
    function layer(name,count,material,g=geometries.box){
      const mesh=new T.InstancedMesh(g,material,maxWall*count)
      mesh.name='Cover '+name;mesh.frustumCulled=false;mesh.count=0;batch.push(mesh);sc.add(mesh)

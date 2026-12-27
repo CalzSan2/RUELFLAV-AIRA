@@ -8,7 +8,7 @@ function input(){
  const k=settings.keys,down=n=>keys.has(k[n])
  const actual=activeGame.players.find(p=>p.id===myId);
  const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
- const groundAim=[6,20,21,24,25,31,35,53].includes(me.hero)||(me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28].includes(me.stolen??me.hero));
+ const groundAim=[6,20,21,24,25,35,53].includes(me.hero)||(!A.sinalHero?.(me.hero)&&me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28].includes(me.stolen??me.hero));
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
@@ -80,7 +80,7 @@ window.addEventListener('resize',()=>{
 function startGame(s,id){
  replay652.reset()
  penalty61.reset()
- topoReplay=false;netRenderScale=1;netSlowFrames=netFastFrames=0;closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
+ topoReplay=false;netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
  document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
  chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);follow(s.players[id])
  beginLineup(s,id)
@@ -94,7 +94,7 @@ function pauseGame(){
  if(!activeGame?.practice||activeGame.winner!==null||!el("lineup").hidden)return
  clearInput()
  paused=true
- if(activeGame.penaltyPractice)return panel('pause','Treino de pênaltis','<h2>Chute e defesa</h2><p>Segure o botão esquerdo e risque na direção desejada. O alvo acompanha o movimento. Solte para confirmar. O placar reinicia a cada cinco duplas de cobranças.</p>'+button('close','Continuar','btn hot')+button('exit','Sair do treino'))
+ if(activeGame.penaltyPractice)return panel('pause','Treino de pênaltis','<h2>Chute e defesa</h2><p>Segure o botão esquerdo e risque na direção desejada. O alvo acompanha o movimento. Se a mira ficar vermelha, o chute pode ir para fora. Solte para confirmar. O placar reinicia a cada cinco duplas de cobranças.</p>'+button('close','Continuar','btn hot')+button('exit','Sair do treino'))
  trialMenu651(activeGame.players[myId])
 }
 function resetGame(){
@@ -112,15 +112,19 @@ async function leaveGame(){
 }
 let netFrames=0,netStamp=performance.now(),netLabel,netSlowFrames=0,netFastFrames=0;
 function loop(now){
+ // Schedule independently of drawing so a transient rendering error cannot kill the loop.
+ requestAnimationFrame(loop)
  netFrames++;
  if(now-netStamp>=1000){
+   const fps=netFrames*1000/(now-netStamp);
+   // Adaptive graphics also for offline matches and solo penalty practice.
+   // Keep simulation, input and all actor positions at the original 60 Hz.
+   if(activeGame&&!paused&&!document.hidden&&el('lineup').hidden&&renderer){
+     netSlowFrames=fps<45?netSlowFrames+1:0;netFastFrames=fps>57?netFastFrames+1:0;
+     if(netSlowFrames>=2&&netRenderScale>.56){netRenderScale=Math.max(.55,netRenderScale*.85);netSlowFrames=0;resize();}
+     else if(netFastFrames>=8&&netRenderScale<1){netRenderScale=Math.min(1,netRenderScale+.05);netFastFrames=0;resize();}
+   }else netSlowFrames=netFastFrames=0;
    if(online&&room?.live&&activeGame){
-     const fps=netFrames*1000/(now-netStamp);
-     if(!document.hidden&&el('lineup').hidden){
-       netSlowFrames=fps<45?netSlowFrames+1:0;netFastFrames=fps>57?netFastFrames+1:0;
-       if(netSlowFrames>=2&&netRenderScale>.56){netRenderScale=Math.max(.55,netRenderScale*.85);netSlowFrames=0;resize();}
-       else if(netFastFrames>=8&&netRenderScale<1){netRenderScale=Math.min(1,netRenderScale+.05);netFastFrames=0;resize();}
-     }
      if(!netLabel){netLabel=document.createElement('div');netLabel.style.cssText='position:fixed;right:8px;bottom:8px;z-index:1000;pointer-events:none;background:#101522cc;color:#fff;padding:5px 8px;border-radius:6px;font:11px monospace';document.body.append(netLabel)}
      netLabel.hidden=false;netLabel.textContent=Math.round(netFrames*1000/(now-netStamp))+' FPS | '+(room.host&&!room.dedicated?'HOST LOCAL':room.snapshotGap?Math.round(1000/room.snapshotGap)+' sync/s | '+(room.netRTT==null?'':Math.round(room.netRTT)+' ms comando | ')+Math.round(now-room.last)+' ms desde pacote':'SYNC ...')+' | '+(room.dedicated?'RENDER DEDICADO':'REDE LOCAL/P2P')+' | '+Math.round(netRenderScale*100)+'% 3D';
    }else if(netLabel)netLabel.hidden=true;
@@ -149,7 +153,6 @@ function loop(now){
      finishScene(s,p,()=>{if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);topoReplay=!!s.topo;if(s.topo)topoScore(s,loot).catch(e=>toast(e.message));report(s,p,loot)}})
    }
  }
- requestAnimationFrame(loop)
 }
 for(let i=0;i<23;i++)el('dust').insertAdjacentHTML('beforeend','<i style="left:'+Math.random()*100+'%;animation-delay:-'+Math.random()*13+'s;animation-duration:'+(7+Math.random()*6)+'s"></i>')
 home();requestAnimationFrame(loop)

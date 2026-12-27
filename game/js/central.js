@@ -29,19 +29,19 @@ function report(s,me,loot,watch=false){
  const medal=watch?{mastery:0,delta:0}:A.award(profile,s,me)
  const title=s.mode===17?'Sobrevivência • '+Math.floor(s.t)+'s • Fúria '+s.wave:watch?'Fim de partida':draw?'Empate':victory?'Vitória!':'Derrota'
  const pose=watch?best:me,replayButton=replay652.finish(s,me)
- if(!watch)A.save('profile',profile)
+ if(!watch){A.save('profile',profile);if(loot.sinalEnergy)syncSinalClan57()}
  resetGame();tone(410,.65,false,victory?1060:119)
  const ranking=s.players.filter(v=>!v.bench)
  if(s.mode===16)ranking.sort((a,b)=>a.place-b.place)
  const rows=ranking.map(v=>'<div class="statLine '+(v===best?'goldRow':'')+'"><span>'+(s.mode===16?v.place+'º ':v===best?'★ ':'')+cleanName(v.name)+(v===me&&!watch?' • Você':'')+'</span><span>'+A.heroes[v.hero].name+'</span><b>'+Number(v.kills)+' / '+Number(v.deaths)+'</b><b>'+Math.round(v.damage)+'</b><b>'+Math.round(v.healing)+'</b></div>').join('')
  panel('result',title+(s.series?' • Série '+s.series.score.join(' × '):'')+(s.mode===16&&!watch?' • '+me.place+'º lugar':''),seriesPanel()+'<div class="podium"><canvas id="celebrate"></canvas><div><small>'+A.mode(s.mode).name+' • '+A.maps[s.map].name+'</small><h2>★ Destaque • '+cleanName(best.name)+'</h2>'+
  (watch?'Espectador':loot.chests?'+200 troféus • +100 Vandais • +5 baús RVM • +'+loot.xp+' XP • +'+loot.coins+' moedas':'+'+loot.xp+' XP • +'+loot.coins+' moedas • +'+medal.mastery+' de maestria'+(s.ranked?' • Liga '+(medal.delta>=0?'+':'')+medal.delta:'')+(loot.trophies?' • '+(loot.trophies>0?'+':'')+loot.trophies+' troféus':'')+(medal.title?'<p>Título conquistado • '+A.titles[me.hero]+'</p>':''))+'</div></div>'+
- replayButton+(loot.chests&&!room?ruinChestButton():'')+'<div><div class="statLine"><span>Jogador</span><span>Xunk</span><b>Abates / Quedas</b><b>Dano</b><b>Cura</b></div>'+rows+'</div><div class="line">'+button('close','Menu principal')+(room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
+ replayButton+(loot.sinalEnergy?'<div class="league">📡 +'+loot.sinalEnergy+' energia • Torre de Transmissão</div>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div><div class="statLine"><span>Jogador</span><span>Xunk</span><b>Abates / Quedas</b><b>Dano</b><b>Cura</b></div>'+rows+'</div><div class="line">'+button('close','Menu principal')+(room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,watch||victory)
 }
 function launchOffline(){
  if(ranked){if(soloRankSpin)return;soloRankSpin=true;const pick=rankPick();showRankSpin(null,pick.mode,pick.map,()=>{soloRankSpin=false;mode=pick.mode;map=pick.map;draft54(null)});return}
- if(soloRankSpin)return;soloRankSpin=true;const chosen=mode===16?12:Math.floor(Math.random()*9);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;map=chosen;startGame(A.configure(A.create(mode,map,[A.member(profile)]),{ranked}),0)})
+ if(soloRankSpin)return;soloRankSpin=true;const chosen=mode===16?12:ranked?Math.floor(Math.random()*9):A.sinalArena(mode);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;map=chosen;startGame(A.configure(A.create(mode,map,[A.member(profile)]),{ranked}),0)})
 }
 function extraAction(k,v){
  const n=Number(v)

@@ -96,6 +96,7 @@ function radar(s,me,c,w){
    for(const d of [-1,1]){c.fillStyle=d===-1?'#289bff':'#fb4a65';c.fillRect(d*(s.W-1)-1,-3,2,6)}
    mark(s.ball,'#ffdb35',1.75)
  }
+ if(s.mode===19&&s.reactor)mark(s.reactor,'#b4fbff',2.5);
  if([0,6,9].includes(s.mode))mark(s.target,'#ffdf5e',2)
  if(s.mode===0)for(const q of s.bases)mark(q,'#bafaff',1.7)
  if(s.mode===5)for(const q of s.pair)mark(q,'#ffe86b',2)

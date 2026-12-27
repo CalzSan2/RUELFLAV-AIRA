@@ -44,7 +44,7 @@ A.forms={
   {name:'Ar',color:'#aeffdd',range:18,damage:660,speed:23,effect:'wind',info:'Empurra o alvo até 2,8 m, sem atravessar muros.'}
  ]
 }
-A.form=p=>p.hero===28&&A.snPower?{...A.heroes[28],range:A.snPower(p).range,color:A.snPower(p).color}:A.forms[p.hero]?.[p.form]||A.heroes[p.hero]
+A.form=p=>p.hero===28&&!A.sinalHero?.(p.hero)&&A.snPower?{...A.heroes[28],range:A.snPower(p).range,color:A.snPower(p).color}:A.forms[p.hero]?.[p.form]||A.heroes[p.hero]
 A.fixTime=p=>p.boss?.55:[.88,1.04,.74,1.05,1.1,.97,1.18,1.1,1.04,1.2,.9,.86,1,.94,.93,1,1.17,.98,.95,1.6][p.hero]
 A.superInfo=[
  'Dispara sete raios de 990 de dano em leque na direção da mira.',

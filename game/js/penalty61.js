@@ -11,7 +11,9 @@ const penalty61=(()=>{
  function reset(){
   if(stage){
    if(renderer){renderer.shadowMap.enabled=false;stage.sun?.shadow.map?.dispose()}
-   for(const rig of stage.rigs.values())rig.mesh?.skeleton.dispose()
+   for(const rig of stage.rigs.values())rig.mesh?.skeleton?.dispose()
+   // Classic models may own individual rings and damage/ghost materials.
+   for(const rig of stage.rigs.values())disposeTransientRenderObject(rig.a)
    for(const item of stage.resources)item.dispose()
    stage=null
   }
@@ -38,8 +40,7 @@ const penalty61=(()=>{
   }else if(stroke&&e.pointerId===stroke.id){
    if(e.type==='pointercancel'||e.type==='lostpointercapture'){stroke=null;return}
    const dx=e.clientX-stroke.start.x,dy=stroke.start.y-e.clientY
-   stroke.x=clamp(dx/Math.min(innerWidth*.21,innerHeight*.36),-1,1)
-   stroke.y=clamp(dy/(innerHeight*.175),-1,1)
+   Object.assign(stroke,A.penaltyAim(dx/Math.min(innerWidth*.21,innerHeight*.36),dy/(innerHeight*.175),role(q)===1))
    stroke.pts.push({x:e.clientX,y:e.clientY});if(stroke.pts.length>48)stroke.pts.shift()
    if(e.type==='pointerup'){
     if(Math.hypot(dx,dy)>=6){choice={x:stroke.x,y:stroke.y};tone(700,.12,false,980)}
@@ -54,9 +55,8 @@ const penalty61=(()=>{
   const s=A.create(2,0,[A.member(profile)])
   s.practice=true;s.penaltyPractice=true
   A.startPenalties(s)
-  reset();closePanel();clearInput();activeGame=s;paused=false;acc=0;myId=0
-  el('lineup').hidden=true;el('home').hidden=true;el('game').hidden=false
-  document.body.classList.add('playing');resetMotion();arena(s);resize()
+  // Use the same lifecycle as every other match (input, camera, replay, scale).
+  startGame(s,0)
  }
  function stadium(){
   const sc=scene3(),cam=new T.PerspectiveCamera(48,1,.08,110)
@@ -82,7 +82,7 @@ const penalty61=(()=>{
   }
   const grass=texture(1536,1536,(c,w,h)=>{
    for(let i=0;i<16;i++){c.fillStyle=i%2?'#14674f':'#1a795c';c.fillRect(0,i*96,w,96)}
-   for(let i=0;i<115000;i++){c.fillStyle=i%3?'#72d79039':'#0b29372b';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,4)}
+   for(let i=0,n=settings.quality==='Baixa'?18000:settings.quality==='Alta'?60000:36000;i<n;i++){c.fillStyle=i%3?'#72d79039':'#0b29372b';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,4)}
    c.translate(w*.5,12*48);c.scale(48,48);c.lineWidth=.082;c.strokeStyle='#e3fff4dc'
    c.strokeRect(-7.5,0,15,10.4);c.strokeRect(-4.68,0,9.36,3.53)
    c.beginPath();c.arc(0,8,4.15,.62,Math.PI-.62);c.stroke()
@@ -154,6 +154,18 @@ const penalty61=(()=>{
   const shadows=[1.74,1.74,.74,1.74,1.74].map(r=>surface(r,r,new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}),0,.01,0,-Math.PI/2))
   return {sc,cam,resources,net,ball,shadows,sun,rigs:new Map()}
  }
+ function penaltyRig671(o){
+  const pair=(parts,parent)=>{
+   const list=Array.isArray(parts)?parts.slice():[]
+   for(let i=0;i<2;i++)if(!list[i]?.rotation)list[i]=group(parent)
+   return list
+  }
+  o.legs=pair(o.legs,o.a)
+  o.arms=pair(o.arms,o.body)
+  o.knees=pair(o.knees,o.a)
+  o.elbows=pair(o.elbows,o.body)
+  return o
+ }
  function draw(s){
   const q=s.penalties;sync(q)
   const seat=role(q),keeper=seat===1,now=performance.now(),dt=Math.min(.1,(now-lastTime)/1000)
@@ -173,10 +185,13 @@ const penalty61=(()=>{
   function actor(p){
    let o=rigs.get(p.id)
    if(!o){
-    o=model(sc,p.hero,p.skin);rigs.set(p.id,o)
+    // The 6.7.1 classic rigs have rigid bodies, not the old humanoid skeleton.
+    // Use the exact match-style model, and harmless pivots for missing joints.
+    // Existing articulated rigs retain their own arms, knees and elbows.
+    o=penaltyRig671(model(sc,p.hero,p.skin,true));rigs.set(p.id,o)
     const bounds=new T.Box3().setFromObject(o.a)
     o.a.scale.setScalar(1.94/Math.max(1.9,bounds.max.y))
-    o.gun.visible=false
+    if(o.gun)o.gun.visible=false
    }
    o.a.visible=true;return o
   }
@@ -349,13 +364,14 @@ const penalty61=(()=>{
    tab(-75,-14,150,28,12,dark);text(name(mate),0,0,14,q.team?'#ffa5ab':'#97eaff',132);c.restore()
   })
   if(!viewer&&select){
-   const a=choice||stroke||{x:0,y:0},col=ready?mint:gold
+   const a=choice||stroke||{x:0,y:0},offTarget=!def&&!A.penaltyOnTarget(a),col=offTarget?'#ff5868':ready?mint:gold
    const [x,y]=project(a.x*2.8*(def?-1:1),1.57+a.y*1.29,0)
    c.save();c.translate(x,y);c.scale(scale,scale)
    c.beginPath();c.arc(0,0,18,0,Math.PI*2);c.fillStyle='#030e2c97';c.fill()
    c.strokeStyle=col;c.lineWidth=2.6;c.stroke()
    for(let i=0;i<4;i++){tab(-1.4,12,2.8,13,1,col);c.rotate(Math.PI/2)}
-   if(ready)text('✓',0,0,17,mint);else tab(-3,-3,6,6,3,col)
+   if(ready)text(offTarget?'×':'✓',0,0,17,col);else tab(-3,-3,6,6,3,col)
+   if(offTarget)text('FORA DO ALVO',0,-31,12,col,124,true)
    c.restore()
    if(stroke){
     c.beginPath();c.moveTo(stroke.start.x,stroke.start.y)
@@ -366,7 +382,7 @@ const penalty61=(()=>{
   }
   c.save();c.translate(mx,h-20*scale);c.scale(scale,scale)
   const result=q.phase==='result',caption=result?q.result:viewer?'ASSISTINDO':def?'VOCÊ DEFENDE':'VOCÊ CHUTA'
-  const sub=result?(q.result==='GOL!'?'Gol de '+name(p):q.result==='DEFESA!'?'Defesa de '+name(k):'A cobrança não foi feita'):viewer?name(p)+'  ×  '+name(k):!select?'':ready?'Escolha confirmada  •  Aguarde o lance':'Segure e arraste o mouse na direção desejada. Solte para confirmar.'
+  const sub=result?(q.result==='GOL!'?'Gol de '+name(p):q.result==='DEFESA!'?'Defesa de '+name(k):q.result==='FORA!'?'Chute para fora • ajuste a direção e a força da mira.':'A cobrança não foi feita'):viewer?name(p)+'  ×  '+name(k):!select?'':ready?'Escolha confirmada  •  Aguarde o lance':def?'Mire a defesa e solte o mouse.':'Arraste com precisão. A mira vermelha indica chute para fora.'
   if(sub){
    tab(-332,-81,664,81,19,dark)
    text(caption,0,-55,23,result?gold:def?mint:gold,394,true)

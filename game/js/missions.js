@@ -36,7 +36,8 @@ A.finish=(p,s,v)=>{
  const xp=(win?95:50)+v.kills*10,coins=(win?55:25)+v.kills*4,trophies=s.mode===17?(v.robotEarned||0):champion?200:win?10:draw?0:-Math.min(3,p.trophies)
  p.xp+=xp;p.passXP+=xp;p.coins+=coins;p.trophies+=s.mode===17?Math.max(0,trophies-(s.robotPaid||0)):trophies
  A.recordProgress(p,s,v)
- p.log.unshift({mode:A.mode(s.mode,s.day).name,map:A.maps[s.map].name,hero:v.hero,kills:v.kills,deaths:v.deaths,xp,coins,trophies,gems:champion?100:0,chests:champion?5:0,place:v.place,result:win?'Vitória':draw?'Empate':'Derrota'})
+ const sinalEnergy=A.sinalClanCredit?.(p,s,v)||0
+ p.log.unshift({sinalEnergy,mode:A.mode(s.mode,s.day).name,map:A.maps[s.map].name,hero:v.hero,kills:v.kills,deaths:v.deaths,xp,coins,trophies,gems:champion?100:0,chests:champion?5:0,place:v.place,result:win?'Vitória':draw?'Empate':'Derrota'})
  p.log.length=Math.min(p.log.length,15)
  return p.log[0]
 }
@@ -50,3 +51,31 @@ A.recordProgress=(p,s,v)=>{
  }
 }
 
+
+// Sinal Aberto: progresso semanal de entregas; salvamento nas contas existentes.
+A.sinalClanWeek=()=>Math.floor((A.day()+3)/7);
+A.sinalClanRewards=Object.freeze([{goal:10,label:'300 moedas',coins:300},{goal:25,label:'1 Baú RVM',chests:1},{goal:50,label:'Emblema Sinal Aberto',emblem:true}]);
+A.sinalClanState=(p,week=A.sinalClanWeek())=>{
+ if(!A.clanIdValid(p.clanId)||!A.playerIdValid(p.accountId))return null;
+ const e=p.sinalClanEvent??={};if(e.week!==week){e.week=week;e.clans={};e.claimed=[];e.seen=[]}
+ const c=e.clans[p.clanId]??={personal:0,members:{}};return {e,c};
+};
+A.sinalClanCredit=(p,s,v)=>{
+ if(!p.clan||s.practice||s.story!=null||s.winner==null||![0,5,11].includes(s.mode)||v.bot||v.bench||typeof s.sinalMatchId!=='string')return 0;
+ const state=A.sinalClanState(p);if(!state)return 0;const {e,c}=state;
+ if(e.seen.includes(s.sinalMatchId))return 0;
+ const total=A.sinalClanTotal(p);
+ const n=s.mode===0&&total<10?Math.min(15,Math.max(0,Math.floor(v.sinalDeliveries||0))):s.mode===5&&total>=10&&total<25&&s.winner===v.team?15:s.mode===11&&total>=25&&total<50&&s.winner===0&&v.team===0?25:0;if(!n)return 0;
+ e.seen.push(s.sinalMatchId);c.personal=Math.min(50,c.personal+n);c.members[p.accountId]=c.personal;return n;
+};
+A.sinalClanMerge=(p,from,week,count)=>{
+ const state=A.sinalClanState(p);if(!state||week!==state.e.week||!A.playerIdValid(from)||from===p.accountId||!Number.isInteger(count)||count<0||count>50)return false;
+ const clan=p.clanData?.[p.clanId];if(!clan?.members?.[from])return false;
+ state.c.members[from]=Math.max(state.c.members[from]||0,count);return true;
+};
+A.sinalClanTotal=p=>{const d=A.sinalClanState(p);if(!d)return 0;const roster=p.clanData?.[p.clanId]?.members||{};return Math.min(50,d.c.personal+Object.entries(d.c.members).reduce((n,[id,v])=>n+(id!==p.accountId&&roster[id]?Math.min(50,Math.max(0,Number(v)||0)):0),0));};
+A.sinalClanClaim=(p,index)=>{
+ const r=A.sinalClanRewards[index],state=A.sinalClanState(p);if(!r||!state||state.c.personal<1||A.sinalClanTotal(p)<r.goal||state.e.claimed.includes(index))return false;
+ if(r.emblem&&p.items.includes('emblem:sinal'))return false;
+ state.e.claimed.push(index);if(r.coins)p.coins+=r.coins;if(r.chests)p.ruinChests=(p.ruinChests||0)+r.chests;if(r.emblem)p.items.push('emblem:sinal');return true;
+};

@@ -38,9 +38,10 @@ function weyRig(a,body,head,skin){
  if(skin===7)for(let i=0;i<4;i++)shape(head,'cone','#ffcb20',i*.25-.14,1.2,.26,.38,.64,.3)
  return {a,body,head,legs,gun}
 }
-function model(parent,id,skin=0){
+function model(parent,id,skin=0,matchStyle=false){
  const rig=rawModel60(parent,id,skin)
- const small=parent===scene||parent.isGroup
+ if(A.sinalHero?.(id)||A.pulsoHero?.(id))return rig
+ const small=matchStyle||parent===scene||parent.isGroup
  return realism61(tailor60(rig,id,skin,small),id,skin,small)
 }
 function rawModel60(parent,id,skin){

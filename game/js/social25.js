@@ -25,23 +25,27 @@ function notifyMember57(id,data){
 }
 function syncClan28(){
  const c=clanData25();if(c.leader!==profile.accountId)return
- for(const id of Object.keys(c.members))if(id!==c.leader&&A.playerIdValid(id))notifyMember57(id,{kind:'clanSync',members:c.members,description:c.description,crest:c.crest,captains:c.captains,notice:c.notice,messages:c.messages.slice(-30)})
+ const event=A.sinalClanState(profile);
+ for(const id of Object.keys(c.members))if(id!==c.leader&&A.playerIdValid(id))notifyMember57(id,{kind:'clanSync',members:c.members,description:c.description,crest:c.crest,captains:c.captains,notice:c.notice,messages:c.messages.slice(-30),sinal:event?{week:event.e.week,members:event.c.members}:null})
 }
 function clanPacket57(d){
  if(!profile.clan||d.clanId!==profile.clanId)return false
  const c=clanData25(),leader=c.leader===profile.accountId
- if(d.kind==='clanJoin'){
+ if(d.kind==='sinalEnergy'){
+   if(!leader||!A.sinalClanMerge(profile,d.from,d.week,d.count))return false;saveClub();syncClan28()
+ }else if(d.kind==='clanJoin'){
    if(!leader||!c.invited?.[d.from]||Object.keys(c.members).length>=50)return false
    c.members[d.from]=cleanName(d.name);delete c.invited[d.from];saveClub();syncClan28()
  }else if(d.kind==='clanAsk'){
    if(!leader)return false
-   if(c.members[d.from])syncClan28();else notifyMember57(d.from,{kind:'clanRemove'})
+   if(c.members[d.from]){if(d.sinal)A.sinalClanMerge(profile,d.from,d.sinal.week,d.sinal.count);saveClub();syncClan28();}else notifyMember57(d.from,{kind:'clanRemove'})
  }else if(d.kind==='clanSync'){
    if(d.from!==c.leader||!d.members?.[profile.accountId])return false
    c.members={};c.captains={}
    for(const [id,n] of Object.entries(d.members).slice(0,50))if(A.playerIdValid(id)){c.members[id]=cleanName(n);if(d.captains?.[id]===true)c.captains[id]=true}
    c.crest=crests57[d.crest]?Number(d.crest):0;c.description=String(d.description||'').slice(0,300);c.notice=String(d.notice||'').slice(0,120)
    for(const m of (Array.isArray(d.messages)?d.messages:[]).slice(-30))storeMessage25(m,true)
+   if(d.sinal&&typeof d.sinal.members==='object'&&d.sinal.members)for(const [id,count] of Object.entries(d.sinal.members).slice(0,50))A.sinalClanMerge(profile,id,d.sinal.week,count)
    saveClub()
  }else if(d.kind==='clanRemove'){
    if(d.from!==c.leader)return false
@@ -78,7 +82,7 @@ function socialStart25(){
  try{
    socialPeer=new Peer(socialKey(profile.accountId),{secure:true,debug:0})
    socialPeer.on('open',()=>{socialOnline=true;badge57()
-     if(profile.clan&&clanData25().leader!==profile.accountId)notifyMember57(clanData25().leader,{kind:'clanAsk'})
+     if(profile.clan&&clanData25().leader!==profile.accountId)syncSinalClan57()
    })
    socialPeer.on('disconnected',()=>{socialOnline=false;badge57();try{socialPeer.reconnect()}catch{}})
    socialPeer.on('error',()=>{socialOnline=!!socialPeer.open;badge57()})
@@ -145,6 +149,9 @@ socialAction=function(k,v){
    saveClub();syncPartyMember();club();return true
  }
  if(!c)throw Error('Crie ou entre em um clã primeiro.')
+ if(k==='s25towerSync'){syncSinalClan57();toast('Sincronizando com o líder do clã…');return true}
+ if(k==='s25towerClaim'){if(!A.sinalClanClaim(profile,+v))throw Error('Meta indisponível ou já resgatada.');saveClub();club();toast('Recompensa da Torre resgatada!');return true}
+ if(k==='s25towerPlay'){if(room?.party&&!room.host)throw Error('Peça ao líder da equipe para selecionar Entrega de Baterias.');if(room?.live)throw Error('Termine a partida atual.');const energy=A.sinalClanTotal(profile);if(energy>=50)throw Error('Torre concluída nesta semana!');mode=energy<10?0:energy<25?5:11;map=0;ranked=false;syncPartyMode();closePanel();if(room?.party){home();return true;}if(online)searchMatch();else launchOffline();return true}
  if(k==='s25copy'){navigator.clipboard?.writeText(profile.clanId).then(()=>toast('ID do clã copiado!'),()=>toast(profile.clanId));return true}
  if(k==='s25confirm'){confirmClan57=v;club();return true}
  if(k==='s25refresh'){send25(c.leader,{kind:'clanAsk',clanId:profile.clanId});return true}
@@ -177,3 +184,9 @@ window.addEventListener('pagehide',()=>socialPeer?.destroy())
 pages.friends=friendsMenu;pages.club=club
 const oldReceive25=receiveSocial;receiveSocial=function(s,d){oldReceive25(s,d);if(d.kind==='direct'&&d.tag==='Clã'&&profile.clan&&d.from!==s.me){const m=s.members.find(m=>m.id===d.from);if(m?.clanId===profile.clanId){if(!clanData25().members[m.accountId])return;storeMessage25({id:Date.now()+'-'+d.from,name:d.name,text:d.text});if(page==='club')refreshClan28()}}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='clanText25'){e.preventDefault();e.stopPropagation();try{socialAction('s25message','')}catch(err){toast(err.message)}}},true);
+
+function syncSinalClan57(){
+ if(!profile.clan)return;const c=clanData25(),d=A.sinalClanState(profile);if(!d)return;
+ if(c.leader===profile.accountId)syncClan28();
+ else notifyMember57(c.leader,{kind:'clanAsk',sinal:{week:d.e.week,count:d.c.personal}});
+}

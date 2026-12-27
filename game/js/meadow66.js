@@ -82,7 +82,7 @@ const meadow66=(()=>{
    // Cull spatial groups in the 30-player arena, even with hundreds of grass tiles.
    const buckets=new Map()
    for(const q of bush){
-     const key=large?Math.floor(q.x/22)+','+Math.floor(q.z/22):'all'
+     const key=bush.length>16?Math.floor(q.x/22)+','+Math.floor(q.z/22):'all'
      if(!buckets.has(key))buckets.set(key,[])
      buckets.get(key).push(q)
    }

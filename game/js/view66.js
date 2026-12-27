@@ -49,7 +49,7 @@ const view66=(()=>{
    return hit(s,p.x,y,p.z,q.x-p.x,top-y,q.z-p.z)>=.9999
  }
  function ground(p){
-   return [6,20,21,24,25,31,35,53].includes(p.hero)||p.hero===28&&[31,35,53].includes(A.snPower(p).id)
+   return [6,20,21,24,25,35,53].includes(p.hero)||(p.hero===28&&!A.sinalHero(p.hero))&&[31,35,53].includes(A.snPower(p).id)
  }
  function step(dt){
    state.dt=dt

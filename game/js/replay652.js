@@ -2,7 +2,7 @@
 // Local presentation only. Hold a few seconds of poses, never record video or send replay data.
 const replay652=(()=>{
  let frames=[],highlight=null,lastGoal='',lastKO=-1,clip=null,player=null
- const sources=['players','shots','fx','storms','drops','doors','clones','boxes','cubes','tiles','vaults','walls','floor']
+ const sources=['players','shots','fx','storms','drops','doors','clones','boxes','cubes','tiles','vaults','walls','floor','sinalBridges','pulsoBridges']
  const copy=o=>({...o})
  function reset(){
   close()
@@ -11,7 +11,7 @@ const replay652=(()=>{
  function sample(s){
   const f={t:s.t,mode:s.mode,map:s.map,W:s.W,H:s.H,radius:s.radius,day:s.day,
    ball:copy(s.ball),goalPause:s.goalPause,score:s.score.slice(),bushes:s.bushes,
-   target:s.target&&copy(s.target),robotWarning:s.robotWarning&&copy(s.robotWarning),
+   target:s.target&&copy(s.target),robotWarning:s.robotWarning&&copy(s.robotWarning),reactor:s.reactor&&copy(s.reactor),pulsoLight:s.pulsoLight,pulsoWarning:s.pulsoWarning,pulsoMoving:s.pulsoMoving,
    ribbons:s.ribbons.map(q=>({...q,points:q.points.slice()}))}
   for(const k of sources)if(Array.isArray(s[k]))f[k]=s[k].map(copy)
   return f

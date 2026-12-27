@@ -1,6 +1,9 @@
 'use strict'
+const pulsoPreviousTargets=A.targets;
+A.targets=(s,p)=>[...pulsoPreviousTargets(s,p),...(s.clones||[]).filter(q=>q.pulsoFarol&&q.life>0&&q.hp>0&&q.team!==p.team)];
 A.fx=(s,p,color,n=1)=>s.fx.push({x:p.x,z:p.z,color,n,id:++s.seq,time:.35})
 A.hit=(s,p,k,damage,ticket)=>{
+ if(p.pulsoFarol){A.pulsoFarolHit(s,p,k,damage,ticket);return}
  if(p.box){if(!k||p.dead)return;p.hp-=damage*(1+.1*(k.cubes||0));if(p.hp<=0){p.dead=1;s.cubes.push({x:p.x,z:p.z,n:1,id:++s.seq});A.fx(s,p,"#aaff44",2)}return}
  if(p.vault){A.vaultHit(s,p,k,damage,ticket);return}
  if(A.brothers(p,k)||p.dead||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))return
@@ -17,6 +20,7 @@ A.hit=(s,p,k,damage,ticket)=>{
  if(p.jeyMonsterUntil>s.t)damage*=.7
  if(k&&p.guard>0)damage*=.52
  if(k&&(s.mode===7||s.mode===8))damage*=.54
+ if(k)damage=A.pulsoMitigate(s,p,k,damage)
  if(k){
    let absorbed=0
    if(p.armor67>0&&p.armorUntil>s.t){
@@ -166,6 +170,7 @@ A.tickReworkedField=(s,b,p,dt)=>{
 }
 
 function act(s,p,u,dt){
+ if(A.sinalAir(s,p,u))return;
  const takeoff=u.jump&&!p.jumpHeld
  p.jumpHeld=!!u.jump
  if(takeoff&&!p.bench&&!p.down&&!p.bag&&!p.stun&&!p.dash&&!p.flight&&!(p.snFlightUntil>s.t)&&!(p.snTrapUntil>s.t)&&(p.jumpAt==null||s.t-p.jumpAt>=1.08))p.jumpAt=s.t
@@ -180,7 +185,8 @@ function act(s,p,u,dt){
  p.trigger=!!u.fire
  if(p.stun||p.bag||p.flight||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
  if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
- if(p.stun||p.bag){p.vx=p.vz=0;p.walk=false;return}
+ if(p.stun||p.bag){p.pulsoDash=null;p.vx=p.vz=0;p.walk=false;return}
+ if(A.pulsoDashTick(s,p,dt))return;
  if(A.forms[p.hero]?.[u.form]&&u.form!==p.form&&Number.isInteger(u.form)){
    p.form=u.form
    if(p.hero===51){p.snForm=snRandom(p);A.fx(s,p,A.heroes[p.snForm].color,1.5)}
@@ -235,7 +241,9 @@ function act(s,p,u,dt){
    if(mod65)p.gearReady65=0
    p.fix--;const phase67=2-p.fix
    p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
-   if(p.hero>=27){snCast(s,p,p.hero,false,u);}
+   if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
+   else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
+   else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
    else if(p.hero===25){
@@ -302,6 +310,8 @@ function act(s,p,u,dt){
    const id=p.stolen??p.hero,boost=p.armed
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
+   if(A.pulsoHero(id)){A.pulsoCast(s,p,id,true,u,boost);return;}
+   if(A.sinalHero(id)){A.sinalCast(s,p,id,true,u,boost);return;}
    if(id>=27){snCast(s,p,id,true,u,boost);return;}
    if(A.reworkedSupers.includes(id)){p.burst=0;A.castReworked(s,p,id,boost,u);return;}
    switch(id){
@@ -380,7 +390,7 @@ function objectives(s,dt){
    for(const p of alive){
      if(!p.carrying&&A.dist(p,s.bases[p.team])<2.25){p.carrying=true;A.fx(s,p,'#44ccff')}
      if(p.carrying&&A.dist(p,s.target)<1.85){
-       p.carrying=false;s.score[p.team]++;A.fx(s,p,'#ffcb33',2)
+       p.carrying=false;p.sinalDeliveries=(p.sinalDeliveries||0)+1;s.score[p.team]++;A.fx(s,p,'#ffcb33',2)
        s.target=s.spots[(s.score[0]+s.score[1])%s.spots.length]
      }
    }
@@ -476,6 +486,7 @@ A.step=(s,inputs,dt)=>{
    }
    return
  }
+ A.sinalTick(s,dt);
  s.doors=s.doors.filter(d=>(d.life-=dt)>1e-8)
  s.droneWait=Math.max(0,(s.droneWait||0)-dt)
  if(s.mode===2&&!s.practice)s.left=Math.max(0,s.left-dt)
@@ -486,7 +497,7 @@ A.step=(s,inputs,dt)=>{
      continue
    }
    for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','ultra','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
-   A.tickExtra(s,p,dt);snTickPlayer(s,p,dt)
+   A.tickExtra(s,p,dt);snTickPlayer(s,p,dt);A.pulsoPlayerTick(s,p)
    if(p.dead||p.bag)continue
    tickFlight(s,p,dt)
    tickStatus(s,p,dt)
@@ -522,6 +533,7 @@ A.step=(s,inputs,dt)=>{
    if(d.shock)A.breakWalls(s,d,d.r);
    const p=s.players.find(v=>v.id===d.owner)
    if(d.superKind?.startsWith('sn'))return snImpact(s,p,d);
+   if(d.superKind==='sinalBeat')return A.sinalPulse(s,p,d);
    if(d.superKind)return A.resolveReworked(s,p,d);
    if(d.cdTerminal){
      if(!p||p.dead||p.deaths!==d.death||A.solid(s,d.x,d.z,.48))return false;
@@ -546,13 +558,15 @@ A.step=(s,inputs,dt)=>{
    return false
  })
  s.shots=s.shots.filter(b=>{
+   if(b.sinalNeedle)return A.sinalNeedleTick(s,b,dt);
    if(b.orbit){const p=s.players.find(v=>v.id===b.owner);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);}}b.life=b.duration-b.age;return b.age<b.duration;}
 
-   const travel=Math.min(dt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz,b.vy||0)*travel/.17))
+   let shotDt=dt;if(b.pulsoDelay>0){shotDt-=b.pulsoDelay;b.pulsoDelay=Math.max(0,b.pulsoDelay-dt);if(shotDt<=0)return true;}
+   const travel=Math.min(shotDt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz,b.vy||0)*travel/.17))
    b.life-=travel
    const owner=s.players.find(p=>p.id===b.owner)
    for(let i=0;i<steps;i++){
-     b.x+=b.vx*travel/steps;b.z+=b.vz*travel/steps
+     b.x+=b.vx*travel/steps;b.z+=b.vz*travel/steps;A.sinalProjectile(s,b)
      if(b.alt!=null){
        b.alt+=b.vy*travel/steps
        if(b.alt<.05){A.fx(s,b,b.color||'#ffc979',.38);return false}
@@ -563,9 +577,12 @@ A.step=(s,inputs,dt)=>{
      if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce)return false;b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
      const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
-     if(clone){if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
+     if(clone){if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
+     if(b.pulsoSpark)A.pulsoSparkHeal(s,b,owner);
      let v=(s.boxes?[...A.targets(s,owner),...s.boxes]:A.targets(s,owner)).find(p=>!p.dead&&!p.bag&&!p.flight&&!(p.snGhostUntil>s.t&&p.snGhostUntil>0)&&!(p.snFlightUntil>s.t)&&p.team!==owner.team&&!(b.hits&&b.hits[p.id])&&A.shotAtHeight(s,b,p)&&A.dist(b,p)<b.r+(p.vault?1.4:p.boss?1:.56))
      if(!v)continue
+     if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
+     if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}
      if(b.sortep==='sticky'){
        if(!v.box&&!v.vault&&A.superVulnerable(v,owner)){v.snSticky??=[];if(v.snSticky.length<5)v.snSticky.push({owner:owner.id,damage:b.damage,left:3,next:s.t+.12,death:v.deaths,ticket:b.ticket});}
        else A.hit(s,v,owner,b.damage,b.ticket);return false;
@@ -610,7 +627,7 @@ A.step=(s,inputs,dt)=>{
  tickCD(s,dt);
  for(const q of s.clones)if(q.genteNode)q.life-=dt; s.clones=s.clones.filter(q=>!q.genteNode||q.life>0&&q.hp>0);
  A.tickLoot67(s)
- A.updateBushVision(s);
+ A.updateBushVision(s);A.pulsoFarolVision(s);
  objectives(s,dt)
 }
 
@@ -660,12 +677,16 @@ A.penaltyStep=(s,inputs,dt)=>{
   for(let i=0;i<2;i++){
    const id=roster[i],bot=s.players[id].bot,cmd=inputs[id]?.pen61
    if(bot){
-    if(!stash[i])stash[i]={x:(Math.random()*2-1)*.98,y:Math.random()*1.85-.93}
+    if(!stash[i]){
+     stash[i]={x:(Math.random()*2-1)*.98,y:Math.random()*1.85-.93};
+     // A CPU também pode errar a colocação; o usuário controla integralmente seu chute.
+     if(i===0&&Math.random()<.08){if(Math.random()<.5)stash[i].x=(Math.random()<.5?-1:1)*(1.12+Math.random()*.4);else stash[i].y=1.12+Math.random()*.4}
+    }
     if(q.elapsed>=1.05)q.ready[i]=true
    }else if(cmd?.turn===q.turn){
     if(q.phase==='pick')q.ready[i]=true
     else if(q.ready[i]&&!stash[i]&&Number.isFinite(cmd.x)&&Number.isFinite(cmd.y)){
-     stash[i]={x:A.clamp(cmd.x,-1,1),y:A.clamp(cmd.y,-1,1)}
+     stash[i]=A.penaltyAim(cmd.x,cmd.y,i===1)
     }
    }
   }
@@ -688,6 +709,7 @@ A.penaltyStep=(s,inputs,dt)=>{
  ball.x=side*(s.W-8+t*8);ball.z=side*q.shot.x*2.8*t
  s.players[q.keeper].z=side*q.dive.x*2.8*Math.min(1,t*1.1)
  if(t>=1){
+  if(!A.penaltyOnTarget(q.shot)){finish(false,'FORA!');return}
   const d=Math.hypot((q.shot.x-q.dive.x)*2.8/1.04,(q.shot.y-q.dive.y)*1.32/1.1)
   finish(d>1,d<=1?'DEFESA!':'GOL!')
  }
@@ -868,6 +890,8 @@ const snRandom=p=>{const pool=A.snPowers.filter(h=>h.id!==p.snForm&&h.id!==30&&h
 const snNearest=(s,p,r)=>s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&A.canSee(p,v)&&A.dist(p,v)<=r&&!(v.snFlightUntil>s.t)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
 function snBorrow(s,p,id,power,u,boost=false,depth=0){
  id=snSafeCopy(id);
+ if(A.pulsoHero(id))return A.pulsoCast(s,p,id,power,u,boost);
+ if(A.sinalHero(id))return A.sinalCast(s,p,id,power,u,boost);
  if(id>=27)return snCast(s,p,id,power,u,boost,depth);
  // Existing AIRA fighters retain their own genuine cast implementation.
  const saved={gearReady65:p.gearReady65,hero:p.hero,skin:p.skin,form:p.form,shotIndex:p.shotIndex,cd:p.cd,ult:p.ult,armed:p.armed,trigger:p.trigger,queued:p.queued,passBlock:p.passBlock,stolen:p.stolen,casting:p.casting};

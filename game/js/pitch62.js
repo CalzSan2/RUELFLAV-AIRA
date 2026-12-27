@@ -1,7 +1,7 @@
 'use strict'
 // World-space floor and cover materials. No changes to collision coordinates.
 const pitch62=(()=>{
- const tiles=[0,1,2,3,4,5,6,7,8,2,2,6,6],cache=new Map()
+ const tiles=[0,1,2,3,4,5,6,7,8,2,2,6,6,1,4,5,1,0],cache=new Map()
  function paint(c,s,m){
   const i=tiles[s.map]??0,im=atelier62.terrain[i]
   if(!im?.naturalWidth)return

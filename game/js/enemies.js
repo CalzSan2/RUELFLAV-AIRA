@@ -89,7 +89,7 @@ function avoid(s,p,vx,vz){
 }
 A.think=(s,p)=>{
  const near=arr=>arr.slice().sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]
- const foes=s.players.filter(o=>!o.dead&&!o.flight&&!o.bag&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
+ const foes=[...s.players,...(s.clones||[]).filter(q=>q.pulsoFarol&&q.life>0&&q.hp>0&&A.dist(p,q)<9)].filter(o=>!o.dead&&!o.flight&&!o.bag&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
  const allies=s.players.filter(o=>o.team===p.team&&o.id!==p.id)
  const active=allies.filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.down&&!o.bench)
  const trailing=(s.score[1-p.team]||0)>(s.score[p.team]||0)
@@ -102,12 +102,12 @@ A.think=(s,p)=>{
  for(let enemy of foes){let score=rate(enemy);if(score<best){e=enemy;best=score}}
  const d=e?A.dist(p,e):100,h=A.heroes[p.hero],weak=e&&(e.hp/e.max<.36||e.cd>.42)
  let form=p.form
- if(p.hero===30)form=p.snAbsorbReady||d<7?0:1;
- const snLob=[31,35,53].includes(p.hero===28?A.snPower(p).id:p.hero);
+ if(p.hero===30&&!A.pulsoHero(p.hero))form=p.snAbsorbReady||d<7?0:1;
+ const snLob=!A.pulsoHero(p.hero)&&[31,35,53].includes((p.hero===28&&!A.sinalHero(p.hero))?A.snPower(p).id:p.hero);
  if(p.hero===11)form=d<4.8?0:1
  if(p.hero===7)form=d<3.68?0:1
  if(p.hero===8)form=low&&d<9?1:d<4&&!weak?3:e&&!e.slow&&d>7?0:d<12?2:3
- const f=p.hero===28?{...h,range:A.snPower(p).range}:A.forms[p.hero]?.[form]||h
+ const f=(p.hero===28&&!A.sinalHero(p.hero))?{...h,range:A.snPower(p).range}:A.forms[p.hero]?.[form]||h
  const lead=(snLob||p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))?.55:Math.min(.64,d/(f.speed&&p.hero>=7?f.speed:p.hero===4?23:16))
  let aim=e?{x:e.x+(e.vx||0)*lead*.84,z:e.z+(e.vz||0)*lead*.84}:centre
  if(e&&p.hero!==6&&p.hero!==24&&p.hero!==25&&(!A.clear(s,p,aim)||A.solid(s,aim.x,aim.z,.2)))aim=e
@@ -153,6 +153,7 @@ A.think=(s,p)=>{
      if(cell.owner!==p.team&&c<cost){g=cell;cost=c}
    }
  }
+ if(s.mode===19&&s.reactor){const r=s.reactor;g={x:r.x+(p.team?1:-1)*.8,z:r.z+((p.id>>1)-1)*1.5};}
  if(s.mode===5)g=p.id<4?s.pair[p.id>>1]:near(s.pair)
  if(s.mode===6&&(s.nextPulse-s.t<5||A.dist(s.target,p)>3))g=s.target
  if(s.mode===9){
@@ -213,10 +214,22 @@ A.think=(s,p)=>{
  const w=p.flight?g:A.route(s,p,g),move=avoid(s,p,w.x-p.x,w.z-p.z)
  let special=[clear&&d<9,(move.danger||low)&&d<9,[p,...allies].some(a=>!a.dead&&!a.poison&&a.hp<a.max*.67&&A.dist(p,a)<6),d<4.9,clear&&d<12,d<7,clear&&d<11,d<5.35,d<7,d>3.9&&d<8&&(low||move.danger||p.cd>.43),d<7||low,d<6,low,d<7,d<4.8,d<11,d<4.5&&clear,d<8,d<4.5][p.stolen??p.hero]
  const superId=p.stolen??p.hero;
- if(superId>=27){const r=superId===28?A.snPower(p).superRange:A.snById[superId]?.superRange||12;special=!!e&&d<r-.7&&([27,31,35,37,40,46,47,48,53].includes(superId===28?A.snPower(p).id:superId)||clear);}
+ if(superId===29&&A.pulsoHero(superId))special=!!e&&d<9&&d>3&&clear;
+ else if(superId===30&&A.pulsoHero(superId))special=!!e&&d<7.8&&clear;
+ else if(superId===31&&A.pulsoHero(superId)){
+   const wounded=[p,...active].filter(v=>!v.poison&&v.hp<v.max*.8&&A.dist(p,v)<9&&A.clear(s,p,v)).sort((a,b)=>a.hp/a.max-b.hp/b.max);
+   special=wounded.length>0||!!e&&d<6&&active.length>0;
+   if(wounded.length&&p.ult===0){aim=wounded[0]===p?{x:p.x+Math.cos(p.angle),z:p.z+Math.sin(p.angle)}:wounded[0];angle=Math.atan2(aim.z-p.z,aim.x-p.x);}
+ }
+ else if(superId===28&&A.sinalHero(superId))special=!!e&&d<4.7&&clear;
+ else if(superId>=27){const r=(superId===28&&!A.sinalHero(superId))?A.snPower(p).superRange:A.snById[superId]?.superRange||12;special=!!e&&d<r-.7&&([27,31,35,37,40,46,47,48,53].includes((superId===28&&!A.sinalHero(superId))?A.snPower(p).id:superId)||clear);}
  if([3,7,13,14,19,23,24].includes(superId)){
    const limits={3:7.5,7:10,13:8.5,14:8,19:7,23:6.5,24:9.5};
    special=!!e&&d<limits[superId]&&([13,23,24].includes(superId)||A.clear(s,p,e));
+ }
+ if(p.hero===31&&A.pulsoHero(p.hero)&&p.ult!==0&&(!e||d>6)){
+   const ally=active.filter(v=>!v.poison&&v.hp<v.max-420&&A.dist(v,p)<h.range&&A.clear(s,p,v)).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+   if(ally){aim=ally;angle=Math.atan2(aim.z-p.z,aim.x-p.x);droneFire=true;}
  }
  return {wake:p.gange&&p.energy===12&&d<10,dodge:!p.horde&&!p.boss&&!p.flight&&!p.dodge&&s.ball.owner!==p.id&&(move.danger||(p.retreat&&Math.hypot(move.x,move.z)>3)||(urgent&&!low&&Math.hypot(move.x,move.z)>4&&A.clear(s,p,w,.55))),gear:low||p.cd>.43,ultra:p.charge>=100&&d<10,pass,x:move.x,z:move.z,form,distance:A.dist(p,aim),a:angle+(kick?0:(Math.random()-.5)*.054),
    fire:kick||droneFire||(!p.vaultAttack&&(p.id!==s.ball.owner&&(!p.retreat||d<2.5||(weak&&d<f.range*.8))&&clear&&d<f.range+.15&&e.shield<lead+.05)),special:!!(p.vaultSiege?droneFire&&[0,3,4,5,6,7,8,19,20,21,22,23,25,26].includes(p.hero):(special??(clear&&d<Math.min(f.range,8))))&&p.ult===0}

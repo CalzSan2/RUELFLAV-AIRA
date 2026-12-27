@@ -196,12 +196,14 @@ function club(){
  if(c)c.members[uid]=p.name
  const keys=c?Object.keys(c.members).filter(A.playerIdValid).sort((a,b)=>Number(b===c.leader)-Number(a===c.leader)||Number(!!c.captains?.[b])-Number(!!c.captains?.[a])):[]
  const role=id=>id===c.leader?'Líder':c.captains?.[id]?'Capitão':'Membro'
- const banner='<div class="clanTop57"><div class="crest57">'+icon(crests57[c?.crest||0]||'crown')+'</div><div><small>'+(hasClan?role(uid)+' • '+keys.length+' / 50':'COMUNIDADE AIRA')+'</small><h2>'+esc25(p.clan||'Forme seu clã')+'</h2><code>'+esc25(p.clanId||'Equipe, chat e torneios')+'</code></div>'+(c?button('s25copy','Copiar ID','soft57'):'')+'</div>'
- const tabs=(hasClan?[['roster','Membros'],['chat','Chat'],['manage','Gestão']]:[['roster','Meu clã']]).concat([['cups','Competições']])
+ const banner='<div class="clanTop57"><div class="crest57">'+icon(crests57[c?.crest||0]||'crown')+'</div><div><small>'+(hasClan?role(uid)+' • '+keys.length+' / 50':'COMUNIDADE AIRA')+'</small><h2>'+esc25(p.clan||'Forme seu clã')+'</h2><code>'+esc25(p.clanId||'Equipe, chat e torneios')+'</code></div>'+(c&&p.items.includes('emblem:sinal')?'<b>📡 Sinal Aberto</b>':'')+(c?button('s25copy','Copiar ID','soft57'):'')+'</div>'
+ const tabs=(hasClan?[['roster','Membros'],['chat','Chat'],['tower','Torre de Transmissão'],['manage','Gestão']]:[['roster','Meu clã']]).concat([['cups','Competições']])
  let view=''
  if(clubTab57==='cups')view=competition57()
  else if(!c){
    view='<div class="clanNew57"><section><small>FUNDAR CLÃ</small><h2>Escolha um emblema</h2>'+crestChoices57(crest57)+'<input id="clanName" placeholder="Nome do clã" maxlength="16">'+button('s25make','Criar clã','primary57')+'</section><section><small>ENTRAR POR CONVITE</small><h2>Junte-se aos amigos</h2><p>Envie seu ID de jogador ao líder. Quando ele enviar o convite, aceite na aba Amigos.</p><code>'+esc25(uid)+'</code><div>'+button('copy57','Copiar ID','soft57')+button('s25inbox','Convites • '+inbox25().filter(x=>x.kind==='clan').length,'soft57')+'</div></section></div>'
+ }else if(clubTab57==='tower'){
+   view=sinalTowerPanel57(p);
  }else if(clubTab57==='chat'){
    view='<div class="social25log">'+log57(c)+'</div><div class="bar57"><input id="clanText25" maxlength="240" placeholder="Mensagem ao clã">'+button('s25message','Enviar','primary57')+'</div>'
  }else if(clubTab57==='manage'){
@@ -216,4 +218,11 @@ function club(){
  }
  panel('club','Comunidade','<div class="social57 clan57">'+banner+'<nav>'+tabs.map(([k,n])=>button('s25tab:'+k,n,'soft57 '+(clubTab57===k?'picked':''))).join('')+'</nav>'+(c?.notice?'<p class="notice57">★ '+esc25(c.notice)+'</p>':'')+'<section class="clanView57">'+view+'</section></div>')
  if(el('clanText25'))refreshClan28()
+}
+
+function sinalTowerPanel57(p){
+ const d=A.sinalClanState(p);if(!d)return '<p>Entre em um clã para participar.</p>';const total=A.sinalClanTotal(p);
+ return '<div class="league"><div><small>EVENTO SEMANAL • SINAL ABERTO</small><h2>📡 Torre de Transmissão</h2><p>Suba os três andares da torre em sete dias, utilizando os modos já disponíveis no jogo.</p>'+progress(total,50)+'<b>'+total+' / 50 energias</b><p>Suas entregas nesta semana: '+d.c.personal+'</p></div>'+icon('bolt')+'</div>'+
+ '<div class="statLine"><b>01 • Entrega de Baterias</b><span>Correio do céu • 10 energias</span></div><div class="statLine"><b>02 • Sinal em Movimento</b><span>Circuito duplo • vença protegendo os terminais</span></div><div class="statLine"><b>03 • Guardião</b><span>Rei da arena • derrote o gigante como caçador</span></div>'+ A.sinalClanRewards.map((r,i)=>{const got=d.e.claimed.includes(i)||(r.emblem&&p.items.includes('emblem:sinal')),ok=!got&&total>=r.goal&&d.c.personal>0;return '<div class="statLine"><b>⚡ '+r.goal+' energias</b><span>'+r.label+'</span>'+button('s25towerClaim:'+i,got?'Resgatado':ok?'Resgatar':'Bloqueado','btn '+(ok?'hot':''),!ok)+'</div>'}).join('')+
+ '<p>Somente partidas concluídas, sem treino. Entregas pessoais são salvas mesmo offline. O progresso conjunto sincroniza quando o líder do clã e os integrantes estão online; não existe validação centralizada neste evento.</p><div class="line">'+button('s25towerPlay',total<10?'Jogar Entrega de Baterias':total<25?'Jogar Sinal em Movimento':total<50?'Enfrentar Guardião':'Torre concluída','btn hot',total>=50)+button('s25towerSync','Sincronizar clã','btn')+'</div>';
 }

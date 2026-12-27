@@ -129,6 +129,7 @@ A.tickExtra=(s,p,dt)=>{
 A.tickWorld=(s,dt)=>{
  s.storms=s.storms.filter(b=>{
    const p=s.players[b.owner]
+   if(b.pulsoCorridor)return A.pulsoCorridorTick(s,b,dt);
    if(b.superKind)return A.tickReworkedField(s,b,p,dt);
    if(b.valPool){b.life-=dt;b.next=(b.next||0)-dt;const owner=s.players.find(p=>p.id===b.owner);if(owner&&b.next<=0&&b.life>0){b.next=.6;for(const v of s.players)if(!v.dead&&v.team!==owner.team&&A.dist(v,b)<=b.r&&!v.shield&&!v.spawnShield&&!v.dash&&!v.flight&&!v.bag){v.slow=Math.max(v.slow||0,.8);if(b.valPhase===1){const dist=A.dist(v,b);if(dist>.7)A.push(s,v,Math.atan2(b.z-v.z,b.x-v.x),Math.min(.55,dist-.7));}}}return b.life>0;}
    if(b.collapse){const step=Math.min(dt,b.life);b.life-=step;const targets=A.targets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&!v.shield&&v.team!==p.team&&A.dist(v,b)<=b.r&&A.clear(s,b,v));for(const v of targets){const d=A.dist(v,b);if(d>.65){const pull=Math.min(d-.65,step*4.5);A.move(s,v,(b.x-v.x)/d*pull,(b.z-v.z)/d*pull);}}if(b.life>1e-8)return true;for(const v of targets)A.hit(s,v,p,3200);A.fx(s,b,b.color,b.r);return false;}
@@ -161,6 +162,7 @@ A.tickWorld=(s,dt)=>{
  })
  s.clones=s.clones.filter(q=>{
    const p=s.players[q.owner]
+   if(q.pulsoFarol)return A.pulsoFarolTick(s,q,dt);
    if(q.terminal||q.genteNode)return true;
    if(q.cannon){if(q.life<=0||q.hp<=0)return false;const target=A.targets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.dist(q,v)<=(A.ownerControls?.kitaa?.range??7)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0];q.cd=Math.max(0,q.cd-dt);if(target&&q.cd<=0){q.cd=A.ownerControls?.kitaa?.interval??1.5;s.drops.push({id:++s.seq,owner:p.id,x:target.x,z:target.z,fromX:q.x,fromZ:q.z,life:.65,duration:.65,r:1.45,damage:A.ownerControls?.kitaa?.damage??800,color:A.looks(22)[q.skin]?.color||'#bd65ff',cannon:true,skin:q.skin});}return true;}
    if(p.dead||(q.life-=dt)<=0)return false

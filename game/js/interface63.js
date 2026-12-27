@@ -90,10 +90,10 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
    txt(label,x+z+7,y,14,shade,b-z-10,'left')
  }
  const next=A.forms[me.hero]
- const change=me.hero===51?'Sortear · '+(A.heroes[me.snForm]?.name||'forma'):next?A.form(me).name+' › '+next[(me.form+1)%next.length].name:me.hero===28?A.snPower(me).name:me.hero===30&&me.snAbsorbReady?'Combo pronto':'Emote'
+ const change=me.hero===51?'Sortear · '+(A.heroes[me.snForm]?.name||'forma'):next?A.form(me).name+' › '+next[(me.form+1)%next.length].name:(me.hero===28&&!A.sinalHero(me.hero))?A.snPower(me).name:me.hero===30&&!A.pulsoHero?.(30)&&me.snAbsorbReady?'Combo pronto':'Emote'
  key(-253,-61,'M1',ball?'Chutar':'Atacar',122)
  if(ball)key(-126,-61,'M2 / '+keys.pass,'Passar',190)
- else key(-126,-61,next||me.hero===51?keys.form:me.hero===28?'→':keys.mood,change,189)
+ else key(-126,-61,next||me.hero===51?keys.form:(me.hero===28&&!A.sinalHero(me.hero))?'→':keys.mood,change,189)
  key(76,-61,'SHIFT',me.dodge?'Esquiva · '+me.dodge.toFixed(1)+'s':'Esquiva',177)
  key(-253,-24,keys.gear,!me.hasGear?'Acessório bloqueado':me.gearReady65>s.t?'Básico +  '+(me.gearReady65-s.t).toFixed(1)+'s':A.gear56[me.hero][0]+(me.gear?' · '+me.gear.toFixed(1)+'s':''),202,!me.hasGear?muted:me.gearReady65>s.t?gold:me.gear?muted:aqua)
  key(-43,-24,keys.ultra,'Sobrecarga  '+(me.ultra?me.ultra.toFixed(1)+'s':Math.floor(me.charge)+'%'),172,'#efbaff')

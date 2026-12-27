@@ -70,7 +70,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  return s
 }
 A.move=(s,p,dx,dz,r=.48)=>{
- if(p.vault||p.box)return;
+ if(p.vault||p.box||p.pulsoFarol)return;
  let x=A.clamp(p.x+dx,-s.W+r,s.W-r),z=A.clamp(p.z+dz,-s.H+r,s.H-r)
  if(p.flight||!A.solid(s,x,p.z,r))p.x=x
  if(p.flight||!A.solid(s,p.x,z,r))p.z=z
