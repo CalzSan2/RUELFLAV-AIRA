@@ -1,0 +1,23 @@
+#hud{touch-action:none}
+#rankSpin26.draw61{position:fixed;inset:0;z-index:2147483200;display:grid;grid-template-rows:1fr auto 1fr;overflow:hidden;text-align:center;color:white;background:radial-gradient(ellipse at 50% 40%,#203f7273,#040e26f7 82%),linear-gradient(#091a3ea6,#150e32c9),url(assets/sortep/espaco-ai.png) center/cover;--cw:min(57vw,81vh,790px);font-family:Nunito,Arial}
+.draw61 header{align-self:end;padding-bottom:3.4vh}
+.draw61 header small,.draw61 footer b{color:#7bffdf;font:900 clamp(11px,1.8vh,18px) Nunito,Arial;letter-spacing:3px}
+.draw61 h1,.draw61 h2{margin:0;color:white;text-shadow:0 .08em #171635;font:normal clamp(26px,6.6vh,74px)/1.16 Lucky,Arial}
+.draw61 h1{margin:.7vh 0 1.1vh}
+.pickMode61{border:1px solid #94caff66;border-radius:40px;background:#081b40de;display:inline-flex;align-items:center;gap:12px;padding:.55vh 2.2vw;font:normal clamp(14px,2.8vh,30px) Lucky,Arial;color:#ffda77}
+.pickMode61 svg{width:3.35vh;height:3.35vh}
+.strip61{height:calc(var(--cw)*.55);position:relative}
+.strip61:before,.strip61:after{content:"";position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:5vh;height:3vh;background:#ffda67;clip-path:polygon(0 0,100% 0,50% 100%);top:-.2vh}
+.strip61:after{top:auto;bottom:-.2vh;transform:translateX(-50%) rotate(180deg)}
+.reel61{position:absolute;left:50%;height:100%;display:flex;align-items:center;will-change:transform}
+.reel61 article{width:var(--cw);height:100%;flex:none;position:relative;opacity:.42;filter:saturate(.62);transition:opacity .13s}
+.reel61 article.hot61{opacity:1;filter:none}
+.reel61 canvas{position:absolute;inset:4% 2%;width:96%;height:92%;border:3px solid #b0cfff6b;box-sizing:border-box;box-shadow:0 12px 23px #02071f80;border-radius:3vh;background:#0e2340}
+.reel61 h2{position:absolute;inset:auto 2% 4%;border-radius:0 0 3vh 3vh;background:linear-gradient(transparent,#051333f5 82%);padding:9% 2% 4%;font-size:min(4vw,5.4vh)}
+.locked61 .hot61 canvas{border-color:#ffdc7e;box-shadow:0 0 40px #ffce4d55}
+.locked61 .hot61 h2{color:#ffe297}
+.draw61 footer{padding:3vh 10px 0}
+.draw61 footer p{margin:1vh auto;max-width:80vw;font-size:clamp(12px,2.3vh,22px)}
+.draw61 footer div{margin:2vh auto;width:35vw;border-radius:20px;background:#53678c69;overflow:hidden}
+.draw61 footer i{height:5px;background:#7bffdf;display:block}
+@media(max-height:470px){.draw61 header small{display:none}.draw61 footer{padding-top:1vh}.draw61 footer p{margin:0}}

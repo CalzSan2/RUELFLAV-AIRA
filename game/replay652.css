@@ -1,0 +1,21 @@
+.replayBtn652.btn{display:flex;justify-content:center;background:linear-gradient(100deg,#11263a,#23485a,#12253b);color:#ffe2a0;border:1px solid #e4bc70;padding:11px 25px;letter-spacing:1px;margin:10px auto}
+#replay652{background:#071624;position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100vh;max-width:none;max-height:none;border:none;overflow:hidden;color:white}
+#replay652::backdrop{background:#061426}
+#replay652 #field{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#replay652 header,#replay652 footer{position:absolute;z-index:1;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:3vh 4vw;background:linear-gradient(#041222f7,transparent);text-shadow:0 2px 4px #000}
+#replay652 header{top:0;padding-bottom:8vh}
+#replay652 h2{font-size:clamp(18px,2.6vw,44px);margin:4px 0;text-align:left}
+#replay652 small{color:#ffda90;text-transform:uppercase;letter-spacing:2px;font-weight:900}
+#replay652 footer{bottom:0;display:block;background:linear-gradient(transparent,#041222f7);padding-top:7vh}
+#replay652 footer div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#replay652 .btn{font-size:clamp(12px,1.2vw,18px);padding:10px 17px}
+#replay652 input{width:100%;accent-color:#ffce71;cursor:pointer;margin:0 0 12px}
+#time652{margin-right:auto;font-variant-numeric:tabular-nums}
+#replay652 #play652{min-width:112px}
+
+#replay652 footer .slider652{position:relative;display:block;margin-bottom:16px}
+#replay652 .slider652 input{display:block;margin:0;position:relative;z-index:1}
+#mark652{position:absolute;top:-12px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#ffdc91;box-shadow:0 0 10px #fbbb4e;pointer-events:none}
+#replay652 .btn,.replayBtn652.btn{font-family:Nunito,Arial,sans-serif;font-weight:900;letter-spacing:.5px;color:#ffe1aa;border:1px solid #bc9656;background:linear-gradient(#20364af5,#071623f5);box-shadow:0 3px 9px #0006;text-shadow:none;border-radius:7px}
+#replay652 .btn.hot,#replay652 .btn:hover,.replayBtn652.btn:hover{background:linear-gradient(#ffe5a8,#cc9b50);color:#102335;border-color:#fce1a7}
+#replay652 #field{pointer-events:none}

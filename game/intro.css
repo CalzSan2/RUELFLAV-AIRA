@@ -1,0 +1,33 @@
+#intro{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:space-evenly;background:linear-gradient(102deg,#157dce14 28%,#102658ed 58%,#081e4d 100%),url(assets/maps/altos.png) center/100% 100%;overflow:auto;transition:opacity .3s}
+#intro::before{content:"";position:absolute;inset:0;background:radial-gradient(#77d6ff33 1px,transparent 1.5px) 0 0/10px 10px;mask-image:linear-gradient(120deg,transparent 50%,black);pointer-events:none}
+#intro .cover{position:relative;width:45%;height:100%;display:grid;place-items:center}
+#intro .title{font-size:4.25rem;top:7%}
+.hero canvas{translate:0 6%}
+#pilot{position:absolute;width:min(40vw,58vh);bottom:9%;animation:breathe 3s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 .9rem .55rem #10254a66)}
+.credits{width:40%;max-width:34rem;position:relative;text-align:center;display:grid;gap:2.3rem;animation:show .35s ease-out}
+.credits small{color:#73e8ff;letter-spacing:.17em;font-size:1.03rem;text-transform:uppercase;display:block;margin-bottom:.47rem}
+.credits h1{font-size:3.5rem;color:#ffda3b;transform:rotate(-2deg);text-shadow:0 .08em #db6a15,0 .15em #051636}
+.credits h3{font-size:1.42rem;line-height:1.4}
+.by{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.by>div+div{border-left:2px solid #ffffff42}
+.credits a{font-size:1rem;color:#e4f8ff;text-decoration:none;border-radius:1rem;display:block;margin:auto;padding:.3rem .85rem}
+.credits a:hover,.credits a:focus-visible{background:#214a89}
+.credits strong{font-family:Lucky,Impact;color:#ffe65a;display:block;margin-top:.5rem;font-weight:400;font-size:1.77rem;text-decoration:underline;text-underline-offset:.21em}
+#loadStatus{display:flex;justify-content:space-between;font-size:.99rem;color:#d2ecff}
+.meter{background:#091430;padding:.25rem;box-shadow:0 .12rem 0 #ffffff55;border-radius:1em;height:1.43rem;margin-top:-1.84rem}
+#loadBar{display:block;width:0;height:100%;border-radius:1em;background:repeating-linear-gradient(110deg,#ffffff29 0 .7rem,transparent .7rem 1.4rem),linear-gradient(#76fffb,#19bdff);animation:flow 1.2s linear infinite}
+@keyframes flow{to{background-position:4.47rem 0}}
+#enterGame{font-size:1.53rem;margin:-.8rem auto 0;min-width:17rem;min-height:3.55rem}
+#intro.again #loadStatus,#intro.again .meter{display:none}
+#intro.again #enterGame{margin-top:1rem}
+.panel:has([data-do="focus:6"]) .grid{grid-template-columns:repeat(4,1fr);gap:.62rem}
+.panel:has([data-do="focus:6"]) .card{padding:.45rem;gap:.3rem;min-height:0}
+.panel:has([data-do="focus:6"]) .face{width:4.1rem;height:4.1rem}
+.panel:has([data-do="mode:0"]) .grid{grid-template-columns:repeat(3,1fr);gap:.56rem}
+.panel:has([data-do="mode:0"]) .card{display:grid;grid-template-columns:3rem 1fr;grid-template-rows:auto 1fr;text-align:left;gap:.2rem .52rem;padding:.6rem;align-items:center}
+.panel:has([data-do="mode:0"]) .card .icon{grid-row:span 2}
+.panel:has([data-do="mode:0"]) .card h3{font-size:1rem}
+.panel:has([data-do="mode:0"]) .card small{line-height:1.26}
+#home .mode>div{font-size:1.35rem}
+@media(max-aspect-ratio:1/1){#intro{flex-direction:column;background:linear-gradient(0deg,#071b43 44%,transparent),url(assets/maps/altos.png) top/auto 60% no-repeat}#intro .cover{height:40%;width:95%}#pilot{height:65%;width:auto;bottom:0}#intro .title{top:0;font-size:min(4rem,5vh)}.credits{width:85%;max-width:none}.credits h3{font-size:2rem}.panel:has([data-do="focus:6"]) .grid,.panel:has([data-do="mode:0"]) .grid{grid-template-columns:repeat(2,1fr)}}
+
