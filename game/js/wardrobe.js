@@ -1,6 +1,6 @@
 'use strict'
 let lookId=0,closetId=0
-const xunkPrice=h=>h.story?'Fase '+h.story:h.price.toLocaleString('pt-BR')+(h.rarity>=6?' Vandais':' moedas')
+const xunkPrice=h=>h.story?'Fase '+h.story:h.price.toLocaleString('pt-BR')+((h.currency||(h.rarity>=6?'gems':'coins'))==='gems'?' Vandais':' moedas')
 function pickXunk(id){
  if(!A.canSeeXunk(profile,id))return toast('Xunk exclusivo de pacote da loja');
  closetId=id;lookId=profile.skins[id]||0;wardrobe()

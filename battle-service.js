@@ -61,7 +61,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
  }
  function start(ws,msg){
    const code=msg.code;
-   if(typeof code!=='string'||!roomCode.test(code)||ws.airaId!==roomPeer(code))throw Error('Somente o líder da sala pode iniciar.');
+   if(typeof code!=='string'||!roomCode.test(code)||![roomPeer(code),roomPeer(code).replace('v23','p689r1')].includes(ws.airaId))throw Error('Somente o líder da sala pode iniciar.');
    const existing=rooms.get(code);
    if(existing&&!existing.ended)throw Error('A sala já está em partida.');
    if([...matches.values()].filter(m=>!m.ended).length>=maxMatches)throw Error('Servidor cheio. Tente novamente em instantes.');

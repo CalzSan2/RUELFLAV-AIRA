@@ -23,7 +23,7 @@ function input(){
  if(A.freeSpectate(activeGame,actual)&&!room?.watch)return {x:0,z:0,a:actual.angle,distance:0};
  const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
  const basketballHolder=activeGame.mode===22&&activeGame.ball.owner===me.id;
- const groundAim=basketballHolder||[6,20,21,24,25,35,53].includes(me.hero)||(!A.sinalHero?.(me.hero)&&me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28,36].includes(me.stolen??me.hero));
+ const groundAim=basketballHolder||[6,20,21,24,25,35,53].includes(me.hero)||(!A.sinalHero?.(me.hero)&&me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28,36,37].includes(me.stolen??me.hero));
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale

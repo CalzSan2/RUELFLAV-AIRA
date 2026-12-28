@@ -5,7 +5,7 @@ A.offers=[
  ['emote:skull',150],['emote:crystal',240],['emote:ball',170],['emote:swords',250],['emote:flag',110],
  ['effect:2',190],['effect:3',295],['effect:4',325],['effect:5',440],
  ['gems:20',100,'xp'],['gems:100',500,'xp'],['coins:500',35,'gems'],['avatar:skull',100],['emote:bolt',120],['effect:1',45,'gems'],
- ...A.rosterHeroes().filter(h=>h.price&&!h.origin).map(h=>['hero:'+h.id,h.price,h.rarity>=6?'gems':'coins']),
+ ...A.rosterHeroes().filter(h=>h.price&&!h.origin).map(h=>['hero:'+h.id,h.price,h.currency||(h.rarity>=6?'gems':'coins')]),
  ...A.looksAll.filter(l=>l.price).map(l=>[l.key,l.price,l.currency||'coins'])
 ]
 A.impacts=[

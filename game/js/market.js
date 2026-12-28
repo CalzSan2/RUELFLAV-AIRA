@@ -44,7 +44,7 @@ function shop(){
  }else if(marketPage===1){
    html=shelf(A.rosterHeroes().filter(h=>!h.origin).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id))).map(h=>{
      const key='hero:'+h.id,on=p.hero===h.id
-     return card(A.colors[h.rarity],button('focus:'+h.id,xunkPortrait(h.id,p.skins[h.id]),'viewXunk'),A.rarities[h.rarity],h.name,'<p>'+h.role+'</p>',h.maintenance?button('focus:'+h.id,'EM MANUTENÇÃO','btn',true):has(key)?button('select:'+h.id,on?'Em uso':'Selecionar','btn',on):h.story?button("story","História • "+h.story):pay(key,h.price,h.rarity>=6?'gems':'coins'))
+     return card(A.colors[h.rarity],button('focus:'+h.id,xunkPortrait(h.id,p.skins[h.id]),'viewXunk'),A.rarities[h.rarity],h.name,'<p>'+h.role+'</p>',h.maintenance?button('focus:'+h.id,'EM MANUTENÇÃO','btn',true):has(key)?button('select:'+h.id,on?'Em uso':'Selecionar','btn',on):h.story?button("story","História • "+h.story):pay(key,h.price,h.currency||(h.rarity>=6?'gems':'coins')))
    }))
  }else if(marketPage===2){
    html=head('Pacotes de Xunks','25% de desconto só nos itens que faltam na coleção')+shelf(A.kits.map((_,i)=>pack(i)),'kitGrid')

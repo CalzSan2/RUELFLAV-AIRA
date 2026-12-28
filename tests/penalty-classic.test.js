@@ -66,3 +66,15 @@ console.log('Pulso: duas arenas e núcleo 3D sem crescimento de malhas por quadr
  }
  assert.equal(new Set(counts).size,5);
 }
+
+// Coletor has four genuine articulated model variants, not just recolors.
+{
+ const counts=[];
+ for(let skin=0;skin<4;skin++){
+  context.skin=skin;
+  const stats=vm.runInContext('(()=>{const sc=new T.Scene(),o=model(sc,37,skin,true),bounds=new T.Box3().setFromObject(o.a);let n=0;o.a.traverse(m=>{if(m.isMesh)n++});return {n,min:bounds.min.toArray(),max:bounds.max.toArray(),arms:o.arms.length,legs:o.legs.length};})()',context);
+  assert.equal(stats.arms,2);assert.equal(stats.legs,2);assert(stats.min.concat(stats.max).every(Number.isFinite));counts.push(stats.n);
+ }
+ assert(new Set(counts).size>=3);
+ console.log('Coletor: quatro modelos 3D articulados reais, '+counts.join('/')+' malhas.');
+}

@@ -14,7 +14,7 @@ A.upgrade=(p,id)=>{
 }
 A.heal=(p,n,source=p)=>{
  if(p.poison||p.dead)return
- const amount=Math.min(p.max-p.hp,n)
+ const amount=Math.min(p.max-p.hp,n*(source.collectorEcho?source.collectorScale:1))
  p.hp+=amount;source.healing+=amount
 }
 A.mvp=s=>s.players.filter(p=>!p.bench).sort((a,b)=>A.value(b)-A.value(a))[0]
@@ -129,7 +129,7 @@ A.tickExtra=(s,p,dt)=>{
 }
 A.tickWorld=(s,dt)=>{
  s.storms=s.storms.filter(b=>{
-   const p=A.attackActor(s,b,b.shvCloneId!=null);
+   const p=A.attackActor(s,b,b.shvCloneId!=null||b.collectorGen!=null);
    if(b.felixField)return A.felixFieldTick(s,b,dt);
    if(b.tolGlue)return A.tolGlueTick(s,b,dt);
    if(!p)return false;

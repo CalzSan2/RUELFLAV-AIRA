@@ -59,7 +59,7 @@ A.batuqueRhythmHit=(s,p,b)=>{
  p.sinalCombo=(p.sinalCombo||0)+1;
  if(p.sinalCombo<2)return;
  p.sinalCombo=0;p.batuqueLevel=(p.batuqueLevel||0)+1;
- if(p.batuqueLevel===2&&!p.shvActor&&!p.batuqueMaxBonus){p.batuqueMaxBonus=p.max*.1;p.max+=p.batuqueMaxBonus;p.hp=Math.min(p.max,p.hp*1.1);}
+ if(p.batuqueLevel===2&&!p.shvActor&&!p.collectorEcho&&!p.batuqueMaxBonus){p.batuqueMaxBonus=p.max*.1;p.max+=p.batuqueMaxBonus;p.hp=Math.min(p.max,p.hp*1.1);}
  A.fx(s,p,'#ffdd65',2);
 };
 A.batuqueNoteTick=(s,b,dt)=>{

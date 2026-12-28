@@ -40,7 +40,8 @@ const signature88=(()=>{
  ['prism',7,'#e285ff','M16 3L28 13 16 29 4 13Z M4 13H28 M16 3L12 13 16 29 20 13Z'],
  ['mirror',4,'#88deff','M3 6H12V26H3Z M20 6H29V26H20Z M16 4V28'],
  null,
- ['stars',5,'#c6beff','M16 3L20 12 29 13 22 20 24 29 16 24 8 29 10 20 3 13 12 12Z']
+ ['stars',5,'#c6beff','M16 3L20 12 29 13 22 20 24 29 16 24 8 29 10 20 3 13 12 12Z'],
+ ['vortex',6,'#adff9a','M16 2L23 9 18 15 25 20 16 30 7 20 14 15 9 9Z M16 7V12 M5 16L11 18 M27 16L21 18']
  ]
  const stampCache=new Map(),bands=new Map(),geos=new Map()
  function stamp(id){

@@ -49,7 +49,7 @@ wss.on('connection',ws=>{
  if(!p||typeof p!=='object')return;
  if(Date.now()-windowStart>1000){windowStart=Date.now();count=0;}if(++count>150)return;
  if(!id){
-   if(checking||p.kind!=='register'||typeof p.id!=='string'||!/^(ruelflav-v23-|aira-guest-)[a-zA-Z0-9-]{1,100}$/.test(p.id)||typeof p.token!=='string'||p.token.length>12000)return;
+   if(checking||p.kind!=='register'||typeof p.id!=='string'||!/^(ruelflav-v23-|ruelflav-p689r1-|aira-guest-)[a-zA-Z0-9-]{1,100}$/.test(p.id)||typeof p.token!=='string'||p.token.length>12000)return;
    checking=true;
    try{
      const response=await fetch('https://gcmzeaeaznnvjwjwirag.supabase.co/auth/v1/user',{headers:{apikey:'sb_publishable_9dVrvY6liN2d8B0rYI9Sfg_q6mpxW8O',Authorization:'Bearer '+p.token},signal:AbortSignal.timeout(8000)});
@@ -87,7 +87,7 @@ wss.on('connection',ws=>{
    let d;try{d=JSON.parse(p.data)}catch{return;}
    // All battle states and input are delivered directly by the authoritative service.
    if(['state','stateDelta','input'].includes(d?.type))return;
-   if(id.startsWith('aira-guest-')&&p.to.startsWith('ruelflav-v23-')){
+   if(id.startsWith('aira-guest-')&&/^(ruelflav-v23-|ruelflav-p689r1-)/.test(p.to)){
      if(d?.type==='hello'&&d.member&&typeof d.member==='object'){
        ws.lobbyHost=p.to;ws.lobbyLink=p.id;ws.lobbyMember=d.member;ws.lobbyWatch=!!d.watch;
      }else if(d?.type==='member'&&ws.lobbyHost===p.to&&ws.lobbyLink===p.id&&d.member&&typeof d.member==='object')ws.lobbyMember=d.member;

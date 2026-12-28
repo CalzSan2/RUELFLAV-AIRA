@@ -205,6 +205,7 @@ function drawHUD(s,me,u,team,overview){
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
  if(me.hero===A.tolId&&!me.dead){const n=s.storms.filter(q=>q.tolGlue&&q.owner===me.id&&q.shvCloneId==null).length;msg='TOL • '+n+' poça'+(n===1?'':'s')+' de cola';}
+ if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}
  if(me.hero===A.shvId&&!me.dead){const n=s.clones.filter(q=>q.shvClone&&q.owner===me.id&&q.hp>0&&q.life>0).length;msg=me.shvLast?'SHV • Cópia de '+A.heroes[me.shvLast.hero].name+' • '+n+'/2 cópias vivas':'SHV • Acerte um Xunk para preparar o Espelho de Frequência';}
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'

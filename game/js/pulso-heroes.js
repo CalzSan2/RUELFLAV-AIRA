@@ -104,6 +104,7 @@ if(!A.pulsoHero){
    shot('pulsoSpark',h.damage,21,h.range*(gange?1.2:1),.25,{pulsoHeal:gange?500:360,pulsoHealed:false,ticket:{}});
  };
  A.pulsoMitigate=(s,p,k,damage)=>{
+   if(k&&p.hero===37&&p.collectorEssence?.hero===30){const st=p.collectorEssence.state;if(st.pulsoPlateUntil>s.t&&st.pulsoPlate>0){const take=Math.min(damage*.35*.45,st.pulsoPlate*.45);st.pulsoPlate-=take/.45;damage-=take;}}
    if(k&&p.hero===30&&p.pulsoPlateUntil>s.t&&p.pulsoPlate>0){const take=Math.min(damage*.35,p.pulsoPlate);p.pulsoPlate-=take;damage-=take;if(p.pulsoPlate<=0)p.pulsoPlateUntil=0;}
    return damage;
  };
@@ -152,7 +153,7 @@ if(!A.pulsoHero){
    if(!rival(s,owner,v))return;
    const landed=actualHit(s,owner,v,b.damage,b.ticket);
    if(!landed||v.box||v.vault||v.pulsoFarol)return;
-   const key=String(owner.shvActor?'clone:'+owner.shvCloneId:owner.id),marks=v.pulsoMark??={},mark=marks[key];
+   const key=String(owner.collectorEcho?A.attackSourceKey(owner):owner.shvActor?'clone:'+owner.shvCloneId:owner.id),marks=v.pulsoMark??={},mark=marks[key];
    if(mark&&mark.until>s.t&&mark.cast!==b.pulsoCast){
      delete marks[key];v.pulsoMarkUntil=Math.max(0,...Object.values(marks).map(m=>m.until));
      const linked=s.players.filter(e=>e!==v&&rival(s,owner,e)&&A.dist(e,v)<=4.6&&A.clear(s,v,e,.08)).sort((a,c)=>A.dist(a,v)-A.dist(c,v))[0];
@@ -166,7 +167,7 @@ if(!A.pulsoHero){
  };
  A.pulsoSparkHeal=(s,b,owner)=>{
    if(b.pulsoHealed)return;
-   const ally=s.players.find(v=>v!==owner&&v.team===owner.team&&alive(v)&&!v.poison&&v.hp<v.max&&A.shotAtHeight(s,b,v)&&A.dist(b,v)<b.r+.55);
+   const ally=s.players.find(v=>v.id!==owner.id&&v.team===owner.team&&alive(v)&&!v.poison&&v.hp<v.max&&A.shotAtHeight(s,b,v)&&A.dist(b,v)<b.r+.55);
    if(ally&&heal(ally,b.pulsoHeal,owner)){b.pulsoHealed=true;impact(s,ally,'#a4ffc7',.9);}
  };
  A.pulsoFarolHit=(s,q,p,damage,ticket)=>{
@@ -400,6 +401,91 @@ A.felixFieldTick=(s,b,dt)=>{
  return b.left>0&&b.life>0;
 };
 
+// Coletor 37: genuine basic powers routed through the existing shared cast
+// dispatcher. Borrowed effects originate from the real player, keep their
+// own state and have a separate source identity for connected structures.
+A.collectorId=37;
+A.heroes.push({id:37,name:'Coletor',rarity:6,role:'Controle',hp:5300,speed:5.85,damage:820,delay:.88,range:12,count:1,attack:'Essência Roubada',superName:'Núcleo de Fusão',special:'Lança uma explosão de 1350 de dano em um raio de 3,8 m a até 10 m. Se possui essência, dispara também um ataque do Xunk coletado e fortalece as cópias por 5 s.',price:7000,currency:'coins',color:'#adff9a',coat:'#332e6a',superColor:'#f6ce69',skin:'Relicário',bio:'Um colecionador de essências perdidas. Elimine um Xunk rival para fundir a habilidade básica dele com o seu disparo.'});
+A.basicInfo[37]='Disparo de 820 de dano. Ao eliminar de fato um Xunk inimigo, absorve seu ataque básico real: o próximo ataque combina os dois poderes, com a essência causando 45% do dano original. Guarda apenas a última essência até morrer. Não coleta outro Coletor, clones, caixas ou chefes.';
+A.superInfo[37]=A.heroes[37].special;A.titles[37]='Mestre das Essências';A.collections[37]=[];A.wakes[37]=['Fusão Ascendente','A explosão causa 1700 de dano num raio de 5 m e a essência fica com 80% de dano durante 7 s (Super normal: 65% por 5 s).'];
+const collectorLooks=A.looks;
+A.looks=id=>id!==37?collectorLooks(id):[['Original','#adff9a',0,'Original'],['Relicário','#efca8b',450,'Rara'],['Sentinela Abissal','#65dfff',950,'Épica'],['Arquivista Supremo','#f4afff',2100,'Lendária']].map(([name,color,price,tier],i)=>({id,i,key:(i?'collector'+i:'base')+':37',name,color,price,tier,currency:'coins'}));
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
+const collectorPrevSpawn=A.spawn;
+A.spawn=(s,p)=>{collectorPrevSpawn(s,p);if(p.hero===37){p.collectorEssence=null;p.collectorBoostUntil=0;p.collectorBoostScale=.45;p.collectorGeneration=(p.collectorGeneration||0)+1;}};
+const collectorCopyOK=id=>A.playableHero(id)&&id!==37;
+A.collectorCapture=(s,v,k)=>{
+ if(!k||!s.players.includes(v)||v.boss||v.horde||v.bench||v.box||v.vault||v.shvClone||v.pulsoFarol)return false;
+ const p=s.players.find(q=>q.id===k.id);
+ if(!p||p.hero!==37||p.dead||k.shvActor||v.id===p.id||v.team===p.team||!collectorCopyOK(v.hero))return false;
+ const generation=(p.collectorGeneration||0)+1;p.collectorGeneration=generation;
+ p.collectorEssence={hero:v.hero,skin:v.skin||0,form:v.form||0,generation,state:{fix:3,shotIndex:0,cd:0,remoteTarget:null,pulsoJetHits:null,pulsoMark:null}};
+ A.fx(s,p,A.heroes[v.hero].color,2.2);return true;
+};
+// Only credit counters flow back into the actual killer, not borrowed
+// cooldowns, forms, ammo, movements or meta state.
+const collectorCredit=new Set(['damage','healing','kills','streak','combo','chain','bounty','stolen','charge']);
+const collectorRead=new Set(['id','team','x','z','angle','hp','max','dead','deaths','level','talent','effect','cubes','ultra','boss','horde','storyDamage','name','bot']);
+A.collectorActor=(s,p,info,scale,live=false)=>{
+ if(!p||!collectorCopyOK(info.hero)||(live&&(p.dead||p.collectorEssence?.generation!==info.generation)))return null;
+ const current=p.collectorEssence?.generation===info.generation?p.collectorEssence:null;
+ const state=current?.state||{fix:3,shotIndex:0,cd:0};
+ return new Proxy(state,{
+  get(t,k){
+   if(k==='collectorEcho')return true;if(k==='collectorHero')return info.hero;if(k==='collectorSkin')return info.skin||0;if(k==='collectorForm')return info.form||0;if(k==='collectorGen')return info.generation;if(k==='collectorScale')return scale;
+   if(k==='hero')return info.hero;if(k==='skin')return info.skin||0;if(k==='form')return info.form||0;if(k==='shvActor')return false;
+   if(k==='gearReady65'||k==='gange'||k==='armed')return 0;
+   if(collectorRead.has(k)||collectorCredit.has(k))return p[k];
+   return t[k];
+  },
+  set(t,k,v){if(collectorCredit.has(k))p[k]=v;else if(k==='hp')p.hp=v;else if(!collectorRead.has(k))t[k]=v;return true;}
+ });
+};
+A.collectorFields=o=>o?.collectorGen==null?{}:{collectorHero:o.collectorHero,collectorSkin:o.collectorSkin||0,collectorForm:o.collectorForm||0,collectorGen:o.collectorGen,collectorScale:o.collectorScale||.45,collectorDeath:o.collectorDeath??o.deaths};
+const oldCollectorFields=A.shvSourceFields,oldCollectorKey=A.attackSourceKey,oldCollectorActor=A.attackActor;
+A.shvSourceFields=o=>({...oldCollectorFields(o),...A.collectorFields(o)});
+A.attackSourceKey=o=>o?.collectorGen!=null?'essence:'+String(o.owner??o.id)+':'+o.collectorGen:oldCollectorKey(o);
+A.attackActor=(s,b,live=false)=>{
+ if(b.collectorGen==null)return oldCollectorActor(s,b,live);
+ const p=s.players.find(v=>v.id===b.owner);
+ if(!p||p.hero!==37||(live&&(p.dead||p.deaths!==b.collectorDeath)))return null;
+ return A.collectorActor(s,p,{hero:b.collectorHero,skin:b.collectorSkin,form:b.collectorForm,generation:b.collectorGen},b.collectorScale,live);
+};
+A.collectorBorrow=(s,p,u,scale)=>{
+ const info=p.collectorEssence;if(!info||!collectorCopyOK(info.hero)||p.shvActor||p.collectorEcho)return false;
+ const actor=A.collectorActor(s,p,info,scale,true);if(!actor)return false;
+ const state=info.state;
+ // Keep FIX-dependent mechanics (DC/Valdete) and marked follow-up KITAA.
+ if(!Number.isFinite(state.fix)||state.fix<=0)state.fix=3;
+ if(info.hero===22&&state.remoteTarget!=null){const v=s.players.find(q=>q.id===state.remoteTarget&&!q.dead&&q.deaths===state.remoteDeath&&q.team!==p.team);state.remoteTarget=null;
+   if(v){A.hit(s,v,actor,A.ownerControls?.kitaa?.remote??1500,{});A.fx(s,v,A.heroes[22].color,2);return true;}}
+ const seq=s.seq;
+ const ready={...u,a:p.angle,distance:Number.isFinite(u.distance)?u.distance:A.form(actor).range};
+ A.fireBasic(s,actor,ready);
+ const fields={collectorHero:info.hero,collectorSkin:info.skin,collectorForm:info.form,collectorGen:info.generation,collectorScale:scale,collectorDeath:p.deaths};
+ for(const list of [s.shots,s.drops,s.storms,s.clones])for(const b of list)if(b.owner===p.id&&b.id>seq&&!b.collectorGen)Object.assign(b,fields);
+ return true;
+};
+A.collectorCast=(s,p,power,u={},boost=false)=>{
+ const h=A.heroes[37],color=A.looks(37)[p.hero===37?p.skin:0]?.color||h.color,modeScale=A.survival(s.mode)?.56:1;
+ if(power){
+  if(p.shvActor)return false;
+  const distance=A.clamp(Number.isFinite(u.distance)?u.distance:8,0,10);
+  const q={x:A.clamp(p.x+Math.cos(p.angle)*distance,-s.W+.6,s.W-.6),z:A.clamp(p.z+Math.sin(p.angle)*distance,-s.H+.6,s.H-.6)};
+  A.land(s,q);s.drops.push({...q,fromX:p.x,fromZ:p.z,id:++s.seq,owner:p.id,life:.42,duration:.42,r:boost?5:3.8,damage:(boost?1700:1350)*modeScale,color:h.superColor,collectorBurst:true,ticket:{}});
+  if(p.hero===37&&p.collectorEssence){p.collectorBoostUntil=s.t+(boost?7:5);p.collectorBoostScale=boost?.8:.65;A.collectorBorrow(s,p,u,p.collectorBoostScale);}
+  return true;
+ }
+ const speed=20;s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(p.angle)*speed,vz:Math.sin(p.angle)*speed,r:.31,life:h.range/speed,damage:h.damage*modeScale,collectorBolt:true,color,ticket:{},...A.shvSourceFields(p)});
+ return true;
+};
+A.collectorBurstImpact=(s,p,d)=>{
+ if(!p)return false;
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.clear(s,d,v))A.hit(s,v,p,d.damage,d.ticket);
+ if(s.mode===9&&A.dist(s.target,d)<d.r)A.droneHit(s,p);
+ A.fx(s,d,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.7});return false;
+};
+
 // Accessory audit: each accepted basic consumes its own, documented modifier;
 // the button itself never applies extraneous damage/healing. Existing genuinely
 // basic modifiers stay intact. New Xunks get bespoke modifiers, not "Impulso".
@@ -413,7 +499,8 @@ const themedGear={
  33:['Prisma Polido','O facho viaja 40% mais rápido e 25% mais longe.',{speed:1.4,range:1.25}],
  34:['Sinal Teleguiado','Os dois foguetes seguintes causam 25% mais dano e a lentidão do sinal dura 2,2 s.',{shvRocket:1.25}],
  35:['Cola Extra','A próxima poça fica 35% maior e o impacto causa 15% mais dano.',{glueSize:1.35,damage:1.15}],
- 36:['Cauda de Luz','A estrela deixada pelo próximo cometa fica 35% maior e causa 20% mais dano.',{felixEcho:1.2,felixRadius:1.35}]
+ 36:['Cauda de Luz','A estrela deixada pelo próximo cometa fica 35% maior e causa 20% mais dano.',{felixEcho:1.2,felixRadius:1.35}],
+ 37:['Fragmento Raro','O próximo disparo próprio fica 35% maior e causa 20% mais dano. A essência continua separada.',{size:1.35,damage:1.2}]
 };
 for(const [idString,[name,text,mod]] of Object.entries(themedGear)){const id=Number(idString);A.gear56[id]=[name,text,()=>{}];A.basicGear65[id]=[text,mod];}
 for(const h of A.heroes){

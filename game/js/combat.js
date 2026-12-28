@@ -3,6 +3,7 @@ const pulsoPreviousTargets=A.targets;
 A.targets=(s,p)=>[...pulsoPreviousTargets(s,p),...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone)&&q.life>0&&q.hp>0&&q.team!==p.team)];
 A.fx=(s,p,color,n=1)=>s.fx.push({x:p.x,z:p.z,color,n,id:++s.seq,time:.35})
 A.hit=(s,p,k,damage,ticket)=>{
+ if(k?.collectorEcho)damage*=k.collectorScale||.45;
  if(p.shvClone){A.shvCloneHit(s,p,k,damage,ticket);return}
  if(p.pulsoFarol){A.pulsoFarolHit(s,p,k,damage,ticket);return}
  if(p.box){if(!k||p.dead)return;p.hp-=damage*(1+.1*(k.cubes||0));if(p.hp<=0){p.dead=1;s.cubes.push({x:p.x,z:p.z,n:1,id:++s.seq});A.fx(s,p,"#aaff44",2)}return}
@@ -51,7 +52,7 @@ A.hit=(s,p,k,damage,ticket)=>{
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
  if(k&&k.id!==p.id&&k.team!==p.team)A.dropLoot67(s,p)
  p.armor67=p.armorUntil=p.frenzyUntil=0;p.pickup67=null
- A.onKO(s,p,k);A.fx(s,p,'#ff7454',3)
+ A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
  if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,vx:0,vz:0})
  p.carrying=false
@@ -72,10 +73,10 @@ function volley(s,p,count,spread,damage,speed,range,power=false,element=null){
 }
 function effect(s,p,v,kind,angle){
  if(v.vault||v.dead||v.bag||v.flight>0||v.snGhostUntil>s.t||v.snFlightUntil>s.t||v.shield>0||v.dash)return
- if(kind==='toxin'){v.poison=2;v.poisoner=p.id}
+ if(kind==='toxin'){v.poison=p.collectorEcho?2*p.collectorScale:2;v.poisoner=p.id}
  if(kind==='water')v.slow=1.7
  if(kind==='earth')p.guard=1.4
- if(kind==='fire'||kind==='foster'){v.snBlackFire=false;v.burn=kind==='foster'?3:2;v.burner=p.id;v.burnDps=kind==='foster'?200:210}
+ if(kind==='fire'||kind==='foster'){v.snBlackFire=false;v.burn=kind==='foster'?3:2;v.burner=p.id;v.burnDps=(kind==='foster'?200:210)*(p.collectorEcho?p.collectorScale:1)}
  if(kind==='wind')for(let i=0;i<14;i++)A.move(s,v,.2*Math.cos(angle),.2*Math.sin(angle))
 }
 function tickStatus(s,p,dt){
@@ -177,7 +178,8 @@ A.fireBasic=(s,p,u={})=>{
    if(mod65)p.gearReady65=0
    p.fix--;const phase67=2-p.fix
    p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
-   if(p.hero===A.secretHeroId){A.felixCast(s,p,false,u,false);}
+   if(p.hero===A.collectorId){A.collectorCast(s,p,false,u,false);}
+   else if(p.hero===A.secretHeroId){A.felixCast(s,p,false,u,false);}
    else if(p.hero===A.tolId){A.tolCast(s,p,false,u,false,mod65);}
    else if(p.hero===A.shvId){A.shvCast(s,p,false,u);}
    else if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
@@ -230,6 +232,7 @@ A.fireBasic=(s,p,u={})=>{
      volley(s,p,h.count,p.hero===5?.072:.17,h.damage,p.hero===4?23:16,h.range)
    }
    if(mod65)A.modifyBasic65(s,p,u,firstShot65,firstDrop65,mod65)
+   if(p.hero===A.collectorId&&!p.shvActor&&!p.collectorEcho)A.collectorBorrow(s,p,u,p.collectorBoostUntil>s.t?p.collectorBoostScale:.45);
    // Keep arcing abilities, curved boomerangs and supers on their own paths.
    if(!p.bot&&Number.isFinite(u.pitch)){
      const pitch=A.clamp(u.pitch,-.73,1.17)
@@ -326,6 +329,7 @@ function act(s,p,u,dt){
    if(id===A.shvId&&!A.playableHero(p.shvLast?.hero))return;
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
+   if(id===A.collectorId){A.collectorCast(s,p,true,u,boost);return;}
    if(id===A.secretHeroId){A.felixCast(s,p,true,u,boost);return;}
    if(id===A.tolId){A.tolCast(s,p,true,u,boost);return;}
    if(id===A.shvId){A.shvCast(s,p,true,u,boost);return;}
@@ -557,6 +561,7 @@ A.step=(s,inputs,dt)=>{
    if(d.shock)A.breakWalls(s,d,d.r);
    const p=A.attackActor(s,d);
    if(d.superKind?.startsWith('sn'))return snImpact(s,p,d);
+   if(d.collectorBurst)return A.collectorBurstImpact(s,p,d);
    if(d.felixEcho)return A.felixEchoImpact(s,p,d);
    if(d.tolGlue)return A.tolImpact(s,p,d);
    if(d.superKind==='sinalBeat')return A.sinalPulse(s,p,d);
@@ -921,6 +926,7 @@ const snRandom=p=>{const pool=A.snPowers.filter(h=>h.id!==p.snForm&&h.id!==30&&h
 const snNearest=(s,p,r)=>s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&A.canSee(p,v)&&A.dist(p,v)<=r&&!(v.snFlightUntil>s.t)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
 function snBorrow(s,p,id,power,u,boost=false,depth=0){
  id=snSafeCopy(id);
+ if(id===A.collectorId)return A.collectorCast(s,p,power,u,boost);
  if(id===A.secretHeroId)return A.felixCast(s,p,power,u,boost);
  if(id===A.shvId)return A.shvCast(s,p,power,u,boost);
  if(id===A.tolId)return A.tolCast(s,p,power,u,boost);

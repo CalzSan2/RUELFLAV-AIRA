@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const peerKey=code=>'ruelflav-p687r1-'+code.toLowerCase().replace('.','-')
+const peerKey=code=>'ruelflav-p689r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
  room=null

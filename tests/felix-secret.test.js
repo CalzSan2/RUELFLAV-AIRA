@@ -10,7 +10,7 @@ locked.coins=100000;for(const key of ['hero:36','felix1:36','felix2:36','gear:36
 }
 assert.throws(()=>A.change(locked,'select',id));
 assert(A.grantFelix(owner));assert(!A.grantFelix(owner));assert(!A.ownsSecretHero(locked));
-assert(A.canSeeXunk(owner,id));assert(A.canUseHero(owner,id));assert(A.collectionHeroes(owner).some(h=>h.id===id));assert(!A.rosterHeroes().some(h=>h.id===id));assert.equal(A.rosterHeroes(owner).length,36);
+assert(A.canSeeXunk(owner,id));assert(A.canUseHero(owner,id));assert(A.collectionHeroes(owner).some(h=>h.id===id));assert(!A.rosterHeroes().some(h=>h.id===id));assert.equal(A.rosterHeroes(owner).length,37);
 owner.coins=100000;A.change(owner,'select',id);
 for(const skin of A.looks(id).slice(1)){
  A.change(owner,'buy',skin.key);A.change(owner,'equip',skin.key);assert(owner.items.includes(skin.key));assert.equal(owner.skins[id],skin.i);

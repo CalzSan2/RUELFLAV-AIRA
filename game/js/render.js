@@ -34,6 +34,7 @@ function pencil(parent){
 }
 function baseModel(parent,id,skin){
  const a=group(parent),body=group(a),head=group(body,0,1.34,0),h=A.heroes[id]
+ if(id===A.collectorId)return A.collectorRig(a,body,head,skin);
  if(id===A.secretHeroId)return A.felixRig(a,body,head,skin);
  if(id===A.tolId)return A.tolRig(a,body,head,skin);
  if(id===A.shvId)return A.shvRig(a,body,head,skin);
@@ -320,6 +321,11 @@ function render(s,me,u,overview=false,replay=false){
    o.circle.material.color.set(team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
+   if(p.hero===A.collectorId&&p.collectorEssence&&o.a.visible){
+     const col=A.heroes[p.collectorEssence.hero]?.color||'#adff9a',key='collectorAura'+p.id;
+     const orb=object(key,'gem',col,p.x,3.0+.12*Math.sin(t*4),p.z,.42,true);orb.rotation.y=t*2;
+     for(let i=0;i<3;i++){const a=t*1.8+i*Math.PI*2/3;object(key+i,'orb',col,p.x+Math.cos(a)*.44,2.98+.10*Math.sin(t*4+i),p.z+Math.sin(a)*.44,.13,true);}
+   }
    if(p.hero===28&&o.a.visible){
      for(let j=0;j<3;j++){const k='batuqueStar'+p.id+'-'+j,col=j<(p.batuqueLevel||0)?'#ffdc55':'#59617c',x=p.x+(j-1)*.54,z=p.z,y=3.08+.06*Math.sin(t*4+j);
        const star=object(k,'gem',col,x,y,z,.35,j<(p.batuqueLevel||0));star.rotation.y=t*.6;
@@ -593,6 +599,11 @@ function render(s,me,u,overview=false,replay=false){
      }
      continue;
    }
+   if(d.collectorBurst){
+     const k='collectorBurst'+d.id,progress=A.clamp(1-d.life/d.duration,0,1);seen.add(k);const rr=objects[k]??=ring(scene,d.r,d.color,.78,.10);rr.position.set(d.x,.10,d.z);
+     for(let i=0;i<6;i++){const a=i*Math.PI/3+t;const q=object(k+i,'gem',d.color,d.x+Math.cos(a)*d.r*(.85-progress*.55),.65+progress*.45,d.z+Math.sin(a)*d.r*(.85-progress*.55),.28,true);q.rotation.y=t*5;}
+     object(k+'core','gem','#adff9a',d.x,1.0,d.z,.75+progress*.5,true);continue;
+   }
    if(d.felixEcho){
      const k='felixEcho'+d.id;seen.add(k);const rr=objects[k]??=ring(scene,d.r,d.color,.7,.08);rr.position.set(d.x,.09,d.z);
      const core=object(k+'star','gem',d.color,d.x,.45+.17*Math.sin(t*20),d.z,.62,true);core.rotation.y=t*5;
@@ -640,6 +651,8 @@ function render(s,me,u,overview=false,replay=false){
      return object(id,kind,c,x-.37*launch*Math.sin(me.angle),
         y-.8+b.alt-lag*b.vy-.38*launch,z+.37*launch*Math.cos(me.angle),size*(1-.42*launch),flat)
    }
+   if(b.collectorBolt){const k='collectorBolt'+b.id,core=shotPiece(k,'gem',b.color,b.x,.85,b.z,.70,true);core.rotation.y=t*8;
+     for(let i=1;i<=4;i++)shotPiece(k+i,'orb',i%2?b.color:'#fff1ba',b.x-b.vx*.025*i,.83,b.z-b.vz*.025*i,.29/i,true);return;}
    if(b.felixComet){
      const k='felixComet'+b.id,angle=Math.atan2(b.vx,b.vz),core=shotPiece(k,'gem',b.color,b.x,.90,b.z,.72,true);core.rotation.y=t*7;
      for(let i=1;i<=5;i++)shotPiece(k+'tail'+i,'orb',i%2?b.color:'#fff3c2',b.x-b.vx*.027*i,.86,b.z-b.vz*.027*i,.34/i,true);
