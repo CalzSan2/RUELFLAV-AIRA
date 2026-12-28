@@ -26,14 +26,14 @@ function art(id,skin=0){
 }
 const portraitObserver56=new IntersectionObserver(entries=>{
  for(const {target:c,isIntersecting} of entries)if(isIntersecting&&c.isConnected&&c.hasAttribute('data-art')){
-   portraitObserver56.unobserve(c);portrait(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art')
+   portraitObserver56.unobserve(c);(c.hasAttribute("data-illustrated")?gallery610.draw:portrait)(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art')
  }
 },{rootMargin:'110px'})
 function paint(){
  portraitObserver56.disconnect()
  document.querySelectorAll('canvas[data-art]').forEach(c=>{
    if(c.closest('.hero')||+c.dataset.art>=27&&c.closest('.xunkOverview .preview')){turntable(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art');return}
-   if(c.closest('.owned56 .lineup,.shelves,.sortepPackGrid,.roster57,.looks57'))return portraitObserver56.observe(c)
+   if(c.closest('.owned56 .lineup,.shelves,.sortepPackGrid,.roster57,.looks57,canvas[data-illustrated]'))return portraitObserver56.observe(c)
    if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9);else portrait(c,+c.dataset.art,+c.dataset.skin)
    c.removeAttribute('data-art')
  })
@@ -70,7 +70,7 @@ const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const active=(ok,c='card')=>c+(ok?' active':'')
 const progress=(n,max)=>'<progress value="'+(n||0)+'" max="'+max+'"></progress>'
 function xunkPortrait(id,skin){
- return art(id,skin)
+ return gallery610.art(id,skin)
 }
 let xunkClass="",infoMode57=false;
 function gearCard651(id){
@@ -91,7 +91,7 @@ function heroes(){
  const classFilters='<div class="xunkClassFilters">'+button('xunkClass:','Todos',active(!xunkClass,'classFilter'))+[...new Set(visible.map(c=>c.role))].map(c=>button('xunkClass:'+c,c,active(xunkClass===c,'classFilter'))).join('')+'</div>'
  const lineup=visible.map(h=>h.id).filter(id=>!xunkClass||A.heroes[id].role===xunkClass).map(id=>{
    const c=A.heroes[id],unlocked=has('hero:'+id)
-   return button('focus:'+id,'<div class="face">'+xunkPortrait(id,p.skins[id])+'</div><h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard')+(c.rarity>=6?' heroicFrame':''))
+   return button('focus:'+id,xunkPortrait(id,p.skins[id])+'<h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard pic610')).replace('<button ','<button aria-pressed="'+(id===h.id)+'" title="'+esc25(c.name+' • '+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':''))+'" aria-label="'+esc25(c.name+' • '+A.rarities[c.rarity])+'" ')
  }).join('')
  const forms=A.forms[h.id]
  const specs='<div class="move"><h3>'+h.attack+'</h3><p>'+A.basicInfo[h.id]+'</p>'+(forms?'<b>'+settings.keys.form+' • Alternar modo</b>'+forms.map(f=>'<p><strong style="color:'+f.color+'">'+f.name+' ('+f.damage+')</strong> '+f.info+'</p>').join(''):'<small>Dano '+h.count+' × '+h.damage+' • Alcance '+h.range+' m</small>')+'</div>'+
@@ -188,7 +188,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.9 COLETOR DE ESSÊNCIAS',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.10 CORES DA ARENA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -223,6 +223,10 @@ async function change(action,v){
 }
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
+ if(k==='color610'&&room&&!room.live&&!room.watch)return room.host?lobbyAction(room,0,'swap',+v):sendPacket(room.uplink,{type:'swap',target:+v})
+ if(k==='profile610'&&A.playerIdValid(v))return profileCard610({pid:v,nickname:A.load('friendIds',{})[v]||v})
+ if(closetAction610(k,v))return
+ if(k==='reset610'){closetFilter610='Todas';closetOwned610=false;return wardrobe()}
  if(ecosAction(k))return
  if(k==='replay652')return replay652.open()
  if(k==='test651')return swapTrial651()
@@ -309,7 +313,7 @@ async function click(cmd){
    break
  case 'modeGroup':modeGroup=v;return modes();
  case 'rankMode':if(room?.ecos)return toast('A etapa do desafio é fixa.');return selectRanked(true);
- case 'mode':if(room?.ecos)return toast('A etapa do desafio é fixa.');if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.length>(+v===17?5:A.capacity(+v)))return toast('Modo sem vagas suficientes');ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
+ case 'mode':if(room?.ecos)return toast('A etapa do desafio é fixa.');if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
  case 'map':return toast('Arena escolhida exclusivamente pela roleta');
  case 'won':{
    const item=A.looksAll.find(l=>l.key===v)

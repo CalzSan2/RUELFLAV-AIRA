@@ -45,6 +45,7 @@ function friendRows57(){
      if(rooms)actions=button('invite:'+id,'Entrar','primary57',!!room)
      else{
        if(host&&!room.members.some(m=>m.accountId===id))actions+=button('s25team:'+id,'＋ Convidar','primary57')
+       actions+=button('profile610:'+id,'Perfil','soft57')
        if(profile.clan&&clanData25().leader===profile.accountId&&!clanData25().members[id])actions+=button('s25clan:'+id,'Clã','soft57')
        actions+=button('fav57:'+id,star?'★':'☆','star57 '+(star?'picked':'')).replace('<button','<button aria-label="'+(star?'Desfavoritar':'Favoritar')+' '+safe+'"')
      }
@@ -113,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-6.8.9','1')}catch{}
+ try{localStorage.setItem('aira-news-6.8.10','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 6.8.9','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Coletor de Essências</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 6.8.10','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Cores da Arena</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
@@ -127,16 +128,14 @@ function roomDetails(s){
  rosterLog(s)
  const mine=s.members.find(v=>v.id===s.me),players=s.members.filter(m=>m.id<A.capacity(s.mode))
  const ready=players.filter(v=>v.ready).length
- const slots=players.map(m=>'<div class="slot '+(m.ready?'isReady':'')+'"><canvas data-art="'+m.hero+'" data-skin="'+m.skin+'"></canvas><div><h3>'+m.name+(m===mine?' • Você':'')+'</h3><small>'+A.heroes[m.hero].name+' • '+(m.accountId?m.accountId+' • ':'')+(m.clan?m.clan+' • ':'')+(s.cup?.bracket?'Vaga '+(m.id+1):[1,15,16].includes(s.mode)?'Solo':['Azul','Vermelho','Verde'][A.team(s.mode,m.id)])+'</small><b>'+(m.ready?'✓ Pronto':'Aguardando')+'</b></div></div>')
- if(s.mode===16&&players.length<30)slots.push('<div class="slot vacant">+ '+(30-players.length)+' vagas • bots completam</div>')
- while(s.mode!==16&&slots.length<(s.ecos?3:s.cup?.bracket?4:s.mode===12?3:6))slots.push('<div class="slot vacant">+ Vaga livre</div>')
- const who=el('audience')?.value
+
+ const who=el('audience')?.value,recipient=el('audience')?.selectedOptions[0]?.dataset.pid
  const before=el('chatbox')?.value||'',focused=document.activeElement?.id==='chatbox'
  const rulesText=s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
- panel('room',s.ecos?'Sala • Ecos do Núcleo':'Sala Online',seriesPanel()+'<div class="codeLine"><div><small>CÓDIGO DA SALA</small><h2 id="lobbyCode">'+s.code+'</h2></div>'+button('copy','Copiar')+'<div><h3>'+A.mode(s.mode).name+'</h3><small>'+A.maps[s.map].name+' • '+rulesText+'</small></div></div>'+
- '<div class="session"><div class="grid '+(s.mode===16?'ruinSlots':'')+'">'+slots.join('')+'</div><section class="chat"><b>Chat • '+(s.members.length-players.length)+' assistindo</b><select id="audience"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option value="'+m.id+'">Só '+m.name+'</option>').join('')+'</select><div id="chatLog"></div><div class="line"><input maxlength="120" id="chatbox" placeholder="Mensagem">'+button('talk','Enviar')+'</div></section></div><div id="readyActions"><b>'+ready+' / '+players.length+' prontos</b>'+button('cancel','Sair','btn red')+(s.watch?'<small>Espectador</small>':([1,12,15,16].includes(s.mode)||s.cup||s.ecos?'':button('swap','Trocar equipe','btn',!!mine.ready))+button('ready',mine.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'Pronto','btn hot',!!s.ecos&&!ecosPartyCanReady(s)))+'</div><small>'+s.status+' • '+(players.length<(s.cup?.bracket?4:2)?'Aguardando jogadores':'Começa quando todos estiverem prontos')+'</small>'+(s.ecos?'<p>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+'</p>'+button('ecosMenu','Ver desafio','btn'):'')+button('friends','Convidar amigos','btn')+roomTools(s),!!s.party)
- if(who&&[...el('audience').options].some(o=>o.value===who))el('audience').value=who
- el('chatbox').value=before;if(focused)el('chatbox').focus()
+ roomPanel610(s,mine,players,ready,rulesText)
+ const dest=[...el('audience').options].find(o=>recipient?o.dataset.pid===recipient:o.value===who)
+ if(dest)el('audience').value=dest.value
+ el('chatbox').value=recipient&&!dest?'':before;if(focused)el('chatbox').focus()
  paintChat(s)
 }
 function paintChat(s){

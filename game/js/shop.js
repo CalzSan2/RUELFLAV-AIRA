@@ -163,18 +163,19 @@ A.change=(p,action,value)=>{
    }
    case 'casino':{
      const pool=A.casinoOdds(p),total=pool.reduce((n,r)=>n+r.weight,0);
-     if(!Number.isFinite(p.gems)||p.gems<A.casinoPrice)throw Error('Vandais insuficientes');
+     if(!Number.isSafeInteger(p.coins)||p.coins<A.casinoPrice)throw Error('Ouro insuficiente');
      if(p.casinoHistory!=null&&!Array.isArray(p.casinoHistory))throw Error('Histórico indisponível');
-     // Uma ação, uma cobrança, apenas com Vandais virtuais. O resultado é
+     // Uma ação, uma cobrança, apenas com ouro virtual. O resultado é
      // escolhido antes do débito e persistido mesmo se a animação for fechada.
      const draw=A.casinoPick(pool,A.casinoRandomInt(total)),won=draw.id!=='miss';
      const key=won?draw.keys[A.casinoRandomInt(draw.keys.length)]:null;
      if(won&&!key)throw Error('Prêmio indisponível');
-     const before=p.gems;
-     const receipt={version:2,won,key,group:draw.id,label:draw.label,color:draw.color,weight:draw.weight,total,angle:draw.angle,cost:A.casinoPrice,day:p.day.period,at:Date.now(),
+     const before=p.coins;
+     const receipt={version:3,currency:'coins',won,key,group:draw.id,label:draw.label,color:draw.color,weight:draw.weight,total,angle:draw.angle,cost:A.casinoPrice,day:p.day.period,at:Date.now(),
        before,after:before-A.casinoPrice,winPercent:A.casinoWinPercent,pool:pool.map(({id,label,color,weight})=>({id,label,color,weight}))};
-     if(won)A.casinoGrant(p,key);
-     p.gems=receipt.after;
+     p.coins-=A.casinoPrice;
+     try{if(won)A.casinoGrant(p,key)}catch(error){p.coins=before;throw error}
+     receipt.after=p.coins;
      p.casinoReceipt=receipt;(p.casinoHistory??=[]).push(receipt);
      break
    }
@@ -253,4 +254,13 @@ A.change=(p,action,value)=>{
    default:throw Error('Ação inválida')
  }
  return p
+}
+
+// Only aggregate collection counts and public balances leave this player.
+A.stats610=p=>{
+ const keys=new Set(p.items||[]),heroes=A.rosterHeroes(p)
+ const count=k=>heroes.filter(h=>keys.has(k+':'+h.id)).length
+ return {pid:p.accountId,nickname:p.name,clan:p.clan,hero:p.hero,trophies:p.trophies,wins:p.all?.wins||0,played:p.all?.games||0,
+   xunks:count('hero'),skins:heroes.flatMap(h=>A.looks(h.id)).filter(l=>l.i&&keys.has(l.key)).length,
+   gear:count('gear'),ganges:count('gange'),coins:p.coins,gems:p.gems,xp:A.availableXP(p),passXP:p.passXP||0,chests:p.ruinChests||0}
 }

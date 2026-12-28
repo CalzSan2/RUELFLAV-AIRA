@@ -39,7 +39,7 @@ function visualGame(s,me,u,dt){
    const len=Math.hypot(cmd.x||0,cmd.z||0);
    if(len<=.04)return;
    const h=A.heroes[p.hero];
-   const speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,h.speed*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1);
+   const speed=A.walkSpeed610(s,p);
    const sign=p.invertUntil>s.t?-1:1;
    // Substeps avoid skipping walls when replaying several delayed commands.
    for(let left=Math.min(time,.42);left>1e-6;left-=1/60){

@@ -3,7 +3,7 @@ let lookId=0,closetId=0
 const xunkPrice=h=>h.story?'Fase '+h.story:h.price.toLocaleString('pt-BR')+((h.currency||(h.rarity>=6?'gems':'coins'))==='gems'?' Vandais':' moedas')
 function pickXunk(id){
  if(!A.canSeeXunk(profile,id))return toast('Xunk exclusivo de pacote da loja');
- closetId=id;lookId=profile.skins[id]||0;wardrobe()
+ closetAll610=false;closetOwned610=false;closetFilter610='Todas';closetId=id;lookId=profile.skins[id]||0;wardrobe()
 }
 function skinPrize(key){
  const l=A.findLook(key,profile)
@@ -15,12 +15,10 @@ function wardrobe(){
  const id=closetId,h=A.heroes[id],looks=A.looks(id),l=looks.find(v=>v.i===lookId)||looks[0]
  const own=has('hero:'+id),equipped=profile.hero===id&&(profile.skins[id]||0)===l.i
  const unlocked=v=>!v.i||has(v.key)
- const thumb=v=>'<canvas data-art="'+id+'" data-skin="'+v.i+'"></canvas>'
- const cards=looks.map(v=>button('look:'+v.i,
-    '<div class="skinArt57" style="--dye:'+v.color+'">'+thumb(v)+'</div><b>'+v.name+'</b><small>'+v.tier+'</small><span>'+(v.i===(profile.skins[id]||0)?'✓ Em uso':unlocked(v)?'Na coleção':v.price?icon(v.currency==='gems'?'gem':'coin')+v.price:v.i===8?'Recompensa':'Passe')+'</span>',active(l.i===v.i,'skin57'))).join('')
+
  const action=A.isMaintenanceHero(id)?button('close','Xunk em manutenção • indisponível','btn',true):equipped?button('close','Em uso ✓','btn'):!own?h.story?button('story','História • fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar Xunk • '+xunkPrice(h),'btn hot'):
    unlocked(l)?button('equip:'+l.key,'Equipar','btn hot'):l.price?button('buy:'+l.key,icon(l.currency==='gems'?'gem':'coin')+' Comprar • '+l.price,'btn hot'):l.key.startsWith('secret:')?button('close','Exclusiva de recompensas','btn',true):button('pass','Disponível no passe')
- const content='<div class="label57"><h3>Skins de '+h.name+'</h3><b>'+looks.filter(unlocked).length+' de '+looks.length+'</b></div><div class="looks57">'+cards+'</div>'
+ const content=closetCards610(id,l)
  studio57('wardrobe',id,l.i,content,action,l.name,l.tier,l.color)
 }
 function studio57(view,id,skin,html,buttons,title,sub,color){

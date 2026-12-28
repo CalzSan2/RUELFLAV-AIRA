@@ -132,6 +132,7 @@ function receive57(ch,raw){
  if(typeof raw!=='string'||raw.length>60000)return
  const d=JSON.parse(raw)
  if(!A.playerIdValid(d.from)||ch.peer!==socialKey(d.from)||d.from===profile.accountId)return
+ if(d.kind==='profile610')return ch.send(JSON.stringify({kind:'profile610',stats:A.stats610(profile)}))
  if(d.kind==='presence57')return presenceReply57(ch,d)
  if(d.kind==='donation')return donationReceive(d,ch)
  if(d.kind==='accepted'){

@@ -77,3 +77,54 @@ A.lift=(s,p)=>{
 }
 
 A.overtimeTransition=(state,s)=>{if(!s||s.mode!==2||s.penalties||s.footballPhase!=='golden'||s.winner!==null||state.overtimeSeen)return false;state.overtimeSeen=true;return true;};
+
+// A sala e o host usam as mesmas vagas. Reservas de chefes, monstros e torneios ficam fora.
+A.roomSlots610=s=>{
+ const n=s.cup?.bracket?4:s.mode===12?3:s.mode===17?5:A.capacity(s.mode)
+ return s.ecos||s.party&&s.rules?.ranked?[0,2,4]:Array.from({length:n},(_,i)=>i)
+}
+A.roomTeams610=s=>s.cup||s.ecos||s.party&&s.rules?.ranked||[1,12,15,16,17].includes(s.mode)?[]:
+ [...new Set(A.roomSlots610(s).map(slot=>A.team(s.mode,slot)))]
+A.switch610=(s,m,target)=>{
+ const slots=A.roomSlots610(s),teams=A.roomTeams610(s),old=A.team(s.mode,m.id)
+ if(!slots.includes(m.id))return false
+ if(!teams.length){
+  const n=target===undefined?((m.color610??0)+1)%5:target
+  if(!Number.isInteger(n)||n<0||n>4)return false
+  m.color610=n;return true
+ }
+ const empty=t=>slots.find(slot=>A.team(s.mode,slot)===t&&!s.members.some(q=>q.id===slot))
+ if(target===undefined){
+  const options=teams.map((_,i)=>teams[(teams.indexOf(old)+1+i)%teams.length]).filter(x=>x!==old)
+  target=options.find(t=>empty(t)!==undefined)??options[0]
+ }
+ if(!teams.includes(target))return false
+ if(old===target){delete m.wants610;return true}
+ const dest=empty(target),other=dest===undefined?s.members.find(q=>slots.includes(q.id)&&A.team(s.mode,q.id)===target&&q.wants610===old):null
+ if(dest===undefined&&!other){m.wants610=target;m.ready=false;return true}
+ const seat=(q,id)=>{
+  q.id=id;q.ready=false;delete q.wants610;delete q.color610
+  const ch=s.channels?.get(q.key);if(ch)ch.slot=id
+ }
+ const prev=m.id
+ seat(m,other?other.id:dest)
+ if(other)seat(other,prev)
+ return true
+}
+A.arrange610=(s,mode,ranked)=>{
+ const limit=A.capacity(s.mode),players=s.members.filter(m=>m.id<limit),fans=s.members.filter(m=>m.id>=limit)
+ const slots=A.roomSlots610({...s,mode,rules:{...s.rules,ranked}})
+ if(players.length>slots.length)return false
+ const keep=new Set(players.map(m=>m.id).filter(id=>slots.includes(id)))
+ const free=slots.filter(id=>!keep.has(id))
+ s.mode=mode;s.rules.ranked=ranked
+ for(const m of s.members){
+  if(fans.includes(m))m.id=A.capacity(mode)+fans.indexOf(m)
+  else if(!keep.has(m.id))m.id=free.shift()
+  delete m.wants610
+  if(A.roomTeams610(s).length)delete m.color610
+  m.ready=false
+  const ch=s.channels?.get(m.key);if(ch)ch.slot=m.id
+ }
+ return true
+}

@@ -135,8 +135,9 @@ function bindChannel(s,ch){
          const member=safeMember(d.member);if(s.ecos&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
          const limit=A.capacity(s.mode)
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
-         const slots=d.watch?[limit,limit+1]:s.mode===16?Array.from({length:limit},(_,i)=>i):s.mode===17?[0,1,2,3,4]:A.powerMode(s.mode)?Array.from({length:limit},(_,i)=>i):[0,1,2,3,4,5]
-         const slot=(s.party&&(s.rules.ranked||s.ecos)&&!d.watch?[0,2,4]:slots).find(i=>!s.members.some(m=>m.id===i))
+         const slots=d.watch?[limit,limit+1]:A.roomSlots610(s)
+         const slot=slots.find(i=>!s.members.some(m=>m.id===i))
+         if(slot===undefined)return rejectPeer(ch,'Sala cheia')
          s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:d.ecosEligible||d.ecos||null});s.channels.set(id,ch);ch.slot=slot
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
        }else if(!s.live&&d.type==='ecosStatus'){
@@ -147,7 +148,7 @@ function bindChannel(s,ch){
          relaySocial(s,s.members.find(v=>v.key===id),d)
        }else if(!s.live&&d.type==='chat'){
          if(!ch.posted||Date.now()-ch.posted>200){addChat(s,s.members.find(v=>v.key===id),d.text);ch.posted=Date.now()}
-       }else if(!s.live&&['ready','swap','rematch'].includes(d.type))lobbyAction(s,id,d.type)
+       }else if(!s.live&&['ready','swap','rematch'].includes(d.type))lobbyAction(s,id,d.type,d.target)
        else if(s.live&&ch.slot<A.capacity(s.mode)&&d.type==='input'){
          ch.last=performance.now()
          s.inputs[ch.slot]=A.controls(d.u)
@@ -172,7 +173,7 @@ function bindChannel(s,ch){
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
-         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,ecosEligible:m.ecosEligible||null}
+         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null}
        })
        if(!ids.has(d.me)||s.watch!==(d.me>=A.capacity(d.mode)))throw Error()
        clearTimeout(s.timer)
@@ -251,19 +252,14 @@ function publish(s){
    startPeer(s,game)
  }
 }
-function lobbyAction(s,key,cmd){
+function lobbyAction(s,key,cmd,target){
  if(s.live||s.spinning)return
  const m=s.members.find(v=>v.key===key)
  if(!m||m.id>=A.capacity(s.mode))return
  if(cmd==='rematch')m.ready=true
  if(cmd==='ready'){if(!m.ready&&s.ecos&&(!A.ecosSame(s.ecos,m.ecosEligible)||key===0&&!ecosPartyCommit(s)))return toast('A etapa do evento não corresponde à sua tentativa.');m.ready=!m.ready}
- if(cmd==='swap'&&!s.ecos&&!(s.party&&s.rules.ranked)&&!m.ready&&![1,12,15,16].includes(s.mode)&&!s.cup){
-   const count=s.mode===7?3:2
-   for(let i=1;i<count;i++){
-     const empty=[0,1,2,3,4,5].find(x=>A.team(s.mode,x)===(m.id+i)%count&&!s.members.some(v=>v.id===x))
-     if(empty!==undefined){m.id=empty;break}
-   }
- }
+ if(cmd==='swap'&&!A.switch610(s,m,target))return
+ if(m.ready)delete m.wants610
  publish(s)
 }
 function startPeer(s,game){

@@ -22,7 +22,7 @@ A.looks=id=>[...oldLooks(id),{key:'secret:'+id,id,i:8,name:['Asas do vazio','Din
 A.skinColors[9]='#ffcc55'
 const previousLooks=A.looks
 A.looks=id=>[...previousLooks(id),...(id===11?[{key:'eclipse:11',id:11,i:9,name:'Eclipse Branco',tier:'Lendária',color:'#ffcc55',price:1500}]:[])]
-A.heroes.push({id:19,name:'Foster',rarity:4,role:'Controle',hp:5600,speed:5.4,damage:1300,delay:1.6,range:13,count:1,attack:'Faísca Rebelde',superName:'Incêndio Total',price:3500,color:'#ff5722',coat:'#bd8245',superColor:'#ff7020',skin:'Zero Grau',bio:'Um palito de fósforo vivo, explosivo e temperamental.',special:'Área de incêndio por 5 s, causando 650 de dano por segundo.'})
+A.heroes.push({id:19,name:'Foster',rarity:4,role:'Controle',hp:5600,speed:5.4,damage:1300,delay:.36,range:13,count:1,attack:'Faísca Rebelde',superName:'Incêndio Total',price:3500,color:'#ff5722',coat:'#bd8245',superColor:'#ff7020',skin:'Zero Grau',bio:'Um palito de fósforo vivo, explosivo e temperamental.',special:'Área de incêndio por 5 s, causando 650 de dano por segundo.'})
 A.basicInfo.push('Dispara uma chama de 1300 de dano e queima por 3 s, causando 200 por segundo.')
 A.superInfo.push(A.heroes[19].special);A.titles.push('Inferno Vivo');A.collections.push([])
 const fosterLooks=A.looks;

@@ -18,26 +18,26 @@ const eligible=initial.find(r=>r.id==='hero').keys;
 assert.ok(eligible.length>0);
 for(const key of eligible){const id=+key.split(':')[1];assert.ok(A.playableHero(id)&&!A.isMaintenanceHero(id)&&!p.items.includes(key)&&!A.heroes[id].story&&!A.heroes[id].origin)}
 for(const key of initial.find(r=>r.id==='skin').keys){const l=A.looksAll.find(x=>x.key===key);assert.ok(A.playableHero(l.id)&&p.items.includes('hero:'+l.id)&&!p.items.includes(key))}
-p.gems=49;const tooPoor=JSON.stringify(p);
+p.coins=49;p.gems=1000;const tooPoor=JSON.stringify(p);
 assert.throws(()=>A.change(p,'casino'));assert.equal(JSON.stringify(p),tooPoor);
-p.gems=5000;
+p.coins=5000;p.gems=0;
 const legacy={key:'avatar:dragonAvatar',cost:50,angle:22,pool:[{key:'avatar:dragonAvatar',weight:4,color:'#f16e78'}]};p.casinoHistory=[legacy];p.items.push(legacy.key);
 const spin=(id,index=0)=>{
  const pool=A.casinoOdds(p),row=pool.find(r=>r.id===id);assert.ok(row,id);
  const offset=pool.slice(0,pool.indexOf(row)).reduce((n,r)=>n+r.weight,0);
  const seq=[offset,index],old=A.casinoRandomInt;A.casinoRandomInt=max=>{const v=seq.shift();assert.ok(v>=0&&v<max);return v};
- const gems=p.gems;try{A.change(p,'casino')}finally{A.casinoRandomInt=old}
- assert.equal(p.gems,gems-50);assert.equal(p.casinoReceipt.before,gems);assert.equal(p.casinoReceipt.after,gems-50);assert.equal(p.casinoReceipt.cost,50);
+ const gems=p.gems,coins=p.coins;try{A.change(p,'casino')}finally{A.casinoRandomInt=old}
+ assert.equal(p.gems,gems);assert.equal(p.casinoReceipt.before,coins);assert.equal(p.casinoReceipt.after,p.coins);assert.equal(p.casinoReceipt.currency,'coins');assert.equal(p.casinoReceipt.cost,50);assert.equal(p.coins,coins-50+(id==='coins'?Number(p.casinoReceipt.key.split(':')[1]):0));
  return p.casinoReceipt
 };
 const noPrizesBefore={items:p.items.slice(),coins:p.coins,xp:p.xp,passXP:p.passXP,ruinChests:p.ruinChests};
 const loss=spin('miss');assert.equal(loss.won,false);assert.equal(loss.key,null);
-for(const [key,value] of Object.entries(noPrizesBefore))assert.equal(JSON.stringify(p[key]),JSON.stringify(value));
+for(const [key,value] of Object.entries({...noPrizesBefore,coins:noPrizesBefore.coins-50}))assert.equal(JSON.stringify(p[key]),JSON.stringify(value));
 for(const kind of ['coins','xp','chest']){
  const old={coins:p.coins,xp:p.xp,passXP:p.passXP,ruinChests:p.ruinChests};
  const r=spin(kind);assert.equal(r.won,true);
  const n=+r.key.split(':')[1];
- if(kind==='coins')assert.equal(p.coins,old.coins+n);
+ if(kind==='coins')assert.equal(p.coins,old.coins+n-50);
  if(kind==='xp'){assert.equal(p.xp,old.xp+n);assert.equal(p.passXP,old.passXP+n)}
  if(kind==='chest')assert.equal(p.ruinChests,old.ruinChests+n);
 }

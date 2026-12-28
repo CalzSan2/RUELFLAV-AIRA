@@ -301,7 +301,8 @@ function render(s,me,u,overview=false,replay=false){
  const dt=motionTime(s)
  let t=s.t,own=me.team
  clock62.value=t
- const team=p=>overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':s.mode===7&&p.team===(own+2)%3?'#ff9d24':'#ff4865'
+ const team=p=>overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865'
+ const showTeam610=room?.live&&A.roomTeams610(room).length>0
  const seen=new Set()
  function object(id,k,c,x,y,z,r,flat=false){
    seen.add(id)
@@ -318,7 +319,8 @@ function render(s,me,u,overview=false,replay=false){
    if(A.large(s.mode)&&!o.a.visible)continue;
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.shadow.scale.set(1.18,.94,.88);o.shadow.position.x+=.17;o.shadow.position.z-=.13
-   o.circle.material.color.set(team(p))
+   const accent610=showTeam610?p.team:room?.live?room.members?.find(m=>m.id===p.id)?.color610:null
+   o.circle.material.color.set(palette610[accent610]?.hex||team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
    if(p.hero===A.collectorId&&p.collectorEssence&&o.a.visible){

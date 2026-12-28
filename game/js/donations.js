@@ -29,11 +29,7 @@ async function players57(start=0,term=''){
  el('term57').onkeydown=e=>{if(e.key==='Enter')players57(0,e.target.value.trim())}
  document.querySelector('.content').scrollTop=0
 }
-function showPlayer57(i){
- const r=rankRows57[i];if(!r)return
- const id=Number(r.hero),h=A.isRetiredHero(id)||A.isSecretHero(id)&&!A.ownsSecretHero(profile)?A.heroes[0]:A.heroes[id]||A.heroes[0]
- panel('player57','Perfil de jogador','<div class="clanTop57"><div class="face">'+art(h.id)+'</div><div><small>'+esc25(r.pid)+'</small><h2>'+esc25(r.nickname)+'</h2>'+h.name+' • '+esc25(r.clan||'Sem clã')+'</div></div><div class="stats57">'+['Troféus','Partidas','Vitórias'].map((label,j)=>'<div class="stat57">'+label+'<b>'+Number([r.trophies,r.played,r.wins][j]).toLocaleString('pt-BR')+'</b></div>').join('')+'</div><div class="bar57">'+button('rankPage57:0','Voltar')+(r.pid!==profile.accountId&&A.playerIdValid(r.pid)?button('rankFriend57:'+i,'Adicionar amigo','btn hot')+button('rankGift57:'+i,'Doar'):'')+'</div>')
-}
+function showPlayer57(i){return profileCard610(rankRows57[i],i)}
 let donationTab57='send',giftTarget57=''
 function donationMenu(){
  const s=donationState(),received=Object.values(s.in).reverse(),sent=Object.values(s.out).reverse()
@@ -65,3 +61,58 @@ function giving57(k,v){
 
 pages.donations=donationMenu;
 const donationOldAction=socialAction;socialAction=function(k,v){if(!['donateNow','donateClaim','donateRetry','donateCancel'].includes(k))return donationOldAction(k,v);const s=donationState();if(k==='donateCancel'){const d=s.out[v];if(!d||d.sent||d.transmitted||donationBusy.has(v))return true;const old=JSON.stringify(profile);try{if(d.type==='hero'){if(!has('hero:'+d.amount))profile.items.push('hero:'+d.amount)}else profile[d.type]+=d.amount;delete s.out[v];donationSave()}catch(e){Object.assign(profile,JSON.parse(old));throw Error('Falha ao salvar')}home();donationMenu();toast('Doação cancelada. Recurso devolvido!');return true}if(k==='donateRetry'){if(s.out[v])donationSend(s.out[v]);return true}if(k==='donateClaim'){const d=s.in[v];if(!d||d.claimed)return true;if(d.type==='hero'&&(A.isRetiredHero(d.amount)||A.isSecretHero(d.amount)))throw Error('Xunk indisponível; doação arquivada');if(d.type==='hero'&&has('hero:'+d.amount))throw Error('Você já possui este Xunk. O presente permanece na caixa.');const old=JSON.stringify(profile);try{if(d.type==='hero')profile.items.push('hero:'+d.amount);else profile[d.type]+=d.amount;d.claimed=true;donationSave()}catch(e){Object.assign(profile,JSON.parse(old));throw Error('Falha ao salvar')}home();donationMenu();return true}const to=el('donationTarget').value.trim().toUpperCase(),type=el('donationType').value,amount=Number(el(type==='hero'?'donationHero':'donationAmount').value),id=profile.accountId+'-'+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-'),d={id,to,type,amount,sent:false};if(!A.playerIdValid(to)||to===profile.accountId||!donationValid(d))throw Error('ID ou doação inválida');if(type==='hero'&&(A.isRetiredHero(amount)||A.isSecretHero(amount)))throw Error('Xunk retirado do jogo');if(type==='hero'&&A.heroes[amount]?.origin)throw Error('Xunk exclusivo de pacote não pode ser doado');if(type==='hero'?!has('hero:'+amount):profile[type]<amount)throw Error('Saldo ou Xunk insuficiente');if(!socialPeer?.open){socialStart25();toast('Rede ainda conectando. A doação ficará pendente até tentar novamente.');}if(!confirm('Doar '+donationLabel(d)+' para '+to+'? O item será descontado imediatamente.'))return true;const old=JSON.stringify(profile);try{if(type==='hero'){profile.items=profile.items.filter(x=>x!=='hero:'+amount);if(profile.hero===amount)profile.hero=0}else profile[type]-=amount;s.out[id]=d;donationSave()}catch(e){Object.assign(profile,JSON.parse(old));throw Error('Falha ao salvar')}donationTab57="out";syncPartyMember();home();donationMenu();donationSend(d);return true};
+
+function publicPlayer610(id){
+ return new Promise(resolve=>{
+  if(!socialPeer?.open||!A.playerIdValid(id))return resolve(null)
+  let ch,settled=false
+  function end(data=null){
+   if(settled)return
+   settled=true;clearTimeout(timer);resolve(data)
+   try{ch?.close()}catch{}
+  }
+  const timer=setTimeout(end,4300)
+  try{
+   ch=socialPeer.connect(socialKey(id),{reliable:true})
+   ch.on('error',()=>end());ch.on('close',()=>end())
+   ch.on('open',()=>{try{ch.send(JSON.stringify({kind:'profile610',from:profile.accountId}))}catch{end()}})
+   ch.on('data',raw=>{
+    if(ch.peer!==socialKey(id)||typeof raw!=='string'||raw.length>2400)return end()
+    try{const d=JSON.parse(raw);end(d.kind==='profile610'&&d.stats?.pid===id?d.stats:null)}catch{end()}
+   })
+  }catch{end()}
+ })
+}
+async function savedStats610(id){
+ if(window.localAira||!window.airaDB||!A.playerIdValid(id))return null
+ try{
+  const result=await Promise.race([airaDB.rpc('aira_profile610',{player_id:id}),new Promise(r=>setTimeout(r,6000))])
+  return result?.data?.pid===id?result.data:null
+ }catch{return null}
+}
+let cardRequest610=0
+async function profileCard610(r,i){
+ if(!r)return
+ const token=++cardRequest610,own=r.pid===profile.accountId
+ const link=i==null?button('friends','Voltar aos amigos'):button('rankPage57:0','Voltar')+(!own&&A.playerIdValid(r.pid)?button('rankFriend57:'+i,'Adicionar amigo','btn hot')+button('rankGift57:'+i,'Doar'):'')
+ const stats=[['trophies','Troféus'],['played','Partidas'],['wins','Vitórias'],['xunks','Xunks'],['skins','Skins'],['gear','Acessórios'],['ganges','Ganges'],['chests','Baús de Ruínas'],['coins','Ouro'],['gems','Vandais'],['xp','XP disponível'],['passXP','XP do passe']]
+ function renderCard(data,source){
+  const id=Number(data.hero),h=A.heroes[id]&&!A.isRetiredHero(id)&&(!A.isSecretHero(id)||A.ownsSecretHero(profile))?A.heroes[id]:null
+  const tiles=stats.map(([k,title])=>{
+   const value=Number(data[k]),show=data[k]!=null&&Number.isSafeInteger(value)&&value>=0
+   return '<div><small>'+title+'</small><b>'+(show?value.toLocaleString('pt-BR'):'—')+'</b></div>'
+  }).join('')
+  const info='<div class="profile610"><section>'+(h?gallery610.art(h.id,0):'')+'<div><small>'+esc25(r.pid)+'</small><h2>'+esc25(String(data.nickname||r.nickname).slice(0,22))+'</h2>'+(h?esc25(h.name)+'　•　':'')+esc25(String(data.clan||'Sem clã').slice(0,25))+'</div></section><div class="stat610">'+tiles+'</div><small role="status">'+source+'</small></div>'
+  panel('player57','Perfil de jogador',info+'<div class="bar57">'+link+'</div>')
+ }
+ if(own)return renderCard(A.stats610(profile),'Seu perfil')
+ renderCard(r,'Consultando coleção e recursos…')
+ let seen=false
+ const update=(data,msg)=>{
+  if(!data||token!==cardRequest610||page!=='player57')return
+  seen=true;renderCard({...r,...data},msg)
+ }
+ let live=false
+ await Promise.all([publicPlayer610(r.pid).then(q=>{if(q){live=true;update(q,'Perfil online')}}),savedStats610(r.pid).then(q=>{if(!live)update(q,'Último perfil salvo')})])
+ if(!seen)update(r,'Dados parciais. Os valores indisponíveis aparecem com um traço.')
+}

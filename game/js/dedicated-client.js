@@ -42,7 +42,7 @@ function onDedicatedPacket(s,d){
    }
    // Retain lobby keys while the original leader is online; server owns slots and names.
    const previous=s.members||[];
-   s.members=(d.members||[]).map(m=>({...safeMember(m),id:m.id,ready:!!m.ready,key:previous.find(x=>x.id===m.id)?.key,rejoin:previous.find(x=>x.id===m.id)?.rejoin}));
+   s.members=(d.members||[]).map(m=>({...safeMember(m),color610:previous.find(x=>x.id===m.id)?.color610,id:m.id,ready:!!m.ready,key:previous.find(x=>x.id===m.id)?.key,rejoin:previous.find(x=>x.id===m.id)?.rejoin}));
    Object.assign(s,{matchId:d.matchId,dedicated:true,matchActive:true,dedicatedPending:false,mode:d.mode,map:d.map,me:d.me,watch:!!d.watch,topo:!!d.topo,rules:{...d.rules},status:'Servidor dedicado conectado'});
    if(!s.host&&!s.uplink?.open)s.lobbyLost=true;
    s.peer.matchId=d.matchId;

@@ -1,13 +1,13 @@
 {
   "name": "aira-p2p",
-  "version": "6.8.9",
+  "version": "6.8.10",
   "private": true,
   "engines": {
     "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/perf-loop.test.js && node tests/penalty-precision.test.js && node tests/penalty-classic.test.js && node tests/sinal.test.js && node tests/pico-air-football.test.js && node tests/sinal-clan.test.js && node tests/pulso-modes.test.js && node tests/pulso-heroes.test.js && node tests/sports.test.js && node tests/shop-collection.test.js && node tests/presence57.test.js && node tests/shv-bots.test.js && node tests/basket-combat-bots.test.js && node tests/trios.test.js && node tests/classic-remodel.test.js && node tests/tol-clones-gear.test.js && node tests/volley-combat.test.js && node tests/remodel686.test.js && node tests/football-orientation.test.js && node tests/basket-passes-686.test.js && node tests/ultra-visual686.test.js && node tests/zip-pass-visual686.test.js && node tests/felix-secret.test.js && node tests/ecos-event.test.js && node tests/ecos-dedicated.test.js && node tests/revisao688.test.js && node tests/collector.test.js && node tests/ecos-friends.test.js"
+    "test": "node tests/perf-loop.test.js && node tests/penalty-precision.test.js && node tests/penalty-classic.test.js && node tests/sinal.test.js && node tests/pico-air-football.test.js && node tests/sinal-clan.test.js && node tests/pulso-modes.test.js && node tests/pulso-heroes.test.js && node tests/sports.test.js && node tests/shop-collection.test.js && node tests/presence57.test.js && node tests/shv-bots.test.js && node tests/basket-combat-bots.test.js && node tests/trios.test.js && node tests/classic-remodel.test.js && node tests/tol-clones-gear.test.js && node tests/volley-combat.test.js && node tests/remodel686.test.js && node tests/football-orientation.test.js && node tests/basket-passes-686.test.js && node tests/ultra-visual686.test.js && node tests/zip-pass-visual686.test.js && node tests/felix-secret.test.js && node tests/ecos-event.test.js && node tests/ecos-dedicated.test.js && node tests/revisao688.test.js && node tests/collector.test.js && node tests/ecos-friends.test.js && node tests/revisao6810.test.js"
   },
   "dependencies": {
     "ws": "8.18.3"

@@ -250,6 +250,8 @@ A.fireBasic=(s,p,u={})=>{
    p.cd=h.delay*(p.ultra?.7:1)/(p.frenzyUntil>s.t?1.25:1)*(mod65?.delay||1)
 };
 
+// The same speed cap applies to player input, AI and network prediction.
+A.walkSpeed610=(s,p)=>{const h=A.heroes[p.hero];return Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1)}
 function act(s,p,u,dt){
 
  if(A.sinalAir(s,p,u))return;
@@ -286,7 +288,7 @@ function act(s,p,u,dt){
  }
  p.walk=len>.04;p.vx=p.vz=0
  if(p.walk){
-   const speed=Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*dt/Math.max(len,.4)*(s.mode===17&&p.boss?.4:1)
+   const speed=A.walkSpeed610(s,p)*dt/Math.max(len,.4)
    const x=p.x,z=p.z;A.move(s,p,(u.x||0)*speed,(u.z||0)*speed);p.vx=(p.x-x)/dt;p.vz=(p.z-z)/dt
  }
  if(Number.isFinite(u.a))p.angle=u.a
@@ -529,9 +531,9 @@ A.step=(s,inputs,dt)=>{
    tickFlight(s,p,dt)
    tickStatus(s,p,dt)
    if(p.dead)continue
-   if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3&&p.cd===0){
+   if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3&&(p.cd===0||p.hero===19)){
      p.reload+=dt*(p.talent===0?1.12:1)*(p.ultra?1.65:1)*(s.rapid?1.65:1)/A.fixTime(p)
-     if(p.reload>=1){p.fix++;p.reload=0}
+     if(p.reload>=1){p.fix++;p.reload=p.hero===19&&p.fix<3?p.reload-1:0}
    }
    if(!p.rest&&!p.poison)A.heal(p,p.max*.063*dt)
  }
