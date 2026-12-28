@@ -37,7 +37,7 @@ function friendRows57(){
  const cards=entries.filter(([id,n])=>(n+' '+id).toLocaleLowerCase('pt-BR').includes(query)).map(([id,name,d,i])=>{
    const safe=cleanName(name),star=fav.includes(id),host=room?.host&&room?.entered&&!room.live
    const hue=Array.from(String(id)).reduce((a,c)=>a*13%360+c.charCodeAt(0),0)%360
-   const label=rooms?'Sala salva':requests?({friend:'Pedido de amizade',team:'Equipe • '+esc25(d.code),clan:'Clã • '+esc25(d.clan)}[d.kind]||'Convite'):room?.members?.some(m=>m.accountId===id)?'Na sua equipe':star?'Favorito':'Contato'
+   const label=rooms?'Sala salva':requests?({friend:'Pedido de amizade',team:(d.ecos?'Ecos do Núcleo • Etapa '+(d.ecos.stage+1)+' • ':'Equipe • ')+esc25(d.code),clan:'Clã • '+esc25(d.clan)}[d.kind]||'Convite'):room?.members?.some(m=>m.accountId===id)?'Na sua equipe':star?'Favorito':'Contato'
    let actions=''
    if(requests)actions=button('s25accept:'+i,d.kind==='team'?'✓ Entrar':'✓ Aceitar','primary57 accept57')+button('s25reject:'+i,'Recusar','danger57 reject57')
    else if(forget57===id)actions='<span>Remover?</span>'+button('forget:'+id,'Sim','danger57')+button('confirm57:','Voltar','soft57')
@@ -129,12 +129,12 @@ function roomDetails(s){
  const ready=players.filter(v=>v.ready).length
  const slots=players.map(m=>'<div class="slot '+(m.ready?'isReady':'')+'"><canvas data-art="'+m.hero+'" data-skin="'+m.skin+'"></canvas><div><h3>'+m.name+(m===mine?' • Você':'')+'</h3><small>'+A.heroes[m.hero].name+' • '+(m.accountId?m.accountId+' • ':'')+(m.clan?m.clan+' • ':'')+(s.cup?.bracket?'Vaga '+(m.id+1):[1,15,16].includes(s.mode)?'Solo':['Azul','Vermelho','Verde'][A.team(s.mode,m.id)])+'</small><b>'+(m.ready?'✓ Pronto':'Aguardando')+'</b></div></div>')
  if(s.mode===16&&players.length<30)slots.push('<div class="slot vacant">+ '+(30-players.length)+' vagas • bots completam</div>')
- while(s.mode!==16&&slots.length<(s.cup?.bracket?4:s.mode===12?3:6))slots.push('<div class="slot vacant">+ Vaga livre</div>')
+ while(s.mode!==16&&slots.length<(s.ecos?3:s.cup?.bracket?4:s.mode===12?3:6))slots.push('<div class="slot vacant">+ Vaga livre</div>')
  const who=el('audience')?.value
  const before=el('chatbox')?.value||'',focused=document.activeElement?.id==='chatbox'
  const rulesText=s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
- panel('room','Sala Online',seriesPanel()+'<div class="codeLine"><div><small>CÓDIGO DA SALA</small><h2 id="lobbyCode">'+s.code+'</h2></div>'+button('copy','Copiar')+'<div><h3>'+A.mode(s.mode).name+'</h3><small>'+A.maps[s.map].name+' • '+rulesText+'</small></div></div>'+
- '<div class="session"><div class="grid '+(s.mode===16?'ruinSlots':'')+'">'+slots.join('')+'</div><section class="chat"><b>Chat • '+(s.members.length-players.length)+' assistindo</b><select id="audience"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option value="'+m.id+'">Só '+m.name+'</option>').join('')+'</select><div id="chatLog"></div><div class="line"><input maxlength="120" id="chatbox" placeholder="Mensagem">'+button('talk','Enviar')+'</div></section></div><div id="readyActions"><b>'+ready+' / '+players.length+' prontos</b>'+button('cancel','Sair','btn red')+(s.watch?'<small>Espectador</small>':([1,12,15,16].includes(s.mode)||s.cup||s.ecos?'':button('swap','Trocar equipe','btn',!!mine.ready))+button('ready',mine.ready?'Cancelar pronto':'Pronto','btn hot'))+'</div><small>'+s.status+' • '+(players.length<(s.cup?.bracket?4:2)?'Aguardando jogadores':'Começa quando todos estiverem prontos')+'</small>'+roomTools(s),!!s.party)
+ panel('room',s.ecos?'Sala • Ecos do Núcleo':'Sala Online',seriesPanel()+'<div class="codeLine"><div><small>CÓDIGO DA SALA</small><h2 id="lobbyCode">'+s.code+'</h2></div>'+button('copy','Copiar')+'<div><h3>'+A.mode(s.mode).name+'</h3><small>'+A.maps[s.map].name+' • '+rulesText+'</small></div></div>'+
+ '<div class="session"><div class="grid '+(s.mode===16?'ruinSlots':'')+'">'+slots.join('')+'</div><section class="chat"><b>Chat • '+(s.members.length-players.length)+' assistindo</b><select id="audience"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option value="'+m.id+'">Só '+m.name+'</option>').join('')+'</select><div id="chatLog"></div><div class="line"><input maxlength="120" id="chatbox" placeholder="Mensagem">'+button('talk','Enviar')+'</div></section></div><div id="readyActions"><b>'+ready+' / '+players.length+' prontos</b>'+button('cancel','Sair','btn red')+(s.watch?'<small>Espectador</small>':([1,12,15,16].includes(s.mode)||s.cup||s.ecos?'':button('swap','Trocar equipe','btn',!!mine.ready))+button('ready',mine.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'Pronto','btn hot',!!s.ecos&&!ecosPartyCanReady(s)))+'</div><small>'+s.status+' • '+(players.length<(s.cup?.bracket?4:2)?'Aguardando jogadores':'Começa quando todos estiverem prontos')+'</small>'+(s.ecos?'<p>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+'</p>'+button('ecosMenu','Ver desafio','btn'):'')+button('friends','Convidar amigos','btn')+roomTools(s),!!s.party)
  if(who&&[...el('audience').options].some(o=>o.value===who))el('audience').value=who
  el('chatbox').value=before;if(focused)el('chatbox').focus()
  paintChat(s)
@@ -206,6 +206,7 @@ async function networkAction(k,v){
    catch{const r=document.createRange();r.selectNodeContents(el('lobbyCode'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Pressione Ctrl+C para copiar')}
  }
  if(k==='ready'||k==='swap'){
+   if(k==='ready'&&s.ecos&&!s.members.find(m=>m.id===s.me)?.ready&&!ecosPartyCommit(s))return toast('Confira sua etapa do evento.');
    if(s.host)lobbyAction(s,0,k)
    else sendPacket(s.uplink,{type:k})
  }

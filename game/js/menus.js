@@ -50,9 +50,9 @@ function home(){
  button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+
  '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">'+sigil62('gift')+'</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
  '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+sigil62('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+sigil62('next')+'</button></div>'+
- button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(ranked?'Ranqueada':m.name)+'<small>'+(ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
+ button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
- carousel56()+button('play',sigil62('play')+(room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
+ carousel56()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
 }
 function panel(id,title,html,close=true,footer=""){
@@ -283,7 +283,7 @@ async function click(cmd){
    break
  case 'credits':openCredits();break
  case 'close':
-   if(page==='result'&&room){if(room.party&&!room.lobbyLost){room.resultOpen=false;room.done=false;room.entered=true}else disconnectRoom()}
+   if(page==='result'&&room){if(room.party&&!room.lobbyLost){room.resultOpen=false;room.done=false;room.entered=true;if(room.ecos){ecosPartyStatus(room);if(room.host)publish(room)}}else disconnectRoom()}
    if(page==='chest'){pass();document.querySelectorAll('.rewards')[chestIndex%10]?.scrollIntoView({block:'nearest'});return}
    binding=''
    if(activeGame){paused=false;closePanel();return}
@@ -317,7 +317,7 @@ async function click(cmd){
  }
  case 'look':lookId=+v;wardrobe();break
  case 'patamares':passPage=+v;pass();document.querySelector('.content').scrollTop=0;break
- case 'play':if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
+ case 'play':if(room?.ecos&&!ecosPartyCanReady(room))return ecosMenu();if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
  case 'try':return playTrial651(focusId,profile.skins[focusId]||0,map)
  case 'pause':if(activeGame?.winner===null)pauseGame();break
  case 'exit':return leaveGame()

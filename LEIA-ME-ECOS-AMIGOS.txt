@@ -1,0 +1,14 @@
+AIRA 6.8.9 — Hotfix Ecos do Núcleo / Amigos
+Extraia o conteúdo deste patch na raiz da versão 6.8.9, substituindo os arquivos indicados.
+No GitHub, envie os arquivos mantendo exatamente os caminhos game/js/... e game/index.html.
+Atualize o navegador (Ctrl+F5). Recomendado que todos os jogadores atualizem.
+Não altera personagens, modelos, loja, evento, progresso ou prêmio.
+Não exige publicação no Render: os arquivos do serviço dedicado não foram alterados.
+
+Como jogar:
+1. Abra Ecos do Núcleo, comece a tentativa e escolha Criar equipe.
+2. O lobby informa Ecos do Núcleo, etapa e modo. Convide pelos Amigos ou compartilhe o código comum da equipe.
+3. O amigo pode entrar pelo convite normal ou pelo código. Se ainda não começou, a primeira tentativa gratuita inicia quando marcar Pronto. Se estiver em outra etapa ou eliminado, a entrada é bloqueada sem cobrar.
+4. Com uma equipe já montada, o líder pode abrir o evento e selecionar "Selecionar evento na equipe" se todos estiverem na mesma etapa.
+5. Após o resultado, continue no evento/equipe. Para avançar de etapa, todos precisam estar na mesma etapa; o líder seleciona o evento novamente.
+Testes locais: dois/três clientes simulados, convite, código comum, seleção com equipe prévia, créditos únicos e rejeição de incompatibilidade; engine e dedicado simulados. Testes não conectaram ao serviço público.

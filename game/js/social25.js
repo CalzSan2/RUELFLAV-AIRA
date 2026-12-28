@@ -82,7 +82,7 @@ function alert57(d){
  if(activeGame||room?.spinning||page==='draft54'||page==='between54'||d.kind!=='team'){toast('Novo convite de '+d.name);return}
  let slot=el('invite57')
  if(!slot){slot=document.createElement('aside');slot.id='invite57';slot.setAttribute('role','status');document.body.append(slot)}
- slot.innerHTML='<div><small>CONVITE DE EQUIPE</small><h3>'+esc25(d.name)+'</h3><code>'+esc25(d.code)+'</code></div>'+button('s25quick:'+d.at,room?'Ver':'Entrar','btn hot')+button('s25dismiss','Depois','btn')
+ slot.innerHTML='<div><small>'+(d.ecos?'CONVITE • ECOS DO NÚCLEO':'CONVITE DE EQUIPE')+'</small><h3>'+esc25(d.name)+'</h3><code>'+esc25(d.code)+'</code></div>'+button('s25quick:'+d.at,room?'Ver':'Entrar','btn hot')+button('s25dismiss','Depois','btn')
  tone(610,.18,false,915);clearTimeout(inviteTimer57);inviteTimer57=setTimeout(()=>slot.remove(),12000)
 }
 function clearClan57(){
@@ -138,7 +138,7 @@ function receive57(ch,raw){
    const f=A.load('friendIds',{});f[d.from]=cleanName(d.name);A.save('friendIds',f);toast(cleanName(d.name)+' aceitou a amizade.')
  }else if(['team','friend','clan'].includes(d.kind)){
    if(d.kind==='team'&&!roomKey57(d.code)||d.kind==='clan'&&!A.clanIdValid(d.clanId))return
-   const item={kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()}
+   const item={kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),ecos:d.kind==='team'&&A.ecosValid(d.ecos,A.ecosConfig.modes[d.ecos?.stage])?{id:d.ecos.id,stage:d.ecos.stage}:null,clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()}
    profile.socialInbox=inbox25().filter(x=>x.kind!==d.kind||x.from!==d.from).slice(-49);profile.socialInbox.push(item);saveClub();alert57(item)
  }else if(!clanPacket57(d))return
  ch.send(JSON.stringify({ack:true}));refreshFriends57()
@@ -170,7 +170,9 @@ function handleRequest57(index,accept){
  if(!accept)return discard()
  if(d.kind==='team'){
    if(room||activeGame)throw Error('Saia da sala atual antes de entrar.')
-   const code=parseCode(d.code);discard();online=true;topoMode=false;openRoom(false,code)
+   const code=parseCode(d.code);
+   if(d.ecos&&!A.ecosSame(d.ecos,A.ecosEligible(profile,code)))throw Error('Você precisa estar na mesma etapa do Ecos do Núcleo.');
+   discard();online=true;topoMode=false;openRoom(false,code)
  }else if(d.kind==='friend'){
    send25(d.from,{kind:'accepted'},false,()=>{const f=A.load('friendIds',{});f[d.from]=d.name;A.save('friendIds',f);discard()})
  }else if(d.kind==='clan'){
@@ -200,7 +202,7 @@ socialAction=function(k,v){
  if(k==='s25accept'||k==='s25reject'){handleRequest57(+v,k==='s25accept');return true}
  if(k==='s25team'){
    if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
-   send25(v,{kind:'team',code:room.code});toast('Enviando convite…');return true
+   send25(v,{kind:'team',code:room.code,ecos:room.ecos||null});toast('Enviando convite…');return true
  }
  if(k==='s25tab'){clubTab57=v==='tower'?'roster':v;confirmClan57='';club();return true}
  if(k==='s25crest'&&crests57[+v]){

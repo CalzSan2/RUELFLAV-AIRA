@@ -96,7 +96,7 @@ function ecosMenu(ask=''){
  }else{
   const localOnly=typeof window!=='undefined'&&window.localAira
   info=A.modes[c.modes[stage]].info
-  controls='<div class="ecoActions88">'+btn('Solo','Jogar com bots','hot')+(localOnly?'':btn('Online','Buscar online'))+btn('Host','Criar equipe')+'</div><div class="ecoActions88">'+code+btn('Join','Entrar com código')+'</div>'
+  controls=room?.party?'<div class="ecoActions88">'+(room.host?btn('SelectTeam','Selecionar evento na equipe','hot'):btn('Team','Voltar à equipe','hot'))+'</div><p>Todos os aliados devem estar na mesma etapa.</p>':'<div class="ecoActions88">'+btn('Solo','Jogar com bots','hot')+(localOnly?'':btn('Online','Buscar online'))+btn('Host','Criar equipe')+'</div><div class="ecoActions88">'+code+btn('Join','Entrar com código')+'</div>'
  }
  panel('ecosMenu','Ecos do Núcleo','<section class="eco88">'+head+'<ol>'+stages+'</ol><section class="ecoFoot88"><p>'+info+'</p>'+controls+'</section><div class="ecoRules88">'+(done?'12 vitórias • 4 etapas':'Prêmio secreto permanente　/　3 derrotas eliminam　/　Empate não conta')+'</div></section>')
  if(typeof document!=='undefined'){
@@ -106,12 +106,57 @@ function ecosMenu(ask=''){
   if(ask)document.querySelector('.ecoFoot88 [data-do="ecosMenu"]')?.focus()
  }
 }
+// A free first attempt can be joined from an ordinary invitation. Joining alone
+// never charges, abandons a match or consumes a paid retry.
+A.ecosEligible=(p,code='',now=Date.now())=>{
+ if(!A.ecosOpen(now)||p.items?.includes('hero:36'))return null;
+ const e=A.ecosState(p);
+ if(!e)return {id:A.ecosConfig.id,stage:0};
+ if(e.pending&&(!code||e.pending.code!==code))return null;
+ return A.ecosDesc(p,now);
+};
+function ecosPartyEligible(s){return A.ecosEligible(profile,s.code)}
+function ecosPartyLabel(s){return 'Ecos do Núcleo • Etapa '+(s.ecos.stage+1)+'/4'}
+function ecosPartyCanReady(s){return !s.ecos||A.ecosValid(s.ecos,s.mode)&&A.ecosSame(s.ecos,ecosPartyEligible(s))&&!A.ecosState(profile)?.pending}
+function ecosPartyCommit(s){
+ if(!ecosPartyCanReady(s))return false;
+ if(s.ecos&&!A.ecosState(profile)){if(!A.ecosStart(profile))return false;ecosSave()}
+ return true;
+}
+function ecosSelectTeam(){
+ const s=room,d=A.ecosEligible(profile);
+ if(!s?.party||!s.entered||!s.host||s.live||s.spinning||s.resultOpen)return toast('Somente o líder de uma equipe livre pode selecionar o evento.');
+ if(!d||!A.ecosValid(d,A.ecosConfig.modes[d.stage]))return toast('Regularize a tentativa do evento primeiro.');
+ if(s.members.length>3)return toast('O evento permite até três aliados. Reduza a equipe.');
+ const incompatible=s.members.filter(m=>m.key!==0&&!A.ecosSame(d,m.ecosEligible));
+ if(incompatible.length)return toast('Etapa incompatível: '+incompatible.map(m=>cleanName(m.name)).join(', ')+'. Todos precisam estar na mesma etapa.');
+ if(!A.ecosState(profile)){A.ecosStart(profile);ecosSave()}
+ s.ecos=d;s.topo=false;s.rules={ranked:false,rapid:false,power:false,noSuper:false};
+ s.mode=mode=A.ecosConfig.modes[d.stage];s.map=map=0;ranked=false;topoMode=false;s.rankDrawn=false;
+ s.members.forEach((m,i)=>{m.id=i*2;m.ready=false;const ch=s.channels.get(m.key);if(ch)ch.slot=m.id});
+ s.members[0].ecosEligible=d;
+ closePanel();publish(s);
+}
+function ecosPartyStatus(s){
+ if(!s?.party||s.live)return;
+ const d=ecosPartyEligible(s);
+ if(s.host){const m=s.members.find(m=>m.key===0);if(m)m.ecosEligible=d;}
+ else sendPacket(s.uplink,{type:'ecosStatus',eligible:d});
+}
 function ecosPrepare(){if(!A.ecosOpen())return toast('Evento encerrado.');if(room||queueRun||activeGame||soloRankSpin)return toast('Saia da partida ou equipe antes de continuar.');const desc=A.ecosDesc(profile);if(!desc||A.ecosState(profile).pending)return toast('Inicie ou regularize sua tentativa.');topoMode=false;ranked=false;mode=A.ecosConfig.modes[desc.stage];map=0;return desc}
 function ecosPlaySolo(){const desc=ecosPrepare();if(!desc)return;online=false;soloRankSpin=true;const chosen=A.sinalArena(mode);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;if(!A.ecosSame(A.ecosDesc(profile),desc))return ecosMenu();map=chosen;const g=A.configure(A.create(mode,map,[A.member(profile)]),{});if(!A.ecosTag(g,desc))return ecosMenu();startGame(g,0)})}
 function ecosPlayOnline(){const desc=ecosPrepare();if(desc){if(window.localAira){toast('Busca automática requer o jogo online. Use Criar equipe ou Jogar com bots.');return ecosMenu()}return searchMatch(desc)}}
 function ecosPlayTeam(host){const code=host?makeCode():parseCode(el('ecosCode').value);const desc=ecosPrepare();if(!desc)return;online=true;return openRoom(host,code,false,null,false,desc)}
 function ecosResume(){const e=A.ecosState(profile),desc=A.ecosDesc(profile);if(!desc||!e?.pending||room||queueRun||activeGame)return toast('Não há partida pendente disponível.');const code=parseCode(el('ecosCode').value);if(e.pending.code&&code!==e.pending.code)return toast('Use o código da partida pendente.');mode=A.ecosConfig.modes[desc.stage];map=0;online=true;ranked=false;topoMode=false;return openRoom(false,code,false,null,false,desc)}
-function ecosContinue(){if(room&&!room.live)disconnectRoom(room);ecosMenu()}
+function ecosContinue(){
+ const s=room;
+ if(s?.party&&s.ecos&&!s.live&&!s.lobbyLost&&A.ecosOpen()&&A.ecosEligible(profile)){
+  s.resultOpen=false;s.done=false;s.entered=true;ecosPartyStatus(s);
+  if(s.host)publish(s);
+  ecosMenu();return;
+ }
+ if(s&&!s.live)disconnectRoom(s);ecosMenu()
+}
 function ecosAction(k){
  if(k==='ecosMenu'){ecosMenu();return true}
  if(k==='ecosContinue'){ecosContinue();return true}
@@ -126,6 +171,8 @@ function ecosAction(k){
   else toast('Confira o saldo e o prazo do desafio.')
   ecosMenu();return true
  }
+ if(k==='ecosSelectTeam'){ecosSelectTeam();return true}
+ if(k==='ecosTeam'){closePanel();home();roomDetails(room);return true}
  if(k==='ecosResume'){ecosResume();return true}
  if(k==='ecosAbandon'){ecosMenu('abandon');return true}
  if(k==='ecosSolo'){ecosPlaySolo();return true}
