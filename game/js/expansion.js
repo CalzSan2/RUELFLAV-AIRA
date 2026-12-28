@@ -1,5 +1,7 @@
 'use strict'
+A.modes[24]={name:'Duelo 1x1',icon:'swords',goal:3,info:'Dois Xunks, sem aliados. Faça 3 eliminações ou lidere o placar ao fim de 2 minutos.'}
 A.newSpawn=(s,p)=>{
+ if(s.mode===24&&!s.practice){p.x=p.team?10:-10;p.z=0}
  Object.assign(p,{dodge:0,dash:0,wake:0,eggBoost:false,rushBoost:false,streak:0,combo:0,chain:0,bounty:1,stolen:null})
  if(s.mode===11||s.mode===12){
    const side=p.team?1:-1
@@ -42,6 +44,7 @@ A.wave=s=>{
 A.gone=(s,p,lead=0)=>s.floor?.find(q=>Math.abs(p.x-q.x)<=A.W/7+.001&&Math.abs(p.z-q.z)<=A.H/5+.001)?.fall<=s.t+lead
 A.newGoals=(s,dt)=>{
  const m=s.mode
+ if(m===24)s.left=Math.max(0,s.left-dt)
  if(m===18){A.vaultGoals(s);return}
  if(m===17){
    const allies=s.players.slice(0,5).filter(p=>!p.dead),boss=s.players[5];
@@ -77,7 +80,7 @@ A.newGoals=(s,dt)=>{
    q.control=A.clamp(q.control+dt*n*.63,-1,1)
    if(q.owner===0&&q.control>=0||q.owner===1&&q.control<=0)q.owner=-1
    if(Math.abs(q.control)>=1)q.owner=q.control>0?1:0
-   if(q.owner>=0)s.score[q.owner]+=dt
+   if(q.owner>=0){s.score[q.owner]+=dt;for(const p of s.players)if(p.team===q.owner&&!p.dead&&!p.bag&&!p.flight&&A.dist(q,p)<3)A.credit611(p,dt)}
  }
  if(m===15){
    for(const p of s.players)if(!p.dead&&!p.flight&&A.gone(s,p))A.hit(s,p,null,dt*4100)
@@ -97,7 +100,8 @@ A.onKO=(s,v,p)=>{
  s.feed59=[s.lastKO,...(s.feed59||[]).slice(0,2)]
  if(!p)return
  p.streak++
- if(s.mode===10){s.score[p.team]+=v.bounty;p.bounty=Math.min(6,p.bounty+1)}
+ if(s.mode===24&&v.team!==p.team)s.score[p.team]++
+ if(s.mode===10){A.credit611(p,v.bounty);s.score[p.team]+=v.bounty;p.bounty=Math.min(6,p.bounty+1)}
  if(s.mode===11&&p.team)s.score[1]++
  if(s.mode===14){p.stolen=v.hero;s.score[p.team]++}
 }
@@ -148,7 +152,7 @@ A.initVaults=s=>{
 A.targets=(s,p)=>s.mode===18&&s.vaults?[...s.players,s.vaults[1-p.team]]:s.players;
 A.vaultHit=(s,q,p,damage,ticket)=>{
  if(s.winner!==null||!p||p.team===q.team||q.hp<=0||!Number.isFinite(damage)||damage<=0)return;
- const dealt=Math.min(q.hp,damage*(1+.035*(p.level-1))*(p.ultra?1.32:1));q.hp-=dealt;p.damage+=dealt;A.credit(s,p,ticket);s.score[p.team]=100000-q.hp;q.lastHit=s.t;A.fx(s,q,"#ffb34d",1.8);Object.assign(s.fx.at(-1),{damage:Math.round(dealt),target:q.id,source:p.id});
+ const dealt=Math.min(q.hp,damage*(1+.035*(p.level-1))*(p.ultra?1.32:1));q.hp-=dealt;p.damage+=dealt;A.credit(s,p,ticket);A.credit611(p,dealt);s.score[p.team]=100000-q.hp;q.lastHit=s.t;A.fx(s,q,"#ffb34d",1.8);Object.assign(s.fx.at(-1),{damage:Math.round(dealt),target:q.id,source:p.id});
  if(q.hp<=0){q.dead=1;s.winner=p.team;A.fx(s,q,'#ffca43',5)}
 };
 A.vaultGoals=s=>{if(s.winner!==null)return;for(const q of s.vaults)if(q.hp<=0)s.winner=1-q.team;};

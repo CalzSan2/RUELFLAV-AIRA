@@ -1,7 +1,7 @@
 'use strict'
 // Wide illustrated cards. Render the equipped 3D skin and frame the head from actual rig bounds.
 const gallery610=(()=>{
- const cache=new Map(),tones={Original:'#bcd2dc',Comum:'#82ecb8',Rara:'#5fd8ff','Épica':'#c594ff','Mítica':'#ff7397','Lendária':'#ffcf61',Secreta:'#99f6e1'}
+ const cache=new Map(),tones={Original:'#bcd2dc',Comum:'#82ecb8',Rara:'#5fd8ff','Épica':'#c594ff','Mítica':'#ff7397','Lendária':'#ffcf61',Secreta:'#99f6e1','Mega Rara':'#ff94d7'}
  const framing=[
  [1.55,-2],[1.65,-13],[1.74,-15],[1.64,-8],[1.58,-30],[1.45,0],[1.84,-9],[2.46,18],[2.5,24],
  [1.60,7],[1.72,-9],[2.55,27,5],[1.48,-3],[1.65,-14],[1.47,0],[1.59,-11],[1.37,0],[1.9,-17],
@@ -51,7 +51,7 @@ const gallery610=(()=>{
 })()
 
 let closetFilter610='Todas',closetOwned610=false,closetAll610=false
-const tiers610=['Todas','Original','Comum','Rara','Épica','Mítica','Lendária','Secreta']
+const tiers610=['Todas','Original','Comum','Rara','Épica','Mítica','Lendária','Secreta','Mega Rara']
 function closetAction610(k,v){
  if(k==='outfit610'){
   const [id,index]=v.split(':').map(Number)
@@ -82,7 +82,7 @@ function closetCards610(id,l){
  items.sort((a,b)=>Number(own(b))-Number(own(a))||tiers610.indexOf(a.tier)-tiers610.indexOf(b.tier)||a.id-b.id)
  const cards=items.map(v=>{
    const color=gallery610.tones[v.tier]||v.color,unlocked=own(v),equipped=unlocked&&v.i===(profile.skins[v.id]||0)
-   const text=equipped?'✓ Em uso':unlocked?'✓ Desbloqueada':!has('hero:'+v.id)?'Xunk bloqueado':v.price?icon(v.currency==='gems'?'gem':'coin')+v.price:v.key.startsWith('secret:')?'Recompensa':'Passe'
+   const text=equipped?'✓ Em uso':unlocked?'✓ Desbloqueada':!has('hero:'+v.id)?'Xunk bloqueado':v.event611?'Guardiões da Luz':v.price?icon(v.currency==='gems'?'gem':'coin')+v.price:v.key.startsWith('secret:')?'Recompensa':'Passe'
    return button('outfit610:'+v.id+':'+v.i,gallery610.art(v.id,v.i,color)+'<div class="caption610"><small style="color:'+color+'">'+v.tier+(closetAll610?' • '+esc25(A.heroes[v.id].name):'')+'</small><b>'+esc25(v.name)+'</b><em class="'+(unlocked?'owned':'')+'">'+text+'</em></div>',active(v.id===l.id&&v.i===l.i,'skin57 pic610'))
  }).join('')
  return heading+'<div class="chips610">'+filters+button('owned610',(closetOwned610?'✓ ':'')+'Só desbloqueadas',active(closetOwned610,'chip610 only610'))+'</div><div class="looks57">'+(cards||'<p class="empty610">Nenhuma skin com esses filtros. '+button('reset610','Limpar filtros','soft57')+'</p>')+'</div>'

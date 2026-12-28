@@ -98,7 +98,7 @@ function startGame(s,id){
  spectatorFree.reset();matchPresentation.reset();
  replay652.reset()
  penalty61.reset()
- topoReplay=false;netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
+ netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
  document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
  chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);follow(s.players[id])
  beginLineup(s,id)
@@ -169,7 +169,7 @@ function loop(now){
    render(visual,visual.players[focus],focus===myId?u:{a:visual.players[focus].angle,distance:5})
    if(s.school60)academy60.tick(s,dt)
    if(s.winner!==null&&!s.practice&&!online&&!advance54(s,null)){
-     finishScene(s,p,()=>{if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);topoReplay=!!s.topo;if(s.topo)topoScore(s,loot).catch(e=>toast(e.message));report(s,p,loot)}})
+     finishScene(s,p,()=>{if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);report(s,p,loot)}})
    }
  }
 }

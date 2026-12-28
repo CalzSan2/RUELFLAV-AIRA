@@ -5,12 +5,12 @@ A.tasks=(hero=0,day=Math.floor((Date.now()-10800000)/86400000))=>{
  const daily=[
    rotate([['Jogue 2 partidas','games',2],['Vença uma partida','wins',1],['Jogue 3 partidas','games',3]]),
    rotate([['Cause 4.000 de dano','damage',4000],['Elimine 3 adversários','kills',3],['Use o Super 2 vezes','supers',2],['Recupere 1.000 de vida','heals',1000]]),
-   rotate([['Jogue uma partida de Ruínas','ruins',1],['Fique entre os 10 melhores em Ruínas','topTen',1],['Elimine 1 rival em Ruínas','ruinKills',1],['Sobreviva por 45 s em Ruínas','survivor',1]]),
+   rotate([['Jogue um Duelo 1x1','mode24',1],['Complete dois duelos 1x1','mode24',2],['Vença no Duelo 1x1','duelWin',1]]),
    rotate([['Jogue Bola Explosiva','mode2'],['Jogue Sobrevivência Solo','mode1'],['Jogue Mata-mata','mode3'],['Jogue Mosaico','mode4'],['Jogue Sobrevivência Duo','mode7'],['Jogue Eclipse','mode6'],['Jogue Sobrevivência Trio','mode8']]),
    rotate([['Cause 12.000 de dano','damage',12000],['Elimine 6 adversários','kills',6],['Use o Super 4 vezes','supers',4],['Vença 2 partidas','wins',2]],2)
  ]
  return [
- ...daily.map(([name,key,n],i)=>[i===2?'Diária • Ruínas':'Diária',name,key,n||1,100+i*30,'day']),
+ ...daily.map(([name,key,n],i)=>[i===2?'Diária • Duelo':'Diária',name,key,n||1,100+i*30,'day']),
  ['Semanal','Elimine 10 adversários','kills',10,220,'week'],
  ['Semanal','Jogue 5 partidas','games',5,150,'week'],
  ['Semanal','Vença 6 partidas','wins',6,300,'week'],
@@ -24,8 +24,8 @@ A.tasks=(hero=0,day=Math.floor((Date.now()-10800000)/86400000))=>{
 ].map(([type,name,key,goal,coins,scope])=>({type,name,key,goal,coins,scope,id:key+scope+(scope==='day'?goal:'')}))
 }
 A.medals=[['Estreante','games',1],['Na mira','kills',20],['Campeão','wins',10],['Finalista','series',1],
- ['Explorador das ruínas','ruins',1],['Entre os dez','topTen',5],['Pódio do templo','topThree',3],
- ['Último de pé','ruinWins',1],['Rei das ruínas','ruinWins',10],['Caçador de relíquias','ruinKills',50],
+  ['Frente a frente','mode24',1],['Desafiante','mode24',10],['Duelo de elite','mode24',30],
+  ['Primeiro triunfo','duelWin',1],['Duelista','duelWin',10],['Lenda do duelo','duelWin',50],
  ['Sem cair','flawless',5],['Demolidor','damage',100000],['Poder total','supers',50],
  ['Artilharia','kills',100],['Lenda de Aira','wins',100],['Na prorrogação','football',10]]
 A.finish=(p,s,v)=>{
@@ -45,7 +45,7 @@ A.recordProgress=(p,s,v)=>{
  const win=s.winner===v.team,ruins=s.mode===16,champion=ruins&&win
  for(const scope of ['all','day','week','season']){
    const o=p[scope]
-   for(const [k,n] of Object.entries({games:1,wins:+win,kills:v.kills,damage:Math.floor(v.damage||0),heals:Math.floor(v.healing||0),supers:v.casts||0,
+   for(const [k,n] of Object.entries({games:1,duelWin:+(win&&s.mode===24),wins:+win,kills:v.kills,damage:Math.floor(v.damage||0),heals:Math.floor(v.healing||0),supers:v.casts||0,
       ['mode'+s.mode]:1,flawless:+(win&&!v.deaths),ruins:+ruins,ruinWins:+champion,ruinKills:ruins?v.kills:0,
       topTen:+(ruins&&v.place<=10),topThree:+(ruins&&v.place<=3),survivor:+(ruins&&(v.eliminatedAt??s.t)>=45),series:+(win&&s.mode===3),football:+(win&&s.mode===2),['win'+v.hero]:+win}))o[k]=(o[k]||0)+n
  }

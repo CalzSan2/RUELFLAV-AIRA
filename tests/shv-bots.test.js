@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{A}=require('../battle-engine').creat
 const rng=()=>{let seed=0x8945d731;return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}};
 const make=(hero=34)=>{const s=A.create(6,0,[hero,1,0,0,0,0].map(hero=>({hero})));s.walls=[];s.bushes=[];s.loot67=[];s.players.forEach((p,i)=>Object.assign(p,{x:i===0?-5:i===1?0:i%2?20:-20,z:i<2?0:10+i,spawnShield:0,shield:0,rest:999}));return s;};
 const step=(s,n,inputs=[])=>{for(let i=0;i<n;i++)A.step(s,inputs,1/60)};
-assert.equal(A.heroes.length,38);assert.equal(A.heroes[34].name,'SHV');assert.equal(A.looks(34).length,6);
+assert.equal(A.heroes.length,39);assert.equal(A.heroes[34].name,'SHV');assert.equal(A.looks(34).length,6);
 assert.deepEqual(Array.from(A.maintenanceHeroes),[7,8,11]);
 const profile=A.profile();profile.coins=50000;profile.items.push('hero:7','hero:8','hero:11','skin:7');profile.hero=7;A.roll(profile);assert.equal(profile.hero,0);assert(profile.items.includes('hero:7')&&profile.items.includes('skin:7'));
 for(const hero of A.maintenanceHeroes){assert.throws(()=>A.change(profile,'select',hero),/manutenção/);assert.throws(()=>A.change(profile,'equip','base:'+hero),/manutenção/);assert.equal(A.member(profile,hero).hero,0);assert.equal(A.create(3,0,[{hero,skin:1}],true).players[0].hero,0);}

@@ -59,7 +59,7 @@ A.wallList=s=>s.walls??=A.maps[s.map].blocks.map((b,i)=>({...b,id:i}));
 A.breakWalls=(s,q,r)=>{s.walls=A.wallList(s).filter(b=>{if(Math.hypot(Math.max(0,Math.abs(q.x-b.x)-b.w/2),Math.max(0,Math.abs(q.z-b.z)-b.h/2))>r)return true;A.fx(s,b,"#d9b48a",2);return false;});};
 A.solid=(s,x,z,r)=>A.wallList(s).some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)||!!s.doors?.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)
 
-A.capacity=mode=>mode===17?18:mode===16?30:mode===1||mode===7?10:mode===8?15:6
+A.capacity=mode=>mode===24?2:mode===17?18:mode===16?30:mode===1||mode===7?10:mode===8?15:6
 A.bounds=mode=>A.large(mode)?{W:95,H:66}:{W:A.W,H:A.H}
 
 
@@ -81,7 +81,7 @@ A.overtimeTransition=(state,s)=>{if(!s||s.mode!==2||s.penalties||s.footballPhase
 // A sala e o host usam as mesmas vagas. Reservas de chefes, monstros e torneios ficam fora.
 A.roomSlots610=s=>{
  const n=s.cup?.bracket?4:s.mode===12?3:s.mode===17?5:A.capacity(s.mode)
- return s.ecos||s.party&&s.rules?.ranked?[0,2,4]:Array.from({length:n},(_,i)=>i)
+ return s.ecos?[0,2,4]:s.party&&s.rules?.ranked?[0,2,4,1,3,5]:Array.from({length:n},(_,i)=>i)
 }
 A.roomTeams610=s=>s.cup||s.ecos||s.party&&s.rules?.ranked||[1,12,15,16,17].includes(s.mode)?[]:
  [...new Set(A.roomSlots610(s).map(slot=>A.team(s.mode,slot)))]
@@ -115,7 +115,7 @@ A.arrange610=(s,mode,ranked)=>{
  const limit=A.capacity(s.mode),players=s.members.filter(m=>m.id<limit),fans=s.members.filter(m=>m.id>=limit)
  const slots=A.roomSlots610({...s,mode,rules:{...s.rules,ranked}})
  if(players.length>slots.length)return false
- const keep=new Set(players.map(m=>m.id).filter(id=>slots.includes(id)))
+ const keep=ranked&&!s.rules.ranked?new Set():new Set(players.map(m=>m.id).filter(id=>slots.includes(id)))
  const free=slots.filter(id=>!keep.has(id))
  s.mode=mode;s.rules.ranked=ranked
  for(const m of s.members){

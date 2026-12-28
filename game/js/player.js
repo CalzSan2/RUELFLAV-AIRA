@@ -126,7 +126,7 @@ A.passPoint=(s,p,mate)=>{
 }
 A.droneHit=(s,p)=>{
  if(s.mode!==9||s.droneWait>0)return
- s.score[p.team]++;A.fx(s,s.target,'#ffce45',2)
+ A.credit611(p);s.score[p.team]++;A.fx(s,s.target,'#ffce45',2)
  s.droneWait=.65
  const n=s.score[0]+s.score[1]
  s.target=s.spots[(n*4)%s.spots.length]

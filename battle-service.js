@@ -67,7 +67,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if([...matches.values()].filter(m=>!m.ended).length>=maxMatches)throw Error('Servidor cheio. Tente novamente em instantes.');
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
-   if(!Number.isInteger(mode)||!A.modes[mode]||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
+   if(mode===16||msg.topo||!Number.isInteger(mode)||!A.modes[mode]||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
@@ -88,9 +88,10 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    }
    const players=[...participants.values()].filter(p=>!p.watch);
    if(!participants.has(ws.userId)||participants.get(ws.userId).watch||players.length<(cup?.bracket?4:2)||players.length>limit)throw Error('Quantidade de jogadores inválida.');
-   if(msg.party&&(rules.ranked||ecos)&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
+   if(msg.party&&ecos&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
    const bans=rules.ranked?[...new Set(Array.isArray(msg.bans)?msg.bans:[])]:[];
-   if(rules.ranked&&(bans.length!==2||bans.some(id=>!Number.isInteger(id)||!A.botHero(id)||players.some(p=>p.member.hero===id))))throw Error('Banimentos inválidos.');
+   if(rules.ranked&&(bans.length!==6||msg.bans.length!==6||bans.some(id=>!A.banAllowed611(id))))throw Error('Banimentos inválidos.');
+   for(const p of players)if(bans.includes(p.member.hero))Object.assign(p.member,{hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
    const m={id:randomUUID(),code,mode,map,rules,cup,ecos,topo:msg.topo===true,engine,arenaCode:map===9?msg.arenaCode:null,participants,bans,series:rules.ranked?[0,0]:null,round:0,frame:0,ended:false,emptySince:null,hostPeer:ws.airaId};
    beginRound(m);
    matches.set(m.id,m);rooms.set(code,m);
@@ -157,7 +158,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    broadcast(m,true);
    if(m.series){
      if(m.game.winner===0||m.game.winner===1)m.series[m.game.winner]++;
-     if(Math.max(...m.series)<2){m.phase='between';m.until=time+3000;return;}
+     if(Math.max(...m.series)<2){m.phase='between';m.until=time+6800;return;}
    }
    m.ended=true;m.phase='ended';m.expire=time+60000;
  }

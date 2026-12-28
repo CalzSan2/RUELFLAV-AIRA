@@ -90,7 +90,7 @@ wss.on('connection',ws=>{
    if(id.startsWith('aira-guest-')&&/^(ruelflav-v23-|ruelflav-p689r1-)/.test(p.to)){
      if(d?.type==='hello'&&d.member&&typeof d.member==='object'){
        ws.lobbyHost=p.to;ws.lobbyLink=p.id;ws.lobbyMember=d.member;ws.lobbyWatch=!!d.watch;
-     }else if(d?.type==='member'&&ws.lobbyHost===p.to&&ws.lobbyLink===p.id&&d.member&&typeof d.member==='object')ws.lobbyMember=d.member;
+     }else if((d?.type==='member'||d?.type==='repick611')&&ws.lobbyHost===p.to&&ws.lobbyLink===p.id&&d.member&&typeof d.member==='object')ws.lobbyMember=d.member;
    }
  }
  if(p.kind==='close'){

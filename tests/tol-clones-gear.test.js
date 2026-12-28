@@ -46,7 +46,7 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
 {
  // TOL never enters a current match; old selected profiles switch to Finn,
  // historical skin/gear ownership and recorded results stay untouched.
- assert.equal(A.heroes.length,38);assert.equal(A.rosterHeroes().length,36);assert.equal(A.rosterHeroes().filter(h=>A.playableHero(h.id)).length,33);
+ assert.equal(A.heroes.length,39);assert.equal(A.rosterHeroes().length,37);assert.equal(A.rosterHeroes().filter(h=>A.playableHero(h.id)).length,34);
  assert(A.isRetiredHero(35));assert(!A.isMaintenanceHero(35));assert(!A.playableHero(35));assert.equal(A.heroes[35].id,35);
  const profile=A.profile();profile.hero=35;profile.items.push('hero:35','tol5:35','gear:35','gange:35');
  profile.skins[35]=5;profile.training[35]={level:8,mastery:137,talent:1};profile.log.push({hero:35,result:'Vitória'});
@@ -58,13 +58,13 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
  for(let mode=0;mode<A.modes.length;mode++){const s=A.create(mode,0,[{hero:35,skin:5,hasGear:true,gange:true}]);assert(s.players.every(x=>x.hero!==35),'retired from mode '+mode);assert.equal(s.players[0].hero,0);}
  assert(!A.offers.some(o=>A.isRetiredItem(o[0])));assert(!A.looksAll.some(l=>l.id===35));assert.equal(A.looks(35).length,6);
  for(let day=1;day<100;day++)assert(A.dailyLooks(day,profile).every(x=>x.id!==35));
- assert(A.casinoGroups(profile).every(g=>g.keys.every(k=>!A.isRetiredItem(k))));
+ assert(A.offers.every(([k])=>!A.isRetiredItem(k)));
  for(const key of ['hero:35','gear:35','gange:35','tol1:35','tol5:35','base:35']){
    assert.throws(()=>A.change(profile,'buy',key),/retirado/);
    assert.throws(()=>A.change(profile,'equip',key),/retirado/);
  }
  assert.throws(()=>A.change(profile,'select',35),/retirado/);assert.throws(()=>A.upgrade(profile,35),/retirado/);
- const newP=A.profile();A.give(newP,'hero:35');assert(!newP.items.includes('hero:35'));assert.throws(()=>A.casinoGrant(newP,'hero:35'),/retirado/);
+ const newP=A.profile();A.give(newP,'hero:35');assert(!newP.items.includes('hero:35'));assert.throws(()=>A.change(newP,'buy','hero:35'),/retirado/);
  assert.equal(A.heroes[2].damage,820);
 }
 {
@@ -91,6 +91,6 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
   A.actionPower(s,p,{gear:true});assert.equal(p.hp,health);assert.equal(v.hp,vhp);assert(!s.shots.length&&!s.drops.length&&!s.storms.length);
   assert(p.gearReady65>s.t);A.fireBasic(s,p,{a:0,distance:Math.min(6,h.range)});assert.equal(p.gearReady65,0);assert(Number.isFinite(p.cd));
  }
- assert.equal(A.basicGear65.length,38);assert.equal(A.gear56.length,38);assert.equal(A.wakes.length,38);
+ assert.equal(A.basicGear65.length,39);assert.equal(A.gear56.length,39);assert.equal(A.wakes.length,39);
 }
 console.log('TOL + SHV: all playable copied basics, Dentão, Zíper, CD, Valdete, Gente Boa, SHV, retired TOL blocked everywhere, historical glue replay, 36 legacy gear IDs: OK.');

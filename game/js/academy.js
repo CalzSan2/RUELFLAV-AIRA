@@ -11,7 +11,7 @@ const academy60=(()=>{
  ['.nav [data-do="shop"]','Loja pessoal','Resgate o presente diário. Compre Xunks, skins e pacotes com moedas ou Vandais. As ofertas mudam à meia-noite de Brasília.'],
  ['[data-do="missions"]','Missões','Veja o objetivo de cada missão e resgate os prêmios. As bolinhas vermelhas contam quantas recompensas estão prontas.'],
  ['[data-do="pass"]','Passe Aira','Ganhe XP para avançar pelos patamares. Abra os baús RVM e resgate a trilha grátis. A trilha premium exige Vandais. Confira o tempo restante.'],
- ['.feature56','História e eventos','Use as setas para alternar entre História, Ruínas e os eventos disponíveis. '+(A.ecosOpen()?'No Ecos do Núcleo, vença três vezes em cada uma das quatro etapas antes da terceira derrota.':'Em Ruínas, fuja da névoa e fique na área segura.')],
+ ['.feature56','História e eventos','Use as setas para alternar entre História e os eventos disponíveis. '+(A.ecosOpen()?'No Ecos do Núcleo, vença três vezes em cada uma das quatro etapas antes da terceira derrota.':'Em Ruínas, fuja da névoa e fique na área segura.')],
  ['[data-do="team"]','Equipe e amigos','Abra Equipe para criar ou entrar em uma sala com código. Convide em Amigos pelo ID AIRA. Escolha seu Xunk e confirme Pronto antes da partida.'],
  ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Em Doações, envie presentes. A Central reúne o ranking e outras atividades.'],
  ['[data-do="settings"]','Controles e ajuda','Ajuste gráficos, áudio e teclas. Em Ajuda, você pode repetir este treino. Consulte Notícias para acompanhar novidades.'],
@@ -72,7 +72,7 @@ const academy60=(()=>{
  ['Pênalti de ataque','Na cobrança, pressione o botão esquerdo, risque para um canto e solte. O goleiro não vê sua escolha antecipadamente.','Riscar e soltar','Segurar Shift'],
  ['Pênalti de defesa','Como goleiro, risque na direção em que quer saltar. Em Modos, abra Esportes para praticar os pênaltis em 3D.','Escolher o canto','Esperar o traço rival'],
  ['Sobrevivência','Em dupla ou trio, proteja o aliado caído e fique perto dele para reanimá-lo. No solo, priorize cobertura.','Ficar perto','Afastar-se'],
- ['Ruínas','Observe o limite da área segura e mude de posição antes que a névoa alcance você. Há baús de vitória no evento.','Ir à área segura','Seguir a névoa'],
+ ['Duelo 1x1','Vença seu rival três vezes ou lidere o placar ao fim dos dois minutos.'],
  ['Convite para jogar','Abra Amigos e use o ID AIRA do jogador. Para entrar numa sala, use o código enviado pelo líder da equipe.','Código da sala','ID do clã'],
  ['Antes de dar Pronto','Escolha seu Xunk no lobby, confira o modo e confirme Pronto. Combine os papéis antes da busca.','Pronto','Sair da equipe']
  ]

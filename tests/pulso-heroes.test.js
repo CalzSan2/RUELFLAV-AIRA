@@ -9,7 +9,7 @@ const make=(id,enemy=30)=>{
 };
 const set=(p,x,z,a=0)=>Object.assign(p,{x,z,angle:a,spawnShield:0,shield:0,rest:99,vx:0,vz:0});
 const step=(s,n,inputs=[])=>{for(let i=0;i<n;i++)A.step(s,inputs,1/60)};
-assert.equal(A.heroes.length,38);
+assert.equal(A.heroes.length,39);
 for(const [id,name,rarity] of [[29,'Nimbo',3],[30,'Tatuí',4],[31,'Lúmina',5]]){
  assert.equal(A.heroes[id].name,name);assert.equal(A.heroes[id].rarity,rarity);
  assert.equal(A.looks(id).length,4);assert.equal(new Set(A.looks(id).map(x=>x.key)).size,4);

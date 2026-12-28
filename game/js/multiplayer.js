@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-6.8.10','1')}catch{}
+ try{localStorage.setItem('aira-news-6.8.11','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 6.8.10','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Cores da Arena</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 6.8.11','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Guardiões da Luz</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){

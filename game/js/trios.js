@@ -15,7 +15,7 @@ A.trios=Object.freeze([
  {key:'mares',name:'Corrente das Marés',theme:'Água, bolhas e recifes',color:'#54c7f7',members:[14,25,32],next:[]},
  {key:'ventos',name:'Mensageiros do Vento',theme:'Pilotos, voo e ilhas suspensas',color:'#b7edff',members:[10,29],next:['Um viajante do céu ou piloto das ilhas']},
  {key:'brinquedos',name:'Encanto dos Brinquedos',theme:'Objetos animados e companheiros alegres',color:'#ffd197',members:[9,26],next:['Um brinquedo que ganhou vida']},
- {key:'essencias',name:'Relíquias das Essências',theme:'Artefatos e memórias de poderes perdidos',color:'#adff9a',members:[37],next:['Um guardião de relíquias','Um viajante das memórias']},
+ {key:'essencias',name:'Relíquias das Essências',theme:'Artefatos e memórias de poderes perdidos',color:'#adff9a',members:[37,38],next:['Um viajante das memórias']},
  {key:'musica',name:'Ritmo da Arena',theme:'Música, instrumentos e batidas',color:'#ee81bc',members:[28],next:['Um Xunk de cordas','Um Xunk de sopro ou teclado']}
 ].map(t=>Object.freeze({...t,members:Object.freeze(t.members),next:Object.freeze(t.next)})));
 A.trioOf=id=>A.trios.find(t=>t.members.includes(id))||null;

@@ -41,7 +41,7 @@ function weyRig(a,body,head,skin){
 function model(parent,id,skin=0,matchStyle=false){
  const rig=rawModel60(parent,id,skin)
  const compact=matchStyle||parent===scene||parent.isGroup
- if(id===A.collectorId||id===A.secretHeroId||id===5||id===16||id===25||id===26||id===A.tolId||id===A.shvId||A.sinalHero?.(id)||A.pulsoHero?.(id))return atelier88(rig,id,skin,compact)
+ if(id===A.irisId||id===A.collectorId||id===A.secretHeroId||id===5||id===16||id===25||id===26||id===A.tolId||id===A.shvId||A.sinalHero?.(id)||A.pulsoHero?.(id))return atelier88(rig,id,skin,compact)
  return atelier88(realism61(tailor60(rig,id,skin,compact),id,skin,compact),id,skin,compact)
 }
 function rawModel60(parent,id,skin){

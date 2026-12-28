@@ -47,7 +47,7 @@ A.sportServe=(s,team,reassign=false)=>{const b=s.ball,sp=s.sports,server=s.playe
  const side=team?1:-1;if(!reassign){server.x=side*17;server.z=0;}delete sp.servePending;Object.assign(b,{owner:server.id,x:server.x,z:server.z,y:1.6,vx:0,vz:0,vy:0,lock:0,sender:-1,kind:'serve'});sp.serveTeam=team;sp.serveUntil=s.t+4;sp.lastTeam=-1;sp.touches=0;sp.heldAt=s.t;sp.shot=false;return true;
 };
 A.volleyReach=(s,p)=>s.mode===VOLLEY&&!p.tolFall&&s.sports.servePending==null&&s.sports.pointUntil<=s.t&&s.ball.owner<0&&s.ball.lock<=0&&A.dist(p,s.ball)<(p.bot?1.85:2.1)&&s.ball.y<(p.bot?3.9:4.25)&&s.ball.y>.12;
-function point(s,team,n=1){const sp=s.sports;s.score[team]+=n;const finisher=s.players[s.ball.sender];sp.scorer=finisher&&finisher.team===team?finisher.id:-1;
+function point(s,team,n=1){const sp=s.sports;s.score[team]+=n;const finisher=s.players[s.ball.sender];sp.scorer=finisher&&finisher.team===team?finisher.id:-1;if(sp.scorer>=0)A.credit611(finisher,n);
  sp.pointText=(team?'VERMELHO':'AZUL')+' +'+n+(sp.scorer>=0?' • '+(finisher.name||A.heroes[finisher.hero].name):'');sp.pointUntil=s.t+1.5;sp.shot=false;A.fx(s,s.ball,'#ffe69a',3);Object.assign(s.ball,{owner:-1,vx:0,vz:0,vy:0,y:.48});if(s.mode===VOLLEY)sp.nextServe=team;else Object.assign(s.ball,{x:team===0?11:-11,z:0,lock:.2,sender:-1,kind:'reset',noPickup:-1,noPickupUntil:0});
  if(s.mode===BASKET&&(s.score[team]>=21||sp.overtime))s.winner=team;
  if(s.mode===VOLLEY&&((s.score[team]>=15&&s.score[team]-s.score[1-team]>=2)||s.score[team]>=21||sp.overtime))s.winner=team;

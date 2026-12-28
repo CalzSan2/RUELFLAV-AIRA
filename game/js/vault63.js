@@ -10,7 +10,7 @@ function vaultPage64(c,ruins=false){
  const status=max?'Abertura garantida':c.sealed?'Selo utilizado':'1 selo disponível'
  const next=ruins?(profile.ruinChests?button('ruinVault','Próximo baú','btn hot'):button('ruins','Voltar ao evento','btn hot')):button('pass','Voltar ao passe','btn hot')
  const reward=r?'<div class="loot64"><div class="prize">'+[['coin',r.coins,'Moedas'],['gem',r.gems,'Vandais'],['star',r.xp,'XP']].map(([k,n,t],j)=>'<span style="--j:'+j+'">'+icon(k)+'<b>'+n+'</b>'+t+'</span>').join('')+'</div>'+skinPrize(r.skin)+'</div>'+next:''
- return '<div class="vault" data-level="'+i+'" style="--a:'+accent+'"><small>'+(ruins?'RUÍNAS · '+profile.ruinChests+' RESTANTES':'PASSE AIRA · PATAMAR '+(chestIndex+1))+'</small><h2>'+heading+'</h2><div class="steps64">'+meter+'</div>'+
+ return '<div class="vault" data-level="'+i+'" style="--a:'+accent+'"><small>'+(ruins?'BAÚS RVM · '+profile.ruinChests+' RESTANTES':'PASSE AIRA · PATAMAR '+(chestIndex+1))+'</small><h2>'+heading+'</h2><div class="steps64">'+meter+'</div>'+
  button(action,'<span>Baú RVM</span>','bigChest',!!r)+
  (r?reward:'<div class="odds64"><b>'+status+'</b> · '+(max?'Toque para revelar seu tesouro.':'78% de avanço · 22% de abertura')+'</div><div class="actions64">'+(!c.sealed&&!max?button(seal,'Usar selo · +1 garantido','btn'):'')+button(action,max?'Abrir baú':'Tentar a sorte','btn hot')+'</div>')+'</div>'
 }

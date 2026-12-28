@@ -106,6 +106,7 @@ function bindChannel(s,ch){
    if(!s.host){if(s.live){topoBlocked=true;topoOverlay('Conexão perdida.','Reconectar',topoReconnect);return}return failRoom(s,'O anfitrião saiu ou a conexão foi perdida.')}
    if(id===null)return
    s.channels.delete(id);delete s.inputs[ch.slot]
+   if(s.draft611){clearTimeout(s.draft611.timer);s.draft611=null;draftState611=null;s.spinning=false;selection54=null;closePanel()}
    if(s.cup?.bracket&&ch.slot<4&&!s.cup.complete&&(s.live||s.cup.winners.length))return failRoom(s,'Um participante saiu das eliminatórias.')
    if(s.live){
      if(ch.slot<A.capacity(s.mode)){const p=activeGame.players[ch.slot];p.bot=true;toast(p.name+' saiu. Um bot assumiu.')}
@@ -128,7 +129,7 @@ function bindChannel(s,ch){
          if(s.ecos&&(!A.ecosValid(s.ecos,s.mode)||d.watch||!A.ecosSame(s.ecos,d.ecosEligible||d.ecos))||!s.ecos&&d.ecos)return rejectPeer(ch,'Evento incompatível. Confira a etapa do Ecos do Núcleo.');
          if(s.ecos&&s.party&&!s.live&&s.members.length>=3)return rejectPeer(ch,'Equipe do evento cheia.');
          if(s.spinning)return rejectPeer(ch,'Sorteio em andamento');
-         if(s.party&&s.rules.ranked&&!d.watch&&s.members.length>=3)return rejectPeer(ch,'Equipe ranqueada cheia');
+
          if(s.renderNet&&s.matchActive)return rejectPeer(ch,'Partida em andamento. Use o código para reconectar.');
          if(s.live&&!d.watch){const m=s.members.find(m=>m.rejoin===d.rejoin&&m.accountId===d.member?.accountId);if(!m)return rejectPeer(ch,'Partida em andamento.');id=m.key;const old=s.channels.get(id);if(old&&old!==ch){s.channels.delete(id);old.close()}s.channels.set(id,ch);ch.slot=m.id;activeGame.players[m.id].bot=false;ch.last=performance.now();return;}
          if(s.members.filter(m=>d.watch?m.id>=A.capacity(s.mode):m.id<A.capacity(s.mode)).length>=(d.watch?2:s.cup?.bracket?4:s.mode===17?5:s.mode===12?3:A.capacity(s.mode)))return rejectPeer(ch,'Sala cheia')
@@ -140,6 +141,8 @@ function bindChannel(s,ch){
          if(slot===undefined)return rejectPeer(ch,'Sala cheia')
          s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:d.ecosEligible||d.ecos||null});s.channels.set(id,ch);ch.slot=slot
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
+       }else if(!s.live&&s.draft611){
+         if(d.type==='ban611'||d.type==='repick611')draftVote611(s.draft611,s.members.find(m=>m.key===id)?.id,d)
        }else if(!s.live&&d.type==='ecosStatus'){
  const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosConfig.modes[q.stage])?{id:q.id,stage:q.stage}:null;m.ready=false;if(!s.resultOpen)publish(s)}
  }else if(!s.live&&d.type==='member'){
@@ -156,7 +159,7 @@ function bindChannel(s,ch){
        }
        return
      }
-     if(d.type==='draft54'&&!s.live&&s.rules.ranked){draft54(s);return}
+     if(d.type==='draft611'&&!s.live&&s.rules.ranked){draftPage611(s,d);return}
      if(d.type==='rankSpin'&&!s.live){showRankSpin(s,d.mode,d.map);return}
      if(d.type==='social'){receiveSocial(s,d);return}
      if(d.type==='chat'){addChat(s,d,d.text);return}
@@ -169,7 +172,7 @@ function bindChannel(s,ch){
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper}
-       if(!Number.isInteger(d.mode)||!A.modes[d.mode]||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
+       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.modes[d.mode]||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
@@ -228,7 +231,7 @@ function sendLobby(s,m){
 }
 function publish(s){
  if(s!==room||s.live||s.matchActive||s.dedicatedPending)return
- if(s.resultOpen)return;
+ if(s.resultOpen||s.draft611)return;
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
  if(s.ecos)s.members[0].ecosEligible=ecosPartyEligible(s);
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
@@ -253,7 +256,7 @@ function publish(s){
  }
 }
 function lobbyAction(s,key,cmd,target){
- if(s.live||s.spinning)return
+ if(s.live||s.spinning||s.draft611)return
  const m=s.members.find(v=>v.key===key)
  if(!m||m.id>=A.capacity(s.mode))return
  if(cmd==='rematch')m.ready=true
@@ -312,7 +315,7 @@ function finishPeer(s,game){
  const watch=s.watch||s.bench,me=game.players[watch?game.duel?.[0]??0:s.me]
  let loot={xp:90,coins:30,trophies:0}
  if(!watch){
-   loot=A.finish(profile,game,me);topoScore(game,loot).catch(e=>toast(e.message))
+   loot=A.finish(profile,game,me)
  }
  recordMatch(s,game)
  if(s.host&&s.departed?.size)s.members=s.members.filter(m=>!s.departed.has(m.key));

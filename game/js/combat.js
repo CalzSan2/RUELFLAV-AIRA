@@ -178,7 +178,8 @@ A.fireBasic=(s,p,u={})=>{
    if(mod65)p.gearReady65=0
    p.fix--;const phase67=2-p.fix
    p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
-   if(p.hero===A.collectorId){A.collectorCast(s,p,false,u,false);}
+   if(p.hero===A.irisId){A.irisCast611(s,p,false,false,mod65?.lens611)}
+   else if(p.hero===A.collectorId){A.collectorCast(s,p,false,u,false);}
    else if(p.hero===A.secretHeroId){A.felixCast(s,p,false,u,false);}
    else if(p.hero===A.tolId){A.tolCast(s,p,false,u,false,mod65);}
    else if(p.hero===A.shvId){A.shvCast(s,p,false,u);}
@@ -331,6 +332,7 @@ function act(s,p,u,dt){
    if(id===A.shvId&&!A.playableHero(p.shvLast?.hero))return;
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
+   if(id===A.irisId){A.irisCast611(s,p,true,boost);return}
    if(id===A.collectorId){A.collectorCast(s,p,true,u,boost);return;}
    if(id===A.secretHeroId){A.felixCast(s,p,true,u,boost);return;}
    if(id===A.tolId){A.tolCast(s,p,true,u,boost);return;}
@@ -415,7 +417,7 @@ function objectives(s,dt){
    for(const p of alive){
      if(!p.carrying&&A.dist(p,s.bases[p.team])<2.25){p.carrying=true;A.fx(s,p,'#44ccff')}
      if(p.carrying&&A.dist(p,s.target)<1.85){
-       p.carrying=false;p.sinalDeliveries=(p.sinalDeliveries||0)+1;s.score[p.team]++;A.fx(s,p,'#ffcb33',2)
+       p.carrying=false;p.sinalDeliveries=(p.sinalDeliveries||0)+1;A.credit611(p);s.score[p.team]++;A.fx(s,p,'#ffcb33',2)
        s.target=s.spots[(s.score[0]+s.score[1])%s.spots.length]
      }
    }
@@ -454,7 +456,7 @@ function objectives(s,dt){
    if(Math.abs(b.x)>=s.W+.25&&Math.abs(b.z)<3.05){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
      if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
-     s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
+     A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
      s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.goalTime=s.t;s.lastGoal=b.x>0?0:1
      Object.assign(b,{owner:-1,vx:0,vz:0});s.goalPause=3.6;s.goalScorer=last.id;s.goalDest=null;s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:b.x,z:b.z};
    }
@@ -463,7 +465,7 @@ function objectives(s,dt){
    if(tick)s.tileTime+=4
    for(const cell of s.tiles){
      const touch=alive.filter(v=>A.dist(cell,v)<1.38)
-     if(touch.length&&touch.every(v=>v.team===touch[0].team))cell.owner=touch[0].team
+     if(touch.length&&touch.every(v=>v.team===touch[0].team)&&cell.owner!==touch[0].team){cell.owner=touch[0].team;for(const v of touch)A.credit611(v)}
      if(tick&&cell.owner!==-1)s.score[cell.owner]++
    }
  }else if(s.mode===5){
@@ -471,7 +473,7 @@ function objectives(s,dt){
      const on=s.pair.every(q=>alive.some(v=>v.team===team&&A.dist(v,q)<2.15))
      s.hold[team]=on?s.hold[team]+dt:0
      if(s.hold[team]>=2){
-       s.score[team]++;s.hold=[0,0]
+       for(const v of alive)if(v.team===team&&s.pair.some(q=>A.dist(v,q)<2.15))A.credit611(v);s.score[team]++;s.hold=[0,0]
        for(const q of s.pair)A.fx(s,q,'#abff52',2)
        const i=(s.score[0]+s.score[1])%4
        s.pair=[s.spots[i*2+1],s.spots[i*2+2]]
@@ -481,7 +483,7 @@ function objectives(s,dt){
  }else if(s.mode===6){
    if(s.t>=s.nextPulse){
      for(const p of alive){
-       if(A.dist(p,s.target)<=3.75){s.score[p.team]++;A.fx(s,p,'#fff464',2)}
+       if(A.dist(p,s.target)<=3.75){A.credit611(p);s.score[p.team]++;A.fx(s,p,'#fff464',2)}
        else A.hit(s,p,null,1000)
      }
      s.nextPulse+=9;s.target=s.spots[(s.nextPulse/9-1)%s.spots.length]
@@ -610,7 +612,7 @@ A.step=(s,inputs,dt)=>{
      if(b.power&&[0,6].includes(owner.hero))A.breakWalls(s,b,b.r);
      const barrier=s.doors.find(d=>d.snHits>0&&Math.abs(b.x-d.x)<d.w/2+b.r*.65&&Math.abs(b.z-d.z)<d.h/2+b.r*.65);
      if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
-     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce)return false;b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
+     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
      const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
      if(clone){if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
@@ -693,7 +695,7 @@ A.penaltyStep=(s,inputs,dt)=>{
  const q=s.penalties,team=q.team,side=team?-1:1,ball=s.ball
  s.t+=dt;q.elapsed+=dt
  function finish(goal,note){
-  q.taken[team]++;if(goal)q.score[team]++
+  q.taken[team]++;if(goal){q.score[team]++;A.credit611(s.players[q.shooter])}else if(/defe/i.test(note)){const keeper=s.players[q.keeper];keeper.penSaved611=(keeper.penSaved611||0)+1}
   q.history[team].push(goal);q.result=note;q.phase='result';q.delay=2.1;q.flying=false
   ball.vx=ball.vz=0;penPrivate61.delete(q)
  }
@@ -928,6 +930,7 @@ const snRandom=p=>{const pool=A.snPowers.filter(h=>h.id!==p.snForm&&h.id!==30&&h
 const snNearest=(s,p,r)=>s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&A.canSee(p,v)&&A.dist(p,v)<=r&&!(v.snFlightUntil>s.t)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
 function snBorrow(s,p,id,power,u,boost=false,depth=0){
  id=snSafeCopy(id);
+ if(id===A.irisId)return A.irisCast611(s,p,power,boost);
  if(id===A.collectorId)return A.collectorCast(s,p,power,u,boost);
  if(id===A.secretHeroId)return A.felixCast(s,p,power,u,boost);
  if(id===A.shvId)return A.shvCast(s,p,power,u,boost);

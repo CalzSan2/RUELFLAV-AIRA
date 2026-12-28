@@ -21,77 +21,96 @@ window.addEventListener('airaMenusReady',()=>setInterval(refreshCalendar,1000),{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()})
 function shop(){
  const p=A.roll(profile)
- const tabs=['Destaques','Xunks','Pacotes','Estilo','Moedas e XP','Cassino AIRA'].map((t,i)=>button('market:'+i,t,active(i===marketPage,'tab'))).join('')
- const cost=(n,c)=>c==='xp'?n+' XP':icon(c==='gems'?'gem':'coin')+' '+n
- const pay=(k,n,c)=>button('buy:'+k,cost(n,c),'btn hot')
- const shelf=(cards,cl='')=>'<div class="shelves '+cl+'">'+cards.join('')+'</div>'
- const head=(title,text)=>'<div class="marketHead"><h2>'+title+'</h2><small>'+text+'</small></div>'
- const card=(color,img,label,title,info,action,cls='merch')=>'<article class="'+cls+'" style="--accent:'+color+'"><div class="merchArt">'+img+'</div><div><small>'+label+'</small><h3>'+title+'</h3>'+info+action+'</div></article>'
+ if(!Number.isInteger(marketPage)||marketPage<0||marketPage>4)marketPage=0
+ const cash=(n,c='coins')=>(c==='xp'?icon('star'):icon(c==='gems'?'gem':'coin'))+' '+n.toLocaleString('pt-BR')+(c==='xp'?' XP':'')
+ const tabs=['Destaques','Xunks','Pacotes','Estilo','Trocas'].map((label,i)=>button('market:'+i,icon(['star','heroes','chest','wardrobe','gem'][i])+label,active(i===marketPage,'tab611'))).join('')
+ const buy=(key,n,c='coins',action='buy',old=0)=>button('order611:'+action+':'+key,cash(n,c)+(old?' <s>'+old.toLocaleString('pt-BR')+'</s>':''),'price611')
+ const heading=(title,sub='')=>'<div class="shelfTitle611"><h2>'+title+'</h2><small>'+sub+'</small></div>'
+ const shelf=(cards,cl='')=>'<div class="stock611 '+cl+'">'+cards.join('')+'</div>'
+ const item=(art,label,name,sub,action,color='#ffdc8f',cls='')=>'<article class="item611 '+cls+'" style="--tone:'+color+'">'+art+'<div class="info611"><small>'+label+'</small><h3>'+esc25(name)+'</h3>'+(sub?'<p>'+esc25(sub)+'</p>':'')+action+'</div></article>'
  const pack=(id,lead=false)=>{
-   const kit=A.kit(p,id),full=!kit.keys.length
-   const details=(full?A.kits[id].keys:kit.keys).map(A.item).join(' + ')
-   return card('#db87ff',art(kit.hero,kit.skin),full?'Coleção completa':'Pacote • −25%',kit.name,'<p>'+details+'</p>',button('kit:'+id,full?'Adquirido':cost(kit.price)+' <s>'+kit.full+'</s>','btn hot',full),lead?'cargo':'merch')
+  const kit=A.kit(p,id),full=!kit.keys.length
+  const desc=(full?A.kits[id].keys:kit.keys).map(A.item).join(' + ')
+  return item(gallery610.art(kit.hero,kit.skin,'#d68bff'),full?'Pacote completo':(lead?'Oferta do dia　':'Pacote　')+'−25%',kit.name,desc,full?button('wardrobe:'+kit.hero,'Ver coleção','view611'):buy(id,kit.price,'coins','kit',kit.full),'#ffcdf6',lead?'big611':'')
  }
  let html=''
  if(marketPage===0){
-   const got=p.giftDay===p.day.period
-   html='<div class="storeLead">'+pack((p.day.period+A.storeSeed(p,"kit"))%A.kits.length,true)+card('#6affe3',chestArt(6,got),'Todo dia • 00h de Brasília','Presente diário','<p>75 moedas + 10 Vandais + 50 XP</p>',got&&p.giftReceipt?.day===p.day.period?button('giftReceipt','Presente recebido • Ver','btn hot'):button('gift',got?'Resgatado':'Resgatar grátis','btn hot',got),'dailyGift')+'</div><div class="casinoLead"><div><small>SORTEIO VIRTUAL • 15% PRÊMIO</small><h3>Cassino AIRA</h3><p>50 de ouro por giro • 15% prêmio e 85% sem prêmio.</p></div>'+button('market:5','Ver roleta e chances','btn hot')+'</div>'
-
-   html+=head('Ofertas do dia','Novas skins à meia-noite de Brasília')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
-     const owned=has(l.key),unlocked=has('hero:'+l.id)
-     return card(l.color,art(l.id,l.i),A.heroes[l.id].name+' • −30%',l.name,unlocked?'':'<p>Xunk vendido à parte</p>',owned?button('wardrobe:'+l.id,'Ver skin'):button('deal:'+l.key,cost(Math.floor(l.price*7/10))+' <s>'+l.price+'</s>','btn hot'))
-   }))+'<div class="tabs">'+button('extras',icon('star')+' Edições especiais','btn hot')+button('wardrobe',icon('wardrobe')+' Ver todas as skins')+'</div>'
+  const got=p.giftDay===p.day.period
+  const gift=item('<div class="freeChest611">'+chestArt(6,got)+'</div>',got?'Recebido hoje':'Grátis • Todo dia','Presente diário','75 de ouro, 10 Vandais e 50 XP',got?button('giftReceipt','✓ Ver recibo','view611',!p.giftReceipt):button('gift','Resgatar agora','price611'),'#a3ffe2','gift611')
+  const first=(p.day.period+A.storeSeed(p,'kit'))%A.kits.length
+  const best=A.kits.map((_,i)=>(first+i)%A.kits.length).find(i=>A.kit(p,i).keys.length)
+  html='<div class="lead611">'+pack(best??first,true)+gift+'</div>'
+  html+=heading('Skins do dia','30% de desconto • Seleção pessoal')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
+   const own=has(l.key),hero=A.heroes[l.id],color=gallery610.tones[l.tier]||l.color
+   return item(gallery610.art(l.id,l.i,color),hero.name+' • '+l.tier,l.name,has('hero:'+l.id)?'':'Xunk vendido à parte',own?button('outfit610:'+l.id+':'+l.i,'Ver skin','view611'):buy(l.key,Math.floor(l.price*7/10),'coins','deal',l.price),color,'deal611')
+  }),'deals611')
  }else if(marketPage===1){
-   html=shelf(A.rosterHeroes().filter(h=>!h.origin).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id))).map(h=>{
-     const key='hero:'+h.id,on=p.hero===h.id
-     return card(A.colors[h.rarity],button('focus:'+h.id,xunkPortrait(h.id,p.skins[h.id]),'viewXunk'),A.rarities[h.rarity],h.name,'<p>'+h.role+'</p>',h.maintenance?button('focus:'+h.id,'EM MANUTENÇÃO','btn',true):has(key)?button('select:'+h.id,on?'Em uso':'Selecionar','btn',on):h.story?button("story","História • "+h.story):pay(key,h.price,h.currency||(h.rarity>=6?'gems':'coins')))
-   }))
+  const catalog=A.rosterHeroes().filter(h=>!h.origin&&!h.event611).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id)))
+  html='<div class="find611"><input type="search" id="query611" aria-label="Buscar Xunk" placeholder="Buscar Xunk ou classe"><select id="tierShop611" aria-label="Raridade"><option value="">Todas as raridades</option>'+A.rarities.map(r=>'<option>'+r+'</option>').join('')+'</select><label><input type="checkbox" id="unowned611"> Faltam na coleção</label></div>'
+  html+=shelf(catalog.map(h=>{
+   const key='hero:'+h.id,on=p.hero===h.id,own=has(key),tone=A.colors[h.rarity]
+   const art=button('focus:'+h.id,gallery610.art(h.id,p.skins[h.id],tone),'inspect611')
+   const action=A.isMaintenanceHero(h.id)?button('focus:'+h.id,'Em manutenção','view611',true):own?button('select:'+h.id,on?'✓ Em uso':'Selecionar','view611',on):h.story?button('story','História • '+h.story,'view611'):buy(key,h.price,h.currency||(h.rarity>=6?'gems':'coins'))
+   return item(art,A.rarities[h.rarity]+' • '+h.role,h.name,'',action,tone).replace('<article ','<article data-hero="'+h.id+'" ')
+  }),'stockH611')+'<p hidden id="none611">Nenhum Xunk encontrado com estes filtros.</p>'
  }else if(marketPage===2){
-   html=head('Pacotes de Xunks','25% de desconto só nos itens que faltam na coleção')+shelf(A.kits.map((_,i)=>pack(i)),'kitGrid')
+  html=heading('Pacotes de Xunks','Você paga somente pelos itens que faltam, com 25% de desconto.')+shelf(A.kits.map((_,id)=>pack(id)))
  }else if(marketPage===3){
-   html=button('extras','Skins secretas, entradas e músicas','btn hot')
-   for(const [type,label] of [['effect','Impactos'],['avatar','Avatares'],['emote','Emotes']]){
-     const keys=new Set([...A.offers.map(o=>o[0]),...p.items,'effect:0'])
-     html+=head(label,'')+shelf([...keys].filter(k=>k.startsWith(type+':')).map(k=>{
-       const id=k.split(':')[1],fx=type==='effect'?A.impacts[id]:null,offer=A.offers.find(o=>o[0]===k),on=String(p[type])===id
-       const img=type==='emote'&&!A.customCosmeticColors[id]?A.emotes[id]:id==='fox'?art(0):icon(fx?.icon||id)
-       return card(fx?.color||A.customCosmeticColors[id]||'#6cd8ff',img,'',fx?.name||A.labels[id],'',has(k)||k==='effect:0'?button('equip:'+k,on?'Em uso':'Equipar','btn',on):pay(...offer),'cosmetic')
-     }),'cosmetics')
-   }
- }else if(marketPage===5){
-   html=cassinoAira(p)
+  html='<div class="styleLinks611">'+button('extras','Edições especiais','view611')+button('wardrobe','Abrir vestiário','view611')+'</div>'
+  for(const [type,label] of [['effect','Impactos'],['avatar','Avatares'],['emote','Emotes']]){
+   const keys=new Set([...A.offers.map(o=>o[0]),...p.items,'effect:0'])
+   html+=heading(label)+shelf([...keys].filter(k=>k.startsWith(type+':')).map(k=>{
+    const id=k.split(':')[1],fx=type==='effect'?A.impacts[id]:null,offer=A.offers.find(o=>o[0]===k),on=String(p[type])===id
+    const art=id==='fox'?gallery610.art(0,0):'<div class="symbol611">'+(type==='emote'&&!A.customCosmeticColors[id]?A.emotes[id]:icon(fx?.icon||id))+'</div>'
+    return item(art,'',fx?.name||A.labels[id]||id,'',has(k)||k==='effect:0'?button('equip:'+k,on?'✓ Em uso':'Equipar','view611',on):buy(...offer),fx?.color||A.customCosmeticColors[id]||'#8cddff')
+   }),'cos611')
+  }
  }else{
-   html=head('Trocas','Seu nível e progresso no passe serão mantidos.')+'<b>'+A.availableXP(p)+' XP disponíveis para troca</b>'+shelf(A.offers.filter(([k])=>/^(gems|coins):/.test(k)).sort((a,b)=>a[2].localeCompare(b[2])||a[1]-b[1]).map(([k,n,c])=>card(c==='xp'?'#70ffc8':'#ffce48',icon(c==='xp'?'gem':'coin'),'Receba',A.item(k),'',pay(k,n,c))))
+  html=heading('Trocas','Saldo disponível • '+A.availableXP(p).toLocaleString('pt-BR')+' XP')+'<p>Trocar XP preserva o nível da conta e o progresso do passe.</p>'
+  html+=shelf(A.offers.filter(([k])=>/^(gems|coins):/.test(k)).sort((a,b)=>a[2].localeCompare(b[2])||a[1]-b[1]).map(([k,n,c])=>item('<div class="symbol611">'+icon(c==='xp'?'gem':'coin')+'</div>','Receba',A.item(k),'',buy(k,n,c),c==='xp'?'#89ffe7':'#ffd967')))
  }
- panel('shop','Loja','<section class="shop59"><header><div><small>VITRINE PESSOAL</small><h2>Para '+esc25(p.name)+'</h2></div><div><b id="shopClock54">'+clock54()+'</b><small>À meia-noite de Brasília</small></div></header><nav class="marketNav">'+tabs+'</nav>'+html+'</section>')
-}
-
-
-
-function cosmeticArtAira(key){
- if(!key)return icon('flag');
- const [kind,id]=key.split(':');
- const symbols={coins:'coin',xp:'star',chest:'chest',hero:'heroes'};
- return icon(symbols[kind]||(kind==='effect'?A.impacts[id]?.icon||'star':kind==='avatar'||kind==='emote'?id:'wardrobe'))
-}
-function casinoGroupArt(id){return icon({miss:'flag',coins:'coin',xp:'star',chest:'chest',cosmetic:'crystal',skin:'wardrobe',hero:'heroes'}[id]||'star')}
-function casinoWheelAira(pool,angle=null){
- const total=pool.reduce((n,r)=>n+r.weight,0);
- let at=0;const arcs=[],numbers=[];
- for(const [i,r] of pool.entries()){
-   const a=at/total*360;at+=r.weight;const b=at/total*360;
-   arcs.push(r.color+' '+a+'deg '+b+'deg');
-   if(r.weight/total>=.065)numbers.push('<span style="--sector:'+((a+b)/2)+'deg">'+(i+1)+'</span>');
+ panel('shop','Loja','<section class="store611"><nav>'+tabs+'<div><small>RENOVAÇÃO</small><b id="shopClock54">'+clock54()+'</b></div></nav>'+html+'</section>')
+ if(marketPage===1){
+  const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+  const filter=()=>{
+   const term=norm(el('query611').value),tier=el('tierShop611').value
+   let found=0
+   for(const card of document.querySelectorAll('.stockH611 article')){
+    const h=A.heroes[card.dataset.hero]
+    card.hidden=!norm(h.name+' '+h.role).includes(term)||!!tier&&A.rarities[h.rarity]!==tier||el('unowned611').checked&&has('hero:'+h.id)
+    if(!card.hidden)found++
+   }
+   el('none611').hidden=found>0
+  }
+  for(const k of ['query611','tierShop611','unowned611'])el(k).oninput=filter
  }
- const bg=total?'conic-gradient('+arcs.join(',')+')':'#48505e';
- return '<div class="casinoWheelFrame"><div class="casinoPointer"></div><div class="casinoWheel'+(angle!==null?' casinoSpinning':'')+'" style="--wheel:'+bg+';--stop:'+(angle!==null?1440-angle:0)+'deg">'+numbers.join('')+'<b>AIRA</b></div></div>'
 }
-function cassinoAira(p){
- const pool=A.casinoOdds(p),last=p.casinoReceipt;
- const format=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
- const list=pool.map((r,i)=>'<article class="casinoOddsRow'+(r.id==='miss'?' casinoNoPrize':'')+'" style="--chance-color:'+r.color+'"><span>'+(i+1)+'</span>'+casinoGroupArt(r.id)+'<div><b>'+r.label+'</b><small>'+(r.keys.length?r.keys.length+' opções equiprováveis':'Sem item recebido')+'</small></div><strong class="casinoPercent">'+format(r.percent)+'%</strong></article>').join('');
- return '<section class="casinoAira"><header><div><small>SORTEIO VIRTUAL • RODADA ÚNICA</small><h2>Cassino AIRA</h2><p>Roleta fictícia • Sem dinheiro real, saque ou giro automático.</p></div><div class="casinoOddsHeadline"><b><strong>15%</strong> COM PRÊMIO</b><b><strong>85%</strong> SEM PRÊMIO</b></div></header><div class="casinoGrid"><div>'+casinoWheelAira(pool)+'<div class="casinoSpinInfo"><b>'+icon('coin')+' '+A.casinoPrice+' de ouro por giro</b><small>Saldo de ouro • '+p.coins.toLocaleString('pt-BR')+'</small>'+button('casinoSpin',p.coins>=A.casinoPrice?'Girar • 50 de ouro':'Ouro insuficiente','btn hot',p.coins<A.casinoPrice)+(last?button('casinoLast','Ver último resultado','btn'):'')+'</div></div><div class="casinoOdds"><h3>Chances desta rodada</h3>'+list+'</div></div><p class="casinoSafe">Cada giro custa 50 de ouro virtual. Não há compra com dinheiro real, saque ou giro automático. Pode não receber prêmio. A chance global é sempre 15% de prêmio e 85% sem prêmio. As chances individuais dentro dos 15% mudam com o inventário: apenas Xunks disponíveis, skins utilizáveis e cosméticos ainda não possuídos, além de moedas, XP e baús. Nenhuma duplicata de item permanente. Valores arredondados acima.</p></section>'
+function confirm611(value){
+ if(page!=='shop'||document.querySelector('.receipt611'))return
+ const [action,...parts]=value.split(':'),key=parts.join(':'),p=profile
+ const kit=action==='kit'?A.kit(p,+key):null
+ const look=action==='deal'?A.dailyLooks(p.day.period,p).find(l=>l.key===key):null
+ const offer=action==='buy'?A.offers.find(x=>x[0]===key):null
+ if(!offer&&!look&&!kit)return
+ const price=kit?kit.price:look?Math.floor(look.price*7/10):offer[1],c=offer?.[2]||'coins'
+ const current=c==='xp'?A.availableXP(p):p[c],unit=c==='xp'?'XP':c==='gems'?'Vandais':'ouro'
+ const label=kit?kit.name:A.item(key)
+ const desc=kit?kit.keys.map(A.item).join(' + '):look&&!has('hero:'+look.id)?'Apenas a skin. O Xunk é vendido à parte.':''
+ const d=document.createElement('dialog')
+ d.className='receipt611'
+ d.innerHTML='<small>CONFIRMAR '+(/^(coins|gems):/.test(key)?'TROCA':'COMPRA')+'</small><h2>'+esc25(label)+'</h2><p>'+esc25(desc)+'</p><div><span>Preço</span><b>'+price.toLocaleString('pt-BR')+' '+unit+'</b></div><div><span>'+(current<price?'Faltam':'Saldo após a compra')+'</span><b>'+Math.abs(current-price).toLocaleString('pt-BR')+' '+unit+'</b></div><footer><button type="button">Voltar</button><button type="button" '+(current<price?'disabled':'')+'>'+(current<price?'Saldo insuficiente':'Confirmar')+'</button></footer>'
+ document.body.append(d)
+ d.addEventListener('close',()=>d.remove(),{once:true})
+ d.querySelector('button').onclick=()=>d.close()
+ d.onkeydown=e=>e.stopPropagation()
+ d.querySelector('button:last-child').onclick=async()=>{
+  d.close()
+  if(page!=='shop')return
+  try{await change(action,kit?+key:key)}catch(err){toast(err.message)}
+ }
+ d.showModal()
 }
+
 function closeShopReward(){
  const overlay=document.getElementById('shopRewardReveal');
  if(!overlay)return;
@@ -104,16 +123,18 @@ function shopRewardKey(e){
  else if(e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();const buttons=[...document.querySelectorAll('#shopRewardReveal button')],i=buttons.indexOf(document.activeElement);buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus()}
 }
 function showShopReward(kind,r,animate=true){
- if(!r)return;
- closeShopReward();
- const gift=kind==='gift',won=gift||r.won!==false,overlay=document.createElement('section');
- overlay.id='shopRewardReveal';overlay.className='shopRewardReveal'+(animate?' animatedReward':'')+(won?'':' noPrizeReveal');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','shopRewardTitle');
- const items=gift?[
- ['coin','+'+r.coins,'Moedas'],['gem','+'+r.gems,'Vandais'],['star','+'+r.xp,'XP'],['pass','+'+r.passXP,'XP do passe']
- ].map(([id,n,label],i)=>'<div class="shopRewardItem" style="--delay:'+i*.12+'s">'+icon(id)+'<b>'+n+'</b><small>'+label+'</small></div>').join(''):
- won?'<div class="shopRewardItem single">'+cosmeticArtAira(r.key)+'<b>'+A.casinoPrizeName(r.key)+'</b><small>Recebido no perfil</small></div>':'<div class="shopRewardItem single"><b>Sem prêmio nesta rodada</b><small>−'+r.cost+' Vandais virtuais</small></div>';
- const unit=r.currency==='coins'?' de ouro':' Vandais'
- const description=gift?'Recompensas adicionadas ao seu perfil. Volte depois da meia-noite de Brasília para o próximo presente.':(won?'Prêmio creditado':'Sem prêmio')+' • Custo de '+r.cost+unit+' • Saldo após o giro de '+r.after+unit+'.'
- overlay.innerHTML='<div class="shopRewardBox"><small class="shopRewardKicker">'+(won?'RECOMPENSA CREDITADA':'RESULTADO REGISTRADO')+'</small><h2 id="shopRewardTitle">'+(gift?'Presente diário recebido!':won?'Prêmio recebido!':'Sem prêmio')+'</h2>'+(gift?'<div class="giftRevealChest">'+chestArt(6,true)+'</div>':animate&&r.pool?.length?casinoWheelAira(r.pool,r.angle):'')+'<div class="shopRewardItems">'+items+'</div><p>'+description+'</p><button type="button" class="btn hot">Continuar</button></div>';
- document.body.append(overlay);if(!gift&&won&&r.key?.startsWith('chest:')&&profile.ruinChests){const shortcut=document.createElement('button');shortcut.type='button';shortcut.className='btn';shortcut.textContent='Abrir baús RVM';shortcut.onclick=()=>{closeShopReward();ruinVault()};overlay.querySelector('.shopRewardBox').append(shortcut)}overlay.querySelector('button').addEventListener('click',closeShopReward,{once:true});overlay.querySelector('button').focus();window.addEventListener('keydown',shopRewardKey,true)
+ if(kind!=='gift'||!r)return
+ closeShopReward()
+ const overlay=document.createElement('section')
+ overlay.id='shopRewardReveal'
+ overlay.className='shopRewardReveal'+(animate?' animatedReward':'')
+ overlay.setAttribute('role','dialog')
+ overlay.setAttribute('aria-modal','true')
+ overlay.setAttribute('aria-labelledby','shopRewardTitle')
+ const items=[['coin','+'+r.coins,'Moedas'],['gem','+'+r.gems,'Vandais'],['star','+'+r.xp,'XP'],['pass','+'+r.passXP,'XP do passe']].map(([id,n,label],i)=>'<div class="shopRewardItem" style="--delay:'+i*.12+'s">'+icon(id)+'<b>'+n+'</b><small>'+label+'</small></div>').join('')
+ overlay.innerHTML='<div class="shopRewardBox"><small class="shopRewardKicker">PRESENTE DIÁRIO</small><h2 id="shopRewardTitle">Presente recebido!</h2><div class="giftRevealChest">'+chestArt(6,true)+'</div><div class="shopRewardItems">'+items+'</div><p>Volte depois da meia-noite de Brasília.</p><button type="button" class="btn hot">Continuar</button></div>'
+ document.body.append(overlay)
+ overlay.querySelector('button').addEventListener('click',closeShopReward,{once:true})
+ overlay.querySelector('button').focus()
+ window.addEventListener('keydown',shopRewardKey,true)
 }

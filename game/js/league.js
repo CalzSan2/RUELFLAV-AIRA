@@ -17,7 +17,22 @@ A.heal=(p,n,source=p)=>{
  const amount=Math.min(p.max-p.hp,n*(source.collectorEcho?source.collectorScale:1))
  p.hp+=amount;source.healing+=amount
 }
-A.mvp=s=>s.players.filter(p=>!p.bench).sort((a,b)=>A.value(b)-A.value(a))[0]
+// A primeira coluna sempre decide antes do desempate. As ações são contadas no motor.
+A.credit611=(p,n=1)=>{if(p)p.objective611=(p.objective611||0)+n}
+A.metric611=(s,p)=>{
+ const obj=p.objective611||0
+ if([1,7,8,15,16].includes(s.mode))return ['Sobreviveu',p.team===s.winner?1:0]
+ if(s.mode===11)return p.boss?['Defesa',s.winner===1?1:0]:['Dano ao rei',s.winner===1?0:p.damage||0]
+ if([12,17].includes(s.mode))return ['Dano',p.damage||0]
+ const label=({0:'Entregas',2:'Gols',4:'Casas',5:'Circuitos',6:'Pulsos',9:'Drones',10:'Recompensas',13:'Controle (s)',18:'Dano ao cofre',19:'Escolta (m)',20:'Pontos',21:'Pontos',22:'Pontos',23:'Pontos'})[s.mode]
+ return label?[label,obj]:['Abates',p.kills||0]
+}
+A.starOrder611=(s,a,b)=>A.metric611(s,b)[1]-A.metric611(s,a)[1]||
+ (s.mode===2?(b.penSaved611||0)-(a.penSaved611||0):0)||
+ (b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0)||
+ (b.damage||0)-(a.damage||0)||(b.healing||0)-(a.healing||0)||
+ Number(b.team===s.winner)-Number(a.team===s.winner)||a.id-b.id
+A.mvp=s=>s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0)).sort((a,b)=>A.starOrder611(s,a,b))[0]
 A.value=p=>p.damage+.8*p.healing+p.kills*900-120*p.deaths
 A.award=(p,s,v)=>{
  const a=A.train(p,v.hero),won=s.winner===v.team,draw=s.winner===-1
@@ -355,3 +370,5 @@ A.modifyBasic65=(s,p,u,firstShot,firstDrop,mod)=>{
 }
 
 A.gear56.length=A.basicGear65.length=27
+
+A.banAllowed611=id=>Number.isInteger(id)&&id>0&&A.botHero(id)

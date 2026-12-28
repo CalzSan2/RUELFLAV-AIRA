@@ -26,7 +26,7 @@ A.onKO=(s,v,p)=>{
  if(![20,21].includes(s.mode)||!p||p.team===v.team||s.winner!=null)return
  const crowned=s.mode===20&&v.captain683
  const bonus=crowned||s.mode===21&&p.revenge683===v.id
- s.score[p.team]+=bonus?3:1
+ A.credit611(p,bonus?3:1);s.score[p.team]+=bonus?3:1
  if(crowned){
  const team=s.players.filter(a=>a.team===v.team&&!a.bench)
  v.captain683=false;team[(team.indexOf(v)+1)%team.length].captain683=true
@@ -82,6 +82,7 @@ A.pulsoGoal=(s,dt)=>{const r=s.reactor;if(!r)return;
  if(!direction){r.velocity=0;r.direction=0}else{const n=direction===1?r.blue:r.red,max=Math.min(2.9,1.4+.55*n);
   if(r.direction!==direction)r.velocity=0;
   r.direction=direction;r.velocity=Math.min(max,r.velocity+dt*1.8);const before=r.x;r.x=A.clamp(r.x+direction*r.velocity*dt,-r.end,r.end);
+  for(const p of alive)A.credit611(p,Math.abs(r.x-before));
   if(r.sudden&&Math.abs(r.x-before)>1e-7){s.winner=direction===1?0:1;return}
  }
  s.score[0]=Math.round(Math.max(0,r.x)/r.end*100);s.score[1]=Math.round(Math.max(0,-r.x)/r.end*100);

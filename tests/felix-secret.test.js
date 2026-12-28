@@ -6,18 +6,18 @@ assert(!A.canSeeXunk(locked,id));assert(!A.canUseHero(locked,id));assert(!A.rost
 assert(!A.looksAll.some(x=>x.id===id));assert(!A.offers.some(x=>A.isSecretItem(x[0])));assert(!A.botHero(id));
 assert.equal(A.member(locked,id).hero,0);assert.equal(A.create(0,0,[{hero:id}]).players[0].hero,0);
 locked.coins=100000;for(const key of ['hero:36','felix1:36','felix2:36','gear:36','gange:36','base:36']){
- assert.throws(()=>A.change(locked,'buy',key));assert.throws(()=>A.change(locked,'equip',key));assert.equal(A.give(locked,key),false);assert.throws(()=>A.casinoGrant(locked,key));
+ assert.throws(()=>A.change(locked,'buy',key));assert.throws(()=>A.change(locked,'equip',key));assert.equal(A.give(locked,key),false);assert(!A.offers.some(([k])=>k===key));
 }
 assert.throws(()=>A.change(locked,'select',id));
 assert(A.grantFelix(owner));assert(!A.grantFelix(owner));assert(!A.ownsSecretHero(locked));
-assert(A.canSeeXunk(owner,id));assert(A.canUseHero(owner,id));assert(A.collectionHeroes(owner).some(h=>h.id===id));assert(!A.rosterHeroes().some(h=>h.id===id));assert.equal(A.rosterHeroes(owner).length,37);
+assert(A.canSeeXunk(owner,id));assert(A.canUseHero(owner,id));assert(A.collectionHeroes(owner).some(h=>h.id===id));assert(!A.rosterHeroes().some(h=>h.id===id));assert.equal(A.rosterHeroes(owner).length,38);
 owner.coins=100000;A.change(owner,'select',id);
 for(const skin of A.looks(id).slice(1)){
  A.change(owner,'buy',skin.key);A.change(owner,'equip',skin.key);assert(owner.items.includes(skin.key));assert.equal(owner.skins[id],skin.i);
  const s=A.create(0,0,[A.member(JSON.parse(JSON.stringify(owner)))]);assert.equal(s.players[0].hero,id);assert.equal(s.players[0].skin,skin.i);assert(!s.players.slice(1).some(p=>p.hero===id));
 }
 A.change(owner,'buy','gear:36');A.change(owner,'buy','gange:36');assert(A.member(owner).hasGear&&A.member(owner).gange);
-for(let day=0;day<100;day++){assert(A.dailyLooks(day,owner).every(l=>l.id!==id));assert(A.casinoGroups(owner).every(g=>g.keys.every(k=>!A.isSecretItem(k))));}
+for(let day=0;day<100;day++){assert(A.dailyLooks(day,owner).every(l=>l.id!==id));assert(A.offers.every(([k])=>!A.isSecretItem(k)));}
 for(let mode=0;mode<A.modes.length;mode++){const s=A.create(mode,0,[]);assert(s.players.every(p=>p.hero!==id));}
 const make=(h=id)=>{const s=A.create(6,0,[h===id?A.member(owner):{hero:h},{hero:0},{hero:0},{hero:0},{hero:0},{hero:0}]);s.walls=[];s.bushes=[];s.loot67=[];s.players.forEach((p,i)=>Object.assign(p,{x:i===0?-5:i===1?0:i%2?22:-22,z:i<2?0:10+i,spawnShield:0,shield:0,rest:999}));Object.assign(s.players[1],{hp:50000,max:50000});return s};
 const tick=(s,n)=>{for(let i=0;i<n;i++)A.step(s,[],1/60)};

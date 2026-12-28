@@ -50,11 +50,21 @@ function roomPanel610(s,mine,players,ready,rulesText){
 function victory610(s,p,result,done){
  const state=matchPresentation
  state.reset()
+ const quiet=document.createElement('div')
+ quiet.className='quiet611';state.node=quiet;document.body.append(quiet)
+ state.timer=setTimeout(()=>{
+  if(state.node!==quiet)return
+  quiet.remove();state.node=null;state.timer=null
+  showWinners611(s,p,result,done)
+ },2000)
+}
+function showWinners611(s,p,result,done){
+ const state=matchPresentation
  const winners=s.players.filter(q=>!q.bench&&q.team===s.winner)
  const draw=s.winner===-1
  const solo=winners.length===1,team=palette610[s.winner]
  const champions=winners.slice(0,5)
- const label=draw?'Empate':solo?'Campeão':winners.length>5?'Fim de partida':team?'Time '+team.name+' venceu':'Equipe vencedora'
+ const label=draw?'Empate':solo?'Vitória individual':winners.length>5?'Fim de partida':team?'Time '+team.name+' venceu':'Equipe vencedora'
  const node=document.createElement('div')
  node.className='victory610';node.setAttribute('role','status');node.setAttribute('aria-live','polite')
  state.node=node
@@ -77,4 +87,22 @@ function victory610(s,p,result,done){
   }
  }
  state.timer=setTimeout(reveal,2000)
+}
+function resultScreen611(s,me,best,loot,medal,watch){
+ const fmt=n=>Math.round(Number(n)||0).toLocaleString('pt-BR')
+ const stat=(v)=>{const [label,n]=A.metric611(s,v);return label==='Sobreviveu'?(n?'Sim':'—'):['Escolta (m)','Controle (s)'].includes(label)?n.toFixed(1):fmt(n)}
+ const label=A.metric611(s,best)[0]
+ const ranking=s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0))
+ const sides=new Set(ranking.map(p=>p.team)).size===2
+ ranking.sort((a,b)=>sides?a.team-b.team||A.starOrder611(s,a,b):A.starOrder611(s,a,b))
+ const rows=ranking.map(p=>{
+  const accent=sides?palette610[p.team]?.hex:p.team===s.winner?'#ffce72':'#7797b5'
+  return '<div class="stat611 '+(p===best?'ace611 ':'')+(p===me&&!watch?'me611':'')+'" style="--side:'+accent+'"><div><b>'+(p===best?'★ ':'')+esc25(p.name)+(p===me&&!watch?' • Você':'')+'</b><small>'+esc25(A.heroes[p.hero].name)+'</small></div><strong>'+stat(p)+'</strong><span>'+(label==='Abates'?fmt(p.deaths):fmt(p.kills)+' / '+fmt(p.deaths))+'</span><span>'+fmt(p.damage)+'</span><span>'+fmt(p.healing)+'</span></div>'
+ }).join('')
+ const score=sides?'<b class="score611">'+s.score.map(n=>fmt(n)).join(' × ')+(s.penalties?' • Pên. '+s.penalties.score.join(' × '):'')+'</b>':''
+ const top='<div class="scoretop611">'+icon(A.mode(s.mode).icon)+'<b>'+esc25(A.mode(s.mode).name)+'</b><small>'+esc25(A.maps[s.map].name)+'</small>'+score+'</div>'
+ const star='<aside><b>★　CRAQUE　★</b><canvas id="celebrate"></canvas><h2>'+esc25(best.name)+'</h2><span>'+esc25(A.heroes[best.hero].name)+'</span><strong>'+label+'　'+stat(best)+'</strong></aside>'
+ const head='<div class="stat611 statHead611"><span>Jogador</span><span>'+label+'</span><span>'+(label==='Abates'?'Quedas':'A / Q')+'</span><span>Dano</span><span>Cura</span></div>'
+ const prizes=watch?'Espectador':['+'+loot.xp+' XP','+'+loot.coins+' ouro','+'+medal.mastery+' maestria',loot.trophies?(loot.trophies>0?'+':'')+loot.trophies+' troféus':'',s.ranked?'Liga '+(medal.delta>=0?'+':'')+medal.delta:'',loot.rankGems?'+'+loot.rankGems+' Vandais':'',medal.title?A.titles[me.hero]:''].filter(Boolean).map(x=>'<b>'+x+'</b>').join('')
+ return '<section class="result611">'+top+'<div class="pod611">'+star+'<div class="rank611">'+head+rows+'</div></div><div class="gain611">'+prizes+'</div></section>'
 }

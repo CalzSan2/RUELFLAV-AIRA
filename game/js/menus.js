@@ -188,7 +188,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.10 CORES DA ARENA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.11 GUARDIÕES DA LUZ',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -206,14 +206,14 @@ document.addEventListener('input',e=>{
  }
 })
 async function change(action,v){
- if(['gift','casino'].includes(action)&&document.getElementById('shopRewardReveal'))return;
+ if(action==='gift'&&document.getElementById('shopRewardReveal'))return;
  A.change(profile,action,v);A.save('profile',profile);syncPartyMember()
  home()
  if(action==='select')closePanel()
  else if(page==='training')training()
  else pages[page]?.()
  if(action==='gift')showShopReward('gift',profile.giftReceipt);
- else if(action==='casino')showShopReward('casino',profile.casinoReceipt);
+
  else if(['kit','sortepPack','deal'].includes(action))toast((action==='kit'||action==='sortepPack')?'Pacote adquirido!':'Skin adquirida!')
  // Somente compras possuem uma chave de item textual. O passe usa um índice numérico.
  if(action==='buy')toast('Adquirido • '+A.item(v))
@@ -256,10 +256,9 @@ async function click(cmd){
  }
  switch(k){
  case 'team':if(!room&&inbox25().some(d=>d.kind==='team'))return requestList57();return teamMenu();
- case 'topo':return topoMenu();
- case 'topoplay':return topoSolo();
- case 'toponet':return topoOnline();
- case 'topoclaim':return topoClaim();
+ case 'flare611':return flarePage611()
+ case 'claim611':return claim611(+v)
+ case 'show611':return flarePage611(+v)
  case 'matchsearch':topoMode=false;return searchMatch();
  case 'matchcancel':return cancelMatchSearch();
  case 'chapter':storyChapter=+v;storyMenu();break
@@ -270,10 +269,11 @@ async function click(cmd){
    if(room?.party)return toast('Saia da equipe para jogar a história');
    if(+v>(profile.chapter||0)||!A.story[+v])return
    online=false;startGame(A.storyGame(profile,+v),0);break
+ case 'order611':return confirm611(v)
  case 'market':marketPage=+v;shop();document.querySelector('.content').scrollTop=0;break
  case 'giftReceipt':if(page==='shop'&&profile.giftReceipt?.day===profile.day.period)return showShopReward('gift',profile.giftReceipt,false);return
- case 'casinoLast':if(page==='shop'&&marketPage===5)return showShopReward('casino',profile.casinoReceipt,false);return
- case 'casinoSpin':if(page==='shop'&&marketPage===5)return change('casino');return
+
+
  case 'gift':case 'kit':case 'sortepPack':case 'deal':return change(k,['kit','sortepPack'].includes(k)?+v:v)
  case 'chest':chestIndex=+v;chest();break
  case 'seal64':case 'roll':
@@ -302,8 +302,7 @@ async function click(cmd){
    if(list.length===1){focusId=0;return heroes()}
    return change('select',list[(i+Number(v)+list.length)%list.length].id)
  }
- case 'ruins':ruinMenu();break
- case 'eventSelect':if(room?.party)return toast('Escolha o modo pelo menu da equipe');mode=16;map=12;ranked=false;closePanel();home();if(v==='net')return showNetwork('network');online=false;return launchOffline()
+
  case 'ruinVault':return ruinVault()
  case 'ruinSeal64':case 'ruinRoll':
    if(page!=='ruinVault'||chestBusy)return
@@ -313,7 +312,7 @@ async function click(cmd){
    break
  case 'modeGroup':modeGroup=v;return modes();
  case 'rankMode':if(room?.ecos)return toast('A etapa do desafio é fixa.');return selectRanked(true);
- case 'mode':if(room?.ecos)return toast('A etapa do desafio é fixa.');if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
+ case 'mode':if(+v===16||!A.modes[+v])return;if(room?.ecos)return toast('A etapa do desafio é fixa.');if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
  case 'map':return toast('Arena escolhida exclusivamente pela roleta');
  case 'won':{
    const item=A.looksAll.find(l=>l.key===v)
@@ -325,7 +324,7 @@ async function click(cmd){
  case 'try':return playTrial651(focusId,profile.skins[focusId]||0,map)
  case 'pause':if(activeGame?.winner===null)pauseGame();break
  case 'exit':return leaveGame()
- case 'again':if(page==='result'&&topoReplay)return topoSolo();closePanel();return click('play')
+ case 'again':closePanel();return click('play')
  case 'rename':return change('name',el('nickname').value)
  case 'key':binding=v;toast('Pressione uma letra ou número');break
  case 'full':if(window.chrome?.webview){window.chrome.webview.postMessage('fullscreen');return}if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();options();break

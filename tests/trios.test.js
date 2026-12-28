@@ -7,6 +7,6 @@ for(const t of A.trios){assert.ok(t.members.length>0&&t.members.length<=3);asser
 assert.deepEqual(Array.from(A.trioOf(0).members),[0,2,15]);
 assert.equal(A.trioOf(28).members.length,1);
 assert.equal(A.trioOf(35),null);assert.equal(A.trioOf(6).members.length,1);assert.notEqual(A.trioOf(27).key,A.trioOf(6).key);assert.equal(A.trioOf(27).members.length,1);
-assert.equal(A.trioSummary().missing,12);
-assert.equal(A.trioSummary().members,36);
-console.log('Trios: cobertura completa de 36 Xunks, 16 grupos, 12 vagas futuras, sem evento.');
+assert.equal(A.trioSummary().missing,11);
+assert.equal(A.trioSummary().members,37);
+console.log('Trios: cobertura completa de 37 Xunks, 16 grupos, 11 vagas futuras.');

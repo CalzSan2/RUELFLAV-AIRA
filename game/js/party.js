@@ -14,7 +14,7 @@ function rankPick(){return {mode:rankPool[Math.floor(Math.random()*rankPool.leng
 function selectRanked(value){
  const s=room;if(s?.party&&(!s.host||s.live||s.spinning))return toast('Somente o líder pode escolher o modo agora');
  if(s?.ecos)return toast('A etapa do evento é fixa.');
- if(value&&s?.party&&s.members.filter(m=>m.id<A.capacity(s.mode)).length>3)return toast('Ranqueada permite até 3 aliados');
+ if(value&&s?.party&&s.members.filter(m=>m.id<A.capacity(s.mode)).length>6)return toast('Ranqueada permite até seis jogadores');
  ranked=value;if(value){mode=2;map=0}if(s?.party)syncPartyMode();closePanel();home();toast(value?'Ranqueada selecionada':'Partidas casuais');
 }
 function spinRanked(s){

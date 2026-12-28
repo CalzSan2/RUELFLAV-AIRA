@@ -16,7 +16,7 @@ function wardrobe(){
  const own=has('hero:'+id),equipped=profile.hero===id&&(profile.skins[id]||0)===l.i
  const unlocked=v=>!v.i||has(v.key)
 
- const action=A.isMaintenanceHero(id)?button('close','Xunk em manutenção • indisponível','btn',true):equipped?button('close','Em uso ✓','btn'):!own?h.story?button('story','História • fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar Xunk • '+xunkPrice(h),'btn hot'):
+ const action=A.isMaintenanceHero(id)?button('close','Xunk em manutenção • indisponível','btn',true):equipped?button('close','Em uso ✓','btn'):h.event611&&(!own||!unlocked(l))?button('flare611','Guardiões da Luz','btn hot'):!own?h.story?button('story','História • fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar Xunk • '+xunkPrice(h),'btn hot'):
    unlocked(l)?button('equip:'+l.key,'Equipar','btn hot'):l.price?button('buy:'+l.key,icon(l.currency==='gems'?'gem':'coin')+' Comprar • '+l.price,'btn hot'):l.key.startsWith('secret:')?button('close','Exclusiva de recompensas','btn',true):button('pass','Disponível no passe')
  const content=closetCards610(id,l)
  studio57('wardrobe',id,l.i,content,action,l.name,l.tier,l.color)

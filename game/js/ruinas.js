@@ -66,19 +66,12 @@ function paintTemple(tile,s,m){
  }
 }
 
-function ruinBanner(){
- return button('ruins','<div><small>EVENTO　 /　 BATTLE ROYALE</small><h2>Ruínas</h2><span>30 jogadores • Templo do Sol</span></div><div class="ruinPrize">'+icon('trophy')+'200 '+icon('gem')+'100 '+chestArt(9)+'5</div>'+icon('next'),'ruinBanner')
-}
+
 function ruinChestButton(){
- return profile.ruinChests?button('ruinVault','Abrir baús de Ruínas • '+profile.ruinChests+' disponíveis','btn hot'):''
+ return profile.ruinChests?button('ruinVault','Abrir baús RVM • '+profile.ruinChests+' disponíveis','btn hot'):''
 }
-function ruinMenu(){
- const stats=profile.all
- panel('ruins','Evento • Battle Royale','<div class="temple"><section><small>TEMPLO DO SOL　 /　 SOLO</small><h1>Ruínas</h1><p>30 jogadores entram. Só um vence. Use as muralhas para se proteger e siga a seta antes que a névoa alcance você.</p><div class="ruinPrize">'+icon('trophy')+'200 troféus '+icon('gem')+'100 Vandais '+chestArt(9)+'5 baús RVM</div><small>POR VITÓRIA</small></section><div class="relic">'+icon('skull')+'</div></div>'+
- '<div class="row"><div><h3>Seu histórico</h3>'+(stats.ruins||0)+' partidas　•　'+(stats.ruinWins||0)+' vitórias　•　'+(stats.ruinKills||0)+' abates</div>'+ruinChestButton()+'</div>'+
- '<div class="row"><div><h3>Arena 10× maior • 190 × 132 m</h3><p>Jogue contra bots ou crie uma sala P2P. As vagas livres são preenchidas por bots.</p></div>'+button('eventSelect:net','Sala P2P')+button('eventSelect:solo','Jogar agora','btn hot')+'</div>')
-}
+
 function ruinVault(showReward=false){
  const p=profile,c=p.ruinChest&&(showReward||!p.ruinChest.reward)?p.ruinChest:{stage:1}
- panel('ruinVault','Ruínas • Baú RVM',vaultPage64(c,true))
+ panel('ruinVault','Baú RVM',vaultPage64(c,true))
 }

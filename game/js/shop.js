@@ -39,66 +39,7 @@ A.offers.push(
  ['emote:happyEmote',190],['emote:sleepEmote',215],['emote:rageEmote',240],
  ['effect:6',440],['effect:7',480],['effect:8',520]
 );
-// Roleta puramente fictícia: apenas Vandais virtuais obtidos dentro do jogo.
-// Não há compra com dinheiro real, conversão, saque ou retorno de moeda.
-// Remove itens já obtidos antes de mostrar/calcular as probabilidades.
-A.casinoPrice=50;
-A.casinoPrizes=Object.freeze([
- ['avatar:dragonAvatar',4,'#f16e78'],['emote:partyEmote',4,'#ac82ef'],['effect:9',4,'#ffab65'],
- ['avatar:prismAvatar',3,'#90aaff'],['emote:wowEmote',3,'#55d4df'],['effect:10',3,'#e2c4ff'],
- ['avatar:foxAvatar',2,'#f8ce68'],['emote:ggEmote',2,'#94d78f'],['effect:11',2,'#bcb0f9']
-].map(([key,weight,color])=>Object.freeze({key,weight,color})));
-// Os grupos têm pesos condicionais à vitória. A chance de vitória permanece
-// exatamente 15/100 mesmo se o inventário de cosméticos, Xunks ou skins completar.
-A.casinoWinPercent=15;
-A.casinoGroups=p=>{
- const owns=key=>p.items.includes(key),playable=id=>A.playableHero(id)&&!A.isMaintenanceHero(id);
- const shopKeys=new Set(A.offers.map(o=>o[0]));
- const cosmetics=[...new Set([...A.casinoPrizes.map(r=>r.key),...A.offers.map(r=>r[0]).filter(k=>/^(avatar|emote|effect):/.test(k))])].filter(k=>!owns(k));
- const skins=A.looksAll.filter(l=>l.i>0&&l.price>0&&shopKeys.has(l.key)&&playable(l.id)&&owns('hero:'+l.id)&&!owns(l.key)).map(l=>l.key);
- const heroes=A.heroes.filter(h=>h.price>0&&!h.origin&&!h.story&&playable(h.id)&&shopKeys.has('hero:'+h.id)&&!owns('hero:'+h.id)).map(h=>'hero:'+h.id);
- return [
- {id:'coins',label:'Moedas (250, 500 ou 1.000)',color:'#e8bd65',weight:32,keys:['coins:250','coins:500','coins:1000']},
- {id:'xp',label:'XP (150, 350 ou 600)',color:'#74c4f7',weight:22,keys:['xp:150','xp:350','xp:600']},
- {id:'chest',label:'Baú RVM (1 ou 2)',color:'#cfad82',weight:12,keys:['chest:1','chest:2']},
- {id:'cosmetic',label:'Cosmético novo',color:'#e084bd',weight:14,keys:cosmetics},
- {id:'skin',label:'Skin nova para Xunk adquirido',color:'#8e91f4',weight:13,keys:[...new Set(skins)]},
- {id:'hero',label:'Novo Xunk disponível',color:'#74d3a5',weight:7,keys:[...new Set(heroes)]}
- ].filter(g=>g.keys.length);
-};
-A.casinoOdds=p=>{
- const groups=A.casinoGroups(p),sum=groups.reduce((n,r)=>n+r.weight,0),total=100*sum;
- const result=[{id:'miss',label:'Sem prêmio',color:'#59677e',keys:[],weight:85*sum},...groups.map(g=>({...g,weight:g.weight*15}))];
- return result.map(r=>({...r,total,percent:r.weight/total*100}));
-};
-A.casinoRandomInt=max=>{
- if(!Number.isInteger(max)||max<1)throw Error('Sorteio indisponível');
- if(globalThis.crypto?.getRandomValues){
-   const n=new Uint32Array(1),limit=0x100000000-(0x100000000%max);
-   do{globalThis.crypto.getRandomValues(n)}while(n[0]>=limit);
-   return n[0]%max;
- }
- return Math.floor(Math.random()*max);
-};
-A.casinoPick=(pool,n)=>{
- const total=pool.reduce((v,r)=>v+r.weight,0);
- if(!Number.isInteger(n)||n<0||n>=total)throw Error('Sorteio inválido');
- let offset=0;
- for(const r of pool){if(n<offset+r.weight)return {...r,total,angle:(offset+r.weight/2)/total*360};offset+=r.weight}
- throw Error('Sorteio inválido');
-};
-A.casinoPrizeName=key=>!key?'Sem prêmio':key.startsWith('xp:')?key.split(':')[1]+' XP + progresso de passe':key.startsWith('chest:')?(key==='chest:1'?'1 Baú RVM':'2 Baús RVM'):A.item(key);
-A.casinoGrant=(p,key)=>{
- if(!key)return;
- if(A.isSecretItem(key))throw Error('Item indisponível');if(A.isRetiredItem(key))throw Error('Xunk retirado do jogo');
- const [kind,n]=key.split(':'),amount=Number(n);
- if(kind==='coins'){p.coins+=amount;return}
- if(kind==='xp'){p.xp+=amount;p.passXP+=amount;return}
- if(kind==='chest'){p.ruinChests=(p.ruinChests||0)+amount;return}
- // Nunca converta duplicata em moedas. O pool seleciona só itens elegíveis.
- if(p.items.includes(key))throw Error('Item já adquirido');
- p.items.push(key)
-};
+
 A.dailyGiftReward=Object.freeze({coins:75,gems:10,xp:50,passXP:50});
 A.item=key=>{
  let [k,n]=key.split(':'),h=A.heroes[n]
@@ -161,24 +102,7 @@ A.change=(p,action,value)=>{
      p.giftReceipt={day:p.day.period,...r};
      break
    }
-   case 'casino':{
-     const pool=A.casinoOdds(p),total=pool.reduce((n,r)=>n+r.weight,0);
-     if(!Number.isSafeInteger(p.coins)||p.coins<A.casinoPrice)throw Error('Ouro insuficiente');
-     if(p.casinoHistory!=null&&!Array.isArray(p.casinoHistory))throw Error('Histórico indisponível');
-     // Uma ação, uma cobrança, apenas com ouro virtual. O resultado é
-     // escolhido antes do débito e persistido mesmo se a animação for fechada.
-     const draw=A.casinoPick(pool,A.casinoRandomInt(total)),won=draw.id!=='miss';
-     const key=won?draw.keys[A.casinoRandomInt(draw.keys.length)]:null;
-     if(won&&!key)throw Error('Prêmio indisponível');
-     const before=p.coins;
-     const receipt={version:3,currency:'coins',won,key,group:draw.id,label:draw.label,color:draw.color,weight:draw.weight,total,angle:draw.angle,cost:A.casinoPrice,day:p.day.period,at:Date.now(),
-       before,after:before-A.casinoPrice,winPercent:A.casinoWinPercent,pool:pool.map(({id,label,color,weight})=>({id,label,color,weight}))};
-     p.coins-=A.casinoPrice;
-     try{if(won)A.casinoGrant(p,key)}catch(error){p.coins=before;throw error}
-     receipt.after=p.coins;
-     p.casinoReceipt=receipt;(p.casinoHistory??=[]).push(receipt);
-     break
-   }
+
    case 'kit':{
      const kit=A.kit(p,value)
      check(Number.isInteger(value)&&kit?.keys.length)
