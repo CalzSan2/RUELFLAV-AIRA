@@ -1,7 +1,0 @@
-[
-  "AIRA-TOON-T01E03.mp4",
-  "AIRA-TOON-T01E02-A-Ultima-Ilha.mp4",
-  "AIRA-TOON-T01E01-5-VOZES.mp4",
-  "AIRA-TALK-02.mp4",
-  "AIRA-Talk-01-Sinal-Aberto.mp4"
-]
