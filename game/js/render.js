@@ -17,6 +17,7 @@ function ring(g,r,c,alpha=1,width=.075){
 // Transient effects share most buffers and materials. Only destroy per-object resources.
 function disposeTransientRenderObject(root){
  root.traverse(o=>{
+   if(o.userData.owned88)o.geometry.dispose()
    if(o.userData.ownedRenderRing){o.geometry.dispose();o.material.dispose()}
    o.userData.ghostMaterial?.dispose()
    o.userData.damageMaterial?.dispose()
@@ -33,12 +34,17 @@ function pencil(parent){
 }
 function baseModel(parent,id,skin){
  const a=group(parent),body=group(a),head=group(body,0,1.34,0),h=A.heroes[id]
+ if(id===A.secretHeroId)return A.felixRig(a,body,head,skin);
+ if(id===A.tolId)return A.tolRig(a,body,head,skin);
+ if(id===A.shvId)return A.shvRig(a,body,head,skin);
+ if(id===32||id===33)return reefCrystalRig(a,body,head,id,skin);
+ if(id===5)return zeniteRig686(a,body,head,skin);
  if(A.pulsoHero?.(id))return A.pulsoRig(a,body,head,id,skin);
  if(A.sinalHero?.(id))return A.sinalRig(a,body,head,id,skin);
  if(id>=27)return sortepRig(a,body,head,id,skin);
  if(id===4)return orbeRig(a,body,head,skin)
  if(id===26)return genteRig(a,body,head,skin);
- if(id===25)return valRig(a,body,head,skin);
+ if(id===25)return valdeteRig686(a,body,head,skin);
  if(id===24)return cdRig(a,body,head,skin);
  if(id===23)return dcRig(a,body,head,skin);
  if(id===22)return collapseRig(a,body,head,skin);
@@ -46,6 +52,7 @@ function baseModel(parent,id,skin){
  if(id===19)return fosterRig(a,body,head,skin)
  if(id===18)return jeyRig(a,body,head,skin)
  if(id===17)return weyRig(a,body,head,skin)
+ if(id===16)return dentaoRig(a,body,head,skin)
  if(id>=11)return champions(a,body,head,[],id,skin)
  const [fur,coat]=colorsFor(id,skin)
  const dark='#1c1c3e',boot='#543347',gold='#ffc02f',white='#fff5d8',blue='#19deff'
@@ -179,14 +186,14 @@ function portrait(canvas,id,skin){
    if(skin>=4||id===10||id>=17){cam.zoom=id>=27?1.04:skin===8?.75:id===10&&skin===6||id>=17?.79:.89;cam.updateProjectionMatrix()}
    frameHero60(model(sc,id,skin),sc,cam);r.render(sc,cam)
    canvas.getContext('2d').drawImage(r.domElement,0,0)
-   const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);portraitCache.set(cacheKey,copy)
+   const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);if(portraitCache.size>=48)portraitCache.delete(portraitCache.keys().next().value);portraitCache.set(cacheKey,copy)
    sc.traverse(o=>{o.skeleton?.dispose();if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
  }catch{canvas.replaceWith(document.createTextNode(A.heroes[id].name))}
 }
 let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
  const m=A.maps[s.map]
- if(scene)scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
+ if(scene)scene.traverse(o=>{if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
  scene=scene3();actors={};objects={}
  if(!renderer){
    try{renderer=new T.WebGLRenderer({canvas:el('field'),antialias:true,alpha:true})}
@@ -264,11 +271,7 @@ function arena(s){
    const obj=model(scene,p.hero,p.skin)
    if(s.mode===17&&p.boss){const b=obj.body;shape(b,'box','#30394b',0,.95,0,1.55,1.15,.95);shape(b,'box','#ff3929',0,1,.52,.68,.34,.12,true);for(const side of [-1,1]){shape(b,'box','#69768b',side*.96,1.1,0,.58,.9,.7);shape(b,'cyl','#252a36',side*.96,.85,.52,.42,.7,.42).rotation.x=Math.PI/2;shape(b,'box','#ff6b23',side*.75,1.65,0,.38,.22,.55,true)}shape(obj.head,'box','#272e3a',0,.15,.1,1.05,.65,.72);shape(obj.head,'box','#ff2929',0,.15,.49,.8,.13,.08,true)}
    const shadow=ring(scene,.78,'#0c1838',.37,.78),circle=ring(scene,.82,'white'),shield=ring(scene,1,'#fff',.82)
-   const crest=group(obj.body,0,1.52,-.43)
-   for(const side of [-1,1])for(let j=0;j<3;j++){
-     shape(crest,'gem',j===1?'#ffe255':'#ff4fd3',side*(.71+.24*j),.227-j*.24,-.16,.33,1.739-.221*j,.34,true).rotation.z=-side*.81
-   }
-   actors[p.id]={...obj,shadow,circle,shield,crest}
+   actors[p.id]={...obj,shadow,circle,shield,ultraTop:ultraHeadTop686(obj)}
  }
  resize()
 }
@@ -291,8 +294,8 @@ function render(s,me,u,overview=false,replay=false){
  if(overview){
    setArenaLens(true,s)
    viewCenter.x=viewCenter.z=0
-   camera.position.set(0,102,63)
- }else if(!replay)follow(me,s)
+   camera.position.set(0,102,63);camera.lookAt(0,0,0)
+ }else if(!replay)follow(typeof spectatorFree!=='undefined'&&spectatorFree.active?spectatorFree.pose(me):me,s)
  juiceMesh(s)
  const dt=motionTime(s)
  let t=s.t,own=me.team
@@ -317,16 +320,21 @@ function render(s,me,u,overview=false,replay=false){
    o.circle.material.color.set(team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
-   o.crest.visible=!!p.ultra
+   if(p.hero===28&&o.a.visible){
+     for(let j=0;j<3;j++){const k='batuqueStar'+p.id+'-'+j,col=j<(p.batuqueLevel||0)?'#ffdc55':'#59617c',x=p.x+(j-1)*.54,z=p.z,y=3.08+.06*Math.sin(t*4+j);
+       const star=object(k,'gem',col,x,y,z,.35,j<(p.batuqueLevel||0));star.rotation.y=t*.6;
+       for(let l=0;l<5;l++){const a=l*Math.PI*2/5;object(k+'point'+l,'gem',col,x+Math.cos(a)*.14,y+Math.sin(a)*.14,z,.16,j<(p.batuqueLevel||0));}
+     }
+   }
    const monster=p.jeyMonsterUntil>s.t;
    if(o.monster)o.monster.visible=monster;
-   o.a.scale.setScalar(scale*(p.ultra?1.18:1)*(monster?1.7:1)*(1+.10*Math.min(1,(p.flash||0)/.25)));if(p.flash){o.a.position.y=.12*Math.sin(Math.PI*p.flash/.25);}
+   o.a.scale.setScalar(scale*(monster?1.7:1)*(1+.10*Math.min(1,(p.flash||0)/.25)));if(p.flash){o.a.position.y=.12*Math.sin(Math.PI*p.flash/.25);}
    if(o.wasDamageFlash){o.a.traverse(m=>{if(m.userData.damageBase){m.material=m.userData.damageBase;m.userData.damageBase=null;}});o.wasDamageFlash=false;}
    const morph=(p.hero===51||p.snFormUntil>s.t)&&Number.isInteger(p.snForm)?p.snForm:null;
    if(o.snMorphId!==morph){
      if(o.snMorph){o.snMorph.a.traverse(m=>{m.skeleton?.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose();}m.userData.ghostMaterial?.dispose();m.userData.damageMaterial?.dispose();});o.a.remove(o.snMorph.a);o.snMorph=null;}
      o.snMorphId=morph;
-     if(morph!==null)o.snMorph=model(o.a,morph,0);
+     if(morph!==null){o.snMorph=model(o.a,morph,0);o.snMorph.ultraTop=ultraHeadTop686(o.snMorph);}
      o.body.visible=morph===null;for(const leg of o.legs)leg.visible=morph===null;
      o.ghost=null;
    }
@@ -369,8 +377,8 @@ function render(s,me,u,overview=false,replay=false){
      }
      o.body.rotation.z=Math.sin(Math.PI*pct)*(p.skin%2?1:-1)*.19
    }else if(p.hero!==6&&p.hero!==9)o.body.rotation.z=0
-   if(p.rush||p.haste||p.ultra||p.skin&&p.casting>0)for(let j=0;j<6;j++){
-     const col=p.ultra?'#ff4eea':p.rush?'#ff4a22':A.skinColors[p.skin]
+   if(p.rush||p.haste||p.skin&&p.casting>0)for(let j=0;j<6;j++){
+     const col=p.rush?'#ff4a22':A.skinColors[p.skin]
      const side=(j%2?1:-1)*.62,d=(j>>1)*.45
      const trail=object('run'+p.id+'-'+j+col,p.skin===6?'gem':'orb',col,p.x-d*Math.cos(p.angle)-side*Math.sin(p.angle),.39+Math.abs(Math.sin(t*7+j))*.65,p.z-d*Math.sin(p.angle)+side*Math.cos(p.angle),.281-d*.16,true)
      trail.scale.y*=1.65
@@ -426,14 +434,14 @@ function render(s,me,u,overview=false,replay=false){
        q.rotation.y=t
      }
    }
-   if(p.burst>0){
+   if(p.burst>0&&!p.cast54){
      const r=(1-p.burst/.42)*(p.hero===3?5:p.hero===2?6:1.6)
      for(let i=0;i<16;i++){
        const a=i*Math.PI/8+t*3
        object('burst'+p.id+'_'+i,'gem',A.heroes[p.hero].superColor,p.x+r*Math.cos(a),.24+p.burst,p.z+r*Math.sin(a),.29,true)
      }
    }
-   animateXunk(o,p,s,object,dt);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
+   animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
    if(o.jaws){
@@ -448,6 +456,14 @@ function render(s,me,u,overview=false,replay=false){
      }else{o.head.scale.setScalar(1);o.body.scale.setScalar(1);}
      o.jaws.upper.rotation.x=-.82*open;o.jaws.lower.rotation.x=.94*open;
    }
+   if(!overview&&p.cast54&&inView(p))signature88.fight(o,p,s,scene,seen,objects,settings.quality==='Baixa')
+   // Only visible, active characters receive the compact local indicator.
+   // A separate scene child avoids damage-flash/ghost material changes on the orb.
+   if(p.ultra>0&&o.a.visible){
+     const key='ultraHalo686:'+p.id;seen.add(key);
+     const fx=objects[key]??=createUltraHalo686(scene);
+     poseUltraHalo686(fx,o,t,settings.quality==='Baixa');
+   }
  }
  // Draw the swallowed rival travelling into the mouth, using its actual model.
  for(const p of s.players){
@@ -460,6 +476,7 @@ function render(s,me,u,overview=false,replay=false){
  }
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
+   if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
    if(q.pulsoFarol){
      const radius=q.r||4.8,haloKey=k+'beamRing';seen.add(haloKey);
      const halo=objects[haloKey]??=ring(scene,radius,'#ffe287',.70,.12);halo.position.set(q.x,.07,q.z);
@@ -471,12 +488,26 @@ function render(s,me,u,overview=false,replay=false){
      continue;
    }
    if(q.genteNode){object(k,'orb',q.color,q.x,.45,q.z,.7,true);for(const side of [-1,1])object(k+'lens'+side,'box','#171b28',q.x+side*.32,.65,q.z,.5).scale.set(.5,.3,.35);for(const b of s.clones)if(b.genteNode&&b.owner===q.owner&&b.id>q.id){const dx=b.x-q.x,dz=b.z-q.z;const beam=object(k+'link','box',q.color,(q.x+b.x)/2,.15,(q.z+b.z)/2,1,true);beam.scale.set(Math.hypot(dx,dz),.09,.14);beam.rotation.y=-Math.atan2(dz,dx);}continue;}
-   if(q.terminal){const ringKey=k+'radius';seen.add(ringKey);const halo=objects[ringKey]??=ring(scene,2.2,'#45eaff',.55,.055);halo.position.set(q.x,.08,q.z);const c=A.looks(24)[q.skin]?.color||'#45eaff';object(k,'cyl','#26354c',q.x,.2,q.z,1).scale.set(.85,.4,.85);object(k+'core','gem',c,q.x,.8,q.z,.65,true).rotation.y=t*5;for(const b of s.clones)if(b.terminal&&b.owner===q.owner&&b.id>q.id&&A.dist(q,b)<=7&&A.clear(s,q,b)){const dx=b.x-q.x,dz=b.z-q.z,l=Math.hypot(dx,dz);const beam=object(k+'link'+b.id,'box','#45eaff',(q.x+b.x)/2,.17,(q.z+b.z)/2,1,true);beam.scale.set(l,.07,.12);beam.rotation.y=-Math.atan2(dz,dx);for(let j=0;j<5;j++){const f=(t*1.5+j/5)%1;object(k+'spark'+b.id+'-'+j,'gem','#ffffff',q.x+dx*f,.25,q.z+dz*f,.15,true);}}continue;}
+   if(q.terminal){const ringKey=k+'radius';seen.add(ringKey);const halo=objects[ringKey]??=ring(scene,2.2,'#45eaff',.55,.055);halo.position.set(q.x,.08,q.z);const c=A.looks(24)[q.skin]?.color||'#45eaff';object(k,'cyl','#26354c',q.x,.2,q.z,1).scale.set(.85,.4,.85);object(k+'core','gem',c,q.x,.8,q.z,.65,true).rotation.y=t*5;for(const b of s.clones)if(b.terminal&&A.attackSourceKey(b)===A.attackSourceKey(q)&&b.id>q.id&&A.dist(q,b)<=7&&A.clear(s,q,b)){const dx=b.x-q.x,dz=b.z-q.z,l=Math.hypot(dx,dz);const beam=object(k+'link'+b.id,'box','#45eaff',(q.x+b.x)/2,.17,(q.z+b.z)/2,1,true);beam.scale.set(l,.07,.12);beam.rotation.y=-Math.atan2(dz,dx);for(let j=0;j<5;j++){const f=(t*1.5+j/5)%1;object(k+'spark'+b.id+'-'+j,'gem','#ffffff',q.x+dx*f,.25,q.z+dz*f,.15,true);}}continue;}
    if(q.cannon){const c=A.looks(22)[q.skin]?.color||'#bd65ff';const o=objects[k]??=group(scene,0,0,0);if(!o.children.length){const metal=['#343c52','#43132e','#14536a','#110d2b','#b98532'][q.skin]||'#343c52';shape(o,'cyl',metal,0,.25,0,1.65,.5,1.65);shape(o,q.skin===3?'orb':'box',metal,0,.72,0,1.15,.85,1.15);shape(o,'cyl',c,0,1.35,0,.72,.95,.72,true).rotation.x=.55;for(let j=0;j<4+q.skin;j++){const a=j*6.283/(4+q.skin);shape(o,['box','cone','box','orb','gem'][q.skin]||'box',c,Math.cos(a)*.8,.65,Math.sin(a)*.8,.28,.65,.28,true);}}o.position.set(q.x,0,q.z);o.rotation.y=t*.5;continue;}
    const obj=objects[k]??=model(scene,15,0).a
    obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-s.players[q.owner].angle
    obj.scale.setScalar(.91+Math.sin(t*20)*.049)
    object(k+'scan','box','#4bffff',q.x,1+.77*Math.sin(t*9),q.z,1,true).scale.set(1.6,.091,1.6)
+ }
+ // Opaque irregular school-glue splats, not dimensional holes.
+ for(const q of s.storms)if(q.felixField&&(overview||inView(q))){
+   const key='felixField'+q.id,col=q.color||'#78e8ff',points=[];
+   for(let i=0;i<3;i++){const angle=i*Math.PI*2/3+t*.28,x=q.x+Math.cos(angle)*q.r*.77,z=q.z+Math.sin(angle)*q.r*.77;points.push({x,z});const star=object(key+'star'+i,'gem',col,x,.57+.10*Math.sin(t*5+i),z,.64,true);star.rotation.y=t*2;}
+   for(let i=0;i<3;i++){const a=points[i],b=points[(i+1)%3],beam=object(key+'beam'+i,'box',col,(a.x+b.x)/2,.10,(a.z+b.z)/2,1,true);beam.scale.set(A.dist(a,b),.04,.085);beam.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);}
+   const core=object(key+'core','gem','#ffde87',q.x,.65+.14*Math.sin(t*6),q.z,.62,true);core.rotation.y=t*3;
+   const k=key+'ring';seen.add(k);const rr=objects[k]??=ring(scene,q.r,col,.65,.08);rr.position.set(q.x,.06,q.z);
+ }
+ for(const q of s.storms)if(q.tolGlue&&(overview||inView(q))){
+   const k='tolGlue'+q.id,col=q.color||'#fff5df',fade=Math.min(1,q.life/.5);
+   const core=object(k,'orb',col,q.x,.035,q.z,1);core.scale.set(q.r*1.85*fade,.075,q.r*1.65*fade);
+   for(let j=0;j<7;j++){const a=j*2.399,r=q.r*(.47+.13*(j%3)),drop=object(k+'drop'+j,'orb',col,q.x+Math.cos(a)*r,.038,q.z+Math.sin(a)*r,1);drop.scale.set(q.r*.75*fade,.055,q.r*.57*fade);drop.rotation.y=a;}
+   for(let j=0;j<4;j++){const a=j*1.8+.4,o=object(k+'shine'+j,'orb','#fffefa',q.x+Math.cos(a)*q.r*.43,.087,q.z+Math.sin(a)*q.r*.43,1,true);o.scale.set(.32*fade,.022,.095*fade);o.rotation.y=a;}
  }
  for(const q of s.storms)if(q.pulsoCorridor){
    const k='pulsoWind'+q.id,points=q.points||[{x:q.x,z:q.z}];
@@ -498,7 +529,7 @@ function render(s,me,u,overview=false,replay=false){
      for(let j=0;j<4;j++){const a=t*5+j*Math.PI/2;object(k+'spark'+j,'gem','#a5ffff',q.x+Math.cos(a)*.65,1.62,q.z+Math.sin(a)*.65,.2,true)}
    }
  }
- for(const q of s.storms)if(q.valPool){const k="valpool"+q.id;for(let j=0;j<4;j++){const key=k+":"+j;seen.add(key);const o=objects[key]??=ring(scene,q.r*(1-j*.21),j===0?'#e8ffff':q.color,.65,.10);o.position.set(q.x,.06+j*.02,q.z);o.scale.setScalar(1+.07*Math.sin(t*5+j));}for(let j=0;j<12;j++){const a=j*Math.PI/6+t*(q.valPhase===1?3:1),r=q.r*(.65+.18*Math.sin(t*3+j));object(k+'foam'+j,'orb',j%3?'#d9ffff':q.color,q.x+Math.cos(a)*r,.13+.1*Math.sin(t*5+j),q.z+Math.sin(a)*r,.14,true);}for(const b of s.storms)if(b.valPool&&b.owner===q.owner&&b.id>q.id&&A.dist(q,b)<=6){for(let j=1;j<8;j++){const f=j/8;object(k+'link'+b.id+':'+j,'orb',q.color,q.x+(b.x-q.x)*f,.12+.07*Math.sin(t*8-j),q.z+(b.z-q.z)*f,.12,true);}}}
+ for(const q of s.storms)if(q.valPool){const k="valpool"+q.id;for(let j=0;j<4;j++){const key=k+":"+j;seen.add(key);const o=objects[key]??=ring(scene,q.r*(1-j*.21),j===0?'#e8ffff':q.color,.65,.10);o.position.set(q.x,.06+j*.02,q.z);o.scale.setScalar(1+.07*Math.sin(t*5+j));}for(let j=0;j<12;j++){const a=j*Math.PI/6+t*(q.valPhase===1?3:1),r=q.r*(.65+.18*Math.sin(t*3+j));object(k+'foam'+j,'orb',j%3?'#d9ffff':q.color,q.x+Math.cos(a)*r,.13+.1*Math.sin(t*5+j),q.z+Math.sin(a)*r,.14,true);}for(const b of s.storms)if(b.valPool&&A.attackSourceKey(b)===A.attackSourceKey(q)&&b.id>q.id&&A.dist(q,b)<=6){for(let j=1;j<8;j++){const f=j/8;object(k+'link'+b.id+':'+j,'orb',q.color,q.x+(b.x-q.x)*f,.12+.07*Math.sin(t*8-j),q.z+(b.z-q.z)*f,.12,true);}}}
  for(const q of s.storms)if(q.collapse){const key='collapse'+q.id;object(key,'orb',q.color,q.x,1,q.z,.9+(2-q.life)*.65,true);for(let j=0;j<18;j++){const a=j*2.399+t*5,r=q.r*(.2+.8*((j/18+t*.5)%1));object(key+j,'gem',q.color,q.x+Math.cos(a)*r,.25+j%4*.35,q.z+Math.sin(a)*r,.25,true);}}
  for(const q of s.storms)if(q.numeral===7||q.foster){const k='field'+q.id,c=q.color||'#ff7020';for(let j=0;j<2;j++){const key=k+'ring'+j;seen.add(key);const o=objects[key]??=ring(scene,q.r*(1-j*.15),c,.85,.12);o.position.set(q.x,.07+j*.06,q.z);o.scale.setScalar(1+.025*Math.sin(t*8+j));}if(q.numeral){const key=k+'number';seen.add(key);const o=objects[key]??=numberMesh(scene,7,c);o.position.set(q.x,.13,q.z);o.rotation.x=-Math.PI/2;o.scale.setScalar(q.r*1.1);}else{for(let j=0;j<24;j++){const a=j*2.399+t*.6,r=q.r*(.25+.7*(j%7)/7),h=.7+.8*(.5+.5*Math.sin(t*9+j));const o=object(k+'flame'+j,'cone',j%3===0?'#fff1a0':c,q.x+Math.cos(a)*r,h*.5,q.z+Math.sin(a)*r,.55,true);o.scale.set(.48,h,.48);object(k+'ember'+j,'gem','#ffcc65',o.position.x,h+((t*2+j*.13)%1)*1.8,o.position.z,.13,true);}}}
  for(const q of s.storms)if(q.astral){
@@ -562,6 +593,18 @@ function render(s,me,u,overview=false,replay=false){
      }
      continue;
    }
+   if(d.felixEcho){
+     const k='felixEcho'+d.id;seen.add(k);const rr=objects[k]??=ring(scene,d.r,d.color,.7,.08);rr.position.set(d.x,.09,d.z);
+     const core=object(k+'star','gem',d.color,d.x,.45+.17*Math.sin(t*20),d.z,.62,true);core.rotation.y=t*5;
+     for(let i=0;i<5;i++){const ag=i*Math.PI*2/5+t;object(k+i,'gem','#fff3bb',d.x+Math.cos(ag)*d.r*.65,.25,d.z+Math.sin(ag)*d.r*.65,.20,true);}continue;
+   }
+   if(d.tolGlue){
+     const f=A.clamp(1-d.life/d.duration,0,1),x=d.fromX+(d.x-d.fromX)*f,z=d.fromZ+(d.z-d.fromZ)*f,y=.6+Math.sin(Math.PI*f)*3.4;
+     const key='tolWarn'+d.id;seen.add(key);const rr=objects[key]??=ring(scene,d.r,'#ffbc62',.66,.07);rr.position.set(d.x,.09,d.z);
+     const glob=object('tolFlight'+d.id,'orb',d.color,x,y,z,1,true),size=d.power?1.3:.67;glob.scale.set(size,size*1.22,size*.88);
+     object('tolFlightShine'+d.id,'orb','#ffffff',x+.12,y+.19,z+.10,size*.24,true);
+     for(let j=1;j<4;j++){const a=Math.max(0,f-j*.055);object('tolTrail'+d.id+'-'+j,'orb',d.color,d.fromX+(d.x-d.fromX)*a,.6+Math.sin(Math.PI*a)*3.4,d.fromZ+(d.z-d.fromZ)*a,size*.45/j,true);}continue;
+   }
    if(d.cdTerminal){
      const f=A.clamp(1-d.life/d.duration,0,1),x=d.fromX+(d.x-d.fromX)*f,z=d.fromZ+(d.z-d.fromZ)*f,y=.65+Math.sin(Math.PI*f)*6;
      const key='cdWarning'+d.id;seen.add(key);const r=objects[key]??=ring(scene,d.r,'#ff5848',.85,.09);r.position.set(d.x,.09,d.z);
@@ -597,6 +640,18 @@ function render(s,me,u,overview=false,replay=false){
      return object(id,kind,c,x-.37*launch*Math.sin(me.angle),
         y-.8+b.alt-lag*b.vy-.38*launch,z+.37*launch*Math.cos(me.angle),size*(1-.42*launch),flat)
    }
+   if(b.felixComet){
+     const k='felixComet'+b.id,angle=Math.atan2(b.vx,b.vz),core=shotPiece(k,'gem',b.color,b.x,.90,b.z,.72,true);core.rotation.y=t*7;
+     for(let i=1;i<=5;i++)shotPiece(k+'tail'+i,'orb',i%2?b.color:'#fff3c2',b.x-b.vx*.027*i,.86,b.z-b.vz*.027*i,.34/i,true);
+     return;
+   }
+   if(b.shvMain||b.shvRocket||b.shvEcho){
+     const key='shvProjectile'+b.id,n=Math.hypot(b.vx,b.vz)||1,dx=b.vx/n,dz=b.vz/n,angle=Math.atan2(dx,dz),col=b.color||'#55e9f7';
+     const body=shotPiece(key,b.shvRocket?'cyl':'orb',col,b.x,.82,b.z,1,true);body.scale.set(b.shvRocket?.26:.35,b.shvRocket?.66:.29,b.shvRocket?.26:.57);body.rotation.order='YXZ';body.rotation.y=angle;if(b.shvRocket)body.rotation.x=Math.PI/2;
+     if(b.shvRocket){const tip=shotPiece(key+'tip','cone','#fff7c9',b.x+dx*.30,.82,b.z+dz*.30,.29,true);tip.rotation.order='YXZ';tip.rotation.set(Math.PI/2,angle,0);const fin=shotPiece(key+'fin','box','#a7ffee',b.x-dx*.22,.82,b.z-dz*.22,1,true);fin.scale.set(.45,.07,.2);fin.rotation.y=angle;}
+     for(let j=1;j<=4;j++)shotPiece(key+'trail'+j,'orb',j%2?'#fff6af':col,b.x-dx*j*.24,.80,b.z-dz*j*.24,.28/j,true);
+     return;
+   }
    if(b.pulsoJet||b.pulsoSpark){
      if(b.pulsoDelay>0)return;
      const k='pulsoShot'+b.id,jet=!!b.pulsoJet,angle=Math.atan2(b.vx,b.vz),n=Math.hypot(b.vx,b.vz)||1,dx=b.vx/n,dz=b.vz/n;
@@ -613,7 +668,7 @@ function render(s,me,u,overview=false,replay=false){
      const eye=shotPiece(k+'eye','orb','#223b59',b.x-dx*.52,.79,b.z-dz*.52,.22);eye.scale.y=.55
      // Visible thread links the needle to Zíper on both legs of its existing flight.
      // Presentation only: it never changes collisions, damage or trajectory.
-     const owner=s.players.find(p=>p.id===b.owner)
+     const owner=b.shvCloneId!=null?s.clones.find(q=>q.shvClone&&q.id===b.shvCloneId&&q.life>0):s.players.find(p=>p.id===b.owner)
      if(owner&&!owner.dead&&A.canSee(me,owner)){
        const ax=owner.x,az=owner.z,ex=b.x,ez=b.z,dist=Math.hypot(ex-ax,ez-az)
        if(dist>.16){
@@ -629,6 +684,15 @@ function render(s,me,u,overview=false,replay=false){
      }
      for(let j=1;j<=2;j++)shotPiece(k+'trail'+j,'gem',b.color,b.x-dx*.3*j,.79,b.z-dz*.3*j,.15/j,true)
      return
+   }
+   if(b.batuqueNote){
+     if(b.pulsoDelay>0)return;
+     const k='batuqueNote'+b.id,r=b.r,col=b.color||'#ffdb73',y=.84+.12*Math.sin(t*10+b.noteSide);
+     const head=shotPiece(k,'orb',col,b.x,y,b.z,r*1.6,true);head.scale.set(r*1.6,r*.95,r*1.15);
+     const stem=shotPiece(k+'stem','box',col,b.x+r*.48,y+r*.84,b.z,1,true);stem.scale.set(r*.19,r*1.43,r*.19);
+     const flag=shotPiece(k+'flag','orb',col,b.x+r*.82,y+r*1.39,b.z,r*.9,true);flag.scale.set(r*.9,r*.39,r*.28);flag.rotation.z=-.42;
+     for(let j=1;j<=3;j++)shotPiece(k+'trail'+j,'orb',col,b.x-b.vx*.016*j,y,b.z-b.vz*.016*j,r*.28/j,true);
+     return;
    }
    if(b.sinalWave){
      const k='sinalWave'+b.id,angle=Math.atan2(b.vx,b.vz),o=shotPiece(k,'orb',b.color,b.x,.68,b.z,1,true)
@@ -700,6 +764,13 @@ function render(s,me,u,overview=false,replay=false){
    object('drone','orb','#302249',q.x,y,q.z,1.45).scale.y=.9
    object('lens','orb','#ffcd24',q.x,y+.34,q.z+.36,.56,true)
    for(const i of [-1,1])object('rotor'+i,'box','#fff',q.x+i*.82,y+.25,q.z,1).scale.set(.75,.116,.24)
+ }
+ // Abre Alas uses the authoritative live passage: never delays or changes collision.
+ for(const passage of s.sinalPassages||[]){
+   if(passage.until<=t||(!overview&&!inView(passage.wall)))continue;
+   const key='zipPass686:'+passage.wall.id+':'+passage.until;seen.add(key);
+   const fx=objects[key]??=createZipPass686(scene,s,passage);
+   poseZipPass686(fx,passage,t,settings.quality==='Baixa');
  }
  if(scene.userData.water62)scene.userData.water62.value=s.t
  scene.userData.updateWalls61(s)
@@ -914,4 +985,623 @@ function cdRig(a,body,head,skin=0){
 
 function valRig(a,body,head,skin=0){const c=A.looks(25)[skin]?.color||'#83d9f5',paper=skin===5,face=paper?'#ead7ae':'#a96d47',hair=paper?'#49392c':'#211c27',legs=[];head.position.y=1.72;shape(head,'orb',hair,0,.02,-.12,1.02,1.12,.94);shape(head,'orb',face,0,0,.15,.83,.92,.75);for(let j=0;j<25;j++){const side=j%2?1:-1,k=Math.floor(j/2);shape(body,'orb',hair,side*(.39+.07*Math.sin(k)),1.94-k*.105,-.34,.32,.34,.35);}for(const d of [-1,1]){shape(head,'orb','#fff4e2',d*.18,.07,.49,.19,.13,.09);shape(head,'orb','#302329',d*.18,.07,.535,.08,.09,.05);shape(head,'gem',skin===0?'#e5efff':c,d*.46,-.19,.12,.13,.26,.13);const l=group(a,d*.23,.46,0);legs.push(l);shape(l,'orb',face,0,-.1,0,.3,.64,.32);shape(l,'orb',c,0,-.39,.09,.35,.23,.48);shape(body,'orb',face,d*.48,1.02,.03,.25,.69,.26).rotation.z=d*.25;}shape(head,'orb','#fff2dd',0,-.2,.49,.31,.09,.07);shape(body,'orb',c,0,1.02,0,.86,.95,.62);const trim=paper?'#49392c':skin===4?'#ffe29a':'#e8ffff';for(let j=0;j<9;j++){const ang=j*6.283/9;shape(body,'gem',j%2?trim:c,Math.cos(ang)*.48,.68,Math.sin(ang)*.39,.22,.43,.18);}shape(body,'gem',trim,0,1.18,.34,.22,.29,.12,true);for(const d of [-1,1]){shape(head,'box',hair,d*.18,.18,.49,.19,.035,.04).rotation.z=d*.15;shape(body,'cyl',trim,d*.48,.82,.03,.27,.10,.27);}shape(body,'cone',c,0,.61,0,1.05,.68,.86).rotation.z=Math.PI;const gun=group(body,.58,1.03,.32);shape(gun,'orb',c,0,0,0,.48,.48,.48,true);shape(gun,'cyl',trim,0,-.30,0,.09,.85,.09);for(let j=0;j<6;j++){const ang=j*Math.PI/3;shape(gun,'gem',trim,Math.cos(ang)*.32,Math.sin(ang)*.32,0,.13,.23,.13,true).rotation.z=ang-Math.PI/2;}if(skin===1){for(let j=0;j<6;j++)shape(head,'orb','#ffdb54',.35+.12*Math.cos(j*Math.PI/3),.36+.12*Math.sin(j*Math.PI/3),.35,.16,.16,.12);}if(skin>=2&&skin<=4){for(let j=0;j<5;j++)shape(head,'gem',skin===4?'#ffdf64':c,(j-2)*.17,.48+(.2-Math.abs(j-2)*.06),.02,.17,.36,.18,true);}if(paper){a.scale.z=.65;shape(body,'box','#49392c',0,.85,-.32,.9,.09,.08);}return {a,body,head,legs,gun};}
 
-function genteRig(a,body,head,skin=0){const c=A.looks(26)[skin]?.color||'#ffcf22',ink=skin===1?'#173b42':skin===5?'#49392c':'#171b28',white=skin===5?'#fff1d2':'#ffffff',legs=[];head.position.y=1.55;shape(head,'orb',c,0,0,0,1.65,1.65,skin===5?.65:1.5);for(const d of [-1,1]){shape(head,'box',ink,d*.38,.17,.65,.68,.36,.18).rotation.z=d*.12;shape(head,'box',skin===1?'#6affff':'#626a7b',d*.42,.25,.75,.13,.22,.035).rotation.z=-.3;shape(body,'orb',c,d*.88,1.38,.02,.65,.25,.25).rotation.z=d*.25;shape(body,'orb',white,d*1.19,1.47,.04,.44,.43,.39);for(let j=0;j<3;j++)shape(body,'orb',white,d*(1.32+j*.06),1.5-j*.09,.05,.17,.25,.17);const l=group(a,d*.34,.48,0);legs.push(l);shape(l,'orb',c,0,-.04,0,.27,.66,.27);shape(l,'orb',white,0,-.35,.16,.49,.29,.75);shape(l,'box',ink,0,-.46,.15,.46,.08,.65);if(skin===1)shape(l,'box','#67ffb5',0,-.34,.43,.34,.08,.05,true);}shape(head,'box',ink,0,.18,.76,.22,.09,.12);shape(head,'orb',ink,0,-.31,.64,.83,.36,.21);shape(head,'orb',white,0,-.27,.75,.68,.18,.09);if(skin===2){shape(head,'cyl','#f6d49b',0,.68,0,1.98,.1,1.98);shape(head,'cyl','#e6b977',0,.85,0,1.05,.35,1.05);}if(skin===3){for(let j=0;j<12;j++){const t=j*Math.PI/6;shape(head,'gem',j%2?'#ff70e6':'#82eaff',Math.cos(t)*.65,.6,Math.sin(t)*.65,.22,.24,.22,true);}}if(skin===4){shape(head,'cyl','#e9a729',0,.76,0,1.15,.18,1.15);for(let j=0;j<7;j++){const t=j*Math.PI*2/7;shape(head,'cone','#ffe66b',Math.cos(t)*.48,.99,Math.sin(t)*.48,.28,.48,.28);}}if(skin===5)a.scale.z=.65;const gun=group(body,1.05,1.47,.1);return {a,body,head,legs,gun};}
+// The classic remodels use shared low-cost geometry and unaltered gameplay IDs.
+function classicKit684(){
+ const O=(g,c,x,y,z,w,h=w,d=w,e=false)=>{const o=shape(g,'orb',c,x,y,z,w,h,d,e);o.geometry=geometries.classicSmooth684??=new T.SphereGeometry(.5,24,16);return o};
+ const B=(g,c,x,y,z,w,h,d,e=false)=>{const o=shape(g,'box',c,x,y,z,w,h,d,e);o.geometry=round61();return o};
+ const C=(g,c,x,y,z,w,h,d=w,e=false)=>shape(g,'cyl',c,x,y,z,w,h,d,e);
+ const K=(g,c,x,y,z,w,h,d=w,e=false)=>shape(g,'cone',c,x,y,z,w,h,d,e);
+ const J=(g,c,x,y,z,w,h=w,d=w)=>shape(g,'gem',c,x,y,z,w,h,d,true);
+ const R=(g,c,x,y,z,w,h=w,d=w,e=false)=>{const o=shape(g,'orb',c,x,y,z,w,h,d,e);o.geometry=geometries.classicTorus684??=new T.TorusGeometry(.45,.055,10,32);return o};
+ const arc=(g,c,x,y,z,w,h,d)=>{const o=shape(g,'orb',c,x,y,z,w,h,d);o.geometry=geometries.classicArc684??=new T.TorusGeometry(.45,.055,10,24,Math.PI*1.4);return o};
+ const link=(g,c,x1,y1,z1,x2,y2,z2,r,e=false)=>{const v=new T.Vector3(x2-x1,y2-y1,z2-z1);const o=C(g,c,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,r*2,v.length(),r*2,e);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o};
+ return {O,B,C,K,J,R,arc,link}
+}
+function genteRig(a,body,head,skin=0){
+ const v=A.clamp(skin|0,0,5),{O,B,C,K,J,R,arc,link}=classicKit684(),pal=[
+  ['#ffda39','#e8a92d','#223759','#3f6582','#ffe176','#fbf5da','#30243b'],
+  ['#72ffd1','#269e9c','#1b3d59','#2a7294','#64fbff','#e8ffff','#13283c'],
+  ['#ffc06c','#ce7846','#178b91','#70cbbb','#fff1a0','#fff0cd','#4a2940'],
+  ['#dca6ff','#9269c7','#542984','#a55ad2','#ffcf53','#ffecfc','#261c44'],
+  ['#ffe995','#ddae50','#43206c','#753ca0','#ffd56e','#fff4c8','#321c43'],
+  ['#ebd7a9','#bf9b76','#826b51','#b9a077','#ebc582','#fff4d9','#463428']
+ ][v], [face,shade,coat,trim,accent,cream,ink]=pal, paper=v===5,legs=[],arms=[];
+ const depth=paper?.45:1,gun=group(body,.56,.58,.05);
+ head.position.y=1.55;
+ // A real round face rather than a flat rectangle, with a warm, broad smile.
+ O(head,shade,0,.01,-.035*depth,1.47,1.44,1.29*depth);
+ O(head,face,0,.075,.045*depth,1.43,1.39,1.31*depth);
+ O(head,face,0,-.16,.37*depth,1.12,.68,.58*depth);
+ for(const s of [-1,1]){
+   O(head,shade,s*.67,.08,0,.255,.34,.26*depth);
+   O(head,face,s*.70,.09,.055*depth,.21,.27,.21*depth);
+   O(head,cream,s*.27,.16,.64*depth,.44,.46,.17);
+   O(head,ink,s*.25,.149,.733*depth,.232,.31,.085);
+   O(head,'#fffefd',s*.247-.05,.228,.787*depth,.096,.105,.045,true);
+   O(head,accent,s*.43,-.13,.66*depth,.205,.10,.065);
+   link(head,ink,s*.14,.43,.64*depth,s*.39,.38,.60*depth,.039);
+ }
+ // A true upturned crescent smile, not a shocked oval. The curved mouth
+ // and curved tooth band are shared across skins; only material color varies.
+ function bigSmile(z){
+   if(!geometries.genteSmile684){
+     const m=new T.Shape();m.moveTo(-.48,.14);m.quadraticCurveTo(-.24,-.015,0,-.025);m.quadraticCurveTo(.24,-.015,.48,.14);m.quadraticCurveTo(.38,-.29,0,-.34);m.quadraticCurveTo(-.38,-.29,-.48,.14);
+     geometries.genteSmile684=new T.ExtrudeGeometry(m,{depth:.035,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.013,bevelThickness:.012,curveSegments:16});
+     const t=new T.Shape();t.moveTo(-.35,.077);t.quadraticCurveTo(0,-.065,.35,.077);t.quadraticCurveTo(.26,-.088,0,-.108);t.quadraticCurveTo(-.26,-.088,-.35,.077);
+     geometries.genteTeeth684=new T.ExtrudeGeometry(t,{depth:.018,bevelEnabled:false,curveSegments:12,steps:1});
+   }
+   const smile=shape(head,'box',ink,0,-.19,z,.84,.83,.83);smile.geometry=geometries.genteSmile684;
+   const teeth=shape(head,'box',cream,0,-.19,z+.045,.84,.83,.83);teeth.geometry=geometries.genteTeeth684;
+   O(head,'#ed987f',0,-.40,z+.056,.30,.09,.038)
+ }
+ if(!paper)bigSmile(.70);
+ O(head,face,0,-.045,.70*depth,.16,.15,.085);
+ // Puffy hoodie, small zipper badge, rounded sleeves and compact animated feet.
+ O(body,coat,0,.68,-.025,.99,1.16,.80*depth);
+ O(body,trim,0,.96,.01,.95,.69,.76*depth);
+ O(body,coat,0,1.18,-.04,.94,.26,.73*depth);
+ O(body,cream,0,.77,.40*depth,.69,.53,.13);
+ const badge=group(body,0,.82,.485*depth);O(badge,accent,0,0,0,.33,.33,.075);
+ for(const s of [-1,1])O(badge,ink,s*.059,.034,.05,.048,.065,.03);
+ const grin=arc(badge,ink,0,-.015,.054,.18,.12,.12);grin.rotation.z=Math.PI*1.3;
+ for(const s of [-1,1]){
+   const leg=group(a,s*.28,.43,.005);legs.push(leg);
+   O(leg,coat,0,-.065,0,.39,.60,.37*depth);
+   O(leg,paper?cream:trim,0,-.31,.13*depth,.53,.33,.70*depth);
+   B(leg,ink,0,-.405,.15*depth,.50,.11,.68*depth);
+   B(leg,cream,0,-.265,.37*depth,.34,.10,.09);
+   const arm=group(body,s*.53,1.08,.005);arms.push(arm);
+   O(arm,coat,0,-.105,0,.38,.49,.38*depth);
+   O(arm,trim,s*.035,-.33,.015,.30,.46,.32*depth).rotation.z=s*.075;
+   C(arm,accent,s*.065,-.44,.025,.30,.105,.29*depth);
+   O(arm,cream,s*.075,-.565,.045,.35,.34,.36*depth);
+   O(arm,cream,s*.015,-.535,.16*depth,.16,.18,.18);
+   // Hands hang naturally straight down, with neither shoulder nor elbow outstretched.
+   B(body,ink,s*.24,.57,.375*depth,.25,.12,.09).rotation.z=-s*.28;
+ }
+ C(body,ink,0,.40,0,.84,.12,.68*depth);
+ // Each costume has its own silhouette, accessories and material forms.
+ if(v===0){
+   for(let j=0;j<3;j++)O(head,accent,(j-1)*.15,.68+.06*(1-Math.abs(j-1)),-.03,.43,.22,.37).rotation.z=(j-1)*.22;
+   for(const s of [-1,1])link(body,accent,s*.16,1.13,.35,s*.19,.93,.47,.023);
+ }else if(v===1){
+   // Neon: illuminated wraparound glasses, twin capsule pack and circuit seam.
+   for(const s of [-1,1]){
+     const visor=group(head,s*.27,.17,.68);B(visor,ink,0,0,0,.49,.32,.12);B(visor,accent,0,0,.073,.42,.23,.058,true);B(visor,coat,0,0,.108,.34,.13,.018);
+     O(body,ink,s*.43,1.18,-.08,.39,.28,.5);J(body,accent,s*.46,1.23,.15,.19,.22,.11);
+     const pack=group(body,s*.27,.85,-.44);C(pack,ink,0,0,0,.37,.91,.37);for(let j=0;j<3;j++)C(pack,accent,0,-.3+j*.3,0,.40,.07,.40,true);
+     link(legs[s===1?1:0],accent,-.19,-.29,.33,.19,-.29,.33,.031,true)
+   }
+   link(head,accent,-.07,.17,.79,.07,.17,.79,.045,true)
+ }else if(v===2){
+   // Praiano: straw hat, blooming lei and surfboard on the back.
+   C(head,'#bb8948',0,.66,0,1.8,.11,1.57);O(head,'#f3d09b',0,.88,-.10,1.11,.55,1.05);C(head,coat,0,.72,-.10,1.16,.12,1.07);
+   for(let j=0;j<12;j++){const q=j*Math.PI/6;O(head,j%2?'#d7ac70':'#f6daab',Math.cos(q)*.72,.69,Math.sin(q)*.62,.17,.065,.15)}
+   for(let j=0;j<11;j++){const q=j*Math.PI/9;O(body,j%2?'#ff7d83':'#fff0a0',Math.cos(q)*.43,1.09-Math.sin(q)*.17,.34+Math.sin(q)*.055,.19,.18,.14)}
+   const board=group(body,.38,.89,-.53);board.rotation.z=.37;O(board,cream,0,0,0,.58,1.56,.17);O(board,coat,0,0,-.09,.40,1.37,.065);O(board,accent,0,.22,-.13,.14,1.11,.032);K(board,ink,0,-.53,-.13,.19,.32,.13).rotation.x=-.65;
+   for(const l of legs){B(l,accent,0,-.26,.29,.38,.08,.09);B(l,cream,0,-.31,.39,.30,.07,.09)}
+ }else if(v===3){
+   // Disco: sculpted curls, star glasses, sequins, flared boot cuffs.
+   for(let j=0;j<12;j++){const q=j*Math.PI/6;O(head,trim,Math.cos(q)*.57,.60+.12*Math.sin(q),Math.sin(q)*.43-.12,.42,.41,.40);O(head,coat,Math.cos(q)*.38,.83,Math.sin(q)*.35-.15,.32,.32,.32)}
+   for(const s of [-1,1]){
+     J(head,accent,s*.27,.18,.74,.55,.49,.13);J(head,ink,s*.27,.18,.82,.34,.31,.075);
+     for(let i=0;i<4;i++)J(body,i%2?cream:accent,s*(.26-.04*i),.58+.14*i,.44,.095,.12,.07)
+   }
+   const ball=group(body,0,1,-.49);O(ball,ink,0,0,0,.62);
+   for(let j=0;j<3;j++)for(let k=0;k<8;k++){const q=k*Math.PI/4;O(ball,j%2?accent:cream,Math.cos(q)*(.26-.05*Math.abs(j-1)),(j-1)*.16,Math.sin(q)*(.26-.05*Math.abs(j-1)),.16,.16,.115,true)}
+   for(const l of legs)C(l,trim,0,-.19,0,.52,.22,.43)
+ }else if(v===4){
+   // Rei da Boa Vibe: unmistakable crown, velvet cape, pauldrons and jewel.
+   C(head,'#bd762c',0,.71,0,1.10,.18,1.02);C(head,accent,0,.80,0,1.02,.13,.97);
+   for(let j=0;j<7;j++){const q=j*2*Math.PI/7;K(head,accent,Math.cos(q)*.44,1.02,Math.sin(q)*.40,.28,.49,.28);O(head,cream,Math.cos(q)*.44,1.27,Math.sin(q)*.40,.12)}
+   J(head,'#e94b92',0,.87,.55,.33,.36,.17);
+   O(body,coat,0,.58,-.48,1.25,1.17,.24);
+   O(body,cream,0,1.18,-.24,1.18,.24,.72);
+   for(const s of [-1,1]){O(body,accent,s*.52,1.16,.04,.44,.24,.45);J(body,'#e94b92',s*.46,1.19,.30,.17,.18,.09)}
+   R(body,accent,0,.76,.52,.43,.43,.28);J(body,'#e94b92',0,.76,.58,.27,.34,.13);
+ }else{
+   // Gente Boa de Papel: layered die-cut board, folded collar and origami cap.
+   O(head,cream,0,.07,.32,1.37,1.34,.10); // exposed paper front
+   // Move the smile and eye details in front of the cutout without creating a flat mannequin.
+   for(const s of [-1,1]){O(head,ink,s*.25,.15,.389,.25,.33,.051);O(head,'#fff7dc',s*.25-.047,.234,.416,.083,.086,.023,true)}
+   bigSmile(.40);
+   for(let j=0;j<3;j++)O(head,j%2?face:shade,0,.02,-.36+j*.028,1.47-j*.025,1.43-j*.025,.08);
+   const cap=group(head,.07,.70,-.05);K(cap,cream,0,.20,0,.89,.50,.40).rotation.z=-.24;B(cap,shade,0,.04,.18,.89,.052,.14).rotation.z=-.12;
+   for(const s of [-1,1]){B(body,cream,s*.24,1.06,.19,.44,.36,.085).rotation.z=-s*.47;B(body,shade,s*.24,.70,-.26,.39,.76,.09).rotation.z=-s*.18}
+   const folded=group(body,-.38,.56,-.36);B(folded,cream,0,0,0,.51,.67,.09).rotation.z=.4;B(folded,shade,.11,.03,.055,.24,.43,.04).rotation.z=.4;
+ }
+ return {a,body,head,legs,arms,gun,classicRemodel:'gente'}
+}
+function dentaoRig(a,body,head,skin=0){
+ const v=[0,1,4,5,6,7,8].includes(skin|0)?skin|0:0,{O,B,C,K,J,R,link}=classicKit684(),palette={
+ 0:['#72bd3d','#315f35','#b9e04c','#cf3b76','#fc82a8','#ffe9bc','#60283c'],
+ 1:['#63bfa1','#276952','#a0e9ac','#a85cb5','#f7b7ee','#fff2d6','#4c275b'],
+ 4:['#75a849','#35613d','#b8da79','#83be52','#cde786','#fff2c2','#31543b'],
+ 5:['#74c34d','#377a45','#d7e782','#f3a06b','#ffd1a4','#fff4ce','#8a3f49'],
+ 6:['#718451','#33482c','#aad363','#74458b','#c291ea','#d9ffb3','#35233e'],
+ 7:['#427f48','#214f3d','#bece68','#a73e45','#e9946c','#ffdf9e','#59253b'],
+ 8:['#294f52','#123a43','#8af8d1','#225a70','#67edcc','#f1ffee','#102934']
+ },[leaf,deep,vein,bud,lip,cream,mouth]=palette[v],ink='#18272b',legs=[],arms=[],gun=group(body,.45,.80,.24);
+ head.position.y=1.56;
+ // Bulb-shaped stem, two animated root feet, drooping leaf-arms and petal collar.
+ O(body,deep,0,.66,-.035,1.04,1.07,.81);
+ O(body,leaf,0,.78,.025,1.13,1.0,.86);
+ O(body,vein,0,.71,.38,.62,.80,.18);
+ for(const s of [-1,1]){
+   const l=group(a,s*.29,.40,.005);legs.push(l);O(l,deep,0,-.06,0,.43,.53,.42);O(l,leaf,0,-.29,.15,.61,.31,.75);O(l,vein,0,-.375,.16,.59,.10,.67);for(let j=0;j<3;j++)O(l,deep,(j-1)*.13,-.28,.43,.093,.095,.12)
+   const arm=group(body,s*.53,1.05,-.01);arms.push(arm);
+   O(arm,deep,s*.06,-.08,.025,.36,.42,.36);O(arm,leaf,s*.19,-.28,.035,.43,.69,.24).rotation.z=s*.43;
+   link(arm,vein,s*.12,-.10,.155,s*.26,-.49,.14,.025);
+   for(let j=0;j<3;j++)link(arm,vein,s*.19,-.18-j*.10,.17,s*.32,-.28-j*.10,.11,.017);
+   O(body,leaf,s*.40,1.26,-.05,.67,.38,.61).rotation.z=-s*.43;
+ }
+ // The upper and lower jaws pivot from the rear. Existing bite animation is preserved.
+ const upper=group(head,0,.25,-.27),lower=group(head,0,-.40,-.27),jaws={upper,lower}
+ O(head,deep,0,.05,-.09,1.14,1.0,.87);O(head,leaf,0,.09,-.21,1.31,1.06,.87)
+ // Massive predatory flytrap gape, serrated ivory fangs and scarred brow.
+ O(head,mouth,0,-.12,.36,1.48,.94,1.02);
+ O(upper,deep,0,.12,.18,1.70,.70,1.52);
+ O(upper,bud,0,.18,.38,1.78,.74,1.62);
+ O(upper,leaf,0,.31,.12,1.68,.55,1.38);
+ O(upper,lip,0,-.125,.62,1.63,.20,1.10);
+ O(lower,deep,0,-.12,.37,1.66,.48,1.40);
+ O(lower,bud,0,-.08,.49,1.74,.45,1.45);
+ O(lower,lip,0,.08,.68,1.60,.19,1.14);
+ O(lower,mouth,0,.13,.48,1.39,.15,1.06);
+ O(lower,'#c74568',0,.16,.76,.64,.15,.53);
+ for(let j=-4;j<=4;j++){
+   const z=1.12-j*j*.027,span=.19*j;
+   K(upper,cream,span,-.26,z,.20,.40+(Math.abs(j)===3?.12:0),.20).rotation.z=Math.PI+j*.034;
+   K(lower,cream,span,.24,z-.025,.17,.31+.045*(j%2!==0),.17).rotation.z=-j*.04;
+ }
+ for(const side of [-1,1]){
+   // Striking tusks at the mouth corners and tendrils curved around the jaws.
+   K(upper,cream,side*.76,-.30,.66,.25,.65,.21).rotation.z=Math.PI+side*.26;
+   K(lower,cream,side*.74,.28,.69,.24,.48,.21).rotation.z=-side*.24;
+   for(let j=0;j<3;j++)O(upper,deep,side*(.66+j*.055),.31-j*.06,.36+j*.12,.20,.17,.22);
+   O(upper,deep,side*.43,.52,.60,.57,.38,.38).rotation.z=-side*.26;
+   O(upper,'#ffd369',side*.43,.53,.80,.44,.24,.16).rotation.z=side*.34;
+   O(upper,ink,side*.43,.53,.89,.105,.22,.09).rotation.z=side*.34;
+   link(upper,deep,side*.19,.60,.87,side*.69,.78,.66,.085);
+   for(let j=0;j<3;j++)link(upper,vein,side*(.19+j*.13),.33,.82,side*(.28+j*.13),.43,.65,.019);
+   K(head,deep,side*.54,.60,-.28,.43,.68,.35).rotation.z=-side*.38;
+   O(arms[side>0?1:0],deep,side*.19,-.35,.13,.46,.34,.35);
+   for(let j=0;j<3;j++)K(arms[side>0?1:0],cream,side*.18+(j-1)*.12,-.47,.24,.11,.23,.12).rotation.z=Math.PI;
+ }
+ // Sculpted radial collar leaves make the shape unmistakably botanical.
+ const collar=group(head,0,.06,-.22)
+ for(let j=0;j<7;j++){
+   const q=(j-3)*Math.PI/5.2,x=Math.sin(q)*.57,y=Math.cos(q)*.42;
+   const petal=group(collar,x,y,-.17);petal.rotation.z=-q;
+   O(petal,deep,0,.25,0,.38,.74,.26);O(petal,leaf,0,.31,.035,.34,.70,.23);link(petal,vein,0,.02,.15,0,.53,.15,.023)
+ }
+ // Skin-specific actual structures, preserving all old inventory keys and price IDs.
+ if(v===0){
+   for(let j=0;j<3;j++){const q=group(head,(j-1)*.19,.62,-.08);q.rotation.z=(j-1)*-.44;O(q,leaf,0,.25,0,.25,.54,.22);link(q,vein,0,.04,.13,0,.44,.11,.018)}
+ }else if(v===1){
+   // Orquídea: asymmetric orchid petals around the plant head, floral spots and small bud
+   for(let j=0;j<7;j++){const q=j*Math.PI*2/7;const petal=O(head,j%2?lip:bud,Math.cos(q)*.69,.22+Math.sin(q)*.70,-.07,.46,.75,.28);petal.rotation.z=q-Math.PI/2;O(head,cream,Math.cos(q)*.70,.22+Math.sin(q)*.70,.10,.18,.25,.08)}
+   O(head,cream,.35,.66,.15,.31,.29,.21);O(head,lip,.35,.67,.29,.18,.16,.09);
+   for(const s of [-1,1])O(body,bud,s*.47,.83,.06,.41,.70,.22).rotation.z=s*.53;
+ }else if(v===4){
+   // Cacto: succulent pads and restrained, soft ivory thorns.
+   collar.visible=false;
+   for(const s of [-1,1]){
+     O(head,deep,s*.64,.32,-.10,.43,1.0,.39).rotation.z=-s*.30;O(head,leaf,s*.67,.38,-.075,.37,.91,.34).rotation.z=-s*.30;
+     O(arms[s===1?1:0],leaf,s*.25,-.26,0,.45,.79,.35).rotation.z=s*.42;
+     for(let j=0;j<4;j++){K(head,cream,s*(.72+j*.015),.04+j*.20,.10,.11,.20,.11).rotation.z=-s*1.2;K(body,cream,s*.40,.45+j*.18,.38,.09,.16,.09).rotation.x=1.2}
+   }
+   for(let j=0;j<6;j++){const q=j*Math.PI/3;O(head,'#f6a6ca',Math.cos(q)*.18,.98+Math.sin(q)*.15,.10,.24,.29,.17).rotation.z=q}
+   O(head,'#ffdf70',0,.99,.22,.22)
+ }else if(v===5){
+   // Primavera: vibrant layered blossoms and vine curls.
+   for(let j=0;j<8;j++){const q=j*Math.PI/4;O(head,j%2?'#ffb7c6':'#fff0a7',Math.cos(q)*.74,.26+Math.sin(q)*.71,-.04,.40,.58,.23).rotation.z=q-Math.PI/2}
+   for(const s of [-1,1]){const flower=group(body,s*.57,1.22,.09);for(let j=0;j<5;j++){const q=j*Math.PI*2/5;O(flower,'#ffd7dd',Math.cos(q)*.15,Math.sin(q)*.14,0,.22,.26,.14).rotation.z=q}O(flower,'#ffd85b',0,0,.09,.23,.23,.13);R(body,vein,s*.43,.70,-.38,.37,.37,.35)}
+ }else if(v===6){
+   // Espinhos: dark thorn armour, spiked crown and broad angular leaf pauldrons.
+   for(let j=0;j<7;j++){const q=(j-3)*.47;const thorn=K(head,j%2?lip:bud,Math.sin(q)*.71,.25+Math.cos(q)*.68,-.12,.31,.53,.31);thorn.rotation.z=-q}
+   for(const s of [-1,1]){for(let j=0;j<3;j++)K(arms[s===1?1:0],vein,s*(.33+.035*j),-.12-.16*j,.11,.18,.29,.18).rotation.z=-s*1.15;J(body,bud,s*.51,1.15,.15,.33,.42,.27)}
+ }else if(v===7){
+   // Carnívora real: golden coronet above the blossom, regal petal train.
+   C(head,'#a47438',0,.73,-.11,1.08,.17,.94);C(head,cream,0,.80,-.11,1.02,.11,.89);
+   for(let j=0;j<7;j++){const q=j*2*Math.PI/7;K(head,cream,Math.cos(q)*.44,.99,Math.sin(q)*.40-.10,.24,.44,.24)}
+   J(head,'#e64b6d',0,.85,.43,.29,.33,.15);
+   for(const s of [-1,1]){O(body,bud,s*.39,.64,-.45,.68,1.15,.25).rotation.z=s*.30;O(body,cream,s*.52,1.21,.08,.43,.22,.38)}
+   J(body,cream,0,.89,.55,.30,.37,.15)
+ }else if(v===8){
+   // Presas Imperiais: sea-glass crystal leaves and a distinct larger tooth pair.
+   for(const s of [-1,1]){K(upper,cream,s*.53,-.24,.69,.22,.42,.22).rotation.z=Math.PI+s*.17;K(lower,cream,s*.52,.20,.67,.18,.29,.18).rotation.z=-s*.17}
+   for(let j=0;j<7;j++){const q=(j-3)*.48;J(head,j%2?vein:lip,Math.sin(q)*.79,.29+Math.cos(q)*.74,-.12,.29,.57,.25).rotation.z=-q}
+   const secret=group(body,0,1.60,-.6);for(let j=0;j<5;j++){const q=j*Math.PI/2.5;J(secret,vein,Math.cos(q)*.75,.2+Math.sin(q)*.30,Math.sin(q)*.32,.17,.30,.19)}
+   return {a,body,head,legs,arms,gun,jaws,secret,classicRemodel:'dentao'}
+ }
+ return {a,body,head,legs,arms,gun,jaws,classicRemodel:'dentao'}
+}
+function animateClassicRemodel684(o,p){
+ if(!o.classicRemodel||!o.arms)return;
+ const walk=o.pose?Math.sin(o.pose.stride)*o.pose.run:0,cast=Math.sin(Math.PI*A.clamp((p.casting||0)/.48,0,1))
+ for(let i=0;i<o.arms.length;i++){
+  // Stable downward idle pose; gentle walking swing, expressive casting gesture.
+  o.arms[i].rotation.x=(i?1:-1)*.23*walk-(i===1?.58:.18)*cast;
+  o.arms[i].rotation.z=(i?1:-1)*.095*cast;
+ }
+}
+
+// 6.8.6 hand-sculpted classic AIRA character rigs. All share geometry/material
+// caches, keep the existing weapon/arm/leg interface and never touch combat.
+function classicFace686(head,palette,scale=1){
+ const {O,link}=classicKit684(),[fur,shade,iris,ink]=palette;
+ for(const s of [-1,1]){
+  O(head,shade,s*.255,.135,.46,.39,.47,.22).rotation.z=-s*.10;
+  O(head,'#fff9ec',s*.255,.15,.56,.33,.42,.16);
+  O(head,ink,s*.249,.14,.66,.22,.32,.09);
+  O(head,iris,s*.245,.11,.709,.15,.19,.056,true);
+  O(head,ink,s*.24,.15,.740,.085,.15,.038);
+  O(head,'#ffffff',s*.25-.05,.235,.758,.085,.088,.028,true);
+  O(head,'#f5aaa0',s*.43,-.115,.53,.20,.09,.055);
+  link(head,ink,s*.12,.40,.51,s*.35,.42,.50,.028);
+ }
+ link(head,ink,-.16,-.20,.58,0,-.25,.63,.026);
+ link(head,ink,0,-.25,.63,.16,-.20,.58,.026);
+}
+function classicLimbs686(a,body,colors,wide=1){
+ const {O,C}=classicKit684(),[fur,coat,deep,trim]=colors,arms=[],legs=[];
+ for(const s of [-1,1]){
+  const l=group(a,s*.28*wide,.41,0);legs.push(l);
+  O(l,coat,0,-.09,0,.38*wide,.53,.43);
+  O(l,deep,0,-.29,.14,.54*wide,.29,.71);
+  O(l,trim,0,-.40,.15,.53*wide,.105,.69);
+  const arm=group(body,s*.55*wide,1.06,.02);arms.push(arm);
+  O(arm,coat,s*.04,-.09,0,.40,.43,.42);
+  O(arm,deep,s*.14,-.27,.03,.35,.46,.36).rotation.z=s*.25;
+  O(arm,trim,s*.18,-.35,.06,.37,.11,.36);
+  O(arm,fur,s*.21,-.43,.12,.37,.34,.38);
+ }
+ return {arms,legs}
+}
+function reefCrystalRig(a,body,head,id,skin=0){
+ const {O,B,C,K,J,R,link}=classicKit684(),v=Math.max(0,Math.min(id===32?3:5,skin|0)),coral=id===32;
+ const palettes=coral?[
+  ['#ff8e7d','#b34d5b','#208b99','#143d52','#78ffe2','#ffdb98'],
+  ['#8cabe9','#35518a','#244668','#131d3a','#5af1ff','#d0e7ff'],
+  ['#ffba51','#e27853','#2c8863','#305443','#afff8b','#fff6bb'],
+  ['#79ddd4','#368a84','#3875a9','#25495f','#d1ff95','#fff4d8']
+ ]:[
+  ['#b899fa','#6153b5','#5350a2','#29234f','#91f8fe','#e7ddff'],
+  ['#83e9e9','#368aac','#5355a0','#243b60','#f8baff','#d6ffff'],
+  ['#fb6e85','#a42e50','#782a4d','#3d1d3b','#ffd2c1','#ffd09d'],
+  ['#ffce69','#ad643c','#d97c3a','#643652','#fff5a4','#fff1cb'],
+  ['#b6a4f0','#55438a','#474b80','#222044','#85cbff','#e5f2ff'],
+  ['#b9eaff','#498dab','#446eac','#224263','#f9faff','#f9d68c']
+ ];
+ const [fur,shade,coat,deep,accent,cream]=palettes[v],ink='#151d37',gun=group(body,.70,.86,.27);
+ const {arms,legs}=classicLimbs686(a,body,[fur,coat,deep,cream]);
+ head.position.y=1.57;
+ if(coral){
+  O(body,deep,0,.67,0,.94,1.05,.75);O(body,coat,0,.90,.02,1.04,.89,.81);
+  O(body,cream,0,.81,.38,.73,.61,.13);
+  // Rounded shell skirt with radiating scallops, like a sea fairy.
+  for(let j=0;j<9;j++){const q=j*6.283/9;O(body,j%2?coat:fur,Math.cos(q)*.43,.55,Math.sin(q)*.36,.32,.48,.26).rotation.z=-Math.cos(q)*.32}
+  O(head,shade,0,.10,-.06,1.33,1.13,1.09);O(head,fur,0,.16,.015,1.39,1.11,1.10);
+  for(const s of [-1,1]){
+   // Layered fins, shell ridges and bent branching coral crown.
+   for(let j=0;j<4;j++){const f=group(head,s*(.59+j*.075),.30-j*.18,-.03);f.rotation.z=s*(.85-j*.49);O(f,shade,0,.04,0,.30,.47,.22);O(f,fur,0,.06,.04,.26,.37,.16);link(f,cream,0,-.10,.13,0,.20,.13,.018)}
+   link(head,shade,s*.29,.52,-.09,s*.49,.89,-.09,.077);
+   link(head,fur,s*.49,.89,-.09,s*.35,1.03,-.09,.067);
+   link(head,fur,s*.49,.89,-.09,s*.70,.98,-.09,.056);
+   O(head,accent,s*.70,.98,-.09,.14);O(head,cream,s*.35,1.03,-.09,.15);
+   O(body,coat,s*.44,1.15,.02,.46,.21,.35);
+  }
+  classicFace686(head,[fur,shade,accent,ink]);
+  O(head,cream,0,-.055,.59,.20,.14,.13);
+  // A pearl wand in a scallop-shell cradle.
+  C(gun,shade,0,-.18,0,.12,.63,.12);
+  for(let j=0;j<7;j++){const q=(j-3)*.31;O(gun,fur,Math.sin(q)*.29,.23+Math.cos(q)*.18,.21,.22,.49,.18).rotation.z=-q}
+  O(gun,cream,0,.27,.37,.40,.40,.33);R(gun,accent,0,.27,.46,.52,.52,.38);
+  if(v===1){
+   // Abissal: angler lamp, armored gills and deep-sea oxygen capsule.
+   link(head,shade,0,.61,-.05,.14,1.04,.10,.065);link(head,fur,.14,1.04,.10,.24,1.04,.47,.051);O(head,accent,.24,1.04,.51,.25,.28,.26,true);
+   for(const s of [-1,1]){for(let j=0;j<3;j++)O(body,accent,s*.45,.69+j*.14,.34,.24,.07,.12,true);O(body,deep,s*.39,.79,-.45,.38,.78,.44)}
+   R(head,cream,0,.17,.64,1.03,.70,.34);O(gun,accent,0,.29,.46,.37,.37,.37,true);
+  }else if(v===2){
+   // Manga: summer leaf hat, fruit slice bag, straw parasol wand.
+   for(let j=0;j<5;j++){const q=(j-2)*.45;O(head,'#6fad42',Math.sin(q)*.39,.74+Math.cos(q)*.22,-.08,.32,.56,.17).rotation.z=-q}
+   O(body,'#ffb545',.35,.60,.43,.49,.54,.21);O(body,'#fff1a4',.35,.63,.55,.36,.40,.09);link(body,deep,-.34,1.16,.44,.38,.68,.45,.047);
+   C(gun,cream,0,.63,0,.13,.66,.13);K(gun,'#ff8b54',0,.89,0,.98,.32,.98);for(let j=0;j<6;j++){const q=j*6.283/6;O(gun,cream,.40*Math.cos(q),.76,.40*Math.sin(q),.20,.09,.20)}
+  }else if(v===3){
+   // Lagoa: lily pad coronet, petal dress, dragonfly wings and lotus staff.
+   O(head,'#66b962',0,.65,-.02,1.08,.13,.85);for(let j=0;j<7;j++){const q=j*6.283/7;O(head,'#f2a1c5',Math.cos(q)*.24,.73+Math.sin(q)*.13,.13,.25,.30,.19).rotation.z=q}O(head,'#ffe28c',0,.75,.27,.21);
+   for(const s of [-1,1])for(let j=0;j<2;j++)O(body,j?'#8ae6df':'#abf3d5',s*(.59+j*.14),.98-j*.29,-.41,.70,.22,.13).rotation.z=s*(.43-j*.75);
+   for(let j=0;j<8;j++){const q=j*6.283/8;O(gun,'#ffb8d2',Math.cos(q)*.25,.35,Math.sin(q)*.25+.20,.23,.42,.20).rotation.z=q}O(gun,'#fff2a3',0,.49,.2,.32);
+  }
+ }else{
+  // Faceted crystal head with layered facets, a friendly round inset face,
+  // little gemstone feet and a refractor held in two articulated gloves.
+  O(body,deep,0,.68,0,.89,1.02,.73);O(body,coat,0,.87,.02,1.04,.87,.80);
+  const stone=(g,c,x,y,z,w,h,d)=>{const m=shape(g,'gem',c,x,y,z,w,h,d);m.geometry=geometries.crystal686??=new T.DodecahedronGeometry(.58,0);return m};
+  stone(head,shade,0,.11,-.07,1.28,1.16,1.07);
+  const core=stone(head,fur,0,.14,.01,1.30,1.17,1.09);core.rotation.y=.31;
+  // Individual planes catch directional light and create a polished 3D gemstone.
+  for(const s of [-1,1]){
+   stone(head,accent,s*.46,.39,.10,.40,.46,.49).rotation.z=s*.25;
+   stone(head,fur,s*.51,-.13,.12,.32,.39,.40);
+   J(head,cream,s*.52,.32,.375,.13,.22,.10);
+  }
+  O(head,shade,0,.10,.43,1.05,.79,.50);
+  O(head,fur,0,.10,.51,.98,.75,.45);
+  classicFace686(head,[fur,shade,accent,ink]);
+  for(let j=0;j<5;j++){const q=(j-2)*.35;stone(head,j%2?accent:fur,Math.sin(q)*.53,.69+Math.cos(q)*.27,-.05,.27,.62-.07*Math.abs(j-2),.28).rotation.z=-q}
+  stone(body,accent,0,.83,.47,.34,.43,.22);R(body,cream,0,.82,.60,.57,.64,.21);
+  for(const s of [-1,1])stone(body,fur,s*.51,1.14,.03,.30,.36,.35);
+  C(gun,deep,0,0,.20,.30,.43,.30).rotation.x=Math.PI/2;stone(gun,fur,0,0,.44,.43,.43,.60);J(gun,accent,0,0,.71,.24,.34,.27);R(gun,cream,0,0,.47,.60,.60,.45);
+  if(v===1){
+   // Aurora: split twin prisms, swept light arches and iridescent fins.
+   for(const s of [-1,1]){
+    stone(head,accent,s*.46,.71,-.05,.37,.92,.30).rotation.z=-s*.37;
+    for(let j=0;j<3;j++)stone(body,j%2?accent:fur,s*(.63+j*.14),1.04-j*.19,-.39,.28,.67,.14).rotation.z=-s*(.65+j*.29);
+    stone(gun,accent,s*.23,.08,.51,.24,.42,.32);
+   }
+   R(head,cream,0,.83,-.25,1.25,.49,.50);
+  }else if(v===2){
+   // Rubí: dark velvet collar and thorned ruby circlet, heart-shaped chest.
+   for(let j=0;j<7;j++){const q=(j-3)*.4;K(head,cream,Math.sin(q)*.65,.40+Math.cos(q)*.47,-.05,.22,.48,.21).rotation.z=-q}
+   for(const s of [-1,1])O(body,deep,s*.33,.72,-.44,.65,1.06,.23).rotation.z=s*.40;
+   O(body,fur,-.11,.91,.67,.25,.25,.13);O(body,fur,.11,.91,.67,.25,.25,.13);J(body,fur,0,.76,.64,.34,.35,.12);
+   J(gun,'#ffd0a8',0,0,.76,.31,.53,.28);
+  }else if(v===3){
+   // Solar: halo of pointed rays, golden pauldron and sunbeam cannon.
+   for(let j=0;j<12;j++){const q=j*Math.PI/6;K(head,j%2?cream:fur,Math.cos(q)*.78,.18+Math.sin(q)*.74,-.19,.24,.53,.24).rotation.z=q-Math.PI/2}
+   for(const s of [-1,1]){O(body,cream,s*.57,1.17,.02,.45,.20,.41);J(body,fur,s*.36,.82,.43,.19,.27,.12)}
+   for(let j=0;j<8;j++){const q=j*Math.PI/4;J(gun,cream,Math.cos(q)*.37,Math.sin(q)*.37,.48,.16,.27,.17).rotation.z=q}
+  }else if(v===4){
+   // Geodo Lunar: rough stone shell, crystalline exposed geode, lunar satellites.
+   for(let j=0;j<9;j++){const q=j*Math.PI*2/9;stone(head,'#4c436c',Math.cos(q)*.65,.18+Math.sin(q)*.63,-.24,.43,.43,.34).rotation.z=q}
+   for(let j=0;j<5;j++){const q=j*Math.PI*2/5;stone(body,'#8376af',Math.cos(q)*.45,.78+Math.sin(q)*.34,-.40,.40,.52,.27)}
+   R(head,cream,0,.72,-.10,1.45,.63,.65).rotation.z=.36;stone(head,accent,-.66,.83,.02,.28,.31,.29);
+   stone(gun,shade,0,0,.47,.59,.59,.56);J(gun,accent,0,0,.80,.28,.42,.26);
+  }else if(v===5){
+   // Diamante Real: sculpted coronet, broad diamond mantle and a double crystal sceptre.
+   C(head,cream,0,.69,-.02,.90,.12,.76);
+   for(let j=0;j<7;j++){const q=j*Math.PI*2/7;J(head,j%2?accent:cream,Math.cos(q)*.37,.88,Math.sin(q)*.31-.02,.23,.41,.22)}
+   for(const s of [-1,1]){
+    for(let j=0;j<3;j++)stone(body,j%2?cream:accent,s*(.55+j*.14),1.23-j*.22,-.29,.35,.54,.23).rotation.z=-s*(.45+j*.22);
+    O(body,deep,s*.34,.56,-.49,.66,1.06,.23).rotation.z=s*.25;
+   }
+   C(gun,cream,0,-.25,.12,.12,.70,.12);R(gun,cream,0,.16,.42,.70,.64,.46);stone(gun,accent,0,.22,.54,.46,.60,.43);
+  }
+ }
+ return {a,body,head,legs,arms,gun,classicRemodel:coral?'coral':'prisma'}
+}
+function zeniteRig686(a,body,head,skin=0){
+ const {O,B,C,K,J,R,link}=classicKit684(),v=[0,1,2,4,5,6,7,8].includes(skin|0)?skin|0:0;
+ const P={
+ 0:['#efb951','#b97938','#cf6741','#6e3a39','#ffe99d','#ffce63'],
+ 1:['#b0adc9','#656391','#38315f','#21254a','#a7c9ff','#d9ebff'],
+ 2:['#e8b75c','#ae6833','#5d4389','#302653','#ffca60','#fff2b4'],
+ 4:['#dcc378','#9c7e45','#23826a','#26483f','#f5d17e','#efe6ac'],
+ 5:['#efab64','#a85c3f','#a64138','#513039','#e8d0ad','#ffd98f'],
+ 6:['#d5ae79','#8f6853','#235b72','#244556','#74ecdf','#f7dc99'],
+ 7:['#f2c16d','#c87932','#b5522a','#723927','#fff8b3','#ffe27e'],
+ 8:['#d9d0e9','#8476ac','#423867','#2a2549','#9cffff','#e6ecff']
+ };
+ const [fur,shade,coat,deep,accent,cream]=P[v],ink='#291c31',gun=group(body,.66,.83,.30),{arms,legs}=classicLimbs686(a,body,[fur,coat,deep,cream],1.06);
+ head.position.y=1.58;
+ O(body,deep,0,.66,0,1.04,1.07,.80);O(body,coat,0,.88,.02,1.1,.91,.80);O(body,cream,0,.85,.38,.61,.54,.18);
+ O(head,shade,0,.11,-.04,1.30,1.16,1.07);O(head,fur,0,.16,.04,1.37,1.12,1.10);
+ for(const s of [-1,1]){
+  O(head,shade,s*.56,.54,-.09,.42,.45,.35);O(head,fur,s*.56,.56,-.005,.32,.35,.27);O(head,'#d89472',s*.56,.55,.16,.19,.23,.10);
+  O(head,cream,s*.20,-.17,.53,.50,.36,.32);O(head,cream,s*.44,-.14,.39,.35,.29,.24);
+  for(let j=0;j<3;j++)O(head,shade,s*(.28+(j%2)*.10),-.12-(j>1?.09:0),.70-(j%2)*.03,.047,.047,.032);
+  O(body,cream,s*.53,1.15,.02,.43,.22,.42);
+ }
+ classicFace686(head,[fur,shade,accent,ink]);
+ O(head,ink,0,-.05,.74,.22,.15,.14);O(head,cream,0,-.27,.62,.36,.19,.18);
+ link(head,shade,0,-.10,.80,0,-.21,.77,.023);
+ for(let j=0;j<4;j++)O(head,j%2?shade:fur,-.33+j*.21,.56+.10*Math.sin(j),.28,.41,.35,.42).rotation.z=-.5;
+ const tail=group(body,0,.48,-.45);link(tail,fur,0,0,0,.29,-.01,-.41,.10);link(tail,fur,.29,-.01,-.41,.50,.32,-.55,.085);O(tail,shade,.50,.36,-.55,.29,.40,.29);
+ C(head,cream,0,.65,.01,.66,.14,.62);
+ for(let j=0;j<5;j++){const q=(j-2)*.22;J(head,accent,Math.sin(q)*.58,.78,.34-Math.abs(j-2)*.03,.17,.32,.14)}
+ J(body,accent,0,1.07,.52,.29,.36,.15);
+ O(gun,accent,0,.06,.45,.60,.60,.60,true);
+ R(gun,cream,0,.06,.44,.81,.81,.81);
+ for(let j=0;j<8;j++){const q=j*Math.PI/4;K(gun,cream,Math.cos(q)*.38,.06+Math.sin(q)*.38,.42,.12,.24,.12).rotation.z=q-Math.PI/2}
+ if(v===1||v===8){
+  // Eclipse and Ícaro: moon shield / celestial wings with distinct silhouettes.
+  R(head,accent,0,.70,-.18,1.10,.45,.53).rotation.z=.36;
+  if(v===1){O(head,deep,0,.14,.69,1.01,.31,.13);for(const s of [-1,1])O(head,accent,s*.26,.14,.77,.33,.16,.05,true);O(body,deep,0,.64,-.43,1.09,1.10,.22);}
+  else{for(const s of [-1,1])for(let j=0;j<4;j++)O(body,j%2?cream:accent,s*(.55+j*.16),1.18-j*.19,-.44,.32,.94,.16).rotation.z=-s*(.50+j*.20);J(head,accent,0,.94,.21,.27,.47,.20)}
+ }else if(v===2||v===7){
+  // Constelação and Sol invicto: star cloak vs radiant armored sun crown.
+  for(let j=0;j<(v===7?12:7);j++){const q=j*6.283/(v===7?12:7),m=v===7?K(head,cream,Math.cos(q)*.79,.18+Math.sin(q)*.70,-.23,.22,.57,.20):J(head,accent,Math.cos(q)*.63,.63+Math.sin(q)*.30,-.06,.16,.25,.17);m.rotation.z=q-Math.PI/2}
+  for(const s of [-1,1]){O(body,v===7?cream:coat,s*.36,.68,-.46,.71,1.09,.21).rotation.z=s*.25;J(body,accent,s*.54,1.20,.05,v===7?.38:.24,.42,.26)}
+  if(v===2)for(let j=0;j<4;j++)J(body,cream,-.30+j*.20,.65,.47,.12,.16,.08)
+ }else if(v===4){
+  // Escaravelho: beetle shell wings and antenna-like crown.
+  O(body,deep,0,.84,-.40,1.05,1.19,.40);for(const s of [-1,1]){O(body,coat,s*.25,.87,-.61,.49,1.04,.28);link(head,cream,s*.26,.65,-.11,s*.49,.95,-.10,.05);O(head,accent,s*.49,.95,-.10,.13)}
+ }else if(v===5){
+  // Gladiadora: crest helm, breastplate and shield.
+  O(head,cream,0,.49,-.05,1.22,.59,1.07);for(let j=0;j<5;j++)O(head,coat,0,.76+j*.02,-.34+j*.17,.28,.53,.31);
+  C(arms[0],cream,-.23,-.31,.35,.66,.14,.66).rotation.x=Math.PI/2;O(arms[0],deep,-.23,-.31,.45,.51,.51,.12);
+  O(body,cream,0,.87,.44,.61,.48,.17);
+ }else if(v===6){
+  // Oráculo do Nilo: striped nemes, flowing robes and an ankh.
+  for(const s of [-1,1])for(let j=0;j<6;j++)O(head,j%2?cream:coat,s*.64,.50-j*.15,-.08,.30,.17,.57);
+  O(body,coat,0,.46,-.45,1.05,1.0,.19);R(gun,cream,0,.39,.23,.34,.44,.34);link(gun,cream,0,-.45,.23,0,.18,.23,.067);link(gun,cream,-.22,.03,.23,.22,.03,.23,.052);
+ }
+ return {a,body,head,legs,arms,gun,classicRemodel:'zenite'}
+}
+function valdeteRig686(a,body,head,skin=0){
+ const {O,B,C,K,J,R,link}=classicKit684(),v=Math.max(0,Math.min(5,skin|0));
+ const P=[
+ ['#c68b62','#654339','#3584aa','#204866','#8ce7f6','#d8ffff'],
+ ['#c68b62','#49352e','#f18e63','#aa4e55','#ffdc66','#fff3c9'],
+ ['#bd8e79','#4c365a','#2ab5aa','#21637c','#9bfff0','#d9f7d8'],
+ ['#c48c65','#3f325a','#7a5eb0','#473766','#e7c0ff','#ffdf98'],
+ ['#ba8058','#513c35','#d7a24d','#674b70','#adffff','#fff1bd'],
+ ['#f0d4a6','#684c39','#83b7af','#4e777f','#f3ebd3','#fff3dd']
+ ];
+ const [fur,hair,coat,deep,accent,cream]=P[v],ink='#2b233c',gun=group(body,.65,1.0,.25),{arms,legs}=classicLimbs686(a,body,[fur,coat,deep,cream],.95);
+ head.position.y=1.60;
+ O(body,deep,0,.72,0,.94,1.05,.73);O(body,coat,0,.95,.02,.89,.81,.77);
+ // Layered scalloped sea-gown, articulated arms and wide stable shoes.
+ for(let j=0;j<10;j++){const q=j*6.283/10;O(body,j%2?coat:accent,Math.cos(q)*.40,.54,Math.sin(q)*.34,.30,.62,.30).rotation.z=-Math.cos(q)*.28}
+ O(body,cream,0,1.04,.36,.55,.24,.15);J(body,accent,0,1.07,.47,.23,.28,.10);
+ O(head,hair,0,.14,-.12,1.37,1.31,1.12);O(head,fur,0,.13,.10,1.19,1.10,1.02);
+ for(const s of [-1,1]){
+  O(head,fur,s*.58,.04,-.02,.27,.36,.29);O(head,cream,s*.59,-.16,.16,.17,.26,.12);J(head,accent,s*.59,-.29,.19,.15,.24,.13);
+  for(let j=0;j<5;j++)O(body,hair,s*(.42+.05*Math.sin(j)),1.72-j*.19,-.34,.39,.46,.36).rotation.z=s*.18;
+ }
+ for(let j=0;j<5;j++)O(head,hair,-.46+j*.185,.47+.10*Math.sin(j),.32,.36,.43,.41).rotation.z=-.66;
+ classicFace686(head,[fur,'#a66d59',accent,ink]);
+ O(head,fur,0,-.045,.66,.19,.19,.21);O(head,'#b85460',0,-.235,.65,.27,.085,.08);
+ // Orb staff held by Valdete, ring of pearlescent droplets.
+ C(gun,cream,0,-.30,0,.10,.94,.10);O(gun,accent,0,.21,.13,.48,.48,.48,true);R(gun,cream,0,.21,.13,.65,.65,.60);
+ for(let j=0;j<5;j++){const q=j*6.283/5;J(gun,cream,Math.cos(q)*.36,.21+Math.sin(q)*.36,.14,.13,.24,.12).rotation.z=q}
+ if(v===0||v===3||v===4){
+  C(head,cream,0,.62,-.025,.69,.13,.65);for(let j=0;j<(v===4?9:5);j++){const q=(j-((v===4?9:5)-1)/2)*.24;J(head,v===4?cream:accent,Math.sin(q)*.58,.75+.16*Math.cos(q),.28,.18,v===4?.49:.32,.14)}
+ }
+ if(v===1){ // Tropical: hibiscus bloom, leaf belt, shell parasol and woven purse.
+  for(let j=0;j<6;j++){const q=j*6.283/6;O(head,'#fd807c',.45+Math.cos(q)*.17,.54+Math.sin(q)*.17,.45,.27,.27,.15).rotation.z=q}
+  O(head,'#ffe27e',.45,.54,.55,.22);
+  for(let j=0;j<7;j++){const q=j*6.283/7;O(body,'#83b75a',Math.cos(q)*.45,.57,Math.sin(q)*.37,.31,.61,.20).rotation.z=-Math.cos(q)*.40}
+  O(body,'#c79b62',-.38,.66,.41,.39,.45,.25);link(body,cream,.35,1.20,.42,-.38,.71,.47,.035);K(gun,'#f18e63',0,.67,0,.88,.35,.88);
+ }else if(v===2){ // Sereia: tapered fin skirt, branching coral hair clip and shell staff.
+  for(const s of [-1,1]){O(body,accent,s*.34,.31,-.20,.56,.52,.25).rotation.z=-s*.78;O(body,coat,s*.50,.91,-.37,.67,.27,.13).rotation.z=s*.45}
+  for(let j=0;j<6;j++)O(body,accent,-.22+(j%3)*.22,.61+Math.floor(j/3)*.17,.49,.18,.12,.06);
+  for(let j=0;j<4;j++){const q=(j-1.5)*.47;O(head,accent,.41+Math.sin(q)*.16,.54+Math.cos(q)*.23,.40,.14,.40,.12).rotation.z=-q}
+  for(let j=0;j<7;j++){const q=(j-3)*.27;O(gun,cream,Math.sin(q)*.36,.26+Math.cos(q)*.24,.17,.22,.50,.15).rotation.z=-q}
+ }else if(v===3){ // Imperial: jewel coronet, violet regal cape, scepter.
+  for(const s of [-1,1]){O(body,deep,s*.36,.65,-.44,.73,1.20,.23).rotation.z=s*.25;O(body,cream,s*.52,1.16,.06,.43,.21,.41);J(body,accent,s*.34,.90,.46,.18,.25,.13)}
+  J(gun,accent,0,.29,.18,.52,.71,.43);R(gun,cream,0,.29,.18,.72,.82,.64);
+ }else if(v===4){ // Deusa dos Oceanos: trident, radiant wave mantle and flowing hair jewels.
+  for(const s of [-1,1])for(let j=0;j<3;j++)O(body,j%2?cream:accent,s*(.54+j*.19),1.22-j*.23,-.38,.37,.85,.20).rotation.z=-s*(.46+j*.20);
+  for(let j=0;j<6;j++)J(head,cream,-.48+(j%2)*.88,.28-Math.floor(j/2)*.22,.02,.15,.22,.14);
+  C(gun,cream,0,-.12,.12,.10,1.40,.10);for(const s of [-1,0,1]){link(gun,cream,0,.26,.12,s*.24,.55,.12,.06);K(gun,cream,s*.24,.75,.12,.17,.37,.17)}
+ }else if(v===5){ // Paper: folded cap, printed flat dress, pop-up paper staff.
+  a.scale.z=.64;B(head,cream,0,.68,.02,.81,.14,.58);K(head,coat,0,.88,.02,.68,.42,.54);
+  B(body,cream,0,.76,.41,.57,.66,.08);for(let j=0;j<4;j++)link(body,deep,-.22,.54+j*.14,.48,.22,.54+j*.14,.48,.012);
+  B(gun,cream,0,.22,.16,.58,.50,.075);J(gun,deep,0,.22,.21,.30,.33,.06)
+ }
+ return {a,body,head,legs,arms,gun,classicRemodel:'valdete'}
+}
+
+// Sobrecarga: compact floating violet-white orb and five orbiting sparks.
+// All geometries/materials are shared, the effect is independent of model scale
+// and is transiently removed by render's normal objects/seen lifecycle.
+function ultraHeadTop686(obj){
+ const h=obj.head;
+ if(!h)return 2.7;
+ h.updateWorldMatrix(true,true);
+ const box=new T.Box3().setFromObject(h);
+ const inv=new T.Matrix4().copy(obj.a.matrixWorld).invert(),top=box.clone().applyMatrix4(inv).max.y;
+ return Number.isFinite(top)?Math.max(1.8,Math.min(5,top)):2.7;
+}
+function createUltraHalo686(parent){
+ const fx=group(parent);fx.name='Sobrecarga orb';
+ fx.userData.core=shape(fx,'orb','#ffe7ff',0,0,0,.31,.31,.31,true);
+ const shell=shape(fx,'orb','#e451ff',0,0,0,.46,.46,.46,true);
+ shell.material=materials.ultraGlow686??=new T.MeshBasicMaterial({color:'#e451ff',transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending});
+ fx.userData.shell=shell;
+ const halo=shape(fx,'orb','#fe9aff',0,0,0,1,1,1,true);
+ halo.geometry=geometries.ultraTorus686??=new T.TorusGeometry(.30,.016,6,28);
+ halo.rotation.x=Math.PI/2;
+ fx.userData.halo=halo;
+ fx.userData.sparks=Array.from({length:5},(_,i)=>shape(fx,i%2?'orb':'gem',i%2?'#ffe7ff':'#e977ff',0,0,0,.10,.10,.10,true));
+ return fx;
+}
+function poseUltraHalo686(fx,o,t,low=false){
+ const rig=o.snMorph||o,top=rig.ultraTop??o.ultraTop??2.7;
+ const h=rig.head;
+ // Height uses the model's cached unscaled head bound; no per-frame Box3.
+ // The orb remains the same size for all Xunks, including large transformations.
+ const center=h?h.getWorldPosition(fx.userData.headWorld??=new T.Vector3()):o.a.position;
+ const up=Math.max(.25,(top-(h?.position.y||1.3)) * o.a.scale.y);
+ fx.position.set(center.x,center.y+up+.31+.05*Math.sin(t*4.8),center.z);
+ const pulse=1+.12*Math.sin(t*7);
+ fx.userData.core.scale.setScalar(.31*pulse);
+ fx.userData.shell.scale.setScalar(.46*pulse);
+ fx.userData.halo.scale.setScalar(1+.05*Math.sin(t*7));
+ fx.userData.halo.rotation.z=t*1.7;
+ for(const [i,s] of fx.userData.sparks.entries()){
+   const q=t*3.1+i*Math.PI*2/5;
+   s.visible=!low||i<3;
+   s.position.set(Math.cos(q)*.42,Math.sin(q*2+i)*.09,Math.sin(q)*.42);
+   s.scale.setScalar(.085+.032*(1+Math.sin(t*6+i))/2);
+   s.rotation.y=q;
+ }
+}
+
+// Abre Alas: a golden zipper runs across the actual gap. Split rows of
+// luminous teeth outline its edges; the slider reverses before the real wall
+// restoration. All decorations are on/near the ground, never colliders.
+function zipPassMetrics686(s,p){
+ const w=p.wall,xAxis=w.w>=w.h,dim=xAxis?'w':'h',cross=xAxis?'h':'w';
+ const pieces=A.wallList(s).filter(b=>p.parts.includes(b.id));
+ // Original gap = original length - the authoritative remaining parts.
+ // Keep the cached result stable if a split wall is subsequently destroyed.
+ let gap=pieces.length===p.parts.length?w[dim]-pieces.reduce((n,b)=>n+b[dim],0):Math.min(3,w[dim]);
+ return {gap:Math.max(.20,Math.min(w[dim],gap)),depth:w[cross],xAxis};
+}
+function createZipPass686(parent,s,p){
+ const fx=group(parent,p.wall.x,.06,p.wall.z);fx.name='Abre Alas • zipper';
+ const metrics=zipPassMetrics686(s,p),{gap,depth,xAxis}=metrics;
+ fx.rotation.y=xAxis?0:Math.PI/2;
+ fx.userData.metrics=metrics;
+ const gold='#ffcf67',light='#fff0a3',dark='#b87434';
+ // Fine lit edges and alternating teeth are kept low so a playable route is clear.
+ const edgeRows=[];
+ for(const sign of [-1,1]){
+   const row=group(fx,sign*gap/2,0,0);edgeRows.push(row);
+   shape(row,'box',dark,0,.025,0,.13,.055,depth+.34);
+   shape(row,'box',gold,0,.067,0,.055,.04,depth+.39,true);
+   const count=Math.max(3,Math.min(7,Math.round((depth+.32)/.23)));
+   for(let j=0;j<count;j++){
+     const z=-depth/2-.14+(depth+.28)*(j+.25+(sign>0?.35:0))/count;
+     shape(row,'box',gold,-sign*.13,.083,z,.30,.095,.12);
+     shape(row,'box',light,-sign*.22,.115,z,.12,.035,.093,true);
+   }
+   // Slim bright rails on the cut faces; leave the middle wholly open.
+   for(const z of [-depth/2-.025,depth/2+.025]){
+     shape(row,'box',gold,sign*.02,1.45,z,.07,2.88,.048,true);
+     shape(row,'gem',light,sign*.02,2.91,z,.19,.23,.14,true);
+   }
+ }
+ fx.userData.rows=edgeRows;
+ const beam=shape(fx,'box',gold,0,.010,0,gap,.018,depth+.32,true);
+ beam.material=materials.zipPassGlow686??=new T.MeshBasicMaterial({color:'#ffe086',transparent:true,opacity:.14,depthWrite:false,blending:T.AdditiveBlending});
+ fx.userData.beam=beam;
+ const slider=group(fx,0,.20,0);
+ shape(slider,'box',dark,0,0,0,.46,.19,.50);
+ shape(slider,'box',gold,0,.095,0,.40,.09,.43);
+ shape(slider,'cone',gold,0,.02,.35,.28,.34,.28,true).rotation.x=Math.PI/2;
+ const eye=shape(slider,'orb',light,0,.13,-.20,.25,.25,.25,true);
+ eye.geometry=geometries.zipPull686??=new T.TorusGeometry(.14,.041,7,16);
+ eye.rotation.x=Math.PI/2;
+ fx.userData.slider=slider;
+ fx.userData.sparks=Array.from({length:8},(_,i)=>shape(fx,i%2?'orb':'gem',i%2?light:gold,0,.1,0,.12,.12,.12,true));
+ return fx;
+}
+function poseZipPass686(fx,p,t,low=false){
+ const left=p.until-t,age=5-left,{gap,depth}=fx.userData.metrics;
+ const opening=A.clamp(age/.48,0,1),closing=A.clamp((.65-left)/.65,0,1);
+ const smooth=x=>x*x*(3-2*x);
+ // Slide both zipper rows away from the middle, then bring only the teeth
+ // back at the end. The actual wall remains in its exact authoritative state.
+ const spread=smooth(opening)*(1-smooth(closing));
+ for(const [i,row] of fx.userData.rows.entries()){
+   const side=i?1:-1;row.position.x=side*(.13+Math.max(0,gap/2-.13)*spread);
+   // Vertical cut-face trim only follows the genuine side, never creates a wall in the gap.
+   for(const child of row.children)if(child.position.y>1)child.visible=spread>.90;
+ }
+ fx.userData.beam.scale.x=gap*Math.max(.10,spread);
+ fx.userData.slider.position.z=(-depth/2-.20)+(depth+.40)*(smooth(opening)*(1-smooth(closing)));
+ fx.userData.slider.position.y=.14+.03*Math.sin(t*10);
+ fx.userData.slider.rotation.y=closing>0?Math.PI:0;
+ fx.userData.slider.visible=opening<1||closing>0;
+ for(const [i,spark] of fx.userData.sparks.entries()){
+   const edge=i%2?1:-1,phase=t*3.8+i*1.9;
+   spark.visible=(!low||i<4);
+   spark.position.set(edge*(gap*.5-.13)*spread+Math.sin(phase)*.09,.16+.20*(.5+.5*Math.sin(phase)),Math.cos(phase)*(depth*.5+.15));
+   spark.scale.setScalar(.08+.05*(.5+.5*Math.sin(phase*1.3)));
+ }
+}

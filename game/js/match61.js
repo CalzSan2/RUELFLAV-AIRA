@@ -11,7 +11,26 @@ function relief61(id){
  for(let i=-100;i<=100;i+=4){c.beginPath();c.moveTo(i,-65);c.lineTo(i,65);c.moveTo(-100,i);c.lineTo(100,i);c.stroke()}
  c.lineWidth=.31;c.strokeStyle='#ffffff91';c.beginPath();c.arc(0,0,5.8,0,Math.PI*2);c.stroke()
  c.beginPath();c.moveTo(0,-65);c.lineTo(0,65);c.stroke()
- for(const a of m.features||[]){
+ if(id===20||id===21){
+   c.strokeStyle='#fff6d6';c.lineWidth=.23;c.strokeRect(-33,-18,66,36)
+   for(const sign of [-1,1]){
+    c.save();c.scale(sign,1)
+    c.fillStyle=id===20?'#a84136':'#3e96ad';c.globalAlpha=.66
+    if(id===20){
+     c.fillRect(19,-5,14,10);c.globalAlpha=1;c.strokeRect(19,-5,14,10)
+     c.beginPath();c.arc(19,0,5,0,Math.PI*2);c.stroke()
+     c.beginPath();c.arc(28.6,0,13,-Math.PI*.6,-Math.PI*1.4,true);c.stroke()
+     c.fillStyle='#fff0bf';c.fillRect(30,-3,.6,6)
+     c.strokeStyle='#ff8b45';c.lineWidth=.55;c.beginPath();c.arc(28.6,0,1.3,0,Math.PI*2);c.stroke()
+    }else{
+     c.fillRect(0,-18,10,36);c.globalAlpha=1;c.strokeRect(0,-18,10,36)
+     c.fillStyle='#153348';c.fillRect(0,-19,.35,38)
+     c.fillStyle='#ffd56d';for(let z=-18;z<=18;z+=1.5)c.fillRect(0,z,.58,.75)
+    }
+    c.restore()
+   }
+  }
+  for(const a of m.features||[]){
   if(a.type===3){
    for(let i=-1;i<=1;i++){c.fillStyle=i?'#125c4c':'#65b353';c.beginPath();c.arc(a.x+i*.5,a.z-.55,.73,0,Math.PI*2);c.fill()}
   }else if(a.type===2){c.fillStyle='#248abc';c.fillRect(a.x-1,a.z-1,2,2);c.fillStyle='#7bf3ff';c.fillRect(a.x-.6,a.z-.5,1,.18)}
@@ -32,8 +51,8 @@ function showRankSpin(s,chosenMode,chosenMap,done){
  closePanel();el('rankSpin26')?.remove()
  const rankedSpin=!!(s?s.rules.ranked:ranked),overlay=document.createElement('section')
  overlay.id='rankSpin26';overlay.className='draw61'
- const fixed=chosenMode===16
- overlay.innerHTML='<header><small>R U E L F L A V 　/　 A I R A</small><h1>'+(fixed?'EVENTO ESPECIAL':'SORTEIO DE ARENA')+'</h1><div class="pickMode61"></div></header><div class="strip61"><div class="reel61"></div></div><footer><b></b><p></p><div><i></i></div></footer>'
+ const court=A.sportsMode(chosenMode),fixed=chosenMode===16||court
+ overlay.innerHTML='<header><small>R U E L F L A V 　/　 A I R A</small><h1>'+(court?'QUADRA CONFIRMADA':fixed?'EVENTO ESPECIAL':'SORTEIO DE ARENA')+'</h1><div class="pickMode61"></div></header><div class="strip61"><div class="reel61"></div></div><footer><b></b><p></p><div><i></i></div></footer>'
  document.body.append(overlay)
  const get=x=>overlay.querySelector(x),track=get('.reel61'),tag=get('.pickMode61'),status=get('footer b'),desc=get('footer p'),bar=get('footer i')
  const simple=matchMedia('(prefers-reduced-motion: reduce)').matches||fixed

@@ -6,7 +6,7 @@ const {createBattleService}=require('./battle-service');
 const mime={'.mp4':'video/mp4','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,peers:peers.size,version:'6.7.1-dedicated',activeMatches:battles.active(),maxMatches}));}
+ if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,peers:peers.size,version:require('./package.json').version+'-dedicated',activeMatches:battles.active(),maxMatches}));}
  if(['/render-config.js','/game/render-config.js'].includes(url.pathname)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});return res.end('window.AIRA_RENDER_URL=location.origin;');}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
  let file;try{file=path.resolve(root,'.'+decodeURIComponent(url.pathname.replace(/^\/game(?=\/|$)/,'')));}catch{res.writeHead(400);return res.end();}
@@ -61,6 +61,19 @@ wss.on('connection',ws=>{
        if(existing.userId!==user.id||!p.resume||p.resume!==existing.battleId){send(ws,{kind:'error',type:'unavailable-id'});return ws.close();}
        battles.detach(existing);existing.close(1000,'reconnected');
      }
+     // The existing authenticated user's own save is the source of truth
+     // for event exclusivity; never trust a claimed hero flag from the client.
+     // No profile read is needed for normal characters.
+     ws.secretEntitlement=false;
+     if(p.secretCheck===true){
+       try{
+         const u=new URL('https://gcmzeaeaznnvjwjwirag.supabase.co/rest/v1/aira_saves');
+         u.searchParams.set('select','items:data->items');u.searchParams.set('user_id','eq.'+user.id);u.searchParams.set('slot','eq.profile');u.searchParams.set('limit','1');
+         const saved=await fetch(u,{headers:{apikey:'sb_publishable_9dVrvY6liN2d8B0rYI9Sfg_q6mpxW8O',Authorization:'Bearer '+p.token},signal:AbortSignal.timeout(2500)});
+         if(saved.ok){const rows=await saved.json();ws.secretEntitlement=Array.isArray(rows?.[0]?.items)&&rows[0].items.includes('hero:36');}
+       }catch{} // fail closed for exclusive selection, allow regular login
+     }
+     if(ws.readyState!==WebSocket.OPEN)return;
      id=p.id;ws.airaId=id;ws.userId=user.id;
      peers.set(id,ws);clearTimeout(timer);send(ws,{kind:'registered',dedicated:true});
    }catch{send(ws,{kind:'error',type:'network'});ws.close();}

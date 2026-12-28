@@ -30,7 +30,7 @@ A.maps=[
 A.modes=[
  ['Correio do céu','Pegue uma encomenda na sua base e entregue no alvo dourado. Faça 15 entregas.',15,'star'],
  ['Sobrevivência solo','Fique por último na arena. Fuja da névoa!',1,'skull'],
- ['Bola explosiva','Marque gols em 2 minutos. Empate: gol de ouro por 1 minuto, depois pênaltis.',3,'ball'],
+ ['Bola explosiva','Marque gols em 2 minutos. Empate: prorrogação de 1 minuto com gol decisivo, depois pênaltis.',3,'ball'],
  ['Mata-mata','3 contra 3. Sem retorno até a próxima rodada. Vença duas rodadas.',2,'swords'],
  ['Mosaico','Pinte o chão. Cada ladrilho da sua cor vale 1 ponto a cada 4 s. Faça 200.',200,'crystal'],
  ['Circuito duplo','Ativem os dois terminais juntos por 2 s. Fechem 4 circuitos.',4,'bolt'],
@@ -75,3 +75,5 @@ A.lift=(s,p)=>{
  const f=(s.t-p.jumpAt)/.69
  return f>0&&f<1?4.8*f*(1-f):0
 }
+
+A.overtimeTransition=(state,s)=>{if(!s||s.mode!==2||s.penalties||s.footballPhase!=='golden'||s.winner!==null||state.overtimeSeen)return false;state.overtimeSeen=true;return true;};

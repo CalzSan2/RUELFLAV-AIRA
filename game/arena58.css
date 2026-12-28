@@ -33,3 +33,35 @@
 #modal .track58 .btn{font-size:.82rem;padding:.4rem .6rem}
 .track58 .passChest svg{height:3.4rem;width:5rem}.track58 .passChest h3{font-size:.9rem}
 @media(max-aspect-ratio:4/3){.track58{grid-template-columns:repeat(3,minmax(0,1fr))}.cards58,.keys58{grid-template-columns:1fr 1fr}}
+/* Passe: clear two reward lanes, larger actionable cards, chronological tiers. */
+.pass684{display:grid;gap:.62rem}
+.passHero684{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.9rem;background:linear-gradient(115deg,#173a66,#28264e);border:1px solid #9dd1ff75;border-radius:1rem;padding:1rem 1.15rem}
+.passHero684 small{font-weight:900;letter-spacing:.06em;color:#adcdf4;font-size:.76rem}
+.passHero684 h2{margin:.22rem 0 .48rem;color:#ffe199;font-size:1.5rem}
+.passHero684 span{font-size:.92rem}.passHero684 strong{color:#ffe199;font-size:1.15rem}
+.passHero684 progress{display:block;width:100%;height:.68rem;margin-top:.5rem;accent-color:#ffd06a}
+.passActions684{display:grid;gap:.4rem;min-width:10rem;text-align:center}.passActions684 b{font-size:.86rem;color:#bcf9db}
+.passActions684 .btn{font-size:.88rem;padding:.52rem .7rem}
+.passRanges684{padding:.35rem;background:#0f213c;border:1px solid #7598cc4a;border-radius:.7rem}
+.passRanges684 .tab.active{background:linear-gradient(#fbda78,#c49437);color:#17223b;border-color:#ffdd91}
+.passLegend684,.passRow684{display:grid;grid-template-columns:4rem minmax(0,1fr) minmax(0,1fr) minmax(7.5rem,.85fr);gap:.55rem;align-items:center}
+.passLegend684{padding:.1rem .55rem;color:#9fc9f4;font-weight:900;font-size:.79rem;text-align:center}
+.passLegend684 span:nth-child(3){color:#ffe19a}
+.track684{display:grid;gap:.48rem}
+.passRow684{padding:.55rem;background:#132a47;border:1px solid #759bc954;border-radius:.82rem}
+.passRow684.current684{border-color:#ffdb7a;box-shadow:0 0 0 1px #ffdb7a54}
+.passRow684.locked684{background:#111e35;opacity:.92}
+.tier684{display:grid;place-items:center;text-align:center;gap:.05rem}.tier684 small{font-size:.59rem;color:#99b4d1;letter-spacing:.07em}.tier684 b{font:900 1.55rem Nunito;color:#ffe39e}.tier684 span{font-size:.8rem;color:#8dffb5}.locked684 .tier684 span{color:#bcc8dc}
+.passReward684{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:.45rem;border:1px solid #8fc8eb42;border-radius:.62rem;padding:.48rem;background:#193e5a;min-height:4.25rem}
+.passReward684.premium684{background:linear-gradient(120deg,#51365d,#332b50);border-color:#e7b66f5c}.passReward684.got684{opacity:.7}
+.rewardInfo684{display:grid;min-width:0;gap:.22rem}.rewardInfo684 small{font-size:.68rem;color:#a9dcfc;font-weight:900}.premium684 .rewardInfo684 small{color:#ffdc8f}
+.rewardInfo684 b{font-size:.85rem;overflow-wrap:anywhere;line-height:1.2;color:white}
+.passReward684 .btn{font-size:.74rem;padding:.35rem .4rem;white-space:normal;max-width:6.5rem;min-width:3.9rem}
+.passReward684 .muted684{background:#2a3851;color:#c0c9d8;opacity:.76;border-color:#7790ad4d}
+.passChest684{width:100%;min-height:4.15rem;background:#172b42;border:1px solid #8bb5e378;border-radius:.7rem;padding:.38rem;gap:.38rem;color:#ddecff;justify-content:flex-start}
+.passChest684 svg,.passChest684 img{width:3.1rem;height:2.75rem;object-fit:contain;flex-shrink:0}
+.passChest684 span{display:grid;text-align:left;gap:.2rem}.passChest684 small{font:800 .66rem Nunito;color:#99c8ee}.passChest684 b{font:900 .78rem Nunito;color:white}
+.passChest684.ready684{border-color:#f5d471;background:#493d32;box-shadow:inset 0 0 0 1px #f0ce6870}.passChest684.ready684 b{color:#ffe9a6}
+.passHint684{color:#c1d7f7;font-size:.75rem;text-align:center}
+@media(max-width:800px),(max-aspect-ratio:4/3){.passHero684{grid-template-columns:1fr}.passActions684{grid-template-columns:1fr 1fr}.passActions684 b{grid-column:1/-1}.passLegend684,.passRow684{grid-template-columns:2.9rem repeat(2,minmax(0,1fr)) minmax(5rem,.78fr);gap:.28rem}.passReward684{flex-direction:column;text-align:center;min-height:4rem}.passReward684 .btn{min-width:0;max-width:none;width:100%}.passChest684{flex-direction:column;text-align:center}.passChest684 span{text-align:center}.passChest684 svg,.passChest684 img{width:2.8rem;height:2.2rem}}
+#modal .panel .passRanges684 .tab.active{background:linear-gradient(#fbda78,#c49437);color:#17223b;border-color:#ffdd91}

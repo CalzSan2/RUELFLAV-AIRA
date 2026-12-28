@@ -55,8 +55,8 @@ function follow(p,s=activeGame){
  camera.position.set(viewCenter.x,34,21+viewCenter.z)
 }
 function radar(s,me,c,w){
- const scale=Math.min(3.15,w/460,innerHeight/280)*33/s.W
- const cx=w-s.W*scale-84,cy=25+s.H*scale
+ const scale=Math.min(2.35,w/500,innerHeight/320)*33/s.W
+ const cx=w-s.W*scale-66,cy=13+s.H*scale
  c.save();c.translate(cx,cy);c.scale(scale,scale)
  c.beginPath();c.roundRect(-s.W,-s.H,s.W*2,s.H*2,2.7)
  c.fillStyle='#10191de9';c.fill();c.lineWidth=1.6/scale;c.strokeStyle='#e6c17cdd';c.stroke();c.clip()

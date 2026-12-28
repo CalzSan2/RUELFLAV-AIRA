@@ -223,9 +223,11 @@ function turntable(canvas,id,skin,victory=null){
    if(id>=27){cam.zoom=1.19;cam.lookAt(0,1.25,0);cam.updateProjectionMatrix()}
    const o=model(sc,id,skin),ctx=canvas.getContext('2d')
    frameHero60(o,sc,cam)
-   canvas.width=canvas.height=448
+   const res88=canvas.id==='spinLobby57'&&settings.quality!=='Baixa'?640:448
+   canvas.width=canvas.height=res88
    const began=performance.now()
    const lobby=canvas.id==='spinLobby57'
+   const animate88=victory===null?signature88.studio(sc,cam,o,id,canvas):null
    let angle=-.25,drag=null,last=0,auto=true,origin=0,rotating=false
    canvas.onpointerdown=e=>{if(e.button!==0)return;origin=drag=e.clientX;rotating=false;canvas.setPointerCapture(e.pointerId)}
    canvas.onpointermove=e=>{if(drag===null)return;if(!rotating&&Math.abs(e.clientX-origin)<5)return
@@ -234,13 +236,14 @@ function turntable(canvas,id,skin,victory=null){
    canvas.onclick=e=>{if(rotating){e.preventDefault();e.stopPropagation();rotating=false}}
    canvas.ondblclick=()=>auto=true
    function frame(now){
-     if(!canvas.isConnected){o.mesh?.skeleton.dispose();return}
+     if(!canvas.isConnected){sc.traverse(m=>{if(m.userData.owned88)m.geometry.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose()}m.skeleton?.dispose()});return}
      requestAnimationFrame(frame)
      if(now-last<33||document.hidden||!canvas.getClientRects().length||canvas.closest('#home')&&page)return
      last=now;const t=now*.001
      if(victory===null){if(auto)angle=lobby||canvas.id==='spin'||canvas.id==='stage57'?Math.sin((t-began*.001)*.72)*(o.mesh?.20:.44)-.05:angle+.012;o.a.rotation.y=angle;o.body.position.y=.037*Math.sin(t*3)}
      else if(victory){o.a.rotation.y=Math.sin(t*2)*.48;o.body.rotation.z=Math.sin(t*6)*.078;o.a.position.y=.335*Math.abs(Math.sin(t*4));o.gun.rotation.x=-1.1+.45*Math.sin(t*6)}
      else{o.head.rotation.x=.38+.16*Math.sin(t*3);o.body.rotation.x=.21;o.a.rotation.y=-.44+.18*Math.sin(t*2);o.gun.rotation.x=.74}
+     animate88?.(t)
      if(o.eclipse)animateEclipse(o,t);animateBurnedFoster(o,t);animateSortep3D(o,{walk:victory===true,casting:victory===true?.24*(1+Math.sin(t*4)):0},t)
      if(o.secret)o.secret.rotation.y=.55*Math.sin(t*4)
      if(victory===true){
@@ -251,8 +254,12 @@ function turntable(canvas,id,skin,victory=null){
        o.a.position.y=-.23*(1-Math.exp(-(now-began)/340))
        o.body.rotation.z=.11*Math.cos(t*2+id)
      }
-     if(r.domElement.width!==448)r.setSize(448,448,false)
-     r.render(sc,cam);ctx.clearRect(0,0,448,448);ctx.drawImage(r.domElement,0,0)
+     const width88=canvas.id==='stage57'?Math.round(res88*A.clamp(canvas.clientWidth/Math.max(1,canvas.clientHeight),1,1.85)):res88
+     if(canvas.width!==width88){
+       canvas.width=width88;cam.right=cam.top*width88/res88;cam.left=-cam.right;cam.updateProjectionMatrix()
+     }
+     if(r.domElement.width!==width88||r.domElement.height!==res88)r.setSize(width88,res88,false)
+     r.render(sc,cam);ctx.clearRect(0,0,width88,res88);ctx.drawImage(r.domElement,0,0)
    }
    requestAnimationFrame(frame)
  }catch{portrait(canvas,id,skin)}

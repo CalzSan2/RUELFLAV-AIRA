@@ -6,7 +6,7 @@ function partyMarkup(){
  return side(others.filter((_,i)=>i%2===0),'partyLeft')+side(others.filter((_,i)=>i%2===1),'partyRight')+'<div class="partyStatus">Equipe '+s.members.length+' · '+s.code+' '+button('network','Gerenciar')+'</div>';
 }
 function syncPartyMember(){const s=room;if(!s?.party||!s.entered||s.live)return;const member=A.member(profile);if(s.host){Object.assign(s.members.find(m=>m.key===0),safeMember(member),{ready:false});publish(s)}else sendPacket(s.uplink,{type:'member',member});}
-function syncPartyMode(){const s=room;if(!s?.party||!s.host||s.live)return;if(s.members.length>A.capacity(mode))return; s.mode=mode;s.map=map;s.rules.ranked=ranked;s.members.forEach((m,i)=>{m.id=s.rules.ranked?i*2:i;m.ready=false});publish(s);}
+function syncPartyMode(){const s=room;if(!s?.party||!s.host||s.live||s.ecos)return;if(s.members.length>A.capacity(mode))return; s.mode=mode;s.map=map;s.rules.ranked=ranked;s.members.forEach((m,i)=>{m.id=s.rules.ranked?i*2:i;m.ready=false});publish(s);}
 
 let soloRankSpin=false;
 const rankPool=[0,2,3,4,5,6,9,10,13,14,18];

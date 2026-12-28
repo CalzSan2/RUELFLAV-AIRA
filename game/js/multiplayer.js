@@ -6,7 +6,8 @@ function showNetwork(tab){if(tab!=='friends')online=true;socialStart25();home();
 const cleanName=n=>String(n||'').replace(/[^\p{L}\d _-]/gu,'').slice(0,16).trim()||'Jogador'
 function safeMember(m){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk indisponível')
- return {accountId:A.playerIdValid(m.accountId)?m.accountId:"",clanId:A.clanIdValid(m.clanId)?m.clanId:"",clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:Number.isInteger(m.level)?A.clamp(m.level,1,11):1,talent:m.talent===1?1:0,gadget:m.gadget===1?1:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0}
+ if(!A.canJoinHero(m))m={...m,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};
+ return {secretEntitlement:A.isSecretHero(m.hero)&&m.secretEntitlement===true,accountId:A.playerIdValid(m.accountId)?m.accountId:"",clanId:A.clanIdValid(m.clanId)?m.clanId:"",clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:Number.isInteger(m.level)?A.clamp(m.level,1,11):1,talent:m.talent===1?1:0,gadget:m.gadget===1?1:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0}
 }
 // Catálogo local de amizades, convites recebidos e salas salvas.
 let friendTab57='people',friendQuery57='',forget57=''
@@ -20,8 +21,8 @@ function badge57(){
  if(spot){spot.hidden=!n;spot.textContent=n||''}
  const state=el('signal57')
  if(state){
-   state.classList.toggle('online',socialOnline)
-   state.textContent=socialOnline?'Convites online':socialPeer&&!socialPeer.disconnected?'Conectando…':'Convites desconectados'
+   state.classList.toggle('online',!!(socialOnline&&socialPeer?.open&&navigator.onLine!==false))
+   state.textContent=presenceReady57()?'Rede de amigos conectada':socialPeer&&!socialPeer.disconnected?'Conectando à rede…':'Rede de amigos indisponível'
  }
 }
 function friendTabs57(){
@@ -38,18 +39,19 @@ function friendRows57(){
    const hue=Array.from(String(id)).reduce((a,c)=>a*13%360+c.charCodeAt(0),0)%360
    const label=rooms?'Sala salva':requests?({friend:'Pedido de amizade',team:'Equipe • '+esc25(d.code),clan:'Clã • '+esc25(d.clan)}[d.kind]||'Convite'):room?.members?.some(m=>m.accountId===id)?'Na sua equipe':star?'Favorito':'Contato'
    let actions=''
-   if(requests)actions=button('s25accept:'+i,d.kind==='team'?'Entrar':'Aceitar','primary57')+button('s25reject:'+i,'Recusar','soft57')
+   if(requests)actions=button('s25accept:'+i,d.kind==='team'?'✓ Entrar':'✓ Aceitar','primary57 accept57')+button('s25reject:'+i,'Recusar','danger57 reject57')
    else if(forget57===id)actions='<span>Remover?</span>'+button('forget:'+id,'Sim','danger57')+button('confirm57:','Voltar','soft57')
    else{
      if(rooms)actions=button('invite:'+id,'Entrar','primary57',!!room)
      else{
-       if(host&&!room.members.some(m=>m.accountId===id))actions+=button('s25team:'+id,'Convidar','primary57')
+       if(host&&!room.members.some(m=>m.accountId===id))actions+=button('s25team:'+id,'＋ Convidar','primary57')
        if(profile.clan&&clanData25().leader===profile.accountId&&!clanData25().members[id])actions+=button('s25clan:'+id,'Clã','soft57')
        actions+=button('fav57:'+id,star?'★':'☆','star57 '+(star?'picked':'')).replace('<button','<button aria-label="'+(star?'Desfavoritar':'Favoritar')+' '+safe+'"')
      }
-     actions+=button('confirm57:'+id,'×','soft57').replace('<button','<button aria-label="Remover '+safe+'"')
+     actions+=button('confirm57:'+id,'Remover','soft57 removeFriend57').replace('<button','<button aria-label="Remover '+safe+'"')
    }
-   return '<article class="friend57"><div class="initial57" style="--tone:'+hue+'">'+(rooms?icon('flag'):esc25(Array.from(safe)[0].toUpperCase()))+'</div><div class="who57"><small>'+label+'</small><b>'+esc25(safe)+'</b><code>'+esc25(id)+'</code></div><div class="tools57">'+actions+'</div></article>'
+   const presence=rooms||requests?'':presenceLabel57(id);
+   return '<article class="friend57"><div class="initial57" style="--tone:'+hue+'">'+(rooms?icon('flag'):esc25(Array.from(safe)[0].toUpperCase()))+'</div><div class="who57"><small>'+label+'</small><b>'+esc25(safe)+'</b><code>'+esc25(id)+'</code>'+(presence?'<span class="presence57" data-presence57="'+esc25(id)+'" data-state="'+presence.state+'">'+presence.label+'</span>':'')+'</div><div class="tools57">'+actions+'</div></article>'
  }).join('')
  if(cards)return cards
  return '<div class="empty57">'+icon(requests?'news':rooms?'flag':'friends')+'<h3>'+(query?'Nenhum resultado':requests?'Nenhum convite pendente':rooms?'Nenhuma sala salva':'Quem vai jogar com você?')+'</h3><p>'+(query?'Tente outro nome ou ID.':requests?'Pedidos de amizade, equipe e clã aparecem aqui.':rooms?'Use o código AIRA-XXX.XXX para salvar uma sala.':'Compartilhe seu ID ou envie um pedido de amizade.')+'</p></div>'
@@ -58,7 +60,7 @@ function refreshFriends57(){
  badge57()
  if(page!=='friends'||!el('list57'))return
  el('tabs57').innerHTML=friendTabs57()
- el('list57').innerHTML=friendRows57()
+ el('list57').innerHTML=friendRows57();presenceTick57()
 }
 function friendsMenu(){
  if(page!=='friends'){
@@ -67,12 +69,12 @@ function friendsMenu(){
  const roomMode=friendTab57==='rooms'
  const side='<section class="personal57"><div class="pass57"><div class="own57">'+art(profile.hero,profile.skins[profile.hero])+'</div><small>SEU ID DE JOGADOR</small><h2>'+esc25(profile.name)+'</h2><code>'+esc25(profile.accountId)+'</code>'+button('copy57','Copiar ID','soft57')+'<span id="signal57"></span></div>'+
  '<div class="add57"><h3>'+(roomMode?'Salvar sala':'Adicionar amigo')+'</h3><input id="roomcode" aria-label="'+(roomMode?'Código da sala':'ID do jogador')+'" placeholder="'+(roomMode?'AIRA-XXX.XXX':'AIRA-XXXXX.XXXXX')+'" maxlength="18" autocomplete="off" spellcheck="false">'+
- (roomMode?'':button('request57','Enviar pedido','primary57'))+'<details '+(roomMode?'open':'')+'><summary>'+(roomMode?'Apelido da sala':'Salvar sem enviar pedido')+'</summary><input id="friendname" aria-label="Apelido" placeholder="Apelido" maxlength="16">'+button('save57','Salvar','soft57')+'</details></div></section>'
- const list='<section class="people57"><nav id="tabs57">'+friendTabs57()+'</nav><input type="search" id="search57" aria-label="Buscar contato" placeholder="Buscar por nome ou código"><div id="list57">'+friendRows57()+'</div><footer><span>'+(room?.host?'Convide amigos da lista.':'Convites precisam dos dois jogadores online.')+'</span>'+button('s25room',room?'Ver equipe':'Criar equipe','soft57')+'</footer></section>'
- panel('friends','Amigos','<div class="social57">'+side+list+'</div>')
- badge57()
+ (roomMode?'':button('request57','＋ Enviar pedido de amizade','primary57 addFriend57'))+'<details '+(roomMode?'open':'')+'><summary>'+(roomMode?'Apelido da sala':'Salvar contato (sem convite)')+'</summary><input id="friendname" aria-label="Apelido" placeholder="Apelido" maxlength="16">'+button('save57','Salvar','soft57')+'</details></div></section>'
+ const list='<section class="people57"><nav id="tabs57">'+friendTabs57()+'</nav><input type="search" id="search57" aria-label="Buscar contato" placeholder="Buscar por nome ou código"><div id="list57">'+friendRows57()+'</div><footer><span>'+(room?.host?'Convide amigos da lista.':'Presença confirmada pela rede; convites exigem ambos conectados.')+'</span>'+button('s25room',room?'Ver equipe':'Criar equipe','soft57')+'</footer></section>'
+ panel('friends','Amigos','<div class="social57 friends684">'+side+list+'</div>')
+ badge57();presenceTick57()
  el('search57').value=friendQuery57
- el('search57').oninput=e=>{friendQuery57=e.target.value;el('list57').innerHTML=friendRows57()}
+ el('search57').oninput=e=>{friendQuery57=e.target.value;el('list57').innerHTML=friendRows57();presenceTick57()}
  el('roomcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();click(roomMode?'save57':'request57').catch(err=>toast(err.message))}}
 }
 function friendsAction57(k,v){
@@ -111,9 +113,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-5.3','1')}catch{}
+ try{localStorage.setItem('aira-news-6.8.8','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 5.3','<div class="bookHero"><small>ATUALIZAÇÃO 5.3</small><h2>Equilíbrio de Poder</h2><p>Confira todos os ajustes oficiais.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 6.8.8','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Supers em Cena</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
@@ -130,9 +132,9 @@ function roomDetails(s){
  while(s.mode!==16&&slots.length<(s.cup?.bracket?4:s.mode===12?3:6))slots.push('<div class="slot vacant">+ Vaga livre</div>')
  const who=el('audience')?.value
  const before=el('chatbox')?.value||'',focused=document.activeElement?.id==='chatbox'
- const rulesText=s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
+ const rulesText=s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
  panel('room','Sala Online',seriesPanel()+'<div class="codeLine"><div><small>CÓDIGO DA SALA</small><h2 id="lobbyCode">'+s.code+'</h2></div>'+button('copy','Copiar')+'<div><h3>'+A.mode(s.mode).name+'</h3><small>'+A.maps[s.map].name+' • '+rulesText+'</small></div></div>'+
- '<div class="session"><div class="grid '+(s.mode===16?'ruinSlots':'')+'">'+slots.join('')+'</div><section class="chat"><b>Chat • '+(s.members.length-players.length)+' assistindo</b><select id="audience"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option value="'+m.id+'">Só '+m.name+'</option>').join('')+'</select><div id="chatLog"></div><div class="line"><input maxlength="120" id="chatbox" placeholder="Mensagem">'+button('talk','Enviar')+'</div></section></div><div id="readyActions"><b>'+ready+' / '+players.length+' prontos</b>'+button('cancel','Sair','btn red')+(s.watch?'<small>Espectador</small>':([1,12,15,16].includes(s.mode)||s.cup?'':button('swap','Trocar equipe','btn',!!mine.ready))+button('ready',mine.ready?'Cancelar pronto':'Pronto','btn hot'))+'</div><small>'+s.status+' • '+(players.length<(s.cup?.bracket?4:2)?'Aguardando jogadores':'Começa quando todos estiverem prontos')+'</small>'+roomTools(s),!!s.party)
+ '<div class="session"><div class="grid '+(s.mode===16?'ruinSlots':'')+'">'+slots.join('')+'</div><section class="chat"><b>Chat • '+(s.members.length-players.length)+' assistindo</b><select id="audience"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option value="'+m.id+'">Só '+m.name+'</option>').join('')+'</select><div id="chatLog"></div><div class="line"><input maxlength="120" id="chatbox" placeholder="Mensagem">'+button('talk','Enviar')+'</div></section></div><div id="readyActions"><b>'+ready+' / '+players.length+' prontos</b>'+button('cancel','Sair','btn red')+(s.watch?'<small>Espectador</small>':([1,12,15,16].includes(s.mode)||s.cup||s.ecos?'':button('swap','Trocar equipe','btn',!!mine.ready))+button('ready',mine.ready?'Cancelar pronto':'Pronto','btn hot'))+'</div><small>'+s.status+' • '+(players.length<(s.cup?.bracket?4:2)?'Aguardando jogadores':'Começa quando todos estiverem prontos')+'</small>'+roomTools(s),!!s.party)
  if(who&&[...el('audience').options].some(o=>o.value===who))el('audience').value=who
  el('chatbox').value=before;if(focused)el('chatbox').focus()
  paintChat(s)

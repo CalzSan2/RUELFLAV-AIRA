@@ -4,6 +4,74 @@ let socialPeer=null,socialOnline=false;
 const socialKey=id=>'aira-social-v25-'+id.toLowerCase().replace('.','-');
 const esc25=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inbox25=()=>profile.socialInbox??=[];
+// A live presence result is temporary, authenticated to the existing PeerJS friend
+// endpoint and never stored on the account or exposed to unknown players.
+const presenceCache57=new Map(),presenceProbes57=new Map();
+const presenceReady57=()=>!!(socialOnline&&socialPeer?.open&&navigator.onLine!==false);
+function presenceLabel57(id){
+ if(!presenceReady57())return {state:'unknown',label:'Sem conexão'};
+ const q=presenceCache57.get(id);
+ if(q&&Date.now()-q.at<24000&&q.state==='online')return {state:'online',label:'Online'};
+ if(q&&Date.now()-q.at<24000&&q.state==='offline')return {state:'offline',label:'Offline'};
+ return {state:'unknown',label:presenceProbes57.has(id)?'Consultando…':'Sem confirmação'};
+}
+function presencePaint57(){
+ if(page!=='friends')return;
+ for(const badge of document.querySelectorAll('[data-presence57]')){
+   const q=presenceLabel57(badge.dataset.presence57);
+   badge.dataset.state=q.state;badge.textContent=q.label;
+ }
+}
+function presenceReply57(ch,d){
+ // No response to unknown/nonmutual IDs. Include only the nonce and ID; never
+ // disclose the contact's profile, location, match, account or last-seen time.
+ if(!presenceReady57()||typeof d.nonce!=='string'||!/^[a-f0-9]{24}$/.test(d.nonce))return;
+ const friends=A.load('friendIds',{});
+ if(!Object.hasOwn(friends,d.from))return;
+ ch.send(JSON.stringify({kind:'presence57-pong',from:profile.accountId,nonce:d.nonce}));
+}
+function presenceProbe57(id){
+ if(!presenceReady57()||presenceProbes57.has(id)||!A.playerIdValid(id)||id===profile.accountId)return;
+ if(!Object.hasOwn(A.load('friendIds',{}),id))return;
+ const peer=socialKey(id),nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+ let ch;try{ch=socialPeer.connect(peer,{reliable:true});}catch{return;}
+ let done=false,timer;const finish=state=>{
+   if(done)return;done=true;clearTimeout(timer);presenceProbes57.delete(id);
+   if(presenceReady57()&&Object.hasOwn(A.load('friendIds',{}),id))presenceCache57.set(id,{state,at:Date.now()});
+   try{ch.close()}catch{}
+   presencePaint57()
+ };
+ presenceProbes57.set(id,{peer,finish});
+ timer=setTimeout(()=>finish('unknown'),6500);
+ ch.on('open',()=>{try{ch.send(JSON.stringify({kind:'presence57',from:profile.accountId,nonce}))}catch{finish('unknown')}});
+ ch.on('data',raw=>{try{
+   const q=typeof raw==='string'&&raw.length<512?JSON.parse(raw):null;
+   if(ch.peer===peer&&q?.kind==='presence57-pong'&&q.from===id&&q.nonce===nonce)finish('online')
+ }catch{}});
+ ch.on('error',()=>finish('unknown'));ch.on('close',()=>finish('unknown'));
+}
+function presencePeerError57(error){
+ // PeerJS emits this explicit signalling response for a nonconnected peer.
+ // A timeout or transport error is NOT proof that a friend is offline.
+ if(error?.type!=='peer-unavailable'||!presenceReady57())return;
+ for(const q of presenceProbes57.values())if(error.message==='Could not connect to peer '+q.peer){q.finish('offline');break}
+}
+function presenceClear57(){
+ presenceCache57.clear();for(const q of [...presenceProbes57.values()])q.finish('unknown');
+ presenceCache57.clear();presencePaint57()
+}
+function presenceTick57(){
+ if(page!=='friends'||friendTab57!=='people'||!presenceReady57()){presencePaint57();return;}
+ // Bound simultaneous WebRTC connections; prioritize currently displayed rows.
+ const ids=[...document.querySelectorAll('[data-presence57]')].map(el=>el.dataset.presence57)
+   .filter(id=>!presenceProbes57.has(id)&&(!presenceCache57.has(id)||Date.now()-presenceCache57.get(id).at>=12000))
+   .sort((a,b)=>(presenceCache57.get(a)?.at||0)-(presenceCache57.get(b)?.at||0));
+ for(const id of ids.slice(0,Math.max(0,5-presenceProbes57.size)))presenceProbe57(id);
+ presencePaint57()
+}
+setInterval(presenceTick57,7000);
+window.addEventListener('offline',presenceClear57);
+window.addEventListener('online',presenceTick57);
 const clanData25=()=> (profile.clanData??={})[profile.clanId]??={description:'',messages:[],members:{},leader:profile.accountId};
 function requestList57(){
  socialStart25();friendsMenu();friendTab57='requests';friendQuery57='';friendsMenu()
@@ -25,27 +93,24 @@ function notifyMember57(id,data){
 }
 function syncClan28(){
  const c=clanData25();if(c.leader!==profile.accountId)return
- const event=A.sinalClanState(profile);
- for(const id of Object.keys(c.members))if(id!==c.leader&&A.playerIdValid(id))notifyMember57(id,{kind:'clanSync',members:c.members,description:c.description,crest:c.crest,captains:c.captains,notice:c.notice,messages:c.messages.slice(-30),sinal:event?{week:event.e.week,members:event.c.members}:null})
+ for(const id of Object.keys(c.members))if(id!==c.leader&&A.playerIdValid(id))notifyMember57(id,{kind:'clanSync',members:c.members,description:c.description,crest:c.crest,captains:c.captains,notice:c.notice,messages:c.messages.slice(-30)})
 }
 function clanPacket57(d){
  if(!profile.clan||d.clanId!==profile.clanId)return false
  const c=clanData25(),leader=c.leader===profile.accountId
- if(d.kind==='sinalEnergy'){
-   if(!leader||!A.sinalClanMerge(profile,d.from,d.week,d.count))return false;saveClub();syncClan28()
- }else if(d.kind==='clanJoin'){
+ if(d.kind==='sinalEnergy')return false;
+ else if(d.kind==='clanJoin'){
    if(!leader||!c.invited?.[d.from]||Object.keys(c.members).length>=50)return false
    c.members[d.from]=cleanName(d.name);delete c.invited[d.from];saveClub();syncClan28()
  }else if(d.kind==='clanAsk'){
    if(!leader)return false
-   if(c.members[d.from]){if(d.sinal)A.sinalClanMerge(profile,d.from,d.sinal.week,d.sinal.count);saveClub();syncClan28();}else notifyMember57(d.from,{kind:'clanRemove'})
+   if(c.members[d.from]){saveClub();syncClan28();}else notifyMember57(d.from,{kind:'clanRemove'})
  }else if(d.kind==='clanSync'){
    if(d.from!==c.leader||!d.members?.[profile.accountId])return false
    c.members={};c.captains={}
    for(const [id,n] of Object.entries(d.members).slice(0,50))if(A.playerIdValid(id)){c.members[id]=cleanName(n);if(d.captains?.[id]===true)c.captains[id]=true}
    c.crest=crests57[d.crest]?Number(d.crest):0;c.description=String(d.description||'').slice(0,300);c.notice=String(d.notice||'').slice(0,120)
    for(const m of (Array.isArray(d.messages)?d.messages:[]).slice(-30))storeMessage25(m,true)
-   if(d.sinal&&typeof d.sinal.members==='object'&&d.sinal.members)for(const [id,count] of Object.entries(d.sinal.members).slice(0,50))A.sinalClanMerge(profile,id,d.sinal.week,count)
    saveClub()
  }else if(d.kind==='clanRemove'){
    if(d.from!==c.leader)return false
@@ -67,6 +132,7 @@ function receive57(ch,raw){
  if(typeof raw!=='string'||raw.length>60000)return
  const d=JSON.parse(raw)
  if(!A.playerIdValid(d.from)||ch.peer!==socialKey(d.from)||d.from===profile.accountId)return
+ if(d.kind==='presence57')return presenceReply57(ch,d)
  if(d.kind==='donation')return donationReceive(d,ch)
  if(d.kind==='accepted'){
    const f=A.load('friendIds',{});f[d.from]=cleanName(d.name);A.save('friendIds',f);toast(cleanName(d.name)+' aceitou a amizade.')
@@ -81,11 +147,11 @@ function socialStart25(){
  if(socialPeer||!window.Peer)return
  try{
    socialPeer=new Peer(socialKey(profile.accountId),{secure:true,debug:0})
-   socialPeer.on('open',()=>{socialOnline=true;badge57()
-     if(profile.clan&&clanData25().leader!==profile.accountId)syncSinalClan57()
+   socialPeer.on('open',()=>{socialOnline=true;badge57();presenceTick57()
+     if(profile.clan&&clanData25().leader!==profile.accountId)notifyMember57(clanData25().leader,{kind:'clanAsk'})
    })
-   socialPeer.on('disconnected',()=>{socialOnline=false;badge57();try{socialPeer.reconnect()}catch{}})
-   socialPeer.on('error',()=>{socialOnline=!!socialPeer.open;badge57()})
+   socialPeer.on('disconnected',()=>{socialOnline=false;presenceClear57();badge57();try{socialPeer.reconnect()}catch{}})
+   socialPeer.on('error',error=>{socialOnline=!!socialPeer.open;if(!socialOnline)presenceClear57();else presencePeerError57(error);badge57()})
    socialPeer.on('connection',ch=>ch.on('data',raw=>{try{receive57(ch,raw)}catch{}}))
  }catch{socialOnline=false}
 }
@@ -136,7 +202,7 @@ socialAction=function(k,v){
    if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
    send25(v,{kind:'team',code:room.code});toast('Enviando convite…');return true
  }
- if(k==='s25tab'){clubTab57=v;confirmClan57='';club();return true}
+ if(k==='s25tab'){clubTab57=v==='tower'?'roster':v;confirmClan57='';club();return true}
  if(k==='s25crest'&&crests57[+v]){
    if(!c)crest57=+v;else if(leader){c.crest=+v;saveClub();syncClan28()}
    document.querySelectorAll('.crests57 button').forEach((b,i)=>b.classList.toggle('picked',i===+v));return true
@@ -149,9 +215,7 @@ socialAction=function(k,v){
    saveClub();syncPartyMember();club();return true
  }
  if(!c)throw Error('Crie ou entre em um clã primeiro.')
- if(k==='s25towerSync'){syncSinalClan57();toast('Sincronizando com o líder do clã…');return true}
- if(k==='s25towerClaim'){if(!A.sinalClanClaim(profile,+v))throw Error('Meta indisponível ou já resgatada.');saveClub();club();toast('Recompensa da Torre resgatada!');return true}
- if(k==='s25towerPlay'){if(room?.party&&!room.host)throw Error('Peça ao líder da equipe para selecionar Entrega de Baterias.');if(room?.live)throw Error('Termine a partida atual.');const energy=A.sinalClanTotal(profile);if(energy>=50)throw Error('Torre concluída nesta semana!');mode=energy<10?0:energy<25?5:11;map=0;ranked=false;syncPartyMode();closePanel();if(room?.party){home();return true;}if(online)searchMatch();else launchOffline();return true}
+ if(['s25towerSync','s25towerClaim','s25towerPlay'].includes(k)){toast('Evento encerrado.');return true}
  if(k==='s25copy'){navigator.clipboard?.writeText(profile.clanId).then(()=>toast('ID do clã copiado!'),()=>toast(profile.clanId));return true}
  if(k==='s25confirm'){confirmClan57=v;club();return true}
  if(k==='s25refresh'){send25(c.leader,{kind:'clanAsk',clanId:profile.clanId});return true}
@@ -185,8 +249,5 @@ pages.friends=friendsMenu;pages.club=club
 const oldReceive25=receiveSocial;receiveSocial=function(s,d){oldReceive25(s,d);if(d.kind==='direct'&&d.tag==='Clã'&&profile.clan&&d.from!==s.me){const m=s.members.find(m=>m.id===d.from);if(m?.clanId===profile.clanId){if(!clanData25().members[m.accountId])return;storeMessage25({id:Date.now()+'-'+d.from,name:d.name,text:d.text});if(page==='club')refreshClan28()}}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='clanText25'){e.preventDefault();e.stopPropagation();try{socialAction('s25message','')}catch(err){toast(err.message)}}},true);
 
-function syncSinalClan57(){
- if(!profile.clan)return;const c=clanData25(),d=A.sinalClanState(profile);if(!d)return;
- if(c.leader===profile.accountId)syncClan28();
- else notifyMember57(c.leader,{kind:'clanAsk',sinal:{week:d.e.week,count:d.c.personal}});
-}
+// Legacy call retained for older saved clients; the retired event cannot synchronize.
+function syncSinalClan57(){}

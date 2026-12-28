@@ -3,7 +3,9 @@
 function playTrial651(id,skin,arenaId,level,talent){
  if(room)return toast('Saia da sala para treinar')
  if(activeGame&&(!activeGame.practice||activeGame.school60||activeGame.penaltyPractice||!paused))return
- if(!A.heroes[id]||!A.looks(id).some(v=>v.i===skin))return
+ if(A.isRetiredHero(id))return toast('Xunk retirado do jogo');
+ if(A.isMaintenanceHero(id))return toast('Xunk em manutenção • temporariamente indisponível');
+ if(!A.canUseHero(profile,id)||!A.looks(id).some(v=>v.i===skin))return
  const loan=A.member(profile,id)
  loan.skin=skin
  if(Number.isInteger(level))loan.level=A.clamp(level,1,11)
@@ -16,7 +18,7 @@ function playTrial651(id,skin,arenaId,level,talent){
 function trialMenu651(me){
  const option=(value,label,chosen)=>'<option value="'+value+'" '+(value===chosen?'selected':'')+'>'+esc25(label)+'</option>'
  const field=(label,id,html)=>'<label>'+label+'<select id="'+id+'">'+html+'</select></label>'
- const heroes=A.heroes.map(h=>option(h.id,h.name,me.hero)).join('')
+ const heroes=A.heroes.filter(h=>A.canUseHero(profile,h.id)).map(h=>option(h.id,h.name,me.hero)).join('')
  const levels=Array.from({length:11},(_,i)=>option(i+1,'Nível '+(i+1),me.level)).join('')
  const passive=option(0,'Recarga',me.talent)+option(1,'Fúria',me.talent)
  const picks=field('Xunk','testHero651',heroes)+field('Skin','testSkin651','')+field('Evolução','testLevel651',levels)+field('Passiva','testTalent651',passive)

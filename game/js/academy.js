@@ -6,12 +6,12 @@ const academy60=(()=>{
  let stage=-1,replay=false,anchor=null,clock=0,progress=0,shotAt=-1,resetAt=0,view=0,oldOnline=false
  const selectors=[
  ['.profile','Seu perfil','Seu ID AIRA identifica sua conta. Aqui você vê troféus, conquistas, histórico e personaliza sua identidade.'],
- ['.nav [data-do="heroes"]','Escolha o Xunk','Abra Xunks para selecionar um personagem, ler sobre o Super e evoluir atributos e talentos. Comece com Finn. Arraste o modelo do lobby para girar.'],
+ ['.nav [data-do="heroes"]','Escolha o Xunk','Abra Xunks para selecionar um personagem, ver a animação do Super e evoluir atributos e talentos. Comece com Finn. Arraste o modelo do lobby para girar.'],
  ['[data-do="wardrobe"]','Vestiário','Experimente visuais, compare raridades e equipe uma skin da sua coleção. Ela muda a aparência do Xunk.'],
  ['.nav [data-do="shop"]','Loja pessoal','Resgate o presente diário. Compre Xunks, skins e pacotes com moedas ou Vandais. As ofertas mudam à meia-noite de Brasília.'],
  ['[data-do="missions"]','Missões','Veja o objetivo de cada missão e resgate os prêmios. As bolinhas vermelhas contam quantas recompensas estão prontas.'],
  ['[data-do="pass"]','Passe Aira','Ganhe XP para avançar pelos patamares. Abra os baús RVM e resgate a trilha grátis. A trilha premium exige Vandais. Confira o tempo restante.'],
- ['.feature56','História e eventos','Use as setas para alternar entre História, Ruínas e o evento semanal. Em Ruínas, fuja da névoa e permaneça na área segura.'],
+ ['.feature56','História e eventos','Use as setas para alternar entre História, Ruínas e os eventos disponíveis. '+(A.ecosOpen()?'No Ecos do Núcleo, vença três vezes em cada uma das quatro etapas antes da terceira derrota.':'Em Ruínas, fuja da névoa e fique na área segura.')],
  ['[data-do="team"]','Equipe e amigos','Abra Equipe para criar ou entrar em uma sala com código. Convide em Amigos pelo ID AIRA. Escolha seu Xunk e confirme Pronto antes da partida.'],
  ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Em Doações, envie presentes. A Central reúne o ranking e outras atividades.'],
  ['[data-do="settings"]','Controles e ajuda','Ajuste gráficos, áudio e teclas. Em Ajuda, você pode repetir este treino. Consulte Notícias para acompanhar novidades.'],
@@ -43,15 +43,15 @@ const academy60=(()=>{
  ['Evolução','Entre em Xunks, abra a ficha do personagem e procure Evolução. Compare o custo e o atributo que vai subir antes de confirmar.','Ficha do Xunk','Amigos'],
  ['Vista uma skin','Abra o Vestiário, escolha um Xunk desbloqueado e compare os visuais. Use Equipar em um que você já possui.','Vestiário','Missões'],
 
- ['Elenco clássico','Conheça as habilidades dos 27 Xunks de Aira. Qual menu mostra o elenco?','Xunks','Passe'],
- ['Primeiro trio','Toque nos retratos e compare os ataques e Supers deste trio.','sn',0],
- ['Funções em equipe','Toque nos retratos e compare os ataques e Supers deste trio.','sn',3],
- ['Hora de avançar','Toque nos retratos e compare os ataques e Supers deste trio.','sn',6],
- ['Preparação do Super','Toque nos retratos e compare os ataques e Supers deste trio.','sn',9],
- ['Vitória em dupla','Toque nos retratos e compare os ataques e Supers deste trio.','sn',12],
- ['Escolha o terreno','Toque nos retratos e compare os ataques e Supers deste trio.','sn',15],
- ['Controle de área','Toque nos retratos e compare os ataques e Supers deste trio.','sn',18],
- ['Alcance dos golpes','Toque nos retratos e compare os ataques e Supers deste trio.','sn',21],
+ ['Elenco clássico','Conheça os Xunks disponíveis em AIRA. Qual menu mostra o elenco?','Xunks','Passe'],
+ ['Primeiras escolhas','Toque nos retratos para comparar ataques e Supers.','sn',0],
+ ['Funções em equipe','Toque nos retratos para comparar ataques e Supers.','sn',3],
+ ['Hora de avançar','Toque nos retratos para comparar ataques e Supers.','sn',6],
+ ['Preparação do Super','Toque nos retratos para comparar ataques e Supers.','sn',9],
+ ['Vitória em dupla','Toque nos retratos para comparar ataques e Supers.','sn',12],
+ ['Escolha o terreno','Toque nos retratos para comparar ataques e Supers.','sn',15],
+ ['Controle de área','Toque nos retratos para comparar ataques e Supers.','sn',18],
+ ['Alcance dos golpes','Toque nos retratos para comparar ataques e Supers.','sn',21],
  ['Último trio','Veja os poderes de CD, Valdete e Gente Boa.','sn',24],
 
  ['Missões do dia','Procure o objetivo, acompanhe a contagem e resgate o prêmio ao concluir. A bolinha vermelha indica pendências.','Missões','Configurações'],
@@ -70,7 +70,7 @@ const academy60=(()=>{
  ['Minimapa','O quadro no alto à direita ajuda a encontrar a equipe. Inimigos escondidos podem sumir da sua visão.','Minimapa','Histórico de abates'],
  ['Esquiva com direção','Combine a tecla de movimento e Shift para escapar perpendicularmente à trajetória de um disparo.','Movimento + Shift','Emote'],
  ['Pênalti de ataque','Na cobrança, pressione o botão esquerdo, risque para um canto e solte. O goleiro não vê sua escolha antecipadamente.','Riscar e soltar','Segurar Shift'],
- ['Pênalti de defesa','Como goleiro, risque na direção em que quer saltar. Em Modos, abra Futebol para praticar os pênaltis em 3D.','Escolher o canto','Esperar o traço rival'],
+ ['Pênalti de defesa','Como goleiro, risque na direção em que quer saltar. Em Modos, abra Esportes para praticar os pênaltis em 3D.','Escolher o canto','Esperar o traço rival'],
  ['Sobrevivência','Em dupla ou trio, proteja o aliado caído e fique perto dele para reanimá-lo. No solo, priorize cobertura.','Ficar perto','Afastar-se'],
  ['Ruínas','Observe o limite da área segura e mude de posição antes que a névoa alcance você. Há baús de vitória no evento.','Ir à área segura','Seguir a névoa'],
  ['Convite para jogar','Abra Amigos e use o ID AIRA do jogador. Para entrar numa sala, use o código enviado pelo líder da equipe.','Código da sala','ID do clã'],
@@ -107,9 +107,15 @@ const academy60=(()=>{
    const show=(id,b)=>{
     const h=A.heroes[id]
     wrap.querySelectorAll('button').forEach(v=>v.classList.toggle('chosen',v===b))
-    finish(h.role+' · '+h.attack+' · Alcance '+h.range+'\nSuper • '+h.superName+'\n'+(A.superInfo[id]||h.special||''))
+    finish((A.isMaintenanceHero(id)?'Em manutenção • ':'')+h.role+' · '+h.attack+' · Alcance '+h.range+'\nSuper • '+h.superName+'\n'+(A.superInfo[id]||h.special||''))
    }
-   for(let id=value;id<value+(kind==='sn'?3:1);id++)add('<img src="'+portraitPath63(id,0)+'" alt="">'+esc25(A.heroes[id].name),b=>show(id,b))
+   const group=kind==='sn'?[value,value+1,value+2]:[value]
+   if(kind==='sn'){
+    // Keep the existing course indices so saved progress can resume in place.
+    const newcomer=[27,32,30,29,28,34,31,33][value/3]
+    if(newcomer!=null)group.push(newcomer)
+   }
+   for(const id of group.filter(i=>A.heroes[i]&&!A.isSecretHero(i)&&!A.isRetiredHero(i)))add('<img src="'+portraitPath63(id,0)+'" alt="">'+esc25(A.heroes[id].name),b=>show(id,b))
    if(kind==='hero')show(value,wrap.firstChild)
    else area.querySelector('output').textContent='Escolha um dos Xunks.'
   }else if(kind==='seal'||kind==='demo'){
@@ -181,7 +187,7 @@ const academy60=(()=>{
   ['Prepare a Gange','12 acertos','Continue acertando a Bita. A Gange melhora o próximo Super. Você recebeu uma emprestada para o treino.'],
   ['Arme a Gange',k.wake,'Barra cheia! Ative a Gange antes de usar o próximo Super.'],
   ['Super melhorado',k.special,'Agora lance o Super com a Gange ativa. Nos Xunks com formas de luta, use '+k.form+' para alternar. Use '+k.mood+' para um emote.'],
-  ['Passe a bola',k.pass,'Na Bola Explosiva, com a bola você só passa ou chuta. Toque para a Bita, sua aliada azul.'],
+  ['Passe a bola',k.pass,'Na Bola Explosiva, com a bola você só passa ou chuta. Passe para a Bita, sua aliada azul. Você também pode usar o botão direito.'],
   ['Marque um gol','Mouse','Mire no meio do gol adversário, segure o botão esquerdo e solte. Se errar, a bola volta para você.']]
  }
  function go(n){
@@ -207,7 +213,7 @@ const academy60=(()=>{
   }
   root.innerHTML='<div class="spot60"></div><article aria-live="polite"><div class="bar60"><b>ACADEMIA AIRA</b><span>'+(n?('0'+n).slice(-2)+' / '+(total-1):'TREINO INICIAL')+'</span></div><progress value="'+n+'" max="'+(total-1)+'"></progress>'+
   (lesson?'<kbd>'+esc25(lesson[1])+'</kbd><h2>'+esc25(lesson[0])+'</h2><p>'+esc25(lesson[2])+'</p><strong id="coach60"></strong>':
-   '<h2>'+(a?a[1]:'Seu primeiro treino')+'</h2><p>'+(a?a[2]:'75 etapas • Treine com o Finn, explore a loja e conheça os 27 Xunks. A Academia salva o progresso sem gastar seus itens.')+'</p><footer>'+(n>firstTour?'<button id="back60">Voltar</button>':'')+'<button id="next60">'+(!n?'Entrar na arena':n===total-1?'Concluir treino':'Próximo')+' →</button></footer>')+'</article>'
+   '<h2>'+(a?a[1]:'Seu primeiro treino')+'</h2><p>'+(a?a[2]:'75 etapas • Treine com o Finn, explore a loja e compare os Xunks do elenco. A Academia salva o progresso sem gastar seus itens.')+'</p><footer>'+(n>firstTour?'<button id="back60">Voltar</button>':'')+'<button id="next60">'+(!n?'Entrar na arena':n===total-1?'Concluir treino':'Próximo')+' →</button></footer>')+'</article>'
   if(!lesson){
    el('next60').onclick=()=>go(n+1)
    if(el('back60'))el('back60').onclick=()=>go(n-1)

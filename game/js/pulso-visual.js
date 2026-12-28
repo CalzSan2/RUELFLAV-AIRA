@@ -221,3 +221,170 @@ A.pulsoPose=(o,p,s,t)=>{
  if(o.pulsoAntenna)for(let i=0;i<2;i++)o.pulsoAntenna[i].rotation.z=(i?-.25:.25)+.07*Math.sin(t*6+i);
  if(o.pulsoLamp)o.pulsoLamp.rotation.z=.12*Math.sin(t*5);
 };
+
+// SHV has its own smooth CRT toy body, articulated legs and five unique silhouettes.
+A.shvRig=(a,body,head,skin=0)=>{
+ const v=A.clamp(skin|0,0,5),pal=[
+ ['#263755','#4e77a6','#56e7ff','#172a3e','#e7f7ff','#ffb95c'],
+ ['#593e82','#d44f91','#ff86d5','#2a174b','#a8fcfe','#f5df72'],
+ ['#d7edf9','#779fb6','#aeefff','#29465c','#ffffff','#6bcfe8'],
+ ['#6b3b33','#ba8b42','#f7ce6b','#281b32','#fff3d5','#a8e7cb'],
+ ['#263b27','#5b7748','#9dff66','#111f27','#e8ffb6','#ff78b8'],
+ ['#5d284b','#a64845','#ff9854','#25182d','#ffe4b8','#f9ce67']
+ ][v], [shell,trim,light,dark,white,gold]=pal,legs=[],arms=[],gun=group(body,.71,.91,.26);
+ const orb=(g,c,x,y,z,w,h=w,d=w,e=false)=>{const m=shape(g,'orb',c,x,y,z,w,h,d,e);m.geometry=geometries.shvSphere??=new T.SphereGeometry(.5,28,20);return m};
+ const cyl=(g,c,x,y,z,w,h,d=w,e=false)=>shape(g,'cyl',c,x,y,z,w,h,d,e);
+ const gem=(g,c,x,y,z,w,h=w,d=w)=>shape(g,'gem',c,x,y,z,w,h,d,true);
+ const cone=(g,c,x,y,z,w,h,d=w)=>shape(g,'cone',c,x,y,z,w,h,d);
+ const round=(g,c,x,y,z,w,h,d,e=false)=>{
+  if(!geometries.shvRound){const S=new T.Shape(),r=.18;S.moveTo(-.5+r,-.5);S.lineTo(.5-r,-.5);S.quadraticCurveTo(.5,-.5,.5,-.5+r);S.lineTo(.5,.5-r);S.quadraticCurveTo(.5,.5,.5-r,.5);S.lineTo(-.5+r,.5);S.quadraticCurveTo(-.5,.5,-.5,.5-r);S.lineTo(-.5,-.5+r);S.quadraticCurveTo(-.5,-.5,-.5+r,-.5);const geo=new T.ExtrudeGeometry(S,{depth:.30,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.065,bevelThickness:.07,curveSegments:10});geo.center();geo.computeBoundingBox();const b=geo.boundingBox;geo.scale(1/(b.max.x-b.min.x),1/(b.max.y-b.min.y),1/(b.max.z-b.min.z));geometries.shvRound=geo;}
+  const m=shape(g,'box',c,x,y,z,w,h,d,e);m.geometry=geometries.shvRound;return m;
+ };
+ const link=(g,c,x1,y1,z1,x2,y2,z2,r)=>{const d=new T.Vector3(x2-x1,y2-y1,z2-z1),q=cyl(g,c,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,r*2,d.length(),r*2);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return q};
+ head.position.y=1.52;
+ orb(body,shell,0,.73,-.02,1.06,1.10,.91);
+ round(body,trim,0,.9,.34,.77,.56,.22);round(body,dark,0,.89,.48,.58,.32,.085);
+ for(let j=0;j<5;j++)orb(body,j===2?gold:light,(j-2)*.095,.89,.53,.059,.11,.047,true);
+ round(head,shell,0,.12,-.05,1.48,1.19,1.08);round(head,trim,0,.13,.43,1.37,1.05,.28);
+ round(head,dark,0,.14,.59,1.18,.85,.125);round(head,light,0,.14,.626,1.07,.72,.045,true);
+ round(head,dark,0,.13,.659,.99,.64,.027);
+ for(let j=0;j<5;j++)round(head,trim,0,-.1+j*.11,.687,.77,.016,.014,true);
+ for(const s of [-1,1]){
+  round(head,light,s*.255,.2,.725,.24,.31,.037,true);orb(head,white,s*.255-.045,.27,.756,.08,.095,.025,true);orb(head,gold,s*.37,-.035,.711,.115,.045,.028,true);
+  const l=group(a,s*.31,.42,.02);legs.push(l);orb(l,trim,0,-.065,0,.39,.53,.42);round(l,dark,0,-.30,.12,.53,.28,.71);round(l,trim,0,-.405,.15,.55,.10,.72);orb(l,light,0,-.24,.43,.29,.09,.10,true);
+  const arm=group(body,s*.62,1.02,.01);arms.push(arm);orb(arm,shell,0,-.1,0,.37,.55,.4);orb(arm,trim,s*.17,-.30,.11,.37,.4,.44);round(arm,dark,s*.20,-.42,.19,.33,.31,.34);orb(arm,light,s*.22,-.42,.36,.17,.16,.08,true);
+  // Two visible shoulder pods (functional launchers).
+  const pod=group(body,s*.66,1.28,-.16);round(pod,trim,0,0,.03,.35,.42,.61);round(pod,dark,0,0,.35,.30,.32,.13);orb(pod,light,0,0,.43,.20,.20,.08,true);cone(pod,dark,0,.02,-.38,.22,.32,.22).rotation.x=-Math.PI/2;
+ }
+ round(head,light,0,-.08,.725,.28,.055,.025,true);
+ const antenna=group(head,0,.73,-.15);for(const s of [-1,1]){link(antenna,trim,s*.23,0,0,s*.43,.39,0,.033);orb(antenna,light,s*.43,.39,0,.14,.14,.14,true)}
+ round(gun,shell,0,0,.17,.43,.39,.63);cyl(gun,trim,0,.03,.49,.26,.26,.26).rotation.x=Math.PI/2;orb(gun,light,0,.03,.65,.22,.22,.09,true);
+ if(v===1){ // Vaporwave: cassette headphones, star decals and glowing equalizer fins.
+  for(const s of [-1,1]){orb(head,gold,s*.76,.14,0,.30,.57,.54);orb(head,light,s*.82,.14,.02,.21,.43,.42,true);for(let i=0;i<3;i++)gem(body,i%2?gold:light,s*.36,-.02+i*.19,.43,.1,.14,.07)}
+  round(head,gold,0,.68,0,.88,.14,.22);for(let i=0;i<5;i++)round(gun,light,(i-2)*.076,.23,.24,.055,.19,.31,true);
+ }else if(v===2){ // Polar station: ski goggles, ice antenna and freeze pods.
+  round(head,white,0,.43,.70,1.16,.18,.12);for(const s of [-1,1]){cone(head,white,s*.53,.75,-.04,.39,.52,.36).rotation.z=-s*.39;gem(body,light,s*.43,.70,.40,.24,.38,.14);orb(gun,white,s*.19,.19,.26,.19,.26,.47)}
+  orb(head,trim,0,.75,-.30,1.14,.32,.62);for(let j=0;j<6;j++)gem(head,light,Math.cos(j)*.51,.54+Math.sin(j)*.13,.43,.12,.17,.06);
+ }else if(v===3){ // Pirate: tricorn, eyepatch, sash, cannon-style weapon, gold anchors.
+  orb(head,dark,0,.65,-.05,1.49,.23,1.12);round(head,dark,0,.83,-.05,.95,.49,.69);for(let j=0;j<3;j++){const m=round(head,gold,(j-1)*.42,.72,.47,.25,.07,.12);m.rotation.z=(j-1)*.22}
+  round(head,dark,.255,.20,.77,.31,.34,.055);link(head,gold,.03,.33,.77,.51,.08,.77,.026);for(const s of [-1,1])orb(body,gold,s*.49,.93,.22,.15,.24,.20);round(body,gold,0,.53,.40,.72,.15,.095);round(gun,gold,0,-.02,.69,.41,.39,.15);cone(gun,dark,0,0,.86,.31,.26,.31).rotation.x=-Math.PI/2;
+ }else if(v===4){ // Arcade: joystick antenna, pixel display, oversized handheld controls.
+  cyl(head,trim,0,.74,.04,.29,.16,.29);link(head,dark,0,.79,.04,0,1.04,.04,.063);orb(head,gold,0,1.08,.04,.23,.23,.23,true);
+  for(let i=0;i<7;i++)round(head,i%2?light:gold,(i-3)*.15,-.19,.72,.10,.09,.06,true);
+  round(body,dark,0,.80,.55,.82,.56,.17);for(const s of [-1,1])for(let j=0;j<2;j++)orb(body,j?gold:light,s*(.17+j*.09),.78+j*.13,.66,.12,.12,.06,true);round(gun,trim,0,.2,.33,.57,.27,.56);orb(gun,gold,0,.37,.42,.22,.22,.14);
+ }else if(v===5){ // Signal emperor: crown, regal shoulder trim, split cape, gilded emitter.
+  round(head,gold,0,.71,-.03,1.15,.18,.86);for(let i=0;i<5;i++)cone(head,gold,(i-2)*.22,.91,-.04,.26,.42+(i===2?.18:0),.22);gem(head,light,0,.86,.37,.23,.31,.16);
+  for(const s of [-1,1]){round(body,shell,s*.38,.54,-.55,.52,.95,.11).rotation.z=-s*.28;orb(body,gold,s*.65,1.11,.1,.39,.25,.42);gem(body,light,s*.6,1.19,.29,.18,.22,.13)}
+  round(gun,gold,0,.08,.49,.52,.46,.53);gem(gun,light,0,.07,.84,.30,.39,.26);
+ }
+ return {a,body,head,legs,arms,gun,shvAntenna:antenna};
+};
+
+// TOL: friendly squeezable glue bottle with a rounded plastic silhouette, cap,
+// label, expressive eyes and independently articulated arms/boots.
+A.tolRig=(a,body,head,skin=0)=>{
+ const v=A.clamp(skin|0,0,5),[plastic,ink,cap,accent,cream,glow]=[
+ ['#fff6e8','#1f3e65','#e85a28','#2878d8','#ffffff','#fff8e3'],
+ ['#b7ffc7','#1d3b49','#506dd1','#fb72b9','#ecfff5','#94ff52'],
+ ['#ffc56a','#784c39','#e6883f','#c97e8b','#fff0bf','#ffe25f'],
+ ['#a6e2f9','#26334f','#4358a2','#faad56','#fff6e0','#b9f2ff'],
+ ['#c3b0fc','#2e2168','#9364d9','#51e1ff','#fff3fa','#c4f9ff'],
+ ['#ffc1da','#76356d','#d958a3','#fcb743','#fff4d8','#fff0a2']
+ ][v],legs=[],arms=[],gun=group(body,.65,.91,.29);
+ const o=(g,c,x,y,z,w,h=w,d=w,flat=false)=>{const m=shape(g,'orb',c,x,y,z,w,h,d,flat);m.geometry=geometries.tolSphere??=new T.SphereGeometry(.5,28,20);return m};
+ const cy=(g,c,x,y,z,w,h,d=w)=>shape(g,'cyl',c,x,y,z,w,h,d);
+ const gem=(g,c,x,y,z,w,h=w,d=w)=>shape(g,'gem',c,x,y,z,w,h,d,true);
+ const rb=(g,c,x,y,z,w,h,d)=>shape(g,'box',c,x,y,z,w,h,d);
+ head.position.y=1.45;
+ // Bottle: rounded shoulders, frosted cap and squeezable bottom.
+ o(body,ink,0,.55,0,1.11,.95,.86);o(body,plastic,0,.81,.03,1.26,1.25,.95);o(head,plastic,0,.075,0,1.19,1.08,.91);o(head,cream,0,.40,.02,1.01,.52,.85);
+ cy(head,cap,0,.54,.02,.79,.29,.79);cy(head,ink,0,.67,.02,.67,.12,.67);
+ for(let i=0;i<12;i++){const k=i*Math.PI/6;const rid=o(head,accent,Math.cos(k)*.37,.54,.02+Math.sin(k)*.37,.07,.19,.07);rid.rotation.y=k;}
+ const nozzle=shape(head,'cone',cap,0,.92,.02,.48,.64,.48);nozzle.geometry=geometries.tolNozzle??=new T.CylinderGeometry(.075,.5,1,24);o(head,glow,0,1.24,.02,.15,.17,.15,true);
+ // Sculpted oval label with a dimensional glue-drop emblem.
+ o(body,accent,0,.76,.455,.84,.59,.12);o(body,cream,0,.78,.52,.72,.49,.07);
+ o(body,cap,0,.79,.59,.24,.26,.085);shape(body,'cone',cap,0,.95,.59,.24,.28,.07).rotation.z=.07;
+ for(const s of [-1,1]){
+  o(head,ink,s*.25,.12,.431,.28,.32,.17);o(head,cap,s*.25,.10,.52,.18,.22,.08);o(head,'#ffffff',s*.25-.045,.20,.565,.07,.09,.04,true);o(head,'#edb19c',s*.39,-.085,.46,.16,.08,.07);
+  const arm=group(body,s*.54,1.06,.02);arms.push(arm);o(arm,plastic,s*.12,-.14,0,.35,.55,.36).rotation.z=s*.22;o(arm,cap,s*.21,-.40,.11,.38,.39,.4);for(let j=0;j<3;j++)o(arm,cream,s*.21+(j-1)*.10,-.41,.28,.11,.14,.12);
+  const leg=group(a,s*.29,.40,.02);legs.push(leg);o(leg,ink,0,-.08,0,.38,.56,.42);o(leg,cap,0,-.29,.13,.54,.29,.68);o(leg,cream,0,-.40,.15,.55,.10,.71);
+ }
+ o(head,ink,0,-.12,.51,.25,.08,.06);o(head,cream,0,-.10,.55,.17,.035,.025);
+ // A little hand-held squeeze applicator with an actual tapered nozzle.
+ o(gun,plastic,0,0,.16,.43,.42,.64);cy(gun,ink,0,.02,.42,.33,.14,.33).rotation.x=Math.PI/2;const tip=shape(gun,'cone',cap,0,.02,.62,.25,.34,.25);tip.geometry=geometries.tolNozzle;tip.rotation.x=Math.PI/2;o(gun,glow,0,.02,.82,.16,.16,.14,true);
+ if(v===1){for(const s of [-1,1]){o(head,cap,s*.47,.39,0,.26,.30,.28);gem(body,glow,s*.35,.93,.47,.19,.29,.08);}for(let i=0;i<3;i++)rb(gun,accent,(i-1)*.12,.2,.3,.07,.17,.31);}
+ if(v===2){for(let i=0;i<6;i++){const k=i*Math.PI/3;o(head,cream,Math.cos(k)*.31,.68,Math.sin(k)*.31,.25,.18,.25);gem(body,accent,Math.cos(k)*.28,.76+Math.sin(k)*.18,.57,.11,.15,.06)}o(gun,cream,0,.25,.20,.35,.25,.38);}
+ if(v===3){ // Professor: round spectacle frames, bow tie, a ruler and school backpack.
+   for(const side of [-1,1]){o(head,ink,side*.25,.12,.56,.36,.36,.06);o(head,cream,side*.25,.12,.598,.29,.29,.045);o(head,ink,side*.25,.12,.625,.17,.22,.08);o(head,'#ffffff',side*.25-.035,.20,.67,.06,.07,.03,true);}
+   rb(head,ink,0,.14,.61,.18,.05,.05);o(body,accent,-.17,1.10,.48,.25,.19,.10).rotation.z=.32;o(body,accent,.17,1.10,.48,.25,.19,.10).rotation.z=-.32;o(body,ink,0,1.10,.54,.13,.13,.08);
+   o(body,ink,0,.78,-.48,.76,.95,.43);o(body,accent,0,.84,-.69,.61,.50,.11);const ruler=rb(gun,accent,.18,.22,.20,.13,.10,.85);for(let i=0;i<6;i++)rb(gun,ink,.18,.285,-.10+i*.10,.07,.022,.025);
+ }
+ if(v===4){ // Astronaut: helmet frame, antennae, thrusters and a star emblem.
+   o(head,ink,0,.13,-.05,1.36,1.09,1.01);o(head,cap,0,.13,.32,1.26,.89,.48);o(head,glow,0,.16,.55,.93,.60,.15);o(head,ink,0,.14,.63,.78,.45,.09);
+   for(const side of [-1,1]){o(head,'#defeff',side*.22,.19,.70,.14,.17,.04,true);cy(body,ink,side*.38,.82,-.50,.32,1.0,.32);cy(body,accent,side*.38,.55,-.51,.34,.16,.34);o(body,glow,side*.38,.31,-.50,.22,.36,.22,true);gem(head,accent,side*.42,.70,0,.18,.29,.19);}
+   for(let i=0;i<5;i++){const k=i*Math.PI*2/5;gem(body,cream,Math.cos(k)*.13,.79+Math.sin(k)*.13,.65,.14,.21,.08);}
+   cy(gun,accent,0,.02,.53,.42,.2,.42).rotation.x=Math.PI/2;
+ }
+ if(v===5){ // Artist: beret, painter's palette and brush, with sculpted paint drops.
+   o(head,ink,-.12,.60,-.04,.89,.24,.85).rotation.z=.13;o(head,cap,-.24,.72,-.02,.83,.31,.80).rotation.z=.13;cy(head,ink,-.23,.88,.01,.095,.16,.095);
+   o(body,cream,0,.58,.45,.90,.64,.13);for(let i=0;i<6;i++){const k=i*Math.PI*2/6;o(body,['#db5493','#f5b843','#2fafa0','#5d6acc','#fc7950','#7dbf56'][i],Math.cos(k)*.30,.58+Math.sin(k)*.21,.56,.16,.13,.065);}
+   o(gun,cream,.16,.13,.15,.40,.13,.65);for(let i=0;i<4;i++)o(gun,['#f65397','#53c8ba','#f6c453','#8e6bd1'][i],.20+(i%2)*.10,.20,.00+Math.floor(i/2)*.17,.10,.065,.10);
+   cy(gun,accent,-.14,.09,.31,.09,.68,.09).rotation.x=Math.PI/2;o(gun,cap,-.14,.09,.67,.17,.16,.30);
+ }
+ return {a,body,head,legs,arms,gun,tolNozzle:nozzle};
+};
+
+
+// Félix: plush celestial scout. The silhouette is a rounded little hood
+// around a dark star visor, with real 3D layered suit and articulated limbs.
+A.felixRig=(a,body,head,skin=0)=>{
+ const v=A.clamp(skin|0,0,4),[suit,deep,glow,trim,face,light]=[
+ ['#464b99','#25234c','#79eaff','#efbc75','#12172f','#d9ffff'],
+ ['#7750aa','#211633','#e4b6ff','#b7a3ed','#160d24','#f9e7ff'],
+ ['#ec8f38','#6e3f44','#ffda74','#fff0ba','#3c2934','#fffbd6'],
+ ['#277c83','#204056','#a1f9d9','#e4b1e3','#102c3b','#e2fff3'],
+ ['#79a9c4','#293f6d','#cfeeff','#e0c4ff','#1a2e50','#f2ffff']
+ ][v],legs=[],arms=[],gun=group(body,.60,1.03,.23);
+ const o=(g,c,x,y,z,w,h=w,d=w,em=false)=>{const m=shape(g,'orb',c,x,y,z,w,h,d,em);m.geometry=geometries.felixSphere??=new T.SphereGeometry(.5,28,20);return m;};
+ const r=(g,c,x,y,z,w,h=w,d=w,em=false)=>{const m=shape(g,'orb',c,x,y,z,w,h,d,em);m.geometry=geometries.felixRing??=new T.TorusGeometry(.46,.055,10,36);return m;};
+ const j=(g,c,x,y,z,w,h=w,d=w,em=true)=>shape(g,'gem',c,x,y,z,w,h,d,em);
+ const k=(g,c,x,y,z,w,h,d=w,em=false)=>{const m=shape(g,'cone',c,x,y,z,w,h,d,em);m.geometry=geometries.felixCone??=new T.CylinderGeometry(0,.5,1,24);return m;};
+ const b=(g,c,x,y,z,w,h,d,em=false)=>shape(g,'box',c,x,y,z,w,h,d,em);
+ const star=(g,c,x,y,z,size)=>{const g2=group(g,x,y,z);const m=shape(g2,'gem',c,0,0,0,size,size,.11,true);
+  if(!geometries.felixStar){const sh=new T.Shape();for(let i=0;i<10;i++){let ag=Math.PI/2+i*Math.PI/5,rr=i%2?.25:.52,xx=Math.cos(ag)*rr,yy=Math.sin(ag)*rr;i?sh.lineTo(xx,yy):sh.moveTo(xx,yy);}sh.closePath();geometries.felixStar=new T.ExtrudeGeometry(sh,{depth:.15,bevelEnabled:true,bevelThickness:.035,bevelSize:.03,bevelSegments:2,steps:1});}m.geometry=geometries.felixStar;return g2;};
+ head.position.y=1.56;
+ o(body,deep,0,.65,0,1.0,1.08,.83);o(body,suit,0,.82,.05,1.18,1.16,.95);
+ o(body,trim,0,1.27,.02,1.01,.18,.77);o(body,deep,0,.43,.06,.94,.22,.77);
+ o(body,face,0,.88,.44,.65,.56,.12);r(body,trim,0,.88,.51,.75,.70,.7);star(body,glow,0,.88,.59,.47);
+ o(head,deep,0,.07,-.03,1.45,1.24,1.18);o(head,suit,0,.18,.01,1.52,1.24,1.25);
+ o(head,trim,0,.11,.43,1.27,.90,.37);o(head,face,0,.11,.53,1.15,.78,.24);
+ for(const side of [-1,1]){
+  o(head,deep,side*.67,.08,.0,.34,.44,.38);o(head,trim,side*.73,.10,.09,.24,.28,.29);
+  o(head,glow,side*.25,.14,.653,.23,.32,.08,true);o(head,light,side*.25-.045,.22,.70,.065,.09,.027,true);
+  o(head,trim,side*.40,-.10,.64,.13,.075,.035,true);
+  const leg=group(a,side*.28,.42,.01);legs.push(leg);o(leg,deep,0,-.11,0,.38,.59,.41);o(leg,suit,0,-.30,.12,.51,.28,.65);o(leg,trim,0,-.405,.145,.53,.10,.66);o(leg,glow,0,-.22,.30,.24,.071,.15,true);
+  const arm=group(body,side*.53,1.08,.015);arms.push(arm);o(arm,deep,side*.085,-.14,0,.40,.51,.39);o(arm,suit,side*.12,-.20,.03,.37,.48,.38).rotation.z=side*.22;o(arm,trim,side*.16,-.36,.06,.33,.10,.34);o(arm,glow,side*.20,-.46,.15,.37,.35,.38);
+ }
+ o(head,glow,0,-.12,.667,.23,.06,.042,true);
+ // Orbital hood crest, trailing collar and a small hand-held star projector.
+ const halo=r(head,trim,0,.70,-.08,.82,.56,.78);halo.rotation.x=Math.PI/2-.23;star(head,glow,0,.99,-.015,.38);
+ o(body,deep,0,.80,-.46,.86,.92,.27);r(body,trim,0,.83,-.63,.57,.57,.53);star(body,glow,0,.83,-.73,.31);
+ o(gun,deep,0,0,.16,.37,.37,.53);r(gun,trim,0,0,.46,.48,.48,.48);star(gun,glow,0,0,.54,.37);
+ if(v===1){ // Eclipse: crescent crown, black mantle and moon crescents.
+  const moon=r(head,trim,-.30,.70,.03,.70,.70,.70);moon.rotation.z=.70;o(head,face,-.13,.76,.14,.53,.54,.18);
+  o(body,face,0,.60,-.55,1.10,1.20,.18);for(let i=0;i<5;i++)j(body,glow,(i-2)*.18,.33,-.66,.12,.22,.12);
+  const cres=r(gun,glow,0,0,.57,.64,.64,.64,true);o(gun,deep,.10,.08,.66,.32,.34,.09);
+ }else if(v===2){ // Solar guardian: ray crown, sunburst shield and flared pauldrons.
+  for(let i=0;i<9;i++){const t=i*Math.PI/4.5;k(head,i%2?glow:trim,Math.cos(t)*.60,.61+Math.sin(t)*.22,-.04,.20,.42,.20).rotation.z=Math.PI/2-t;}
+  for(const side of [-1,1]){o(body,trim,side*.61,1.14,.02,.50,.26,.46);j(body,glow,side*.68,1.25,.12,.18,.26,.20);}
+  for(let i=0;i<8;i++){const t=i*Math.PI/4; j(gun,trim,Math.cos(t)*.32,Math.sin(t)*.32,.55,.12,.20,.13);}
+ }else if(v===3){ // Royal nebula: ornamental cloud cape, gem diadem and scepter.
+  for(let i=0;i<6;i++){const t=(i-2.5)*.22;o(body,i%2?trim:glow,t,.72-.2*Math.abs(t),-.57,.39,.87,.25);}
+  for(let i=0;i<7;i++){const t=i*Math.PI*2/7;j(head,i%2?glow:trim,Math.cos(t)*.42,.71,Math.sin(t)*.34,.18,.31,.19);}
+  j(gun,trim,0,.20,.50,.38,.48,.30);j(gun,glow,0,.34,.64,.22,.27,.24);
+ }else if(v===4){ // Crystal astronaut: facets, oxygen tanks, antennas and round visor.
+  for(const side of [-1,1]){o(body,deep,side*.37,.80,-.49,.35,.91,.34);r(body,glow,side*.37,.91,-.62,.32,.32,.32);j(head,glow,side*.51,.62,-.03,.25,.55,.23);o(head,trim,side*.74,.03,.13,.20,.23,.30);}
+  r(head,light,0,.10,.681,1.13,.74,.65,true);for(let i=0;i<5;i++)j(gun,i%2?trim:glow,Math.cos(i*1.257)*.22,Math.sin(i*1.257)*.22,.61,.17,.31,.16);
+ }
+ return {a,body,head,legs,arms,gun};
+};

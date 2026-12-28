@@ -3,16 +3,32 @@ const keys=new Set(),pointer={x:innerWidth*.8,y:innerHeight*.5,fire:false}
 let quickTap=false;
 let dodgeTap=false,wakeTap=false,gearTap=false,ultraTap=false,passClick=false,selectedForm=0,clicked=false,cast=false
 let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
+// Camera only: keep the actual dead player's authoritative position untouched.
+const spectatorFree={active:false,prior:true,x:0,z:0,drag:null,
+ reset(){if(this.active)aerial671=this.prior;this.active=false;this.drag=null;},
+ tick(s,p,dt){
+  if(!A.freeSpectate(s,p)||room?.watch){if(this.active){this.reset();clearInput();topoClear();chase3.reset(p);}return;}
+  if(!this.active){this.active=true;this.prior=aerial671;aerial671=true;this.x=p.x;this.z=p.z;this.drag=null;clearInput();topoClear();if(document.pointerLockElement===el('hud'))document.exitPointerLock();}
+  const k=settings.keys,dx=+(keys.has(k.right)||keys.has('ARROWRIGHT'))-(keys.has(k.left)||keys.has('ARROWLEFT')),dz=+(keys.has(k.down)||keys.has('ARROWDOWN'))-(keys.has(k.up)||keys.has('ARROWUP'));
+  Object.assign(this,A.spectatePan(s,this,dx,dz,dt));
+ },pose(p){return {...p,x:this.x,z:this.z}},
+ begin(e){if(!this.active)return;this.drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{el('hud').setPointerCapture(e.pointerId)}catch{}},
+ move(e){const d=this.drag;if(!this.active||!d||d.id!==e.pointerId)return;this.x=A.clamp(this.x-(e.clientX-d.x)/Math.max(floorScale,1),-activeGame.W,activeGame.W);this.z=A.clamp(this.z-(e.clientY-d.y)/Math.max(floorScale*tilt,1),-activeGame.H,activeGame.H);d.x=e.clientX;d.y=e.clientY;},
+ end(e){if(this.drag?.id===e.pointerId)this.drag=null}
+};
 function input(){
  if(activeGame.penalties)return penalty61.command(activeGame)
  const k=settings.keys,down=n=>keys.has(k[n])
  const actual=activeGame.players.find(p=>p.id===myId);
+ if(A.freeSpectate(activeGame,actual)&&!room?.watch)return {x:0,z:0,a:actual.angle,distance:0};
  const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
- const groundAim=[6,20,21,24,25,35,53].includes(me.hero)||(!A.sinalHero?.(me.hero)&&me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28].includes(me.stolen??me.hero));
+ const basketballHolder=activeGame.mode===22&&activeGame.ball.owner===me.id;
+ const groundAim=basketballHolder||[6,20,21,24,25,35,53].includes(me.hero)||(!A.sinalHero?.(me.hero)&&me.hero===28&&[31,35,53].includes(A.snPower(me).id))||((cast||down("special"))&&[13,23,24,27,28,36].includes(me.stolen??me.hero));
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
- if(quickTap){
+ const contextPass=quickTap&&((activeGame.mode===2||activeGame.mode===22)&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
+ if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
    const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&A.clear(activeGame,me,p)))||candidates59[0];
    if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
@@ -20,7 +36,7 @@ function input(){
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
  const action=quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
  const aimAngle=action?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
- return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),ultra:ultraTap||down("ultra"),pass:passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire,fire:quickTap||clicked,special:cast,mood:down('mood')}
+ return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),ultra:ultraTap||down("ultra"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire,fire:quickTap&&!contextPass||clicked,special:cast,mood:down('mood')}
 }
 function clearInput(){keys.clear();view66.clear();pointer.jumpUntil=0;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false}
 window.addEventListener('blur',()=>{clearInput();if(activeGame?.practice&&!online&&!paused)pauseGame()})
@@ -67,10 +83,10 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toUpperCase()))
 function aim(e){pointer.x=e.clientX;pointer.y=e.clientY}
-el('hud').addEventListener('pointermove',aim)
-el('hud').addEventListener('pointerdown',e=>{aim(e);if(e.button===0)pointer.fire=true;if(e.button===2)quickTap=true})
+el('hud').addEventListener('pointermove',e=>{if(spectatorFree.active)spectatorFree.move(e);else aim(e)})
+el('hud').addEventListener('pointerdown',e=>{if(spectatorFree.active){spectatorFree.begin(e);return}aim(e);if(e.button===0)pointer.fire=true;if(e.button===2)quickTap=true})
 el('hud').addEventListener('contextmenu',e=>e.preventDefault())
-window.addEventListener('pointerup',e=>{if(e.button===0&&pointer.fire){aim(e);pointer.fire=false;clicked=true}})
+window.addEventListener('pointerup',e=>{if(spectatorFree.active){spectatorFree.end(e);return}if(e.button===0&&pointer.fire){aim(e);pointer.fire=false;clicked=true}})
 window.addEventListener('pointercancel',clearInput)
 window.addEventListener('resize',()=>{
  if(!activeGame)return
@@ -78,6 +94,8 @@ window.addEventListener('resize',()=>{
  if(!el('lineup').hidden)previewArena(activeGame,myId)
 })
 function startGame(s,id){
+ if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu()}const pending=A.ecosState(profile).pending;if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}
+ spectatorFree.reset();matchPresentation.reset();
  replay652.reset()
  penalty61.reset()
  topoReplay=false;netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
@@ -98,6 +116,7 @@ function pauseGame(){
  trialMenu651(activeGame.players[myId])
 }
 function resetGame(){
+ spectatorFree.reset();matchPresentation.reset();
  castHands66.dispose()
  if(document.pointerLockElement===el("hud"))document.exitPointerLock()
  penalty61.reset()
@@ -134,7 +153,7 @@ function loop(now){
  const dt=Math.min(.12,(now-previous)/1000);previous=now
  chase3.step(dt)
  if(activeGame&&!paused&&!updateLineup(activeGame,now)){
-   const s=activeGame,p=s.players.find(p=>p.id===myId),u=s.school60?academy60.filter(s,input()):input()
+   const s=activeGame,p=s.players.find(p=>p.id===myId);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
      acc+=dt
      let steps=0;while(acc>=1/60&&steps++<4){quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
@@ -145,8 +164,8 @@ function loop(now){
    if(p.casts>lastUlt)tone(188,.45,false,920)
    lastSound=p.cd;lastUlt=p.casts
    const visual=s.penalties?s:visualGame(s,p,u,dt)
-   const focus=s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
-   replay652.record(visual)
+   const focus=!spectatorFree.active&&s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
+   matchPresentation.tick(s);replay652.record(visual)
    render(visual,visual.players[focus],focus===myId?u:{a:visual.players[focus].angle,distance:5})
    if(s.school60)academy60.tick(s,dt)
    if(s.winner!==null&&!s.practice&&!online&&!advance54(s,null)){

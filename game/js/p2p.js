@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const peerKey=code=>'ruelflav-p683-'+code.toLowerCase().replace('.','-')
+const peerKey=code=>'ruelflav-p687r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
  room=null
@@ -39,13 +39,14 @@ function broadcastGame(s,game){
    }
  }
 }
-function openRoom(host,code,watch=false,cup=null,automatic=false){
+function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
  if(room?.done)disconnectRoom()
  if(room)return
+ if(ecos&&(!A.ecosValid(ecos,mode)||!A.ecosSame(ecos,A.ecosDesc(profile))||host&&A.ecosState(profile).pending))return ecosMenu();
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
- const s=room={automatic,topo:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:{ranked,...rules},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
+ const s=room={automatic,ecos,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
@@ -115,7 +116,7 @@ function bindChannel(s,ch){
    }
  }
  ch.on('close',drop);ch.on('error',drop)
- ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),rejoin:topoToken()})})
+ ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,rejoin:topoToken()})})
  ch.on('data',raw=>{
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
@@ -124,6 +125,8 @@ function bindChannel(s,ch){
      if(s.host){
        if(id===null){
          if(d.type!=='hello')return
+         if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,s.mode)||d.watch))return rejectPeer(ch,'Entre pelo Ecos do Núcleo na mesma etapa.');
+         if(s.ecos&&s.party&&!s.live&&s.members.length>=3)return rejectPeer(ch,'Equipe do evento cheia.');
          if(s.spinning)return rejectPeer(ch,'Sorteio em andamento');
          if(s.party&&s.rules.ranked&&!d.watch&&s.members.length>=3)return rejectPeer(ch,'Equipe ranqueada cheia');
          if(s.renderNet&&s.matchActive)return rejectPeer(ch,'Partida em andamento. Use o código para reconectar.');
@@ -133,7 +136,7 @@ function bindChannel(s,ch){
          const limit=A.capacity(s.mode)
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
          const slots=d.watch?[limit,limit+1]:s.mode===16?Array.from({length:limit},(_,i)=>i):s.mode===17?[0,1,2,3,4]:A.powerMode(s.mode)?Array.from({length:limit},(_,i)=>i):[0,1,2,3,4,5]
-         const slot=(s.party&&s.rules.ranked&&!d.watch?[0,2,4]:slots).find(i=>!s.members.some(m=>m.id===i))
+         const slot=(s.party&&(s.rules.ranked||s.ecos)&&!d.watch?[0,2,4]:slots).find(i=>!s.members.some(m=>m.id===i))
          s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic});s.channels.set(id,ch);ch.slot=slot
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
        }else if(!s.live&&d.type==='member'){
@@ -156,6 +159,7 @@ function bindChannel(s,ch){
      if(d.type==='chat'){addChat(s,d,d.text);return}
      if(d.type==='error')return failRoom(s,String(d.msg).slice(0,75))
      if(d.type==='lobby'&&!s.live){
+       if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile))))return failRoom(s,'Etapa do evento incompatível.');
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper}
@@ -201,8 +205,8 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
-   g.players.every((p,i)=>pt(p)&&p.id===i&&Number.isInteger(p.hero)&&A.heroes[p.hero]&&A.looks(p.hero).some(l=>l.i===p.skin)&&
+ return A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+   g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
      [p.hp,p.max,p.damage,p.healing,p.angle,p.charge,p.gear,p.ultra].every(Number.isFinite)&&
@@ -214,10 +218,11 @@ function validState(s,g){
    Array.isArray(g.score)&&Array.isArray(g.hold)&&pt(g.ball)&&pt(g.target)&&(s.mode!==4||g.tiles.length===24)
 }
 function sendLobby(s,m){
- sendPacket(s.channels.get(m.key),{type:'lobby',party:s.party,automatic:s.automatic,cup:s.cup,members:s.members.map(({rejoin,...m})=>m),mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,me:m.id})
+ sendPacket(s.channels.get(m.key),{type:'lobby',party:s.party,automatic:s.automatic,cup:s.cup,ecos:s.ecos,members:s.members.map(({rejoin,...m})=>m),mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,me:m.id})
 }
 function publish(s){
  if(s!==room||s.live||s.matchActive||s.dedicatedPending)return
+ if(s.ecos&&(!A.ecosValid(s.ecos,s.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile))))return failRoom(s,'Evento ou etapa indisponível.');
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id
  waiting(s)
@@ -234,7 +239,7 @@ function publish(s){
    }
    if(s.renderNet)return requestDedicated(s);
    const game=A.configure(A.create(s.mode,s.map,roster),s.rules)
-   game.topo=!!s.topo;game.code=s.code;
+   game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
    if(s.cup?.bracket)prepareDuel(game,s.cup)
    startPeer(s,game)
  }
@@ -245,7 +250,7 @@ function lobbyAction(s,key,cmd){
  if(!m||m.id>=A.capacity(s.mode))return
  if(cmd==='rematch')m.ready=true
  if(cmd==='ready')m.ready=!m.ready
- if(cmd==='swap'&&!(s.party&&s.rules.ranked)&&!m.ready&&![1,12,15,16].includes(s.mode)&&!s.cup){
+ if(cmd==='swap'&&!s.ecos&&!(s.party&&s.rules.ranked)&&!m.ready&&![1,12,15,16].includes(s.mode)&&!s.cup){
    const count=s.mode===7?3:2
    for(let i=1;i<count;i++){
      const empty=[0,1,2,3,4,5].find(x=>A.team(s.mode,x)===(m.id+i)%count&&!s.members.some(v=>v.id===x))

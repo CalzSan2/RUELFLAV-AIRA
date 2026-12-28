@@ -11,28 +11,30 @@ function clock54(){
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function modes54(){
- const groups={'Sobrevivência':[1,7,8,15],'Robozão':[17,12],'Futebol':[2],'Combate':[3,10,11,14,20,21],'Objetivos':[0,4,5,6,9,13,18,19],'Eventos':[16]}
+ const groups={'Sobrevivência':[1,7,8,15],'Robozão':[17,12],'Esportes':[2,22,23],'Combate':[3,10,11,14,20,21],'Objetivos':[0,4,5,6,9,13,18,19],'Eventos':[16]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
  const ids=groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]
  const cards=ids.map(i=>{
   const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
   const size=({1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
-  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+m.info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
+  const tag=i===22?'21 PTS • 2:30':i===23?'15 PTS • 3:00':i===2?'2:00 + PRORROGAÇÃO':''
+  const info=i===22?'Arremesse mirando na cesta. Use o passe para roubar de perto ou toque para um aliado. A posse dura 12 segundos.':i===23?'Use até 3 toques por equipe. Ataque de perto ou levante para um aliado. Ganhe com 2 de vantagem ou ao chegar a 21.':m.info
+  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 2 banimentos · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(modeGroup==='Eventos'?topoTile():'')+'<div class="tiles54">'+(ids.includes(2)?button('penPractice','<span class="scene59 s1">'+icon(A.mode(2).icon)+'</span><div><small>Treino solo • Bola explosiva</small><h3>Pênaltis em 3D</h3><p>Alterne entre chutar e defender com o mouse. Sem valer troféus.</p></div>','tile54 t1'):'')+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(modeGroup==='Eventos'?ecosTile()+topoTile():!modeGroup?ecosTile():'')+'<div class="tiles54">'+(ids.includes(2)?button('penPractice','<span class="scene59 s1">'+icon(A.mode(2).icon)+'</span><div><small>Treino solo • Bola explosiva</small><h3>Pênaltis em 3D</h3><p>Alterne entre chutar e defender com o mouse. Sem valer troféus.</p></div>','tile54 t1'):'')+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0
-  for(const card of document.querySelectorAll('.modes59 .tile54')){
-   card.hidden=!norm59(card.textContent).includes(norm59(ev.target.value))
+  for(const card of document.querySelectorAll('.modes59 .tile54, .modes59 .topoModeTile, .modes59 .rank54')){
+   card.hidden=!norm59(card.innerText||card.textContent).includes(norm59(ev.target.value))
    if(!card.hidden)found++
   }
   el('empty59').hidden=!!found
  }
 }
 function legacyAction(k,v){
- if(k==='slide56'){slide56=(slide56+Number(v)+3)%3;el('feature56').outerHTML=carousel56()}
+ if(k==='slide56'){const count=slides88().length;slide56=(slide56+Number(v)+count)%count;el('feature56').outerHTML=carousel56()}
  else if(k==='store56'){marketPage=1;shop()}
 
  else if(k==='train54'&&A.heroes[+v]?.origin||k==='trial56'&&A.heroes[+v]){
@@ -50,7 +52,7 @@ function draft54(net){
    if(captain)for(const ch of net.channels.values())sendPacket(ch,{type:'draft54'})
  }else roster[0]=A.member(profile)
  const protectedIds=new Set(roster.filter(Boolean).map(m=>m.hero))
- const pool=A.heroes.filter(h=>!protectedIds.has(h.id)&&!A.ownerControls?.blocked?.includes(h.id))
+ const pool=A.heroes.filter(h=>A.botHero(h.id)&&!protectedIds.has(h.id)&&!A.ownerControls?.blocked?.includes(h.id))
  const opp=pool[Math.floor(Math.random()*pool.length)]
  const heading='<div class="rankInfo54">'+A.mode(mode).name+'   /   '+A.maps[map].name+'   •   MELHOR DE 3</div>'
  const choices=pool.filter(h=>h!==opp)
@@ -91,18 +93,24 @@ function advance54(g,net){
  return true
 }
 
-let slide56=0
-function carousel56(){
- const [cmd,tag,title,desc,bg]=[
+let slide56=0,railEcos88=false
+function slides88(){
+ railEcos88=A.ecosOpen()
+ return [
+ ...(railEcos88?[['ecosMenu','Evento especial','Ecos do Núcleo',ecosLobbyLine(),'espaco-ai']]:[]),
  ['story','História','A origem de Aira',(profile.chapter||0)+' de 30 fases','dojo-ai'],
  ['ruins','Evento  /  30 jogadores','Ruínas',profile.ruinChests?profile.ruinChests+' baús para abrir':'Sobreviva até o fim','ruinas-ai'],
  ['topo','Evento  /  7 dias','De olho no topo','Ranking global','castelo-ai']
- ][slide56]
- return '<aside class="rail56" id="feature56"><div class="feature56" style="--scene:url(assets/sortep/'+bg+'.png)">'+button('slide56:-1','‹','prev56')+button(cmd,'<small>'+tag+'</small><strong>'+title+'</strong><span>'+desc+'</span><i>'+[0,1,2].map(i=>i===slide56?'●':'○').join(' ')+'</i>','event56')+button('slide56:1','›','next56')+'</div>'+button('club',icon('crown')+' Comunidade','btn')+button('center',icon('bolt')+' Central','btn')+'</aside>'
+ ]
+}
+function carousel56(){
+ const deck=slides88();slide56%=deck.length
+ const [cmd,tag,title,desc,bg]=deck[slide56]
+ return '<aside class="rail56" id="feature56"><div class="feature56" style="--scene:url(assets/sortep/'+bg+'.png)">'+button('slide56:-1','‹','prev56')+button(cmd,'<small>'+tag+'</small><strong>'+title+'</strong><span>'+desc+'</span><i>'+deck.map((_,i)=>i===slide56?'●':'○').join(' ')+'</i>','event56')+button('slide56:1','›','next56')+'</div>'+button('club',icon('crown')+' Comunidade','btn')+button('center',icon('bolt')+' Central','btn')+'</aside>'
 }
 function previewShop56(id){
  const h=A.heroes[id]
- if(!h||h.origin)return
- panel('store56','Loja  /  '+h.name,'<div class="xunkOverview"><div class="preview">'+xunkPortrait(id,0)+'</div><div><small>'+h.role+' • '+A.rarities[h.rarity]+'</small><h2>'+h.name+'</h2>'+h.bio+'</div></div><div class="move"><b>'+h.attack+'</b><p>'+A.basicInfo[id]+'</p></div><div class="move"><b>Super • '+h.superName+'</b><p>'+A.superInfo[id]+'</p></div><div class="gear56"><b>'+A.gear56[id][0]+'</b><p>'+A.gear56[id][1]+'</p></div><div class="line">'+button('store56','Voltar à loja')+button('trial56:'+id,'Treinar')+(h.story?button('story','Fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar • '+xunkPrice(h),'btn hot'))+'</div>')
+ if(!h||h.origin||A.isRetiredHero(id))return
+ panel('store56','Loja  /  '+h.name,'<div class="xunkOverview"><div class="preview">'+xunkPortrait(id,0)+'</div><div><small>'+h.role+' • '+A.rarities[h.rarity]+'</small><h2>'+h.name+'</h2>'+h.bio+'</div></div><div class="move"><b>'+h.attack+'</b><p>'+A.basicInfo[id]+'</p></div><div class="move"><b>Super • '+h.superName+'</b><p>'+A.superInfo[id]+'</p></div><div class="gear56"><b>'+A.gear56[id][0]+'</b><p>'+A.gear56[id][1]+'</p></div><div class="line">'+button('store56','Voltar à loja')+button('trial56:'+id,A.isMaintenanceHero(id)?'Em manutenção':'Treinar','btn',A.isMaintenanceHero(id))+(h.story?button('story','Fase '+h.story,'btn hot'):button('buy:hero:'+id,A.isMaintenanceHero(id)?'Em manutenção':'Comprar • '+xunkPrice(h),'btn hot',A.isMaintenanceHero(id)))+'</div>')
 }
 pages.store56=()=>{marketPage=1;shop()}

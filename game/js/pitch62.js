@@ -3,6 +3,12 @@
 const pitch62=(()=>{
  const tiles=[0,1,2,3,4,5,6,7,8,2,2,6,6,1,4,5,1,0],cache=new Map()
  function paint(c,s,m){
+  if(A.sportsMode?.(s.mode)){
+   c.save();c.fillStyle=s.mode===22?'#c39561':'#dfbd87';c.fillRect(0,0,1400,800);
+   if(s.mode===22){for(let y=0;y<800;y+=34){c.fillStyle=y%68?'#ad794dcc':'#d6a36e99';c.fillRect(0,y,1400,32);c.fillStyle='#75523777';for(let x=(y%68?110:0);x<1400;x+=220)c.fillRect(x,y,2,32)}}
+   else{for(let i=0;i<1100;i++){const x=((i*997)%1400),y=((i*463)%800);c.fillStyle=i%2?'#fce8c363':'#b88d5960';c.fillRect(x,y,2,1)}}
+   c.restore();return;
+  }
   const i=tiles[s.map]??0,im=atelier62.terrain[i]
   if(!im?.naturalWidth)return
   c.save()

@@ -2,8 +2,12 @@
 (()=>{
  const $=id=>document.getElementById(id), msg=$('accountMessage');
  async function loadGame(local){
-   for(const src of window.airaScripts){
-     const file=src.startsWith('js/realtime.js')?'vendor/peerjs.min.js':src
+   const files=window.airaScripts.map(src=>src.startsWith('js/realtime.js')?'vendor/peerjs.min.js':src)
+   // Fetch ahead without allowing a later script to execute out of order.
+   if(location.protocol!=='file:')for(const file of files){
+     const hint=document.createElement('link');hint.rel='preload';hint.as='script';hint.href=file;document.head.append(hint)
+   }
+   for(const file of files){
      await new Promise((ok,fail)=>{const script=document.createElement('script');script.onload=ok;script.onerror=()=>fail(Error('Falha ao carregar '+file));script.src=file;document.body.appendChild(script)})
    }
    $('accountGate').hidden=true;$('accountStatus').hidden=false
@@ -22,14 +26,97 @@
  if(!window.supabase){msg.textContent='Não foi possível carregar o serviço de contas. Recarregue a página.';return;}
  const db=supabase.createClient('https://gcmzeaeaznnvjwjwirag.supabase.co','sb_publishable_9dVrvY6liN2d8B0rYI9Sfg_q6mpxW8O');
  window.airaDB=db;
- let signup=false, starting=false, user, pending={}, running=false, failed=false;
- const cloud=window.airaCloud={data:{},save(key,value){const copy=JSON.parse(JSON.stringify(value));cloud.data[key]=copy;pending[key]=copy;flush();}};
- async function flush(){if(running||!user)return;running=true;failed=false;$('cloudStatus').textContent='Salvando…';try{while(Object.keys(pending).length){const batch=pending;pending={};const {error}=await db.from('aira_saves').upsert(Object.entries(batch).map(([slot,data])=>({user_id:user.id,slot,data})),{onConflict:'user_id,slot'});if(error){pending={...batch,...pending};throw error;}}$('cloudStatus').textContent='Progresso salvo';}catch(e){failed=true;$('cloudStatus').textContent='Falha ao salvar: '+e.message;}finally{running=false;}}
- setInterval(()=>{if(Object.keys(pending).length)flush()},5000);
+ let signup=false, starting=false, user, pending={}, running=false, failed=false,ownerSyncBusy=false,ownerSyncMissing=false;
+ // Owner operations are stamped by the database trigger. Never replace the
+ // active profile with a possibly stale full snapshot: merge only controlled
+ // resource deltas, newly granted Xunks and the server revision.
+ const ownerFields=['coins','gems','trophies'];
+ const asRevision=p=>{const n=Number(p?._airaOwnerRev||0);return Number.isSafeInteger(n)&&n>=0?n:0};
+ const liveProfile=()=>{try{return typeof profile!=='undefined'?profile:null}catch{return null}};
+ const replicas=()=>[...new Set([liveProfile(),cloud.data.profile,pending.profile].filter(p=>p&&typeof p==='object'))];
+ function addOwnerDelta(p,field,delta){
+   if(!ownerFields.includes(field)||!Number.isSafeInteger(delta))return;
+   const prior=Number(p[field]||0);p[field]=Math.max(0,(Number.isFinite(prior)?prior:0)+delta)
+ }
+ function addOwnerItem(p,item){
+   if(!/^hero:([0-9]|[12][0-9]|3[0-5])$/.test(String(item)))return;
+   if(!Array.isArray(p.items))p.items=[];
+   if(!p.items.includes(item))p.items.push(item)
+ }
+ function ownerRefresh(){
+   try{if(typeof home==='function'&&!activeGame&&!el('home').hidden&&!el('home').inert)home();
+      if(typeof toast==='function')toast('Atualização de recursos recebida da administração');
+   }catch{}
+ }
+ function mergeOwnerSaved(sent,stored){
+   const before=asRevision(sent),after=asRevision(stored);
+   if(after<=before)return false;
+   const adds=Array.isArray(stored.items)?stored.items.filter(k=>!sent.items?.includes(k)):[];
+   const deltas=Object.fromEntries(ownerFields.map(field=>[field,Number(stored[field]||0)-Number(sent[field]||0)]));
+   let changed=false;
+   for(const p of replicas()){
+     if(asRevision(p)!==before)continue;
+     for(const field of ownerFields)addOwnerDelta(p,field,deltas[field]);
+     for(const item of adds)addOwnerItem(p,item);
+     p._airaOwnerRev=after;changed=true;
+   }
+   return changed
+ }
+ function applyOwnerOps(ops){
+   let changed=false;
+   for(const p of replicas())for(const op of ops){
+     const rev=Number(op.rev);
+     if(!Number.isSafeInteger(rev)||rev<=asRevision(p))continue;
+     if(op.field)addOwnerDelta(p,op.field,Number(op.delta));
+     else if(op.item)addOwnerItem(p,op.item);
+     p._airaOwnerRev=rev;changed=true
+   }
+   return changed
+ }
+ const cloud=window.airaCloud={data:{},authenticated:false,save(key,value){
+   const copy=JSON.parse(JSON.stringify(value));cloud.data[key]=copy;pending[key]=copy;flush();
+ },syncOwner};
+ async function flush(){
+   if(running||ownerSyncBusy||!user)return;
+   running=true;failed=false;$('cloudStatus').textContent='Salvando…';let changed=false,inFlight=null;
+   try{
+     while(Object.keys(pending).length){
+       const batch=inFlight=pending;pending={};
+       const {data,error}=await db.from('aira_saves').upsert(Object.entries(batch).map(([slot,data])=>({user_id:user.id,slot,data})),{onConflict:'user_id,slot'}).select('slot,data');
+       if(error)throw error;inFlight=null;
+       if(batch.profile&&Array.isArray(data)){
+         const stored=data.find(r=>r.slot==='profile')?.data;
+         if(stored)changed=mergeOwnerSaved(batch.profile,stored)||changed
+       }
+     }
+     $('cloudStatus').textContent='Progresso salvo'
+   }catch(e){if(inFlight)pending={...inFlight,...pending};failed=true;$('cloudStatus').textContent='Falha ao salvar: '+e.message}
+   finally{running=false;if(changed)ownerRefresh()}
+ }
+ async function syncOwner(force=false){
+   // Serialize with profile writes. A new save during this request is queued
+   // and rebased over these changes before it is sent.
+   if(!user||!cloud.authenticated||running||ownerSyncBusy||(!force&&ownerSyncMissing))return;
+   ownerSyncBusy=true;let changed=false;
+   try{
+     for(let i=0;i<100;i++){
+       const list=replicas();if(!list.length)break;
+       const known=Math.min(...list.map(asRevision));
+       const {data,error}=await db.rpc('aira_owner_sync_v1',{p_known_rev:known});
+       if(error){
+         if(['PGRST202','42883'].includes(error.code)||/could not find.*function/i.test(error.message||''))ownerSyncMissing=true;
+         break
+       }
+       ownerSyncMissing=false;if(!data?.ok||!Array.isArray(data.ops))break;
+       changed=applyOwnerOps(data.ops)||changed;if(!data.more||!data.ops.length)break;
+     }
+   }catch{}finally{ownerSyncBusy=false;if(changed)ownerRefresh();if(Object.keys(pending).length)flush()}
+ }
+ setInterval(()=>{if(Object.keys(pending).length)flush();else syncOwner()},7000);
  window.addEventListener('beforeunload',e=>{if(running||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
- async function start(session){if(localStarting||starting||!session)return;window.onlineStarting=starting=true;try{user=session.user;const {data,error}=await db.from('aira_saves').select('slot,data').eq('user_id',user.id);if(error)throw error;cloud.data=Object.fromEntries(data.map(r=>[r.slot,r.data]));if(!cloud.data.profile){try{const old=JSON.parse(localStorage.getItem('aira-owner-profile')||'null');if(old?.items&&confirm('Importar progresso local antigo para esta conta?')){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('aira-owner-')){try{cloud.save(k.slice(11),JSON.parse(localStorage.getItem(k)))}catch{}}}}}catch{}}if(!cloud.data.profile)cloud.data.profile={name:user.user_metadata?.name||'Jogador'};await loadGame(false);cloud.save('profile',typeof profile!=='undefined'?profile:cloud.data.profile);if(typeof socialStart25==='function'&&!academy60.required())socialStart25();$('accountGate').hidden=true;$('accountStatus').hidden=false;}catch(e){msg.textContent='Não foi possível iniciar: '+e.message+' — confira a configuração e recarregue.';window.onlineStarting=starting=false;}}
+ async function start(session){if(localStarting||starting||!session)return;window.onlineStarting=starting=true;try{user=session.user;const {data,error}=await db.from('aira_saves').select('slot,data').eq('user_id',user.id);if(error)throw error;cloud.data=Object.fromEntries(data.map(r=>[r.slot,r.data]));if(!cloud.data.profile){try{const old=JSON.parse(localStorage.getItem('aira-owner-profile')||'null');if(old?.items&&confirm('Importar progresso local antigo para esta conta?')){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('aira-owner-')){try{cloud.save(k.slice(11),JSON.parse(localStorage.getItem(k)))}catch{}}}}}catch{}}if(!cloud.data.profile)cloud.data.profile={name:user.user_metadata?.name||'Jogador'};await loadGame(false);cloud.authenticated=true;cloud.save('profile',typeof profile!=='undefined'?profile:cloud.data.profile);if(typeof socialStart25==='function'&&!academy60.required())socialStart25();$('accountGate').hidden=true;$('accountStatus').hidden=false;}catch(e){msg.textContent='Não foi possível iniciar: '+e.message+' — confira a configuração e recarregue.';window.onlineStarting=starting=false;}}
  $('accountToggle').onclick=()=>{signup=!signup;$('accountName').hidden=!signup;$('accountName').required=signup;$('accountSubmit').textContent=signup?'Cadastrar':'Entrar';$('accountToggle').textContent=signup?'Já tenho conta':'Criar conta';};
  $('accountForm').onsubmit=async e=>{e.preventDefault();$('accountSubmit').disabled=true;msg.textContent='Conectando…';try{const email=$('accountEmail').value.trim(),password=$('accountPassword').value;const {data,error}=signup?await db.auth.signUp({email,password,options:{data:{name:$('accountName').value.trim()},emailRedirectTo:location.href.split('#')[0]}}):await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session)await start(data.session);else msg.textContent='Confirme o cadastro pelo e-mail e depois entre na conta.';}catch(e){msg.textContent=e.message;}finally{$('accountSubmit').disabled=false;}};
- $('accountLogout').onclick=async()=>{if(running||Object.keys(pending).length){await flush();if(running||failed||Object.keys(pending).length){alert('Aguarde o salvamento antes de sair.');return;}}const {error}=await db.auth.signOut();if(error){alert(error.message);return;}location.reload();};
+ $('accountLogout').onclick=async()=>{if(running||ownerSyncBusy||Object.keys(pending).length){await flush();if(running||ownerSyncBusy||failed||Object.keys(pending).length){alert('Aguarde o salvamento antes de sair.');return;}}const {error}=await db.auth.signOut();if(error){alert(error.message);return;}location.reload();};
  db.auth.getSession().then(({data,error})=>{if(error)msg.textContent=error.message;else if(data.session)start(data.session);});
 })();

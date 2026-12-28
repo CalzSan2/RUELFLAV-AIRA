@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{createEngine}=require('../battle-engine'),{A}=createEngine();
 const make=(map=13)=>{const s=A.create(2,map,[{hero:27},{hero:28}],true);s.players.forEach(p=>{p.spawnShield=0;p.shield=0});return s};
-assert.equal(A.heroes.length,32);assert.equal(A.heroes[27].name,'Zíper');assert.equal(A.heroes[28].name,'Batuque');
+assert.equal(A.heroes.length,37);assert.equal(A.heroes[27].name,'Zíper');assert.equal(A.heroes[28].name,'Batuque');
 {
  const s=make(),p=s.players[0],v=s.players[1];Object.assign(p,{x:-5,z:0,angle:0});Object.assign(v,{x:0,z:0});s.walls=[];
  A.sinalCast(s,p,27,false,{});const b=s.shots[0];const initial=v.hp;
@@ -13,7 +13,21 @@ assert.equal(A.heroes.length,32);assert.equal(A.heroes[27].name,'Zíper');assert
  A.sinalCast(s,p,27,true,{distance:8});assert.equal(A.solid(s,0,0,.48),false);s.t=5.1;A.sinalTick(s,.1);assert.equal(A.solid(s,0,0,.48),true);
 }
 {
- const s=make(),p=s.players[1];s.t=1;A.sinalCast(s,p,28,false,{});s.t=2;A.sinalCast(s,p,28,false,{});assert.equal(p.sinalCombo,2);s.t=2.4;A.sinalCast(s,p,28,false,{});assert(s.shots.at(-1).r>1);assert.equal(p.sinalCombo,0);A.sinalCast(s,p,28,true,{});assert.equal(s.drops.length,3);
+ const s=make(),p=s.players[1],v=s.players[0];s.walls=[];Object.assign(p,{x:-5,z:0,angle:0});Object.assign(v,{x:0,z:0,hp:50000,max:50000,rest:999});
+ const base=p.max; p.hp=base*.65;
+ // Each golden-time basic can contribute at most once, even with 3 notes and return hits.
+ for(let attack=0;attack<6;attack++){
+   s.t=attack+1;A.sinalCast(s,p,28,false,{});assert.equal(s.shots.length,3);
+   const b=s.shots[1];assert(b.batuqueNote);assert.equal(b.beat,true);
+   const before=v.hp;
+   for(const note of s.shots)for(let k=0;k<180;k++)if(!A.batuqueNoteTick(s,note,1/60))break;
+   assert(v.hp<before);assert.equal(p.batuqueLevel||0,Math.floor((attack+1)/2));assert.equal(p.sinalCombo,(attack+1)%2);
+   if(attack===0){assert(b.hits[v.id+':0']);assert(b.hits[v.id+':1']);}
+   if(attack===3){assert(Math.abs(p.max-base*1.1)<.001);assert(Math.abs(p.hp/p.max-.65)<.001);}
+   s.shots=[];
+ }
+ s.t=7;A.sinalCast(s,p,28,false,{});assert(s.shots.every(b=>b.r>.55&&b.damage===390&&b.duration<1.98));A.sinalCast(s,p,28,true,{},true);assert.equal(s.drops.length,3);assert(s.drops.every(d=>d.r===6));
+ A.spawn(s,p);assert.equal(p.batuqueLevel,0);assert(Math.abs(p.max-base)<.001);
 }
 {
  const s=make(13),before=A.wallList(s).find(b=>b.sinalRail===1).z;s.t=9.5;A.sinalTick(s,.1);assert(A.wallList(s).find(b=>b.sinalRail===1).z>before+5);

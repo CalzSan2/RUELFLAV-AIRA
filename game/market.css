@@ -56,3 +56,97 @@
 .sortepPackTag{position:absolute;top:.2rem;left:.2rem;color:#ffe5ad;background:#382240;border:1px solid #f1a776;border-radius:.4rem;font-size:.65rem;font-weight:900;padding:.25rem .45rem}
 .sortepPackInfo{padding:.4rem .6rem;color:#fff}.sortepPackInfo small{color:#ffc98b;font-weight:800;font-size:.8rem}.sortepPackInfo h3{font-size:1.65rem;margin:.35rem 0;color:#fff}.sortepPackInfo p{font-size:.86rem;line-height:1.3;color:#dce5ff;margin:.4rem 0 .65rem}.sortepPackInfo button{width:100%;min-height:2.5rem}
 @media(max-width:600px){.sortepPack{min-height:10rem}.sortepPackArt canvas{height:8rem}.sortepPackInfo h3{font-size:1.35rem}}
+
+/* Coleção Cassino AIRA & recibo de recompensas: visual de joalheria, não dinheiro real. */
+.marketNav{grid-template-columns:repeat(6,minmax(0,1fr))}
+.marketNav .tab{white-space:normal;min-height:2.7rem;line-height:1.03}
+.casinoLead{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:1rem 1.3rem;border-radius:1rem;border:2px solid #cda85b;background:radial-gradient(ellipse at 15% 50%,#704e843c,transparent 62%),linear-gradient(115deg,#38304d,#171e38);box-shadow:inset 0 0 0 2px #fff1;color:#fff6dc}
+.casinoLead small,.casinoAira header small{color:#f2ce87;font-weight:900;letter-spacing:.13em;font-size:.73rem}
+.casinoLead h3{margin:.2rem 0;font-size:1.7rem}.casinoLead p{margin:.2rem 0;font-size:.9rem}
+.casinoAira{padding:clamp(.55rem,2vw,1.25rem);display:grid;gap:1rem;color:#fff8e5;background:radial-gradient(ellipse at 24% 30%,#704f744b,transparent 49%),linear-gradient(140deg,#212744,#161a32);border-radius:1.1rem;border:1px solid #d7af66;box-shadow:inset 0 0 0 3px #ffffff08,0 .4rem .8rem #03091866}
+.casinoAira header{text-align:center}.casinoAira header h2{font-size:2.5rem;color:#ffdf96;margin:.25rem 0}.casinoAira header p{margin:.3rem;font-size:.9rem;color:#daecf6}
+.casinoGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}
+.casinoWheelFrame{position:relative;display:grid;place-items:center;max-width:23rem;width:min(78%,23rem);aspect-ratio:1;margin:1rem auto;filter:drop-shadow(0 .4rem .55rem #08081988)}
+.casinoWheel{position:relative;box-sizing:border-box;width:100%;height:100%;border-radius:50%;background:var(--wheel);border:.65rem solid #e3bd6c;box-shadow:inset 0 0 0 3px #342b47,inset 0 0 1rem #17142b88,0 0 0 .26rem #4c364e}
+.casinoWheel span{position:absolute;top:50%;left:50%;width:1.6rem;height:1.6rem;display:grid;place-items:center;background:#19243bda;color:#fff1d2;border:1px solid #ffedca;border-radius:50%;transform:translate(-50%,-50%) rotate(var(--sector)) translateY(calc(-1 * min(9rem,16vw))) rotate(calc(-1 * var(--sector)));font-weight:900;font-size:.75rem}
+.casinoWheel b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:33%;height:33%;border-radius:50%;border:.25rem solid #ffdd91;display:grid;place-items:center;background:radial-gradient(#3d4261,#1d2236);box-shadow:0 .25rem .6rem #38292e88;color:#ffe2a1;font:1.55rem Lucky,system-ui}
+.casinoPointer{position:absolute;top:-.85rem;left:50%;transform:translateX(-50%);z-index:3;width:1.7rem;height:2.1rem;background:linear-gradient(#fff0bc,#d7a14a);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 .2rem .2rem #61432f)}
+.casinoSpinInfo{text-align:center;display:grid;justify-items:center;gap:.55rem}.casinoSpinInfo>b{display:flex;align-items:center;gap:.3rem;font-size:1.2rem;color:#ffe7a2}.casinoSpinInfo>small{font-size:.85rem;color:#d9e7ed}
+.casinoOdds{display:grid;gap:.42rem}.casinoOdds h3{color:#f5d89c;margin:.25rem 0}.casinoOddsRow{display:grid;grid-template-columns:1.3rem 2.45rem 1fr;align-items:center;gap:.45rem;padding:.45rem .6rem;background:#11182b99;border:1px solid #ad96af44;border-radius:.55rem}.casinoOddsRow .icon{width:2.2rem;height:2.2rem}.casinoOddsRow>span{color:#d9bb82;font:bold .85rem Georgia}.casinoOddsRow div{display:grid;gap:.12rem;min-width:0}.casinoOddsRow b{font-size:.85rem}.casinoOddsRow small{font-size:.7rem;color:#c9e1ed}
+.casinoSafe{font-size:.8rem;color:#c6d4e8;line-height:1.45;margin:.1rem}
+.shopRewardReveal{position:fixed;inset:0;z-index:2147483500;background:#040915df;backdrop-filter:blur(7px);display:grid;place-items:center;padding:1rem;overflow:auto}
+.shopRewardBox{width:min(47rem,94vw);max-height:94vh;overflow:auto;display:grid;justify-items:center;gap:.8rem;padding:clamp(.8rem,2.3vh,1.5rem);text-align:center;isolation:isolate;color:#fff8e5;position:relative;border:2px solid #ffdb90;border-radius:1.3rem;background:radial-gradient(ellipse at 50% 36%,#886057 0%,#333858 36%,#141c34 78%);box-shadow:0 0 4rem #edba5d3d,inset 0 0 0 3px #ffffff11}
+.shopRewardKicker{color:#f6d58a;letter-spacing:.18em;font-weight:900;font-size:.8rem}
+.shopRewardBox h2{color:#ffe488;font-size:clamp(1.4rem,4vh,2.5rem);margin:0}
+.shopRewardBox p{font-size:.85rem;color:#deebfa;margin:.1rem}
+.giftRevealChest{height:clamp(4rem,24vh,12rem);width:min(100%,20rem);display:grid;place-items:center;filter:drop-shadow(0 0 1rem #ffca6b99)}
+.giftRevealChest img{height:100%;width:100%;object-fit:contain;max-height:100%!important;max-width:100%!important}
+.animatedReward .giftRevealChest{animation:giftRevealAira .65s cubic-bezier(.14,.8,.3,1) both}
+.shopRewardItems{display:flex;justify-content:center;flex-wrap:wrap;gap:.55rem;width:100%}
+.shopRewardItem{min-width:6rem;background:linear-gradient(#2d465f,#1b263d);border:1px solid #ddc07c;border-radius:.8rem;text-align:center;padding:.7rem .8rem;display:grid;justify-items:center;gap:.25rem;box-shadow:inset 0 0 0 2px #ffffff0d}
+.shopRewardItem b{font-size:1.36rem;color:#ffe9aa}.shopRewardItem small{color:#d6eaff;font-size:.8rem}.shopRewardItem .icon{width:2.8rem;height:2.8rem}
+.shopRewardItem.single{min-width:13rem}.shopRewardItem.single .icon{width:4.6rem;height:4.6rem}
+.animatedReward .shopRewardItem{animation:rewardItemAira .5s cubic-bezier(.14,.8,.3,1) calc(.35s + var(--delay,0s)) both}
+.shopRewardBox .casinoWheelFrame{width:min(12rem,30vh);margin:.4rem auto}.shopRewardBox .casinoWheel span{display:none}
+.casinoSpinning{animation:casinoSpinAira 1.65s cubic-bezier(.12,.72,.2,1) both}
+@keyframes giftRevealAira{from{opacity:.25;transform:scale(.35) rotate(-16deg)}60%{transform:scale(1.1) rotate(4deg)}to{opacity:1;transform:scale(1)}}
+@keyframes rewardItemAira{from{opacity:0;transform:translateY(1.3rem) scale(.8)}to{opacity:1;transform:none}}
+@keyframes casinoSpinAira{from{transform:rotate(0)}to{transform:rotate(var(--stop))}}
+@media(max-aspect-ratio:1/1){.casinoGrid{grid-template-columns:1fr}.marketNav{grid-template-columns:repeat(3,1fr)}.casinoWheel span{transform:translate(-50%,-50%) rotate(var(--sector)) translateY(-24vw) rotate(calc(-1 * var(--sector)))}}
+@media(prefers-reduced-motion:reduce){.animatedReward .giftRevealChest,.animatedReward .shopRewardItem,.casinoSpinning{animation:none}.casinoSpinning{transform:rotate(var(--stop))}}
+/* Compact viewport: the price and single-spin button are visible before scrolling. */
+.shop59 .casinoAira>header{background:none;display:block;justify-content:center;text-align:center;padding:.25rem .45rem}
+.shop59 .casinoAira>header h2{font-size:2.15rem;margin:.15rem 0}
+.casinoGrid>div:first-child{display:flex;flex-direction:column;align-items:stretch}
+.casinoSpinInfo{order:-1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.48rem .8rem}
+.casinoSpinInfo>b,.casinoSpinInfo>small{width:auto}.casinoSpinInfo .btn{white-space:normal}
+.casinoGrid .casinoWheelFrame{width:min(76%,17rem);margin:.7rem auto}
+.casinoGrid .casinoWheel span{transform:translate(-50%,-50%) rotate(var(--sector)) translateY(calc(-1 * min(6.1rem,12vw))) rotate(calc(-1 * var(--sector)))}
+.casinoOdds{max-height:min(58vh,27rem);overflow:auto;padding-right:.25rem}
+.casinoOdds h3{position:sticky;top:0;z-index:2;background:#202640;padding:.25rem}
+@media(max-aspect-ratio:1/1){.casinoGrid .casinoWheel span{transform:translate(-50%,-50%) rotate(var(--sector)) translateY(calc(-1 * min(6.1rem,22vw))) rotate(calc(-1 * var(--sector)))}}
+.casinoOddsHeadline{display:flex;justify-content:center;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 .2rem;font-size:.82rem;font-weight:900}
+.casinoOddsHeadline b{padding:.45rem .75rem;border:1px solid #73c5a8;border-radius:.45rem;background:#153d38;color:#a0f8d7}
+.casinoOddsHeadline b:last-child{border-color:#8190a8;background:#2f394b;color:#e2e9f4}
+.casinoOddsRow.casinoNoPrize{border-color:#72829f;background:#283346}
+.noPrizeReveal .shopRewardBox{border-color:#8793a6;background:linear-gradient(145deg,#29354d,#141c2c)}
+.noPrizeReveal .shopRewardKicker,.noPrizeReveal h2,.noPrizeReveal .shopRewardItem b{color:#e4e9f2}
+.casinoOddsRow>span{border:1px solid var(--chance-color,#d9bb82);border-radius:50%;background:color-mix(in srgb,var(--chance-color,#d9bb82) 24%,#182337);color:#fff;text-align:center;line-height:1.3rem}
+
+/* Cassino AIRA: painel de sorteio virtual, sem alteração de probabilidades. */
+.shop59 .casinoAira{--casinoGold:#f7d18a;--casinoInk:#081527;position:relative;gap:.8rem;padding:clamp(.7rem,1.25vw,1.1rem);border:1px solid #ad8a58;border-radius:1.15rem;background:radial-gradient(ellipse at 17% 32%,#40507175,transparent 50%),radial-gradient(ellipse at 94% 3%,#246d7a35,transparent 45%),linear-gradient(135deg,#1b2c47,#101d34 68%,#142037);box-shadow:inset 0 0 0 3px #ffffff08,0 .65rem 1.4rem #06102088}
+.shop59 .casinoAira>header{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.4rem .25rem .75rem;text-align:left;border-bottom:1px solid #b9cfee28}
+.shop59 .casinoAira>header h2{font-size:clamp(1.6rem,3vw,2.65rem);color:#ffdf9f;letter-spacing:.025em;margin:.14rem 0;text-shadow:0 .16rem #64472f}
+.shop59 .casinoAira>header small{font-size:.69rem;color:#aedce9;letter-spacing:.14em}.shop59 .casinoAira>header p{margin:.15rem 0;color:#d5e4f2;line-height:1.3;font-size:.83rem}
+.casinoOddsHeadline{flex-wrap:nowrap;gap:.45rem;margin:0;align-items:stretch}
+.casinoOddsHeadline b{display:grid;justify-items:center;align-content:center;min-width:6.4rem;padding:.45rem .6rem;font-family:system-ui,sans-serif;font-size:.7rem;letter-spacing:.025em;line-height:1.15;border-radius:.7rem;background:linear-gradient(145deg,#21584f,#153537);color:#b9f9e4;text-align:center}
+.casinoOddsHeadline b:last-child{background:linear-gradient(145deg,#344459,#253349);color:#e3edfb;border-color:#778da8}
+.casinoOddsHeadline strong{font:900 clamp(1.25rem,2.2vw,1.9rem)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.casinoGrid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:.7rem;align-items:stretch}
+.casinoGrid>div{min-width:0;border:1px solid #86aabe35;border-radius:.9rem;background:linear-gradient(150deg,#0b1529ee,#172944cc);padding:.7rem}
+.casinoGrid>div:first-child{align-items:center}
+.casinoGrid .casinoWheelFrame{width:min(75%,17rem);margin:.65rem auto .9rem;isolation:isolate;filter:none}
+.casinoWheelFrame:before{content:"";position:absolute;inset:-.35rem;border-radius:50%;background:repeating-conic-gradient(from -2deg,#ffe7ab 0deg 1deg,#533a36 1deg 3deg,#c08d50 3deg 5deg,#2e303e 5deg 8deg);box-shadow:0 .5rem .7rem #020710bb,0 0 0 .18rem #202c43;z-index:-1}
+.casinoWheel{background:radial-gradient(circle,#ffffff17 0 18%,transparent 19% 52%,#ffffff0b 53% 66%,#0004 80% 100%),var(--wheel);border:.55rem solid #d2a35d;box-shadow:inset 0 0 0 .19rem #25334a,inset 0 0 0 .3rem #ffecb773,0 .18rem .35rem #091124}
+.casinoWheel b{width:31%;height:31%;border:.2rem solid #f2d69c;background:radial-gradient(circle at 40% 20%,#344d66,#101a30 70%);box-shadow:0 .18rem .45rem #020919aa,0 0 0 .15rem #453743;color:#ffdd8e;font-size:clamp(.75rem,2vw,1.4rem);text-shadow:0 .12rem #745132}
+.casinoPointer{top:-.83rem;width:1.55rem;height:1.8rem;background:linear-gradient(120deg,#fff5d1 10%,#eec776 45%,#ba8a45);filter:drop-shadow(0 .15rem .15rem #211d24)}
+.casinoSpinInfo{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.35rem .5rem;text-align:left;align-items:center;justify-items:start}
+.casinoSpinInfo>b{font-size:.91rem;line-height:1.15;color:#ffdda1}.casinoSpinInfo>small{justify-self:end;font-size:.75rem;line-height:1.2;color:#cfdeef}
+.casinoSpinInfo .btn{width:100%;min-height:2.5rem;border-radius:.55rem;font-size:.94rem}
+.casinoSpinInfo .btn.hot{grid-column:1/-1;background:linear-gradient(#f9dc9e,#d5a55a);color:#1f2637;border:1px solid #ffe7b1;box-shadow:0 .18rem #805d34;text-shadow:none}
+.casinoSpinInfo .btn:disabled{opacity:.6;cursor:not-allowed}
+.casinoSpinInfo .btn:not(.hot){grid-column:1/-1;background:#263c58;color:#deecfd;border:1px solid #86aabe65;box-shadow:none}
+.casinoOdds{display:grid;align-content:start;gap:.37rem;max-height:none;overflow:visible}
+.casinoOdds h3{position:static;background:none;padding:.1rem .15rem .25rem;font-size:1.03rem;color:#f5ddb2;margin:0}
+.casinoOddsRow{grid-template-columns:1.2rem 2rem minmax(0,1fr) auto;gap:.38rem;padding:.35rem .45rem;border-radius:.55rem;background:linear-gradient(115deg,color-mix(in srgb,var(--chance-color,#547496) 10%,#17273e),#122036);border:1px solid #809dc347;box-shadow:inset .15rem 0 var(--chance-color,#7494bb)}
+.casinoOddsRow>span{width:1.2rem;line-height:1.17rem;font:700 .76rem/1.17rem system-ui,sans-serif}
+.casinoOddsRow .icon{width:1.65rem;height:1.65rem}
+.casinoOddsRow b{font-size:.81rem;line-height:1.2;color:#f4f7fc}.casinoOddsRow small{font-size:.69rem;line-height:1.15;color:#bdcee3}
+.casinoPercent{font:800 .83rem/1.25 system-ui,sans-serif;color:#f4e9d1;background:#0b1729;padding:.35rem .43rem;border:1px solid #9bb5ce32;border-radius:.4rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.casinoOddsRow.casinoNoPrize{background:linear-gradient(130deg,#344458,#202d41);border-color:#71869e}
+.casinoSafe{padding:.65rem .75rem;border:1px solid #86aabe35;background:#0b182b;border-radius:.65rem;font-size:.73rem;line-height:1.45;color:#c8dbef}
+.casinoLead{border:1px solid #b99b6a;box-shadow:inset 0 0 0 2px #fff1,0 .3rem .8rem #06112490;background:radial-gradient(ellipse at 15% 30%,#57737e55,transparent 60%),linear-gradient(125deg,#283b56,#142238)}
+@media(max-width:740px){.shop59 .casinoAira>header{flex-wrap:wrap}.casinoOddsHeadline{width:100%}.casinoOddsHeadline b{flex:1}.casinoOddsRow{grid-template-columns:1.1rem 1.55rem minmax(0,1fr) auto;gap:.27rem;padding:.28rem .33rem}.casinoOddsRow .icon{width:1.4rem;height:1.4rem}.casinoPercent{padding:.26rem .29rem;font-size:.76rem}}
+@media(max-aspect-ratio:1/1){.casinoGrid{grid-template-columns:1fr}.casinoGrid .casinoWheelFrame{width:min(70%,15rem)}.casinoLead{flex-wrap:wrap}}
+.shop59:has(.casinoAira)>header{display:none}
+.casinoGrid .casinoWheelFrame{width:min(75%,14rem)}

@@ -1,0 +1,21 @@
+﻿RUELFLAV AIRA 6.8.8 — SUPERS EM CENA
+Criado por KTRAK CALZSAN
+
+COMO USAR
+• No jogo completo, extraia o ZIP e abra game/index.html. A opção Jogar neste PC usa o armazenamento do navegador.
+• Para atualizar uma instalação original da 6.8.7, faça uma cópia de segurança. Extraia o pacote menor dentro da pasta que contém game, tests e package.json, mantendo a estrutura das pastas. Confirme a substituição. Use o mesmo endereço, navegador e perfil para continuar um jogo local. Um arquivo local aberto em outro caminho pode usar dados diferentes.
+• Para publicar a versão web, use a pasta game. Para o servidor dedicado, use o projeto completo na raiz, com package.json, server.js e os arquivos do motor. Instale as dependências com npm install. Execute npm test para testar e npm start para iniciar. Atualize cliente e servidor juntos. Preserve as configurações próprias e o banco de contas. Não há migração SQL nesta revisão.
+
+DENTRO DO JOGO
+• O carrossel do lobby alterna entre Ecos do Núcleo, História, Ruínas e De Olho no Topo. Durante a janela do evento, Ecos aparece primeiro. O painel mostra as quatro etapas, as doze vitórias, derrotas, tempo restante e o objetivo da etapa. O painel de resultado informa a próxima etapa.
+• O evento mantém o período global da 6.8.7, de 28/12/2026 às 9h a 04/01/2027 às 9h de Brasília. As partidas devem terminar dentro desse período. O evento sai do carrossel ao encerrar. O desbloqueio do prêmio é permanente.
+• Terceira derrota elimina. Empate não soma derrotas. O jogo pede confirmação ao abandonar uma partida ou gastar 500 Vandais para recomeçar. O código da equipe fica salvo na pendência quando disponível. Abrir outra sala por engano não registra uma derrota.
+• Em Xunks, Vestiário ou Evolução, selecione um Xunk e use Ver Super. Arraste o modelo para vê-lo de outro ângulo. A prévia mostra o movimento e os efeitos visuais da ativação. Para testar dano, alcance, duração e alvos, use Treino livre.
+• Detalhes 3D próprios nos modelos clássicos, acabamento de roupas e acessórios, movimentos em repouso e efeitos de ativação por Super. Não foram alterados danos nem requisitos de carga. Os três Heroicos em manutenção continuam indisponíveis. TOL continua fora do elenco. A recompensa secreta só aparece para quem a desbloqueou.
+• A Academia continua com 75 etapas. As comparações agora incluem os 35 Xunks públicos, com aviso para os que estão em manutenção.
+• Em Modos de jogo, a aba Esportes reúne Bola Explosiva, treino de pênaltis, Basquete e Vôlei. As quadras fixas têm prévia e identificação próprias. Na posse da bola, o botão direito passa no futebol e no basquete. No vôlei, o botão direito levanta a bola quando ela está ao alcance. A tecla de passe configurada continua funcionando.
+• O basquete espera a conclusão de um arremesso lançado antes do fim. O vôlei calcula a altura exata ao cruzar a rede. O placar mostra o autor do ponto quando há um finalizador da equipe, os segundos de posse ou saque e os toques do próprio time.
+• Carregamento antecipado de scripts na web, limite de retratos em memória, efeitos mais leves na qualidade Baixa e preservação da fila de salvamento online se o envio falhar.
+
+VALIDAÇÃO
+Os testes em tests cobrem o motor, habilidades, esportes, progressão do evento e partidas dedicadas simuladas. A versão foi aberta localmente no Edge em arquivo e por servidor HTTP. O pacote contém o projeto web e o servidor. Não inclui instaladores, APK ou projeto iOS.

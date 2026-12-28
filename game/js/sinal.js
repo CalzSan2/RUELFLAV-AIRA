@@ -4,10 +4,10 @@ if(!A.sinalHero){
 A.sinalHero=id=>id===27||id===28;
 A.heroes.push(
  {id:27,name:'Zíper',rarity:4,role:'Tiro Preciso',hp:4550,speed:6.25,damage:890,delay:.68,range:13,count:1,attack:'Ponto Duplo',superName:'Abre Alas',special:'Abre passagem em uma parede fina por 5 segundos. Qualquer jogador pode atravessar; a parede fecha sozinha.',price:3500,color:'#e7e9f0',coat:'#1b4650',superColor:'#f8ce63',skin:'Neon',bio:'Uma agulha, dois caminhos. Reposicione-se antes de a linha voltar.'},
- {id:28,name:'Batuque',rarity:4,role:'Controle',hp:5750,speed:5.9,damage:1180,delay:.72,range:10,count:1,attack:'No Compasso',superName:'Passagem de Som',special:'Emite três pulsos sonoros ao seu redor, causando dano e empurrando os inimigos.',price:3500,color:'#bb784c',coat:'#752e64',superColor:'#efaeff',skin:'Carnaval',bio:'Siga o ritmo: acerte dois tempos dourados para ampliar a próxima onda.'}
+ {id:28,name:'Batuque',rarity:4,role:'Controle',hp:5750,speed:5.9,damage:300,delay:.86,range:10,count:3,attack:'Notas em Órbita',superName:'Passagem de Som',special:'Três pulsos de 720 de dano ao redor de Batuque, empurrando adversários. A Gange aumenta o raio dos pulsos.',price:3500,color:'#bb784c',coat:'#752e64',superColor:'#efaeff',skin:'Carnaval',bio:'Três notas musicais giram, voltam e ficam mais fortes conforme Batuque acerta o compasso.'}
 );
 A.basicInfo[27]='A agulha atravessa rivais na ida e volta até Zíper. Mude de posição para redirecionar o retorno.';
-A.basicInfo[28]='A onda atravessa rivais. Dois ataques no tempo dourado (a cada segundo) ampliam a próxima onda.';
+A.basicInfo[28]='Três notas orbitam até 10 m e retornam. Cada nota causa 300 de dano na ida e na volta. A cada dois ataques com acerto no tempo dourado ganha uma estrela: 1ª notas 30% maiores; 2ª dano +15% e PV +10%; 3ª notas 20% mais rápidas e dano total +30%.';
 A.titles[27]='Linha de Frente';A.titles[28]='No Compasso';
 for(const [id,wake,detail] of [[27,'Linha Dourada','Abre uma passagem ainda mais larga.'],[28,'Grande Carnaval','Pulsos com alcance maior.']]){
  A.superInfo[id]=A.heroes[id].special;A.collections[id]=[];A.wakes[id]=[wake,detail];
@@ -15,7 +15,7 @@ for(const [id,wake,detail] of [[27,'Linha Dourada','Abre uma passagem ainda mais
  A.basicGear65[id]=['15% a mais de dano.',{damage:1.15}];
 }
 const previousLooks=A.looks;
-A.looks=id=>!A.sinalHero(id)?previousLooks(id):['Original',id===27?'Neon':'Carnaval','Aurora','Imperial'].map((name,i)=>({id,i,key:(i?'sinal'+i:'base')+':'+id,name,tier:['Original','Rara','Épica','Mítica'][i],color:(id===27?['#e7e9f0','#c4ffff','#e4b3ff','#ffe6bb']:['#bb784c','#a967d8','#3ab4ae','#e4ac55'])[i],price:[0,350,750,1500][i],currency:'coins'}));
+A.looks=id=>!A.sinalHero(id)?previousLooks(id):(id===27?['Original','Neon','Aurora','Imperial','Costureira do Campo','Corsária da Linha']:['Original','Carnaval','Aurora','Imperial']).map((name,i)=>({id,i,key:(i?'sinal'+i:'base')+':'+id,name,tier:['Original','Rara','Épica','Mítica','Épica','Lendária'][i],color:(id===27?['#e7e9f0','#c4ffff','#e4b3ff','#ffe6bb','#f2d3a7','#a4b8ca']:['#bb784c','#a967d8','#3ab4ae','#e4ac55'])[i],price:[0,350,750,1500,750,2900][i],currency:'coins'}));
 A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
 const block=(x,z,w,h,extra={})=>({x,z,w,h,...extra});
 const bushes=[[-23,-12],[-23,12],[23,-12],[23,12],[-18,0],[18,0]].map(([x,z])=>({x,z,type:3}));
@@ -29,7 +29,7 @@ const riverFree=(s,x,z,r=.48)=>!isGarden(s)||Math.abs(x)>=river+r||lanes.some((l
 const oldCreate=A.create,oldSpawn=A.spawn,oldMove=A.move,oldLift=A.lift,oldBlocked=A.blocked,oldBreak=A.breakWalls;
 A.breakWalls=(s,q,r)=>{const protectedWalls=A.wallList(s).filter(b=>b.sinalPeak||b.sinalRail);oldBreak(s,q,r);if(protectedWalls.length)s.walls=A.wallList(s).filter(b=>!protectedWalls.some(v=>v.id===b.id)).concat(protectedWalls)};
 A.create=(...args)=>{const s=oldCreate(...args);s.sinalMatchId=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);if(isGarden(s)){s.sinalBridges=lanes.map((z,id)=>({id,z,hits:0,until:0}));s.ball.z=lanes[0];for(const q of [...s.spots,...(s.tiles||[])])if(!riverFree(s,q.x,q.z,.7))q.z=lanes[q.z>0?1:0];}return s};
-A.spawn=(s,p)=>{oldSpawn(s,p);if(!riverFree(s,p.x,p.z))p.x=(p.x<0?-1:1)*(river+1);p.sinalCombo=0;p.sinalFlight=null;p.sinalAirCD=0};
+A.spawn=(s,p)=>{if(p.hero===28&&p.batuqueMaxBonus){p.max-=p.batuqueMaxBonus;p.batuqueMaxBonus=0;}oldSpawn(s,p);if(!riverFree(s,p.x,p.z))p.x=(p.x<0?-1:1)*(river+1);p.sinalCombo=0;p.batuqueLevel=0;p.batuqueHits=[];p.sinalFlight=null;p.sinalAirCD=0};
 A.blocked=(map,x,z,r)=>oldBlocked(map,x,z,r)||(map===14&&Math.abs(x)<river+r&&!lanes.some(l=>Math.abs(z-l)<=bridgeWidth/2-r));
 A.move=(s,p,dx,dz,r=.48)=>{if(!isGarden(s))return oldMove(s,p,dx,dz,r);if(riverFree(s,p.x+dx,p.z,r))oldMove(s,p,dx,0,r);if(riverFree(s,p.x,p.z+dz,r))oldMove(s,p,0,dz,r)};
 A.lift=(s,p)=>p?.sinalFlight?4.8*Math.sin(Math.PI*A.clamp((s.t-p.sinalFlight.at)/1.2,0,1)):oldLift(s,p);
@@ -45,19 +45,56 @@ A.sinalCast=(s,p,id,power,u,boost=false)=>{
   s.shots.push({id:++s.seq,owner:p.id,death:p.deaths,x:p.x,z:p.z,vx:Math.cos(angle)*20,vz:Math.sin(angle)*20,angle,r:.30,life:2.4,damage:h.damage*scale,remaining:h.range,sinalNeedle:true,color:'#f8ce63',hits:{},ticket:{},returnTicket:{}});return
  }
  if(power){for(let i=0;i<3;i++)s.drops.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,fromX:p.x,fromZ:p.z,r:boost?6:4.8,life:.23+i*.42,duration:.23+i*.42,damage:720*scale,superKind:'sinalBeat',color:h.superColor});return}
- const wide=(p.sinalCombo||0)>=2;p.sinalCombo=wide?0:A.sinalBeat(s.t)?(p.sinalCombo||0)+1:0;
- s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(angle)*15,vz:Math.sin(angle)*15,r:wide?1.55:.68,life:h.range/15,damage:h.damage*scale,sinalWave:true,color:wide?'#ffd573':'#dc87ff',hits:{},ticket:{}});
- if(wide||p.sinalCombo)A.fx(s,p,wide?'#ffd573':'#dc87ff',wide?1.8:.7);
+ const level=A.clamp(p.batuqueLevel||0,0,3),cast=++s.seq,beat=A.sinalBeat(s.t),duration=level>=3?1.65:1.98;
+ for(let j=-1;j<=1;j++){
+   const delay=(j+1)*.21;
+   s.shots.push({id:++s.seq,owner:p.id,death:p.deaths,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle,age:0,duration,life:duration+delay,pulsoDelay:delay,vx:0,vz:0,r:.45*(level>=1?1.3:1),damage:h.damage*scale*(level>=3?1.30:level>=2?1.15:1),batuqueNote:true,noteSide:j,reach:h.range,color:beat?'#ffd573':['#c96dff','#e4a5f6','#f3b36b'][j+1],batuqueCast:cast,beat,hits:{},ticket:{},returnTicket:{}});
+ }
+ if(beat)A.fx(s,p,'#ffd573',.8);
+};
+A.batuqueRhythmHit=(s,p,b)=>{
+ if(!b.beat||(p.batuqueLevel||0)>=3)return;
+ const hits=p.batuqueHits??=[];if(hits.includes(b.batuqueCast))return;
+ hits.push(b.batuqueCast);if(hits.length>24)hits.shift();
+ p.sinalCombo=(p.sinalCombo||0)+1;
+ if(p.sinalCombo<2)return;
+ p.sinalCombo=0;p.batuqueLevel=(p.batuqueLevel||0)+1;
+ if(p.batuqueLevel===2&&!p.shvActor&&!p.batuqueMaxBonus){p.batuqueMaxBonus=p.max*.1;p.max+=p.batuqueMaxBonus;p.hp=Math.min(p.max,p.hp*1.1);}
+ A.fx(s,p,'#ffdd65',2);
+};
+A.batuqueNoteTick=(s,b,dt)=>{
+ const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;
+ if(b.pulsoDelay>0){const used=Math.min(dt,b.pulsoDelay);b.pulsoDelay-=used;dt-=used;if(dt<=0)return true;}
+ const old=b.age;b.age=Math.min(b.duration,b.age+dt);b.life=b.duration-b.age;
+ const steps=Math.max(1,Math.ceil(dt*120));
+ for(let i=1;i<=steps;i++){
+   const u=(old+(b.age-old)*i/steps)/b.duration,phase=u<.5?0:1;
+   const forward=b.reach*Math.sin(Math.PI*u),side=b.noteSide*3*Math.sin(Math.PI*u)+.85*Math.sin(u*Math.PI*2),mix=Math.max(0,2*u-1)**2;
+   const nx=A.clamp(b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*forward-Math.sin(b.angle)*side,-s.W+.2,s.W-.2),nz=A.clamp(b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*forward+Math.cos(b.angle)*side,-s.H+.2,s.H-.2);
+   b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;
+   if(A.solid(s,nx,nz,.22))continue;A.sinalProjectile(s,b);
+   for(const v of [...A.targets(s,p),...(s.boxes||[])]){
+     const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56)||!A.clear(s,b,v))continue;
+     b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,phase?b.returnTicket:b.ticket);
+     if(v.hp<hp&&!v.box&&!v.vault)A.batuqueRhythmHit(s,p,b);
+   }
+ }
+ return b.age<b.duration;
 };
 A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.targets(s,p))if(A.superVulnerable(v,p)&&A.dist(v,p)<=d.r&&A.clear(s,p,v)){A.hit(s,v,p,d.damage);if(!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),1.8)}A.fx(s,p,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false};
-A.sinalNeedleTick=(s,b,dt)=>{const p=s.players.find(v=>v.id===b.owner);if(!p||p.dead||p.deaths!==b.death)return false;b.life-=dt;
+A.sinalNeedleTick=(s,b,dt)=>{const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;b.life-=dt;
  const n=Math.max(1,Math.ceil(dt*100));for(let i=0;i<n;i++){let speed=20*dt/n;if(b.return){const dist=A.dist(b,p);if(dist<speed+.15)return false;b.vx=(p.x-b.x)/dist*20;b.vz=(p.z-b.z)/dist*20}else{b.remaining-=speed;if(b.remaining<=0)b.return=true}
  const x=b.x+b.vx*dt/n,z=b.z+b.vz*dt/n;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.19)){if(b.return)return false;b.return=true;continue}b.x=x;b.z=z;A.sinalProjectile(s,b);
  for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+(+!!b.return);if(v.dead||v.team===p.team||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+.56)continue;b.hits[key]=true;A.hit(s,v,p,b.damage,b.return?b.returnTicket:b.ticket)}
  }return b.life>0};
 A.sinalProjectile=(s,b)=>{if(!isGarden(s)||Math.abs(b.x)>river)return;for(const [i,v] of (s.sinalBridges||[]).entries()){if(v.until>s.t||Math.abs(b.z-v.z)>bridgeWidth/2||b.sinalBridgeHit?.[i])continue;(b.sinalBridgeHit??={})[i]=true;v.hits++;if(v.hits>=3){v.until=s.t+7;A.fx(s,{x:0,z:v.z},'#a8eaff',3);for(const p of s.players)if(Math.abs(p.x)<river+.5&&Math.abs(p.z-v.z)<bridgeWidth/2+.5){p.x=(p.x<0?-1:1)*(river+1);A.land(s,p)}}}}
+// The current carries Xunks, never the football.
+A.sinalDropFootball=(s,p,x=p.x,z=p.z)=>{
+ if(s.mode!==2||s.map!==15||s.ball.owner!==p.id)return false;
+ Object.assign(s.ball,{owner:-1,x,z,vx:0,vz:0,sender:-1,lock:.12});return true
+};
 A.sinalAir=(s,p,u)=>{if(p.sinalFlight)return true;if(s.map!==15||A.large(s.mode)||p.dead||p.bag||p.stun||p.sinalAirCD>s.t)return false;
- const sign=p.x<0?-1:1;if(Math.hypot(p.x-sign*13,p.z)>1.65)return false;if(!u.jump&&!p.bot)return false;p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:-sign*13,tz:0};p.sinalAirCD=s.t+3.2;p.walk=false;return true};
+ const sign=p.x<0?-1:1;if(Math.hypot(p.x-sign*13,p.z)>1.65)return false;if(!u.jump&&!p.bot)return false;A.sinalDropFootball(s,p);p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:-sign*13,tz:0};p.sinalAirCD=s.t+3.2;p.walk=false;return true};
 A.sinalTick=(s,dt)=>{
  if(s.sinalPassages?.length){s.sinalPassages=s.sinalPassages.filter(v=>{if(v.until>s.t)return true;const walls=A.wallList(s);if(v.parts.every(id=>walls.some(b=>b.id===id))){s.walls=walls.filter(b=>!v.parts.includes(b.id)).concat(v.wall);for(const p of s.players)if(!p.dead&&A.solid(s,p.x,p.z,.48))A.land(s,p)}return false})}
  if(s.map===13&&!A.large(s.mode)){const tick=Math.floor(s.t*15);if(s.sinalRailTick!==tick){s.sinalRailTick=tick;const phase=s.t%10,cycle=Math.floor(s.t/10),u=A.clamp((phase-8.5)/1.5,0,1),f=cycle%2?1-u:u;const current=A.wallList(s),z=-9+18*f;if(current.some(b=>b.sinalRail&&Math.abs(b.z-b.sinalRail*z)>.03))s.walls=current.map(b=>b.sinalRail?{...b,z:b.sinalRail*z}:b);for(const p of s.players)if(!p.dead&&A.solid(s,p.x,p.z,.48))A.land(s,p);if(phase>6.5&&phase<8.5&&Math.floor(s.t*2)!==s.sinalWarn){s.sinalWarn=Math.floor(s.t*2);for(const b of s.walls.filter(b=>b.sinalRail))A.fx(s,{x:b.x,z:0},'#ffd573',2)}}}
@@ -65,14 +102,16 @@ A.sinalTick=(s,dt)=>{
  for(const p of s.players){const f=p.sinalFlight;if(!f)continue;if(p.dead){p.sinalFlight=null;continue}const u=A.clamp((s.t-f.at)/1.2,0,1);p.x=f.x+(f.tx-f.x)*u;p.z=f.z+(f.tz-f.z)*u;p.walk=false;if(u===1){p.sinalFlight=null;A.land(s,p);A.fx(s,p,'#b9eefa',1)}}
 };
 A.sinalRig=(a,body,head,id,skin=0)=>{
- const zip=id===27,variant=Math.max(0,Math.min(3,skin|0));
+ const zip=id===27,variant=Math.max(0,Math.min(zip?5:3,skin|0));
  // AIRA classic: rounded toy-like silhouettes, layered colors, articulated limbs.
  // Each costume changes accessories, weapons and silhouette; skin IDs stay intact.
  const zPal=[
   ['#e9edf2','#a9bbc7','#1c5962','#10313b','#26d4cc','#ffca60','#f7f5e8'],
   ['#d4faff','#77bdcc','#17344e','#13253d','#5afaff','#b2f7ff','#f4ffff'],
   ['#ead9ff','#a993da','#5d4787','#322c62','#81ffe9','#e4fffb','#f9f2ff'],
-  ['#fff0ce','#d3b68c','#8e2540','#502038','#f9d17a','#ffd269','#fff8df']
+  ['#fff0ce','#d3b68c','#8e2540','#502038','#f9d17a','#ffd269','#fff8df'],
+  ['#f4d8b5','#c29d79','#487f4d','#234c35','#ffb984','#fff1a0','#fff2d5'],
+  ['#a9c1d4','#6e849e','#77324a','#291e3d','#ec6867','#f9c879','#eef6ff']
  ];
  const bPal=[
   ['#ba784a','#83502f','#673467','#392444','#ff9b47','#f5c35d','#e69053'],
@@ -116,38 +155,49 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
   oval(arm,fur,side*.19,-.43,.12,.38,.36,.39);
  }
  if(zip){
-  // A lively tailor-fox, flowing hair, deep eye masks, zipper jacket and long needle.
-  oval(head,shade,0,.06,-.06,1.22,1.11,1.10);
-  oval(head,fur,0,.15,.04,1.31,1.06,1.12);
+  // Zíper is now unmistakably a rabbit: tall soft ears, round cheeks,
+  // bunny teeth and a tiny cotton tail. Existing jackets and needle remain.
+  oval(head,shade,0,.06,-.06,1.26,1.16,1.05);
+  oval(head,fur,0,.14,.025,1.34,1.11,1.12);
   for(const side of [-1,1]){
-   const ear=group(head,side*.42,.54,-.04);ear.rotation.z=-side*.25;
-   cone(ear,fur,0,.31,0,.52,.73,.44);
-   cone(ear,shade,0,.29,.16,.30,.46,.105);
-   cone(ear,accent,0,.24,.22,.21,.31,.06);
-   oval(head,cream,side*.38,-.20,.44,.51,.35,.32);
-   oval(head,shade,side*.46,.13,.42,.38,.43,.14).rotation.z=side*.22;
-   oval(head,ink,side*.282,.14,.55,.36,.39,.13).rotation.z=-side*.17;
-   oval(head,accent,side*.249,.139,.615,.18,.24,.075,true);
-   oval(head,ink,side*.244,.134,.653,.094,.17,.055);
-   oval(head,white,side*.271,.225,.665,.072,.075,.032,true);
-   link(head,deep,side*.14,.37,.56,side*.44,.42,.48,.036);
+   // Round, elongated ears (one gently droops), unlike the previous fox triangles.
+   const ear=group(head,side*.39,.54,-.10);ear.rotation.z=side===1?-.33:.14;ear.rotation.x=side===1?.12:-.06;
+   oval(ear,shade,0,.42,-.025,.42,1.19,.36);
+   oval(ear,fur,0,.49,.025,.40,1.14,.35);
+   oval(ear,variant===1?'#80e5ef':variant===2?'#e3a9eb':'#f3a9b7',0,.48,.235,.22,.82,.075);
+   oval(ear,cream,0,.74,.279,.11,.28,.030);
+   // Expressive, bright eyes and a soft cheek ruff on each side.
+   oval(head,cream,side*.39,-.18,.44,.53,.39,.34);
+   oval(head,shade,side*.35,.16,.49,.43,.51,.19).rotation.z=-side*.12;
+   oval(head,white,side*.27,.14,.58,.37,.45,.15);
+   oval(head,ink,side*.27,.135,.67,.24,.34,.10);
+   oval(head,accent,side*.26,.111,.724,.14,.19,.067,true);
+   oval(head,ink,side*.255,.135,.755,.08,.15,.055);
+   oval(head,white,side*.27-.055,.229,.783,.071,.081,.035,true);
+   oval(head,'#f2a7b5',side*.43,-.16,.607,.19,.095,.045);
+   link(head,deep,side*.12,.40,.55,side*.41,.43,.50,.030);
   }
-  oval(head,cream,0,-.14,.59,.65,.41,.42);
-  oval(head,ink,0,-.02,.79,.23,.16,.17);
-  link(head,shade,-.12,-.255,.73,0,-.287,.76,.024);
-  link(head,shade,0,-.287,.76,.12,-.25,.73,.024);
-  // layered swept fringe: each tapered tuft follows a different curve.
-  for(let i=0;i<5;i++){
-   const x=-.40+i*.18;
-   oval(head,i%2?accent:coat,x,.55+.13*Math.sin(i*.64),.34,.38,.43,.43).rotation.z=-.59;
-   cone(head,i%2?accent:coat,x+.16,.40+.08*Math.sin(i),.45,.28,.48,.25).rotation.z=-2.35;
+  // Small pink nose, paired rabbit cheeks, buck teeth and a smiling lip.
+  oval(head,cream,-.17,-.15,.58,.43,.38,.37);
+  oval(head,cream,.17,-.15,.58,.43,.38,.37);
+  oval(head,'#d27791',0,-.02,.79,.205,.151,.135);
+  link(head,shade,0,-.08,.782,0,-.18,.786,.023);
+  link(head,deep,-.15,-.208,.73,0,-.245,.77,.024);
+  link(head,deep,0,-.245,.77,.15,-.208,.73,.024);
+  for(const side of [-1,1]){
+   oval(head,white,side*.065,-.265,.757,.116,.171,.065);
+   for(let j=0;j<2;j++)link(head,shade,side*.25,-.16-j*.068,.69,side*.51,-.13-j*.08,.58,.012);
   }
-  // Long fluffy tail, jacket stitching, rounded zipper teeth and working needle.
-  const tail=group(body,-.42,.56,-.48);tail.rotation.z=-.44;
-  oval(tail,shade,-.14,0,-.22,.49,.53,.74);
-  oval(tail,fur,-.33,.18,-.48,.57,.63,.75);
-  oval(tail,cream,-.43,.44,-.67,.58,.64,.68);
-  oval(tail,fur,-.37,.64,-.75,.44,.46,.49);
+  // A short, side-swept fringe leaves both long ears visible.
+  for(let i=0;i<4;i++){
+   const x=-.35+i*.18;
+   oval(head,i%2?accent:coat,x,.53+.07*Math.sin(i*.65),.35,.39,.32,.42).rotation.z=-.46;
+  }
+  const tail=group(body,0,.49,-.49);
+  oval(tail,shade,0,.005,-.09,.46,.48,.50);
+  oval(tail,fur,-.09,.07,-.20,.32,.36,.32);
+  oval(tail,cream,.09,.065,-.21,.34,.35,.34);
+  oval(tail,cream,0,.18,-.23,.29,.30,.30);
   link(body,gold,0,.48,.42,0,1.20,.45,.027);
   for(let j=0;j<7;j++)oval(body,gold,j%2?.042:-.042,.53+j*.088,.47,.105,.055,.055);
   const pull=group(body,0,.96,.49);oval(pull,gold,0,0,0,.15,.23,.065);oval(pull,deep,0,.015,.041,.064,.105,.023);
@@ -156,8 +206,8 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
   cone(gun,gold,0,0,1.26,.19,.45,.19).rotation.x=Math.PI/2;
   oval(gun,gold,0,0,-.05,.22,.27,.13);oval(gun,deep,0,0,-.119,.092,.13,.027);
   if(variant===1){ // Neon: futuristic glasses, illuminated spine, energy bobbin.
-   oval(head,deep,0,.17,.64,.91,.40,.195);oval(head,accent,0,.18,.755,.80,.24,.065,true);
-   for(let i=-2;i<=2;i++)oval(head,white,i*.18,.19,.80,.065,.09,.025,true);
+   oval(head,deep,0,.17,.70,.96,.38,.195);oval(head,accent,0,.18,.815,.83,.23,.065,true);
+   for(let i=-2;i<=2;i++)oval(head,white,i*.18,.19,.865,.065,.09,.025,true);
    cyl(body,deep,0,.83,-.52,.58,.88,.34);
    for(let i=0;i<4;i++)cyl(body,accent,0,.47+i*.23,-.57,.60,.07,.39,true);
    for(const side of [-1,1])gem(body,accent,side*.63,1.22,-.03,.31,.38,.29);
@@ -168,12 +218,33 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
    gem(gun,accent,0,0,.89,.35,.38,.40);for(const s of [-1,1])gem(gun,gold,s*.18,0,.93,.19,.19,.22);
    for(const s of [-1,1])gem(body,gold,s*.36,.87,.45,.15,.20,.1);
   }else if(variant===3){ // Imperial: coronet, broad cape, epaulettes and gold scepter.
-   cyl(head,gold,0,.65,-.03,.90,.17,.79);
-   for(let i=0;i<7;i++){const ang=i*Math.PI/3.5;cone(head,gold,Math.cos(ang)*.39,.86,Math.sin(ang)*.34,.19,.36,.19)}
+   cyl(head,gold,0,.70,-.03,.64,.13,.61);
+   for(let i=0;i<7;i++){const ang=i*Math.PI/3.5;cone(head,gold,Math.cos(ang)*.26,.87,Math.sin(ang)*.25,.15,.30,.15)}
    gem(head,'#ff4c78',0,.79,.41,.20,.24,.11);
    oval(body,deep,0,.51,-.48,1.15,1.20,.19);oval(body,cream,0,1.20,-.28,1.08,.19,.70);
    for(const s of [-1,1]){oval(body,gold,s*.59,1.18,.05,.45,.23,.43);gem(body,'#ff537e',s*.32,.90,.42,.17,.17,.08)}
    gem(gun,gold,0,0,1.00,.42,.42,.39);gem(gun,'#ff537e',0,.05,1.16,.18,.20,.18);
+  }else if(variant===4){
+   // Costureira: straw bonnet, patchwork apron, thread spools and a flower.
+   cyl(head,'#d8b477',0,.59,.02,1.38,.11,1.02);
+   oval(head,'#f0ce88',0,.65,.02,.90,.24,.81);
+   for(let i=0;i<5;i++){const q=i*6.283/5;oval(head,'#f48b72',.49+Math.cos(q)*.14,.64+Math.sin(q)*.12,.40,.19,.16,.11)}
+   oval(head,'#ffe487',.49,.64,.48,.14);
+   oval(body,'#fff2c7',0,.76,.44,.67,.69,.18);box(body,'#e6a677',0,.58,.55,.34,.22,.035);
+   for(let i=0;i<4;i++)link(body,deep,-.24+i*.15,.52,.57,-.19+i*.15,.56,.57,.014);
+   for(const side of [-1,1]){cyl(body,'#c19b6a',side*.38,.68,-.42,.30,.39,.30);for(let i=0;i<5;i++)cyl(body,side>0?'#ef9470':'#a5db89',side*.38,.55+i*.062,-.42,.33,.038,.33)}
+   oval(gun,'#f0b96a',0,0,.18,.36,.30,.26);gem(gun,'#66bb80',0,0,1.04,.25,.25,.33);
+  }else if(variant===5){
+   // Corsária: tricorn hat, asymmetrical eye patch, coat tails, compass and rapier needle.
+   oval(head,deep,0,.62,-.02,1.31,.24,1.04);
+   for(const side of [-1,1])oval(head,deep,side*.50,.76,-.02,.41,.44,.91).rotation.z=side*.54;
+   link(head,gold,-.57,.64,.46,.57,.64,.46,.032);
+   oval(head,deep,-.27,.15,.78,.40,.40,.095);link(head,deep,-.58,.40,.60,.55,.01,.59,.035);
+   gem(head,gold,.04,.70,.51,.20,.26,.09);
+   for(const side of [-1,1]){oval(body,coat,side*.33,.44,-.47,.51,.85,.20).rotation.z=-side*.20;oval(body,gold,side*.60,1.14,.06,.43,.15,.39)}
+   for(let i=0;i<3;i++)oval(body,gold,.31,.68+i*.18,.47,.11,.10,.06);
+   oval(gun,gold,0,0,.19,.61,.14,.48);oval(gun,deep,0,0,.19,.44,.08,.30);
+   gem(gun,accent,0,0,.84,.19,.19,.28);
   }
  }else{
   // Capybara musician: rounded muzzle, tiny ears, rich bandana, round drum.

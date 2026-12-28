@@ -38,11 +38,11 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
 
  const count=practice?2:A.capacity(mode)
- const roster=A.heroes.map(h=>h.id).filter(id=>!bans.includes(id)&&!A.ownerControls?.blocked?.includes(id))
+ const roster=A.heroes.map(h=>h.id).filter(id=>A.botHero(id)&&!bans.includes(id)&&!A.ownerControls?.blocked?.includes(id))
  // Reserve every human choice before selecting bots, including later slots.
  const used=new Set(Array.from({length:count},(_,id)=>mode===17&&id>=5?null:humans[id]?.hero).filter(id=>id!=null))
  const previous=A.previousBotHeroes||new Set(), current=new Set()
- const pool=roster.length?roster:A.heroes.map(h=>h.id)
+ const pool=roster.length?roster:A.heroes.map(h=>h.id).filter(A.botHero)
  const pick=()=>{
    const fresh=pool.filter(id=>!used.has(id)), repeated=pool.filter(id=>used.has(id))
    const candidates=fresh.length&&(!repeated.length||Math.random()>=.10)?fresh:repeated.length?repeated:fresh
@@ -52,14 +52,14 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  }
  for(let id=0;id<count;id++){
    let h=humans[id],hero=h?.hero
-   if(h&&!A.heroes[hero]){h={...h,hero:0,skin:0};hero=0}
+   if(h&&!A.canJoinHero(h,hero)){h={...h,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};hero=0}
    if(mode===17&&id>=5){h=null;hero=id===5?1:[1,13,3][id%3]}
    if(!h&&mode===12&&id>=3)hero=[16,14,3][id-3]
    if(!h){
      if(!pool.includes(hero))hero=pick()
      used.add(hero);current.add(hero)
    }
-   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:practice?100:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)
@@ -114,7 +114,7 @@ A.buildDoors=(s,p,boost=false)=>{
 }
 A.passTarget=(s,p,angle)=>{
  const rank=v=>Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-angle)*4-A.dist(v,p)*.06+(A.clear(s,p,v,.26)?2:0)
- return s.players.filter(v=>v.team===p.team&&v!==p&&!v.dead&&!v.flight&&!v.bag).sort((a,b)=>rank(b)-rank(a))[0]
+ return s.players.filter(v=>v.team===p.team&&v.id!==p.id&&!v.bench&&!v.dead&&!v.flight&&!v.bag&&!(v.snFlightUntil>s.t)).sort((a,b)=>rank(b)-rank(a))[0]
 }
 // Estimate the intercept with a moving teammate under the ball's drag.
 A.passPoint=(s,p,mate)=>{

@@ -6,7 +6,7 @@ function requestDedicated(s,bans=[]){
  const roster=s.members.map(m=>({slot:m.id,watch:m.id>=A.capacity(s.mode),peer:m.key===0?s.peer.id:s.channels.get(m.key)?.peer}));
  if(roster.some(m=>!m.peer))return failRoom(s,'Um jogador saiu antes da partida.');
  s.dedicatedPending=true;s.spinning=true;
- if(!s.peer.direct({kind:'battleStart',code:s.code,mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,cup:s.cup,topo:!!s.topo,party:!!s.party,bans,roster,member:s.members.find(m=>m.key===0)}))
+ if(!s.peer.direct({kind:'battleStart',code:s.code,mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,cup:s.cup,topo:!!s.topo,ecos:s.ecos,party:!!s.party,bans,roster,member:s.members.find(m=>m.key===0)}))
    return failRoom(s,'Sem conexão com o servidor dedicado.');
  panel('room','Servidor dedicado','<div class="matchHero"><div class="matchRadar"></div><h2>Preparando a arena…</h2><p>O Render vai simular a batalha para todos os jogadores.</p></div>',false);
  clearTimeout(s.timer);s.timer=setTimeout(()=>{if(s.dedicatedPending)failRoom(s,'O servidor não iniciou a partida. Tente novamente.')},18000);
@@ -31,7 +31,7 @@ function onDedicatedPacket(s,d){
  }
  if(d.kind==='battleJoined'){
    const fresh=s.matchId!==d.matchId;
-   if(typeof d.matchId!=='string'||!A.modes[d.mode]||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
+   if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile)))||typeof d.matchId!=='string'||!A.modes[d.mode]||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
    if(d.map===9)try{installMap(d.arenaCode)}catch{return failRoom(s,'Arena personalizada inválida.')}
    if(!A.maps[d.map])return failRoom(s,'Arena indisponível.');
    clearTimeout(s.timer);clearTimeout(s.reconnectTimer);
@@ -55,7 +55,7 @@ function onDedicatedPacket(s,d){
  try{
    g=AiraSnapshots.decode(s.netRxBase,d);
    if(!g)return;
-   if(g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
+   if(!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
  }catch(e){console.warn('AIRA invalid state',e);return;}
  const received=performance.now(),newRound=d.round!==s.dedicatedRound;
  if(s.live&&!newRound&&activeGame){

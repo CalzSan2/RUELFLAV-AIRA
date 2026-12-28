@@ -18,7 +18,7 @@ if(!A.pulsoHero){
  A.basicInfo[31]='Faísca de 980 de dano. Cura até 360 PV do primeiro aliado ferido atravessado, sem gastar a faísca.';
  const skinData={
  32:[['Original','#ff8176'],['Abissal','#4076ee'],['Manga','#ffb43a'],['Lagoa','#17e4a2']],
- 33:[['Original','#a685ff'],['Aurora','#6dffe8'],['Rubí','#fa425e'],['Solar','#ffd943']],
+ 33:[['Original','#a685ff'],['Aurora','#6dffe8'],['Rubí','#fa425e'],['Solar','#ffd943'],['Geodo Lunar','#b28bff'],['Diamante Real','#b0ebf9']],
  29:[['Original','#70d9ff'],['Tempestade','#8d8aff'],['Piloto Solar','#ff9f43'],['Capitão Celeste','#8bf5db']],
  30:[['Original','#a782ef'],['Obsidiana','#778395'],['Guardião de Jade','#6fe4a4'],['Magma','#ff7546']],
  31:[['Original','#ffdd8a'],['Nebulosa','#bbaaff'],['Jardim Real','#93e8ae'],['Eclipse','#ffc862']]
@@ -35,7 +35,7 @@ if(!A.pulsoHero){
   A.basicGear65[id]=['Dano 15% maior no próximo ataque.',{damage:1.15}];
  }
  const oldLooks=A.looks;
- A.looks=id=>!A.pulsoHero(id)?oldLooks(id):skinData[id].map(([name,color],i)=>({id,i,key:(i?'pulso'+i:'base')+':'+id,name,color,tier:['Original','Rara','Épica','Mítica'][i],price:[0,350,750,1500][i],currency:'coins'}));
+ A.looks=id=>!A.pulsoHero(id)?oldLooks(id):skinData[id].map(([name,color],i)=>({id,i,key:(i?'pulso'+i:'base')+':'+id,name,color,tier:['Original','Rara','Épica','Mítica','Épica','Lendária'][i],price:[0,350,750,1500,750,2900][i],currency:'coins'}));
  A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
  const prevSpawn=A.spawn;
  A.spawn=(s,p)=>{prevSpawn(s,p);Object.assign(p,{pulsoDash:null,pulsoArmHits:0,pulsoPlate:0,pulsoPlateUntil:0,pulsoMark:null,pulsoMarkUntil:0,pulsoJetHits:null,pulsoGangeUntil:0});};
@@ -89,7 +89,7 @@ if(!A.pulsoHero){
      return;
    }
    if(id===30){
-     const ticket={},range=h.range,damage=scaled(s,p,h.damage*(mod?.damage||1));let landed=false;
+     const ticket={},range=h.range+(mod?.reach||0),damage=scaled(s,p,h.damage*(mod?.damage||1));let landed=false;
      impact(s,p,color,range,{dcPhase:1,angle,time:.42});
      for(const v of [...A.targets(s,p),...(s.boxes||[])])if(rival(s,p,v)&&A.dist(v,p)<=range+(v.vault?1:0)&&arc(p,v,angle)&&A.clear(s,p,v)){
        const hit=actualHit(s,p,v,damage,ticket);if(hit&&!v.vault&&!v.box&&!v.pulsoFarol)landed=true;
@@ -152,7 +152,7 @@ if(!A.pulsoHero){
    if(!rival(s,owner,v))return;
    const landed=actualHit(s,owner,v,b.damage,b.ticket);
    if(!landed||v.box||v.vault||v.pulsoFarol)return;
-   const key=String(owner.id),marks=v.pulsoMark??={},mark=marks[key];
+   const key=String(owner.shvActor?'clone:'+owner.shvCloneId:owner.id),marks=v.pulsoMark??={},mark=marks[key];
    if(mark&&mark.until>s.t&&mark.cast!==b.pulsoCast){
      delete marks[key];v.pulsoMarkUntil=Math.max(0,...Object.values(marks).map(m=>m.until));
      const linked=s.players.filter(e=>e!==v&&rival(s,owner,e)&&A.dist(e,v)<=4.6&&A.clear(s,v,e,.08)).sort((a,c)=>A.dist(a,v)-A.dist(c,v))[0];
@@ -203,3 +203,226 @@ if(!A.pulsoHero){
    if(p.pulsoJetHits){for(const [k,m] of Object.entries(p.pulsoJetHits))if(m.until<=s.t)delete p.pulsoJetHits[k];if(!Object.keys(p.pulsoJetHits).length)p.pulsoJetHits=null;}
  };
 }
+
+// SHV — irmão de VHS. Projéteis e cópias reais, sem recursão.
+A.shvId=34;
+A.maintenanceHeroes=Object.freeze([7,8,11]);
+A.isMaintenanceHero=id=>A.maintenanceHeroes.includes(id);
+// IDs are never reused: TOL remains only as a historical record/rig.
+A.retiredHeroes=Object.freeze([35]);
+A.isRetiredHero=id=>A.retiredHeroes.includes(id);
+A.secretHeroId=36;
+A.isSecretHero=id=>id===A.secretHeroId;
+A.ownsSecretHero=p=>!!p?.items?.includes('hero:'+A.secretHeroId);
+A.rosterHeroes=p=>A.heroes.filter(h=>!A.isRetiredHero(h.id)&&(!A.isSecretHero(h.id)||A.ownsSecretHero(p)));
+A.canUseHero=(p,id)=>A.playableHero(id)&&(!A.isSecretHero(id)||A.ownsSecretHero(p));
+A.canJoinHero=(m,id=m?.hero)=>A.playableHero(id)&&(!A.isSecretHero(id)||m?.secretEntitlement===true);
+A.botHero=id=>A.playableHero(id)&&!A.isSecretHero(id);
+A.grantFelix=p=>{if(!Array.isArray(p?.items)||A.ownsSecretHero(p))return false;p.items.push('hero:'+A.secretHeroId);return true;};
+A.isSecretItem=key=>{
+ const [kind,raw]=String(key).split(':'),id=Number(raw);
+ return A.isSecretHero(id)&&(['hero','gear','gange'].includes(kind)||A.looks(id).some(l=>l.key===key));
+};
+A.isRetiredItem=key=>{
+ const [kind,raw]=String(key).split(':'),id=Number(raw);
+ return A.isRetiredHero(id)&&(['hero','gear','gange'].includes(kind)||A.looks(id).some(l=>l.key===key));
+};
+A.playableHero=id=>Number.isInteger(id)&&!!A.heroes[id]&&!A.isMaintenanceHero(id)&&!A.isRetiredHero(id);
+for(const id of A.maintenanceHeroes)A.heroes[id].maintenance=true;
+A.heroes.push({id:34,name:'SHV',rarity:4,role:'Controle',hp:4800,speed:5.85,damage:820,delay:.86,range:7,count:1,attack:'Sinal Cruzado',superName:'Espelho de Frequência',special:'Cria duas cópias do último Xunk atingido, cada uma com 1 PV, que lutam ao seu lado por 8 segundos. É preciso acertar um Xunk primeiro.',price:3500,color:'#55e9f7',coat:'#24365b',superColor:'#d9fca1',skin:'Vaporwave',bio:'O irmão de VHS sintoniza as frequências dos adversários, copiando sua silhueta e lançando foguetes de sinal.'});
+A.basicInfo[34]='Dispara um sinal frontal de 820 de dano até 7 m, que deixa o Xunk atingido lento por 1,7 s. Ao acertar, lança dois foguetes laterais teleguiados, cada um com 410 de dano e alcance total de 7 m, sem repetir seu efeito.';
+A.superInfo[34]=A.heroes[34].special;A.titles[34]='Sinal Espelhado';A.collections[34]=[];A.wakes[34]=['Frequência Máxima','As duas cópias permanecem por 11 segundos; cada uma continua com 1 PV.'];
+A.gear56[34]=['Reinício','Recupera 600 PV e reforça o próximo sinal.',a=>a.heal(a.p,600)];A.basicGear65[34]=['Sinal 15% mais forte.',{damage:1.15}];
+const shvOldLooks=A.looks;
+A.looks=id=>id!==34?shvOldLooks(id):[
+ ['Original','#55e9f7',0,'Original'],['Vaporwave','#ff72de',350,'Rara'],['Estação Polar','#aeefff',750,'Épica'],['Corsário de Ondas','#f3c04b',1500,'Mítica'],['Arcade Neon','#8eff53',2200,'Lendária'],['Imperador do Sinal','#ff7b3b',2900,'Lendária']
+].map(([name,color,price,tier],i)=>({id,i,key:(i?'shv'+i:'base')+':34',name,color,price,tier,currency:'coins'}));
+A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
+const shvSpawn=A.spawn;A.spawn=(s,p)=>{shvSpawn(s,p);p.shvLast=null;};
+const shvClean=(s,p,v)=>v&&!v.dead&&!v.bag&&!v.flight&&!v.bench&&v.team!==p.team&&!(v.shield>0)&&!(v.spawnShield>0)&&!v.dash&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t);
+const shvColor=p=>A.looks(34)[p.hero===34?p.skin:0]?.color||'#55e9f7';
+const shvScaled=(s,p,n)=>n*(p.boss?1.5:A.survival(s.mode)?.56:1);
+A.shvCast=(s,p,power,u={},boost=false)=>{
+ const color=shvColor(p);
+ if(!power){
+   const h=A.heroes[34],speed=21;
+   s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(p.angle)*speed,vz:Math.sin(p.angle)*speed,r:.27,damage:shvScaled(s,p,h.damage),life:h.range/speed,color,shvMain:true,ticket:{}});
+   return true;
+ }
+ if(!A.playableHero(p.shvLast?.hero))return false;
+ const last=p.shvLast,hero=last.hero,skin=A.looks(hero).some(l=>l.i===last.skin)?last.skin:0;
+ s.clones=s.clones.filter(c=>!c.shvClone||c.owner!==p.id);
+ for(const side of [-1,1]){
+   const q={x:p.x,z:p.z,id:++s.seq,owner:p.id,team:p.team,shvClone:true,copyHero:hero,copySkin:skin,hero,skin,form:last.form||0,fix:hero===26?1:3,reload:0,shotIndex:0,deaths:0,hp:1,max:1,dead:0,shield:0,flight:0,bag:0,life:boost?11:8,cd:.25,side,angle:p.angle,color};
+   A.move(s,q,-Math.sin(p.angle)*side*1.55,Math.cos(p.angle)*side*1.55);A.land(s,q);s.clones.push(q);
+ }
+ return true;
+};
+A.shvOnHit=(s,p,v,b,before,damageBefore)=>{
+ if(!b.shvMain||v.box||v.vault||v.shvClone||v.pulsoFarol||!s.players.includes(v)||(v.hp>=before&&p.damage<=damageBefore))return;
+ if(!v.dead)v.slow=Math.max(v.slow||0,b.shvRocketBoost?2.2:1.7);
+ if(A.playableHero(v.hero))p.shvLast={hero:v.hero,skin:v.skin||0,form:v.form||0};
+ // Each successful main signal produces exactly two delayed secondary rockets.
+ // Spawn at the shooter's shoulders, not inside the victim, and account for 7 m travel.
+ const a=Math.atan2(v.z-p.z,v.x-p.x),speed=19,color=shvColor(p);
+ for(const side of [-1,1]){
+   const angle=a+side*.25,x=A.clamp(p.x-Math.sin(a)*side*.8,-s.W+.3,s.W-.3),z=A.clamp(p.z+Math.cos(a)*side*.8,-s.H+.3,s.H-.3);
+   (s.shvPending??=[]).push({id:++s.seq,owner:p.id,x,z,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,r:.29,life:7/speed,damage:shvScaled(s,p,410*(b.shvRocketBoost||1)),shvRocket:true,...A.shvSourceFields(b),target:v.id,targetDeath:v.deaths,aiVolley:b.aiVolley??('shv:'+b.id),color,ticket:null});
+ }
+};
+A.shvSteer=(s,b,dt)=>{
+ const owner=s.players[b.owner];if(!owner)return;
+ let v=s.players.find(v=>v.id===b.target&&v.deaths===b.targetDeath&&shvClean(s,owner,v));
+ if(!v){v=s.players.filter(v=>shvClean(s,owner,v)&&A.dist(b,v)<=Math.hypot(b.vx,b.vz)*b.life+.5&&A.clear(s,b,v,.1)).sort((a,c)=>A.dist(b,a)-A.dist(b,c))[0];if(v){b.target=v.id;b.targetDeath=v.deaths;}}
+ if(!v)return;
+ const speed=Math.hypot(b.vx,b.vz),old=Math.atan2(b.vz,b.vx),dest=Math.atan2(v.z-b.z,v.x-b.x),delta=Math.atan2(Math.sin(dest-old),Math.cos(dest-old)),a=old+A.clamp(delta,-13*dt,13*dt);
+ b.vx=Math.cos(a)*speed;b.vz=Math.sin(a)*speed;
+};
+A.shvCloneHit=(s,q,p,damage,ticket)=>{
+ if(q.life<=0||q.dead||!p||p.team===q.team||!(damage>0))return;
+ q.hp=0;q.dead=1;q.life=0;p.damage+=1;A.credit(s,p,ticket);A.fx(s,q,'#aaffef',1.25);
+};
+// Copies are independent actors with the original Xunk's state, but share the
+// real owner's combat credit. All emitted objects name a valid real player in
+// their owner field, and carry the clone identity separately for return paths.
+const shvCreditFields=new Set(['damage','healing','kills','streak','combo','chain','bounty','stolen','ult','charge','energy','gange','armed']);
+A.shvActor=(s,q)=>{
+ const owner=s.players.find(p=>p.id===q.owner);if(!owner)return null;
+ return new Proxy(q,{
+  get(t,k){if(k==='id')return owner.id;if(k==='shvActor')return true;if(k==='shvCloneId')return q.id;if(k==='hero')return q.copyHero;if(k==='skin')return q.copySkin;if(k==='bot')return true;if(k==='level'||k==='talent'||k==='effect')return owner[k];if(shvCreditFields.has(k))return owner[k];return t[k];},
+  set(t,k,v){if(shvCreditFields.has(k))owner[k]=v;else if(k!=='id')t[k]=v;return true}
+ });
+};
+A.shvSourceFields=o=>o?.shvCloneId==null?{}:{shvCloneId:o.shvCloneId,shvCopyHero:o.shvCopyHero??o.hero,shvCopySkin:o.shvCopySkin??o.skin,shvOriginX:o.shvOriginX??o.x,shvOriginZ:o.shvOriginZ??o.z};
+A.attackSourceKey=o=>o?.shvCloneId!=null?'c'+o.shvCloneId:String(o?.owner??o?.id);
+A.attackActor=(s,b,live=false)=>{
+ const owner=s.players.find(p=>p.id===b.owner);if(!owner)return null;if(b.shvCloneId==null)return owner;
+ const q=s.clones.find(v=>v.shvClone&&v.id===b.shvCloneId&&v.life>0&&v.hp>0&&!v.dead);
+ if(q)return A.shvActor(s,q);
+ if(live||!A.playableHero(b.shvCopyHero))return null;
+ // A projectile already launched may finish in flight; returning weapons and
+ // deployed structures require a live clone instead.
+ return A.shvActor(s,{id:b.shvCloneId,owner:b.owner,team:owner.team,copyHero:b.shvCopyHero,copySkin:b.shvCopySkin||0,x:b.shvOriginX??b.x,z:b.shvOriginZ??b.z,hp:1,max:1,dead:0,deaths:0,form:0,bot:true});
+};
+A.shvTagBasic=(s,p,firstShot,firstDrop)=>{
+ const src=A.shvSourceFields(p),created=[...s.shots.slice(firstShot),...s.drops.slice(firstDrop)];
+ const until=s.t+Math.max(.5,...created.map(b=>(b.life||0)+(b.pulsoDelay||0)))+.65;
+ for(const b of created)if(b.owner===p.id)Object.assign(b,src,{aiVolley:'clone:'+p.shvCloneId+':'+p.shotIndex,aiVolleyUntil:until});
+};
+A.shvCloneTick=(s,q,dt)=>{
+ const master=s.players[q.owner];if(!master||master.dead||q.hp<=0||(q.life-=dt)<=0)return false;
+ const p=A.shvActor(s,q);if(!p)return false;
+ const range=A.form(p).range,target=s.players.filter(v=>shvClean(s,p,v)&&(A.clear(s,p,v,.14)||[6,20,21,24,25,A.tolId].includes(p.hero))).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
+ let dest={x:master.x-Math.sin(master.angle)*q.side*1.9,z:master.z+Math.cos(master.angle)*q.side*1.9};
+ if(target&&A.dist(target,p)>Math.max(1.2,range*.60)&&A.dist(master,p)<10){const a=Math.atan2(target.z-p.z,target.x-p.x);dest={x:target.x-Math.cos(a)*Math.max(1.1,range*.52),z:target.z-Math.sin(a)*Math.max(1.1,range*.52)};}
+ const d=A.dist(p,dest);if(d>.55)A.move(s,p,(dest.x-p.x)/d*Math.min(d,dt*4.3),(dest.z-p.z)/d*Math.min(d,dt*4.3));
+ p.cd=Math.max(0,p.cd-dt);
+ if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.shvCloneId===q.id)?0:1;p.reload=0;}
+ else if(p.fix<3&&p.cd===0){p.reload+=dt/A.fixTime(p);if(p.reload>=1){p.fix++;p.reload=0;}}
+ if(!target||p.cd>0)return true;
+ p.angle=Math.atan2(target.z-p.z,target.x-p.x);
+ // KITAA's marked-target second press is part of the basic attack, not a Super.
+ if(p.hero===22&&p.remoteTarget!=null){const marked=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);if(marked){p.remoteTarget=null;A.hit(s,marked,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,marked,A.looks(22)[p.skin]?.color||A.heroes[22].color,3);p.cd=A.heroes[22].delay;return true;}p.remoteTarget=null;}
+ if(p.fix>0&&A.dist(target,p)<=range+.05)A.fireBasic(s,p,{a:p.angle,distance:A.dist(p,target),fire:true});
+ return true;
+};
+
+// TOL — an actual school-glue squeeze bottle; the normal glob lands and
+// dries into a temporary adhesive puddle. No portals or airborne victim state.
+A.tolId=35;
+A.heroes.push({id:35,name:'TOL',rarity:4,role:'Controle',hp:4650,speed:5.65,damage:1060,delay:1.06,range:12,count:1,attack:'Cola Escolar',superName:'Lago de Cola',special:'Lança uma grande poça adesiva a até 12 m, causando 1500 de dano no impacto e deixando os adversários lentos por 6 segundos enquanto estiverem nela.',price:2500,color:'#fff5df',coat:'#2676d6',superColor:'#ffcb73',skin:'Cola Neon',bio:'Um frasquinho de cola escolar que adora grudar tudo o que encontra pelo caminho.'});
+A.basicInfo[35]='Lança uma gota de cola: 1060 de dano no impacto em raio de 1,2 m. Deixa uma poça por 3 s que desacelera rivais enquanto pisam nela.';
+A.superInfo[35]=A.heroes[35].special;A.titles[35]='Grudou!';A.collections[35]=[];A.wakes[35]=['Cola Industrial','O Lago de Cola fica 30% maior, causa 20% mais dano no impacto e dura 8 s.'];
+const tolOldLooks=A.looks;
+A.looks=id=>id!==35?tolOldLooks(id):[['Original','#fff5df',0,'Original'],['Cola Neon','#9dff68',350,'Rara'],['Mel Cósmico','#ffa83f',750,'Épica'],['Professor TOL','#61c6ff',850,'Épica'],['Cola espacial','#b989ff',1500,'Mítica'],['Mestre das Artes','#f476a6',2000,'Lendária']].map(([name,color,price,tier],i)=>({id,i,key:(i?'tol'+i:'base')+':35',name,color,price,tier,currency:'coins'}));
+A.heroes[35].retired=true;
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
+A.tolCast=(s,p,power,u={},boost=false,mod=null)=>{
+ const h=A.heroes[35],color=A.looks(35)[p.hero===35?p.skin:0]?.color||h.color;
+ if(power&&p.shvActor)return false;
+ const q=A.landing({...p,hero:35},{a:p.angle,distance:Number.isFinite(u.distance)?u.distance:h.range},s);
+ A.land(s,q);
+ const radius=power?3.1*(boost?1.3:1):1.2,damage=(power?1500*(boost?1.2:1):h.damage)*(A.survival(s.mode)?.56:1);
+ s.drops.push({...q,fromX:p.x,fromZ:p.z,id:++s.seq,owner:p.id,life:power?.67:.55,duration:power?.67:.55,r:radius,damage,color,tolGlue:true,power,glueLife:power?(boost?8:6):3,glueRadius:power?radius:1.7*(mod?.glueSize||1),ticket:{},...A.shvSourceFields(p)});return true;
+};
+A.tolImpact=(s,p,d)=>{
+ if(!p)return false;
+ if(s.mode===9&&A.dist(d,s.target)<d.r)A.droneHit(s,p);
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.clear(s,d,v))A.hit(s,v,p,d.damage,d.ticket);
+ for(const q of s.clones)if(!q.shvClone&&!q.pulsoFarol&&q.life>0&&s.players[q.owner]?.team!==p.team&&A.dist(d,q)<=d.r&&A.clear(s,d,q)){if(q.cannon||q.terminal||q.genteNode){q.hp-=d.damage;if(q.hp<=0)q.life=0;}else q.life=0;}
+ if(d.shvCloneId==null||A.attackActor(s,d,true)){
+  const fields=s.storms.filter(b=>b.tolGlue&&A.attackSourceKey(b)===A.attackSourceKey(d));if(fields.length>=6)s.storms=s.storms.filter(b=>b!==fields[0]);
+  s.storms.push({id:++s.seq,x:d.x,z:d.z,owner:d.owner,team:p.team,tolGlue:true,life:d.glueLife,duration:d.glueLife,r:d.glueRadius,color:d.color,power:d.power,...A.shvSourceFields(d)});
+ }
+ A.fx(s,d,d.color,d.r);return false;
+};
+A.tolGlueTick=(s,b,dt)=>{
+ const p=A.attackActor(s,b,b.shvCloneId!=null);if(!p)return false;b.life-=dt;if(b.life<=0)return false;
+ for(const v of s.players)if(v.team!==b.team&&!v.dead&&!v.bench&&!v.bag&&!v.flight&&!v.sinalFlight&&A.lift(s,v)<.55&&!v.shield&&!v.spawnShield&&A.dist(b,v)<=b.r&&A.clear(s,b,v))v.slow=Math.max(v.slow||0,.25);
+ return true;
+};
+
+// Secret Xunk 36 — awarded exclusively by the event. The public roster and
+// all generic reward pools deliberately exclude this stable ID.
+A.heroes.push({id:36,name:'Félix',rarity:5,role:'Controle',hp:4800,speed:6.0,damage:980,delay:.76,range:13,count:1,attack:'Cometa Astral',superName:'Constelação Viva',special:'Projeta uma constelação a até 10 m. Após 0,7 s, pulsa três vezes a cada 0,8 s, causando 620 de dano por pulso e desacelerando os rivais atingidos. O pulso final causa 900.',price:0,origin:'secret-event',secret:true,color:'#78e8ff',coat:'#372d88',superColor:'#ffd77a',skin:'Eclipse',bio:'Um viajante cósmico que guarda as estrelas perdidas de AIRA. Sua luz conecta constelações e abre caminhos desconhecidos.'});
+A.basicInfo[36]='Dispara um cometa de 980 de dano. Ao acertar um rival, deixa uma estrela no local; ela explode após 0,55 s por 420 de dano em um raio de 1,6 m. É possível fugir da explosão.';
+A.superInfo[36]=A.heroes[36].special;A.titles[36]='Além das Estrelas';A.collections[36]=[];A.wakes[36]=['Universo Infinito','A Constelação ganha 35% de raio, um pulso adicional e o último impacto causa 1050 de dano.'];
+const felixOldLooks=A.looks;
+A.looks=id=>id!==36?felixOldLooks(id):[['Original','#78e8ff',0,'Original'],['Eclipse','#e8bafb',450,'Rara'],['Guardião Solar','#ffd575',850,'Épica'],['Nebulosa Real','#9ff9dd',1600,'Mítica'],['Astronauta de Cristal','#d1eaff',2400,'Lendária']].map(([name,color,price,tier],i)=>({id,i,key:(i?'felix'+i:'base')+':36',name,color,price,tier,currency:'coins'}));
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
+A.findLook=(key,p)=>A.looksAll.find(l=>l.key===key)||(A.ownsSecretHero(p)&&A.isSecretItem(key)?A.looks(36).find(l=>l.key===key):undefined);
+A.felixCast=(s,p,power,u={},boost=false)=>{
+ const h=A.heroes[36],color=A.looks(36)[p.hero===36?p.skin:0]?.color||h.color,scale=A.survival(s.mode)?.56:1;
+ if(power){
+   if(p.shvActor)return false;
+   const reach=A.clamp(Number.isFinite(u.distance)?u.distance:8,0,10),q={x:A.clamp(p.x+Math.cos(p.angle)*reach,-s.W+.7,s.W-.7),z:A.clamp(p.z+Math.sin(p.angle)*reach,-s.H+.7,s.H-.7)};
+   A.land(s,q);s.storms.push({...q,id:++s.seq,owner:p.id,team:p.team,felixField:true,color,life:boost?3.25:2.45,duration:boost?3.25:2.45,r:3.2*(boost?1.35:1),next:.7,left:boost?4:3,damage:620*scale,finalDamage:(boost?1050:900)*scale});return true;
+ }
+ const speed=19;s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(p.angle)*speed,vz:Math.sin(p.angle)*speed,r:.29,life:h.range/speed,damage:h.damage*scale,felixComet:true,color,echoDamage:420*scale,echoRadius:1.6,ticket:{},...A.shvSourceFields(p)});return true;
+};
+A.felixOnHit=(s,p,v,b,before,score)=>{
+ if(!b.felixComet||v.box||v.vault||v.shvClone||v.pulsoFarol||(v.hp>=before&&p.damage<=score))return;
+ s.drops.push({id:++s.seq,owner:p.id,x:v.x,z:v.z,fromX:v.x,fromZ:v.z,r:b.echoRadius,damage:b.echoDamage,life:.55,duration:.55,felixEcho:true,color:b.color,ticket:{},...A.shvSourceFields(b)});
+};
+A.felixEchoImpact=(s,p,b)=>{
+ if(!p)return false;
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(v,b)<=b.r+(v.vault?1:0)&&A.clear(s,b,v))A.hit(s,v,p,b.damage,b.ticket);
+ if(s.mode===9&&A.dist(s.target,b)<=b.r)A.droneHit(s,p);
+ A.fx(s,b,b.color,b.r);return false;
+};
+A.felixFieldTick=(s,b,dt)=>{
+ const p=A.attackActor(s,b);if(!p)return false;
+ b.life-=dt;b.next-=dt;
+ while(b.next<=1e-8&&b.left>0){b.next+=.8;b.left--;const damage=b.left===0?b.finalDamage:b.damage,ticket={};
+   for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==b.team&&!v.dead&&A.dist(v,b)<=b.r+(v.vault?1:0)&&A.clear(s,b,v)){const hp=v.hp;A.hit(s,v,p,damage,ticket);if(v.hp<hp&&!v.box&&!v.vault)v.slow=Math.max(v.slow||0,.8);}
+   A.fx(s,b,b.left?b.color:'#ffdc79',b.r);
+ }
+ return b.left>0&&b.life>0;
+};
+
+// Accessory audit: each accepted basic consumes its own, documented modifier;
+// the button itself never applies extraneous damage/healing. Existing genuinely
+// basic modifiers stay intact. New Xunks get bespoke modifiers, not "Impulso".
+const themedGear={
+ 27:['Costura Longa','A agulha percorre 25% a mais antes de retornar, com 35% mais largura.',{needle:1.25,size:1.35}],
+ 28:['Batida Larga','As próximas três notas ficam 55% maiores e causam 10% mais dano.',{size:1.55,damage:1.1}],
+ 29:['Bocais Gêmeos','Os dois jatos ficam 45% mais largos e têm 15% mais alcance.',{size:1.45,range:1.15}],
+ 30:['Casco de Impacto','Próxima pancada alcança 1,1 m a mais e causa 15% mais dano.',{reach:1.1,damage:1.15}],
+ 31:['Facho Curativo','Faísca cura 50% a mais e alcança 20% mais longe.',{sparkHeal:1.5,range:1.2}],
+ 32:['Maré Cheia','As três gotas ficam 35% maiores e viajam 25% mais longe.',{size:1.35,range:1.25}],
+ 33:['Prisma Polido','O facho viaja 40% mais rápido e 25% mais longe.',{speed:1.4,range:1.25}],
+ 34:['Sinal Teleguiado','Os dois foguetes seguintes causam 25% mais dano e a lentidão do sinal dura 2,2 s.',{shvRocket:1.25}],
+ 35:['Cola Extra','A próxima poça fica 35% maior e o impacto causa 15% mais dano.',{glueSize:1.35,damage:1.15}],
+ 36:['Cauda de Luz','A estrela deixada pelo próximo cometa fica 35% maior e causa 20% mais dano.',{felixEcho:1.2,felixRadius:1.35}]
+};
+for(const [idString,[name,text,mod]] of Object.entries(themedGear)){const id=Number(idString);A.gear56[id]=[name,text,()=>{}];A.basicGear65[id]=[text,mod];}
+for(const h of A.heroes){
+ const id=h.id,[text]=A.basicGear65[id];
+ A.gear56[id]=[A.gear56[id][0],'Próximo ataque básico em até 8 s • '+text,()=>{}];
+}
+A.useGear56=(s,p)=>{if(p.hasGear)A.fx(s,p,A.heroes[p.hero].color,1.65);};
+A.wakes[22]=['Canhão Reforçado','Canhão tem 25% mais PV, 20% mais alcance e ataca 15% mais rápido.'];
+// Align UI descriptions with the existing actual boosted Super values.
+A.wakes[4]=['Dobra espacial','Portal de 6 m de raio e explosão final de 1.500 de dano.'];
+A.wakes[14]=['Maré Alta','Bolha maior, alcance de 12 m e aprisionamento por 2,1 s.'];
+A.wakes[22]=['Canhão Reforçado','Canhão tem 25% mais PV, 20% mais alcance e intervalo entre ataques 15% menor.'];

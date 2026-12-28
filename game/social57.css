@@ -130,3 +130,31 @@
 .gifts57 select{width:100%;min-width:0;font:800 1rem Nunito;color:white;background:#1d3762;border:1px solid #5487bc;padding:.75rem;border-radius:.55rem}
 .gifts57 [hidden],#home [hidden]{display:none!important}
 .clanTop57 .face canvas,.clanTop57 .face img{width:7rem;height:7rem;object-fit:contain}
+
+/* Friends 6.8.4: visibly actionable buttons and verified, nonpersistent presence. */
+.friends684 .add57 input,.friends684 #search57{border:1px solid #82b6e8b0;background:#0a1932;color:#fff}
+.friends684 .primary57{background:linear-gradient(#ffe291,#ffb33d);border:1px solid #ffe6a0;color:#201833;min-height:2.55rem;font-weight:1000;box-shadow:0 3px 0 #8c5215,inset 0 1px #fff8}
+.friends684 .accept57{background:linear-gradient(#84ffd3,#35c89c);color:#062e29;border-color:#b7ffe4;box-shadow:0 3px #15785c,inset 0 1px #fff8}
+.friends684 .reject57,.friends684 .danger57{background:linear-gradient(#bc4063,#822442);color:#fff;border-color:#ff96a9aa;min-height:2.4rem}
+.friends684 .soft57,.friends684 .star57{background:linear-gradient(#345985,#203b69);border:1px solid #9bbceca0;color:#f0f7ff;min-height:2.4rem}
+.friends684 .picked{color:#ffe173;border-color:#ffd66b}
+.friends684 button:focus-visible{outline:3px solid #fff0a1;outline-offset:2px}
+.friends684 button:disabled{opacity:.48;box-shadow:none}
+.friends684 .friend57{border-color:#8aafdf65;background:linear-gradient(115deg,#203e65,#142a4c);padding:.75rem}
+.friends684 .tools57{max-width:55%}
+.friends684 .tools57 button{white-space:nowrap}
+.friends684 .removeFriend57{color:#d7e6fc;background:#263a5a}
+.friends684 #tabs57 .selected{background:linear-gradient(#3582ec,#2859ba);border-color:#9ad8ff;box-shadow:inset 0 -.18rem #8af8ff}
+.presence57{display:inline-flex;align-items:center;gap:.35em;font:900 .76rem/1.25 Nunito,system-ui;border-radius:10px;padding:.22rem .45rem;margin-top:.28rem;background:#293d54;color:#d7e2ee;border:1px solid #9aafbd80}
+.presence57:before{content:'';display:inline-block;width:.64em;height:.64em;border-radius:50%;background:#aab8c4}
+.presence57[data-state=online]{background:#123e32;border-color:#69e9ac;color:#91ffc2}.presence57[data-state=online]:before{background:#7bffa7;box-shadow:0 0 .45em #7bffa7}
+.presence57[data-state=offline]{background:#3b2732;border-color:#ef8f9d80;color:#ffbdc4}.presence57[data-state=offline]:before{background:#ec929c}
+@media(max-aspect-ratio:1/1){.friends684 .friend57{flex-wrap:wrap}.friends684 .tools57{max-width:none;width:100%;justify-content:flex-end}}
+/* Palace theme is loaded after social57.css and has high-specificity generic
+   button backgrounds. Explicitly preserve the friends' contrast states. */
+#modal .panel .friends684 .primary57{background:linear-gradient(#ffe9a6,#ffb83f)!important;color:#20172d!important;border-color:#fff0b6!important;box-shadow:0 3px #945813!important}
+#modal .panel .friends684 .accept57{background:linear-gradient(#a6ffd9,#42d6a8)!important;color:#07342a!important;border-color:#baffdf!important;box-shadow:0 3px #146c54!important}
+#modal .panel .friends684 .danger57{background:linear-gradient(#d54469,#9b294b)!important;color:#fff!important;border-color:#ff9fb5!important}
+#modal .panel .friends684 .soft57,#modal .panel .friends684 .star57{background:linear-gradient(#345985,#203b69)!important;color:#f0f7ff!important;border-color:#9bbceca0!important}
+#modal .panel .friends684 .star57.picked{color:#ffe173!important;border-color:#ffd66b!important}
+#modal .panel .friends684 #tabs57 .selected{background:linear-gradient(#3582ec,#2859ba)!important;color:#fff!important;border-color:#9ad8ff!important;box-shadow:inset 0 -.15rem #8af8ff!important}

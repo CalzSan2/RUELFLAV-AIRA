@@ -46,7 +46,7 @@ A.roll=(p,now=Date.now())=>{
  p.seasonStart=calendar.start
  p.passXP??=0;p.passClaims??=[];p.premium??=false
  if(!p.items.includes('hero:0'))p.items.unshift('hero:0')
- if(!A.heroes[p.hero]||!p.items.includes('hero:'+p.hero))p.hero=0
+ if(!A.canUseHero(p,p.hero)||!p.items.includes('hero:'+p.hero))p.hero=0
  p.ladder??=0;p.training??={};p.banner??=0;p.frame??=0;p.title??=-1
  p.spentXP??=0;p.chests??={};p.ruinChests??=0
  const day=Math.floor((now-10800000)/86400000)

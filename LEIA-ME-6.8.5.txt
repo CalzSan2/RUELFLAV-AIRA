@@ -1,0 +1,21 @@
+RUELFLAV AIRA 6.8.5 • TRÍADE DOS XUNKS
+
+Extraia o ZIP completo em uma pasta separada e abra game/index.html no Chrome ou Edge.
+Salas online: publique game por HTTPS, todos devem usar 6.8.5. O anfitrião precisa ficar conectado; o sistema existente de contas automáticas usa Supabase. Faça cópia de segurança do seu perfil antes de substituir a versão anterior. Não foi publicado automaticamente.
+
+NOVIDADES
+• Gente Boa: rosto esférico sorridente, braços articulados para baixo, skins com formas e acessórios próprios.
+• Zíper: coelha arredondada, mantendo sua agulha e a cordinha. Dentão: planta carnívora com mandíbula articulada. Paredes detalhadas com relevo e capitéis; grama e colisões preservadas.
+• Pico do Eco: durante a corrente de ar, a bola não é recolhida/carregada; posse é solta antes de sair do chão.
+• Basquete: disputa em tempo real, combate, roubo, passes, bola na mão e arremessos manuais de 2/3 pontos que podem errar.
+• Vôlei: combate durante a disputa; priorize a recepção/saque quando a bola está próxima. O jogo mantém rede, lados da quadra, toques e pontuação.
+• Bots priorizam objetivos de todos os modos, preservando trabalho de equipe, recuo e o ajuste de mira/esquiva.
+• HUD maior nas bordas, com retrato, vida, FIX, acessório, esquiva, Super, Gange e Sobrecarga.
+• SHV: os clones de 1 PV agora copiam o ataque básico do último Xunk atingido, com suas mecânicas e visual; clones não geram clones em cascata. A mecânica normal de SHV permanece.
+• TOL: frasco de cola Mítico de controle. Coloca portais no chão; inimigos caem do alto e tomam dano ao pousar. Um portal normal ativo; no Super, até três por 10 s e todos somem no fim. Gange amplia o efeito; acessório melhora o portal básico.
+• Acessórios genéricos substituídos por modificações do ataque básico; os que já modificavam o ataque foram preservados.
+• Cassino AIRA virtual: 50 Vandais do jogo por giro, 15% de chance de prêmio / 85% de não ganhar. Recompensas variadas, chances exibidas, sem dinheiro real nem saque.
+• Xunks > Trios: catálogo de 14 grupos temáticos, 9 completos e 6 vagas futuras. Nenhum evento novo.
+DC e o histórico do perfil preservados; os três Heroicos seguem em manutenção.
+
+Testes: execute npm test. A conexão entre jogadores reais depende dos serviços externos e da rede.

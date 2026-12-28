@@ -100,13 +100,14 @@ function visualGame(s,me,u,dt){
  for(const key of motion.samples.keys())if(!live.has(key))motion.samples.delete(key);
  return {...s,players,shots,ball};
 }
-function animateXunk(o,p,s,object,dt){
+function animateXunk(o,p,s,object,dt,aiming=false){
  const a=o.pose??={x:p.x,z:p.z,yaw:p.angle,stride:0,run:0,forward:0,side:0,born:motion.time,fly:0,feet:o.legs.map(l=>l.position.y)}
  const dx=p.x-a.x,dz=p.z-a.z,dist=Math.hypot(dx,dz),blend=1-Math.exp(-18*dt)
  const speed=Math.hypot(p.vx,p.vz),walking=p.walk&&speed>.25&&!p.flight
- const cos=Math.cos(p.angle),sin=Math.sin(p.angle)
- const arc=p.angle-a.yaw
- a.yaw+=Math.atan2(Math.sin(arc),Math.cos(arc))*(p.casting>.39?1:1-Math.exp(-28*dt))
+ const face=walking&&!aiming&&!(p.casting>.08)&&!p.dash?Math.atan2(p.vz,p.vx):p.angle;
+ const arc=face-a.yaw;
+ a.yaw+=Math.atan2(Math.sin(arc),Math.cos(arc))*(p.casting>.39?1:1-Math.exp(-18*dt));
+ const cos=Math.cos(a.yaw),sin=Math.sin(a.yaw)
  o.a.rotation.y=Math.PI/2-a.yaw
  if(o.mesh){
   const sideAngle=Math.sin(o.a.rotation.y)
@@ -175,6 +176,41 @@ function animateImpact(f,object){
 
  if(f.dcPhase!=null){const t=A.clamp(1-f.time/.65,0,1),n=settings.quality==='Baixa'?12:36,arc=f.dcPhase===0||f.dcPhase===3?Math.PI*2:2.16;for(let i=0;i<n;i++){const a=(f.angle||0)-arc/2+i*arc/n,r=f.n*(f.dcPhase===2?1-t:t);const o=object(f.id+'wave'+i,'gem',i%3?f.color:'#fff4bc',f.x+Math.cos(a)*r,.2+Math.sin(t*Math.PI)*.7,f.z+Math.sin(a)*r,.3*(1-t)+.12,true);o.scale.y*=2; o.rotation.y=a; }return;}
  const t=1-f.time/.35,style=f.style||0,count=settings.quality==='Baixa'?2:f.damage?4:6
+ // Collection impacts use pooled meshes; they alter only appearance, never damage.
+ if(style>=6&&style<=11&&A.impacts[style]){
+   const ftime=A.clamp(t,0,1),left=Math.max(.025,1-ftime),spread=(1-left*left)*f.n;
+   const accent=A.impacts[style].accent,low=settings.quality==='Baixa';
+   const particle=(i,k,col,x,y,z,r)=>object('style'+style+'-'+f.id+'-'+i,k,col,x,y,z,r,true);
+   const n=low?4:style===7?12:8;
+   for(let i=0;i<n;i++){
+     const a=i*Math.PI*2/n,cos=Math.cos(a),sin=Math.sin(a);
+     let q;
+     if(style===6){ // Aurora: alternating ribbons spiral upward.
+       const az=a+ftime*3.2,rr=spread*(.7+i%2*.3);
+       q=particle(i,'gem',i%2?accent:f.color,f.x+Math.cos(az)*rr,.35+ftime*1.7,f.z+Math.sin(az)*rr,.28*left);
+       q.scale.set(.12*left,.9*left,.35*left);q.rotation.set(ftime*1.5,az,Math.PI/3);
+     }else if(style===7){ // Maré: two concentric expanding water ripples.
+       const rr=spread*(i%2?.63:1.1),az=a+ftime*.38;
+       q=particle(i,'orb',i%2?accent:f.color,f.x+Math.cos(az)*rr,.13+left*.32,f.z+Math.sin(az)*rr,.44*left);
+       q.scale.set(.56*left,.10*left,.23*left);q.rotation.set(0,-az,0);
+     }else if(style===8){ // Florada: individual rose petals bloom above emerald leaves.
+       q=particle(i,'orb',i%3===0?accent:f.color,f.x+cos*spread,.38+Math.sin(ftime*Math.PI)*.65,f.z+sin*spread,.4*left);
+       q.scale.set(.3*left,.08*left,.61*left);q.rotation.set(.8*ftime,a,ftime*2);
+     }else if(style===9){ // Fire: rising golden centres and angular orange tongues.
+       q=particle(i,'cone',i%3===0?accent:f.color,f.x+cos*spread*.67,.25+ftime*2.35+i%2*.32,f.z+sin*spread*.67,.3*left);
+       q.scale.set(.40*left,.94*left,.4*left);q.rotation.set(.23*cos,a,.23*sin);
+     }else if(style===10){ // Comet: directional luminous streak with a trailing nucleus.
+       const a0=f.id*1.94,dr=spread*.38+(i/n)*spread*1.55;
+       q=particle(i,i===0?'gem':'box',i===0||i%2?accent:f.color,f.x+Math.cos(a0)*dr,.5+ftime*.95+i*.04,f.z+Math.sin(a0)*dr,.4*left);
+       q.scale.set(.11*left,.15*left,(i===0?.6:1.05)*left);q.rotation.set(0,Math.PI/2-a0,.18);
+     }else{ // Prism: rotating geometric rainbow shards.
+       const colors=['#ff65a2','#9d96ff','#7dfbe5','#ffdc89'];
+       q=particle(i,'gem',colors[i%4],f.x+cos*spread*.93,.38+Math.sin(ftime*Math.PI)*1.3,f.z+sin*spread*.93,.32*left);
+       q.scale.set(.28*left,.92*left,.28*left);q.rotation.set(ftime*6,a+ftime*4,ftime*3);
+     }
+   }
+   return;
+ }
  const shape=['gem','box','cone','orb','gem','box'][style]||'gem'
  for(let i=0;i<count;i++){
    const a=i*2.4+(style===5?t*3:0),r=(1-(1-t)**2)*f.n

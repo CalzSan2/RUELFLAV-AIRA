@@ -8,10 +8,11 @@ const cleanName=n=>String(n||'').replace(/[^\p{L}\d _-]/gu,'').slice(0,16).trim(
 const flags=['jump','fire','special','dodge','wake','gear','ultra','pass'];
 const isOpen=ws=>ws?.readyState===1;
 const rankedModes=[0,2,3,4,5,6,9,10,13,14,18];
-function member(A,m){
+function member(A,m,verified=false){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk inválido.');
+ if(!A.playableHero(m.hero)||A.isSecretHero(m.hero)&&!verified)m={...m,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};
  // Online already uses equalized character levels (see owner.js).
- return {accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
+ return {secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
 }
 function readCup(c){
  if(!c)return null;
@@ -26,11 +27,11 @@ function prepareDuel(A,g,c){
  g.duel=c.winners.length===0?[0,1]:c.winners.length===1?[2,3]:c.winners.slice(0,2);
  for(const p of g.players){p.team=g.duel.indexOf(p.id);p.bench=p.team<0;if(p.bench){p.dead=99;p.hp=0;}else A.spawn(g,p);}
 }
-function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,log=console}){
+function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>Date.now(),maxMatches=2,log=console}){
  const matches=new Map(),rooms=new Map();
  function error(ws,message){send(ws,{kind:'battleError',message});}
  function publicMembers(m){return [...m.participants.values()].map(p=>({...p.member,id:p.slot,ready:true}));}
- function metadata(m,p){return {kind:'battleJoined',matchId:m.id,code:m.code,me:p.slot,watch:p.watch,mode:m.mode,map:m.map,rules:m.rules,cup:m.cup,topo:m.topo,arenaCode:m.arenaCode,members:publicMembers(m),round:m.round};}
+ function metadata(m,p){return {kind:'battleJoined',matchId:m.id,code:m.code,me:p.slot,watch:p.watch,mode:m.mode,map:m.map,rules:m.rules,cup:m.cup,topo:m.topo,ecos:m.ecos,arenaCode:m.arenaCode,members:publicMembers(m),round:m.round};}
  function fullPacket(m,frame=m.frame){
    return {kind:'battleState',matchId:m.id,round:m.round,type:'state',frame,game:codec.normalize(m.game),ack:m.acks};
  }
@@ -54,7 +55,7 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
    if(prior)g.players.forEach((p,i)=>{p.bot=prior.players[i].bot;});
    for(const p of m.participants.values())if(!p.watch)g.players[p.slot].bot=!isOpen(p.ws);
    if(m.series)g.series={score:m.series.slice(),bans:m.bans.slice()};
-   g.code=m.code;g.topo=m.topo;g.countdown=5;prepareDuel(A,g,m.cup);
+   g.code=m.code;g.topo=m.topo;if(m.ecos&&!A.ecosTag(g,m.ecos,wallNow()))throw Error('Evento encerrado.');g.countdown=5;prepareDuel(A,g,m.cup);
    m.game=g;m.round++;m.phase='countdown';m.until=now()+5000;m.prev=now();m.acc=0;m.lastSent=-Infinity;m.base=null;m.acks={};m.nextAt=0;
    for(const p of m.participants.values()){p.base=null;p.input={};p.pulse={};p.lastAt=now();}
  }
@@ -71,7 +72,8 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
    if(rules.ranked&&(!rankedModes.includes(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
-   const cup=readCup(msg.cup),capacity=A.capacity(mode),participants=new Map(),slots=new Set();
+   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
+   const capacity=A.capacity(mode),participants=new Map(),slots=new Set();
    const limit=cup?.bracket?4:mode===17?5:mode===12?3:capacity;
    if(cup?.bracket&&mode!==3)throw Error('Modo de eliminatórias inválido.');
    for(const row of msg.roster){
@@ -81,15 +83,15 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
      const watch=!!row.watch,slot=row.slot;
      if(!Number.isInteger(slot)||slot<0||slots.has(slot)||(watch?slot<capacity||slot>=capacity+2:slot>=capacity)||(cup?.bracket&&!watch&&slot>=4)||(mode===17&&!watch&&slot>=5)||(mode===12&&!watch&&slot>=3))throw Error('Vaga inválida.');
      if(socket!==ws&&(socket.lobbyHost!==ws.airaId||!socket.lobbyMember||watch!==socket.lobbyWatch))throw Error('Jogador não pertence a esta sala.');
-     const data=member(A,socket===ws?msg.member:socket.lobbyMember);
+     const data=member(A,socket===ws?msg.member:socket.lobbyMember,socket.secretEntitlement===true);
      slots.add(slot);participants.set(socket.userId,{uid:socket.userId,peerId:socket.airaId,slot,watch,member:data,ws:socket,last:-1,input:{},pulse:{},lastAt:now(),base:null});
    }
    const players=[...participants.values()].filter(p=>!p.watch);
    if(!participants.has(ws.userId)||participants.get(ws.userId).watch||players.length<(cup?.bracket?4:2)||players.length>limit)throw Error('Quantidade de jogadores inválida.');
-   if(msg.party&&rules.ranked&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
+   if(msg.party&&(rules.ranked||ecos)&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
    const bans=rules.ranked?[...new Set(Array.isArray(msg.bans)?msg.bans:[])]:[];
-   if(rules.ranked&&(bans.length!==2||bans.some(id=>!Number.isInteger(id)||!A.heroes[id]||players.some(p=>p.member.hero===id))))throw Error('Banimentos inválidos.');
-   const m={id:randomUUID(),code,mode,map,rules,cup,topo:msg.topo===true,engine,arenaCode:map===9?msg.arenaCode:null,participants,bans,series:rules.ranked?[0,0]:null,round:0,frame:0,ended:false,emptySince:null,hostPeer:ws.airaId};
+   if(rules.ranked&&(bans.length!==2||bans.some(id=>!Number.isInteger(id)||!A.botHero(id)||players.some(p=>p.member.hero===id))))throw Error('Banimentos inválidos.');
+   const m={id:randomUUID(),code,mode,map,rules,cup,ecos,topo:msg.topo===true,engine,arenaCode:map===9?msg.arenaCode:null,participants,bans,series:rules.ranked?[0,0]:null,round:0,frame:0,ended:false,emptySince:null,hostPeer:ws.airaId};
    beginRound(m);
    matches.set(m.id,m);rooms.set(code,m);
    for(const p of m.participants.values()){p.ws.battleId=m.id;send(p.ws,metadata(m,p));}
@@ -126,7 +128,7 @@ function createBattleService({peers,send,now=()=>performance.now(),maxMatches=2,
    const cap=m.engine.A.capacity(m.mode),slot=[cap,cap+1].find(i=>![...m.participants.values()].some(p=>p.slot===i&&isOpen(p.ws)));
    if(slot===undefined)throw Error('Vagas de espectador ocupadas.');
    for(const [uid,p] of m.participants)if(p.slot===slot&&!isOpen(p.ws))m.participants.delete(uid);
-   const spectator={uid:ws.userId,slot,watch:true,member:member(m.engine.A,msg.member),ws:null};
+   const spectator={uid:ws.userId,slot,watch:true,member:member(m.engine.A,msg.member,ws.secretEntitlement===true),ws:null};
    m.participants.set(ws.userId,spectator);attach(m,spectator,ws);
  }
  function input(ws,msg){

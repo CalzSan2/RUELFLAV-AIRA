@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{EventEmitter}=require('node:events');
+let src=fs.readFileSync(require('node:path').join(__dirname,'../game/js/social25.js'),'utf8');
+src=src.slice(src.indexOf('const presenceCache57='),src.indexOf('const clanData25='));
+const profile={accountId:'AIRA-ABCDE.FGHIJ'},friend='AIRA-AAAAA.BBBBB',stranger='AIRA-CCCCC.DDDDD',contacts={[friend]:'Amigo'};
+class Channel extends EventEmitter{constructor(peer){super();this.peer=peer;}send(raw){this.last=JSON.parse(raw);}close(){this.emit('close')}}
+let ch,lastTimer,now=10000;
+const c={Map,Date:{now:()=>now},navigator:{onLine:true},window:{addEventListener(){}},document:{querySelectorAll:()=>[]},page:'friends',friendTab57:'people',profile,A:{load:()=>contacts,playerIdValid:id=>/^AIRA-[A-Z0-9]{5}\.[A-Z0-9]{5}$/.test(id)},socialKey:id=>'aira-social-v25-'+id.toLowerCase().replace('.','-'),crypto:require('node:crypto').webcrypto,socialOnline:true,socialPeer:{open:true,connect(peer){ch=new Channel(peer);return ch}},setTimeout(fn){lastTimer=fn;return 1},clearTimeout(){},setInterval(){}};
+vm.createContext(c);vm.runInContext(src,c);
+const run=code=>vm.runInContext(code,c),state=()=>run("presenceLabel57('"+friend+"').state");
+assert.equal(state(),'unknown');run("presenceProbe57('"+friend+"')");ch.emit('open');
+assert.equal(ch.last.kind,'presence57');const nonce=ch.last.nonce;
+ch.emit('data',JSON.stringify({kind:'presence57-pong',from:friend,nonce:'bad'}));assert.equal(state(),'unknown');
+ch.emit('data',JSON.stringify({kind:'presence57-pong',from:friend,nonce}));assert.equal(state(),'online');
+now+=25000;assert.equal(state(),'unknown');run("presenceProbe57('"+friend+"')");run("presencePeerError57({type:'peer-unavailable',message:'Could not connect to peer '+socialKey('"+friend+"')})");assert.equal(state(),'offline');
+now+=25000;run("presenceProbe57('"+friend+"')");lastTimer();assert.equal(state(),'unknown');
+c.socialOnline=false;assert.equal(state(),'unknown');c.socialOnline=true;
+c.reply=new Channel('reply');const pingNonce='0'.repeat(24);
+run("presenceReply57(reply,{from:'"+stranger+"',nonce:'"+pingNonce+"'})");assert.equal(c.reply.last,undefined);
+run("presenceReply57(reply,{from:'"+friend+"',nonce:'"+pingNonce+"'})");assert.deepEqual(c.reply.last,{kind:'presence57-pong',from:profile.accountId,nonce:pingNonce});
+c.navigator.onLine=false;assert.equal(state(),'unknown');
+console.log('Presence: mutual-only reply, validated nonce, explicit offline, unknown timeout and disconnection.');

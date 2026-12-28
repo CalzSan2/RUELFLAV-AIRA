@@ -1,0 +1,17 @@
+RUELFLAV AIRA 6.8.6 CORRIGIDA • RITMO DA ARENA
+
+Extraia o ZIP completo numa pasta separada e abra game/index.html no Chrome ou Edge.
+Para o online, publique a pasta game em HTTPS e mantenha todos na 6.8.6 Corrigida. Salas P2P exigem anfitrião conectado. Preserve uma cópia de segurança do perfil e do seu projeto anterior.
+
+• TOL foi retirado das partidas, loja e coleção ativa. Seus registros antigos permanecem apenas para não quebrar históricos e contas.
+• Batuque: três notas em trajetória circular que voltam; duas jogadas certeiras no ritmo por estrela. Três níveis aumentam tamanho, dano, vida e velocidade. Super e acessório descritos na coleção.
+• Pipa: 820 de dano base.
+• Dentão monstruoso, Prisma, Coral, Zênite e Valdete com visuais/skins renovados; Zíper mantém a coelha aprovada e ganha duas skins.
+• Futebol: visão lateral original, posições iniciais e mapas originais restaurados.
+• Transições animadas de encerramento e Prorrogação no futebol. A regra de gol decisivo permanece, com pênaltis se necessário. Os Xunks viram na direção do movimento, mantendo a mira.
+• Basquete: bots procuram aliados desmarcados e mais bem posicionados, incluindo jogadores humanos. O modo continua livre, com combate.
+• Sobrecarga: esfera e partículas orbitais, sem asas ou aumento de tamanho; mecânica preservada. Super da Zíper: costura animada na parede, sem alterar duração. Cassino e seleção do Vestiário: visual mais legível, sem alterações de economia.
+• Trios: Grol no Ateliê das Ilhas (duas vagas, incluindo pincel); Zíper abre Costura Encantada, com outras duas vagas.
+• Owner clássico: use Jogar neste PC e a sequência de senha antiga no lobby. A administração por ID online foi removida. Se já executou a migração no Supabase, leia o guia de desativação; não apague tabelas, contas ou histórico.
+
+Testes do jogo: npm test. O teste de migração em PostgreSQL isolado está documentado separadamente. O multiplayer real depende da rede e do serviço de contas e ainda deve ser testado com jogadores reais.

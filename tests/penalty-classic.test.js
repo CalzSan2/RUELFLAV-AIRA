@@ -16,7 +16,7 @@ const active=A.create(2,0,[{hero:18,name:'Teste Jey'}]);active.penaltyPractice=t
 context.s=active;
 // Repeatedly rebuild scenes to exercise both goalie and shooter using the actual current rigs.
 for(let hero=0;hero<A.heroes.length;hero++){
- const s=A.create(2,0,[{hero,name:'Teste '+hero},{hero:(hero+1)%A.heroes.length,name:'Goleiro'}]);
+ const s=A.create(2,0,[{hero,secretEntitlement:hero===36,name:'Teste '+hero},{hero:(hero+1)%A.heroes.length,secretEntitlement:(hero+1)%A.heroes.length===36,name:'Goleiro'}]);
  s.penaltyPractice=true;s.practice=true;A.startPenalties(s);context.s=s;context.myId=s.penalties.shooter;
  vm.runInContext('penalty61.reset(); penalty61.draw(s)',context);
  for(const role of ['shooter','keeper']){
@@ -54,3 +54,15 @@ for(const map of [16,17]){
  assert.ok(state.before>0);assert.equal(state.before,state.after,'Pulso props should not grow per frame')
 }
 console.log('Pulso: duas arenas e núcleo 3D sem crescimento de malhas por quadro.');
+
+// Private regression: all five exclusive cosmetic rigs have real distinct
+// geometry, finite dimensions and the same articulated limbs.
+{
+ const counts=[];
+ for(let skin=0;skin<5;skin++){
+  context.skin=skin;
+  const stats=vm.runInContext('(()=>{const sc=new T.Scene(),o=model(sc,36,skin,true),bounds=new T.Box3().setFromObject(o.a);let n=0;o.a.traverse(m=>{if(m.isMesh)n++});return {n,min:bounds.min.toArray(),max:bounds.max.toArray(),arms:o.arms.length,legs:o.legs.length};})()',context);
+  assert.equal(stats.arms,2);assert.equal(stats.legs,2);assert(stats.min.concat(stats.max).every(Number.isFinite));counts.push(stats.n);
+ }
+ assert.equal(new Set(counts).size,5);
+}

@@ -1,0 +1,18 @@
+.trio-hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:22px;border-radius:16px;background:linear-gradient(125deg,#20395e,#172442);border:1px solid #5179a5;margin:0 0 18px}
+.trio-hero h2{margin:6px 0;color:#fff4cf;font-size:clamp(22px,3vw,32px)}
+.trio-hero p{margin:7px 0;color:#d4e2f9;max-width:560px}
+.trio-hero small{color:#b1d8ff;letter-spacing:.06em;font-weight:800}
+.trio-numbers{display:flex;flex-wrap:wrap;gap:8px}.trio-numbers>div{min-width:96px;background:#0c1c34;border:1px solid #6f91b3;padding:12px;border-radius:12px;text-align:center}
+.trio-numbers b{display:block;color:#ffdb83;font-size:23px}.trio-numbers small{letter-spacing:0;font-size:11px}
+.trio-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-bottom:18px}
+.trio-card{border:1px solid color-mix(in srgb,var(--trio),#243652 58%);border-top:3px solid var(--trio);border-radius:14px;overflow:hidden;padding:14px;background:linear-gradient(145deg,#1b2b43,#121c30)}
+.trio-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-height:61px}.trio-card h3{margin:0;color:var(--trio);font-size:18px}.trio-card p{margin:4px 0 10px;color:#c4d1e5;font-size:12px}.trio-state{padding:5px 10px;border-radius:22px;white-space:nowrap;font-weight:800;background:#563c22;color:#ffdeab}.trio-state.complete{background:#235143;color:#b7ffdf}
+.trio-member{display:flex;align-items:center;gap:10px;padding:9px 5px;border-top:1px solid #33445e;min-height:54px}.trio-member>div{flex:1;min-width:0}.trio-member b,.trio-member small,.trio-member em{display:block}.trio-member b{color:#fff;font-size:14px}.trio-member small{color:#c9d7eb;font-size:11px;margin-top:3px}.trio-member em{font-style:normal;color:#d5a8ff;font-size:10px;line-height:1.25;margin-top:3px}
+.trio-badge{flex:0 0 35px;width:35px;height:35px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(140deg,color-mix(in srgb,var(--hero,#7187a6),white 18%),color-mix(in srgb,var(--hero,#7187a6),#21324a 28%));color:#15223d;font-weight:900;border:1px solid #eff6ff66}
+.trio-vacant{background:#101a2a66}.trio-vacant .trio-badge{background:#1c2940;color:#aabed7;border-style:dashed}.trio-vacant b{color:#d5dce5}.trio-view{padding:7px 9px;border-radius:8px;background:#304e77;color:#eaf3ff;border:1px solid #709ac5;min-width:42px;cursor:pointer}
+/* Override the shared page header skin for these compact catalogue cards. */
+#modal .trio-card header{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
+#modal .trio-card h3{color:var(--trio)!important;line-height:1.15}
+#modal .trio-member b{color:#f4f8ff!important}
+#modal .trio-member small,#modal .trio-card p{color:#d1ddef!important}
+#modal .trio-view{background:#355982!important;color:#f1f8ff!important;border-color:#8bb9e8!important}

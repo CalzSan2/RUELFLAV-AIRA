@@ -1,0 +1,9 @@
+RUELFLAV AIRA 6.8.7 — Ecos do Núcleo
+
+Novo desafio de tempo limitado: 12 vitórias, três por modalidade (Bola Explosiva, Circuito Duplo, Guerra Territorial e Núcleo em Movimento), com eliminação na terceira derrota. A primeira tentativa é gratuita; uma nova tentativa durante o evento custa 500 Vandais virtuais e reinicia o desafio. A recompensa é um Xunk exclusivo. Não há venda direta nem treino antes da conquista; as quatro skins ficam acessíveis a quem o desbloquear. Não há valor de resgate em dinheiro.
+
+O atalho clássico do Owner voltou a reconhecer o nome digitado no lobby. O painel é local, não modifica contas de outros jogadores na internet. O sistema administrativo online novo não foi reativado.
+
+Para publicar: preserve o banco de contas e os arquivos de configuração próprios. Atualize o cliente e também o servidor dedicado no Render para que os jogadores da versão nova entrem nas mesmas partidas. O jogo mantém compatibilidade com os perfis existentes.
+
+O evento tem uma janela UTC fixa de sete dias, não reinicia para quem entra depois. Janela configurada: 28/12/2026 09:00 a 04/01/2027 09:00 (horário de Brasília). Se publicar mais tarde, ajuste a data inicial global antes de disponibilizar o ZIP. O modo local usa o relógio do dispositivo; não é uma proteção contra adulteração de dados por um jogador. Não é necessário criar hash ou executar SQL de Owner para jogar.

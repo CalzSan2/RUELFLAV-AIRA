@@ -5,7 +5,7 @@ globalThis.A = {
   heroes:[
     ['Finn','Piloto das ilhas flutuantes, encontrou um motor de tempestade num dirigível perdido.',4200,5.8,720,.36,16,1,'Raio celeste','Rajada de sete raios',0,'#ff7220','#185bdd','Aurora'],
     ['Bita','A mecânica de Órion construiu o próprio corpo de aço para explorar novas luas.',6300,4.6,430,.64,9,3,'Dispersor triplo','Escudo por 3 segundos',280,'#19ded4','#374468','Cobre'],
-    ['Pipa','Guardiã saltitante da floresta, carrega a última semente de uma árvore ancestral.',4300,6.3,420,.24,14,1,'Sementes velozes','Cura de 2.400 em área',420,'#fe8ec2','#9d39dd','Menta'],
+    ['Pipa','Guardiã saltitante da floresta, carrega a última semente de uma árvore ancestral.',4300,6.3,820,.24,14,1,'Sementes velozes','Cura de 2.400 em área',420,'#fe8ec2','#9d39dd','Menta'],
     ['Brasa','Um pequeno dragão que fugiu da forja real para disputar os torneios do céu.',4800,5.1,380,.55,11,4,'Chamas em leque','Explosão ao redor',680,'#fa4341','#852036','Geada'],
     ['Orbe','Mago astral de chapéu e cajado que aprendeu a dobrar distâncias entre dois mundos.',3400,5.6,1050,.66,20,1,'Pulso astral','Portal de 3 s: atrai rivais em 5 m, reduz velocidade em 60%, causa 400 de dano por segundo e explode por 1.200 de dano.',950,'#7742ed','#321d78','Solar'],
     ['Zênite','A leoa coroada das dunas guarda um sol pulsante entre as patas.',5100,5.3,530,.44,15,2,'Raios gêmeos','Tempestade circular',1250,'#ffc629','#e35c1c','Eclipse'],
@@ -91,7 +91,7 @@ A.looksAll=A.heroes.flatMap(h=>A.looks(h.id))
 
 A.astralColors={0:"#bd68ff",1:"#ff9c24",4:"#b8ffff",5:"#668cff",6:"#f34cff",7:"#ffdc78"};
 
-A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-5.3')!=='1'}catch{return true}};
+A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-6.8.8')!=='1'}catch{return true}};
 
 // Taxonomia única dos Xunks. Vantagens são táticas, não multiplicadores de dano.
 A.classes=Object.freeze({

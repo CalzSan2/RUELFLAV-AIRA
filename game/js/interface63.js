@@ -35,81 +35,103 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
   }c.restore()
  }
  c.save();c.textBaseline='middle'
- const scale=Math.min(1.11,w/1140,H/615)
- c.save();c.translate(w/2,9);c.scale(scale,scale)
- const duel=!A.survival(s.mode)&&!s.practice,half=duel?224:177
- plate(-half,0,half*2,57,14)
- const mode=s.school60?'ACADEMIA  /  FINN':s.practice?'TREINO  ·  ESC PARA TROCAR':title
- const time=s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'GOL DE OURO   '+clock:clock
- txt(mode,0,16,14,gold,318)
- txt(s.practice?A.mode(s.mode,s.day).name:time,0,39,22,ivory,305,'center',true)
+ // Medium-size edge HUD: full status information, with the play field
+ // kept open between the two panels. Resize in CSS pixels, not render DPR.
+ const narrow=w<660&&w<H*.95,touch=document.body?.classList?.contains('aira-mobile')
+ const scale=narrow?Math.min(1,(w-18)/382,H/640):Math.min(1.06,w/880,H/510)
+ const boardScale=Math.min(1.02,w/(narrow?720:800),H/420)
+ const safe=n=>Number.isFinite(+n)?+n:0,clamp=n=>Math.max(0,Math.min(1,safe(n)))
+ const secs=n=>safe(n).toFixed(1).replace('.',',')+' s'
+ const cap=(text,x,y,b=32)=>{if(touch||!text)return;cut(x,y,b,19,5);c.fillStyle='#e9d4a6';c.fill();txt(text,x+b/2,y+9.5,11,'#162535',b-4)}
+ const keyLabel=(cmd,fallback)=>touch?'':(fallback||keys[cmd]||'')
+ c.save();c.translate(narrow?w*.42:w/2,8);c.scale(boardScale,boardScale)
+ const duel=!A.survival(s.mode)&&!s.practice,half=duel?215:160
+ plate(-half,0,half*2,53,11)
+ const mode=s.school60?'ACADEMIA  /  FINN':s.practice?'TREINO':title
+ const time=s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'PRORROGAÇÃO  '+clock:clock
+ txt(mode,0,15,14,gold,duel?280:306)
+ txt(s.practice?A.mode(s.mode,s.day).name:time,0,38,22,ivory,duel?280:306,'center',true)
  if(duel)for(let i of [0,1]){
-  const x=i?191:-191,col=team(i)
-  cut(x-29,5,58,47,10);c.fillStyle=grad(5,47,col+'75',col+'16');c.fill()
-  txt(score[i],x,28,29,ivory,50,'center',true)
-  bar(x-18,50,36,2,1,col)
+  const x=i?182:-182,col=team(i)
+  cut(x-28,7,56,39,8);c.fillStyle=col+'36';c.fill();c.strokeStyle=col+'a0';c.lineWidth=1;c.stroke();
+  txt(score[i],x,26,25,ivory,49,'center',true);bar(x-18,46,36,2,1,col)
  }
  if(msg&&!s.school60){
-  c.font='bold 15px Segoe UI';const b=Math.min(586,c.measureText(msg).width+38)
-  cut(-b/2,62,b,27,6);c.fillStyle='#080e16dc';c.fill()
-  txt(msg,0,75,15,ivory,b-18)
+   c.font='bold 14px Segoe UI';const b=Math.min(570,c.measureText(msg).width+27,w/boardScale-8)
+   cut(-b/2,58,b,25,7);c.fillStyle='#08131ee5';c.fill();txt(msg,0,70,14,ivory,b-12)
  }
  c.restore()
- c.save();c.translate(13,88);c.scale(scale,scale)
+ // Brief upper-left feed, small portraits with readable player names.
+ c.save();c.translate(10,Math.max(64,Math.round(83*boardScale)));c.scale(Math.min(scale,1),Math.min(scale,1))
  let row=0
  for(const ko of s.feed59||(s.lastKO?[s.lastKO]:[])){
    const age=s.t-ko.t,v=s.players[ko.id],p=s.players[ko.by]
-   if(!v||age>4||age<0||row>=4)continue
-   const x=-22*Math.max(0,1-age*7)**2,y=row++*43
-   c.globalAlpha=Math.min(1,(4-age)*3)
-   plate(x,y,316,38,7)
-   if(p){
-    face(p,x+6,y+5,28);txt(cleanName(p.name),x+41,y+19,14,enemy(p),92,'left')
-   }
-   txt(p?'eliminou':'queda',x+158,y+19,12,muted,48)
-   txt(cleanName(v.name),x+275,y+19,14,enemy(v),90,'right');face(v,x+282,y+5,28)
+   if(!v||age>3.5||age<0||row>=2)continue
+   const y=row++*31;c.globalAlpha=Math.min(.95,(3.5-age)*1.8)
+   plate(0,y,242,28,6)
+   if(p)face(p,5,y+4,20)
+   txt(p?cleanName(p.name):'Queda',29,y+14,12,p?enemy(p):muted,80,'left')
+   txt('×',116,y+14,14,gold,15)
+   txt(cleanName(v.name),213,y+14,12,enemy(v),85,'right')
+   face(v,217,y+4,20)
  }
  c.restore()
  if(!room?.watch&&!room?.bench){
- c.translate(w/2,H-10);c.scale(scale,scale)
- const ball=s.ball.owner===me.id,hero=A.heroes[me.hero]
- plate(-553,-86,278,86)
- face(me,-543,-76,64)
- txt(hero.name,-468,-65,18,ivory,112,'left',true)
- txt(me.kills+' ABATES',-288,-65,12,gold,76,'right')
- bar(-468,-48,179,8,me.hp/me.max,me.hp<me.max*.3?red:aqua)
- txt(Math.max(0,Math.ceil(me.hp))+' / '+me.max+' PV',-468,-23,14,ivory,110,'left')
- const n=me.hero===26?1:3
- txt('FIX',-354,-23,11,gold,24,'left')
- for(let i=0;i<n;i++)bar(-328+i*42/n,-28,42/n-3,9,i<me.fix?1:i===me.fix?me.reload:0,i<me.fix?gold:aqua)
- plate(-265,-86,530,86)
- function key(x,y,k,label,b,shade=ivory){
-   const z=Math.min(b*.47,Math.max(24,9*String(k).length+11))
-   cut(x,y-12,z,24,4);c.fillStyle=grad(y-12,24,'#fff0c9','#cca773');c.fill()
-   txt(k,x+z/2,y,13,'#171b22',z-4)
-   txt(label,x+z+7,y,14,shade,b-z-10,'left')
+ const ball=s.ball?.owner===me.id,hero=A.heroes[me.hero],ready=!me.ult&&!s.noSuper&&!ball
+ const leftW=330,rightW=382,cardH=113,margin=9,gap=8
+ const touchScale=touch&&!narrow?Math.min(scale,.68):scale
+ const xL=narrow?(w-leftW*touchScale)/2:margin
+ const xR=narrow?(w-rightW*touchScale)/2:w-margin-rightW*touchScale
+ const yR=H-margin, yL=narrow?yR-cardH*touchScale-gap:yR
+ c.save();c.translate(xL,yL);c.scale(touchScale,touchScale)
+ plate(0,-cardH,leftW,cardH,10);face(me,8,-105,66)
+ txt(hero.name,83,-98,17,ivory,166,'left',true)
+ txt(me.kills+' abates',321,-98,13,gold,68,'right')
+ bar(83,-85,238,8,clamp(safe(me.hp)/Math.max(1,safe(me.max))),me.hp<me.max*.3?red:aqua)
+ txt(Math.max(0,Math.ceil(me.hp)).toLocaleString('pt-BR')+' / '+safe(me.max).toLocaleString('pt-BR')+' PV',83,-66,13,ivory,122,'left')
+ const n=me.hero===26?1:3;txt('FIX',222,-67,12,gold,30)
+ for(let i=0;i<n;i++)bar(242+i*79/n,-72,79/n-4,9,i<me.fix?1:i===me.fix?clamp(me.reload):0,i<me.fix?gold:aqua)
+ const next=A.forms[me.hero],form=next?A.form(me).name:me.hero===51?(A.heroes[me.snForm]?.name||'Forma'):''
+ const gearActive=me.hasGear&&safe(me.gearReady65)>s.t,gearReady=me.hasGear&&!me.gear
+ const gearValue=!me.hasGear?'BLOQUEADO':gearActive?'BÁSICO '+secs(me.gearReady65-s.t):gearReady?'PRONTO':secs(me.gear)
+ const dodgeReady=!me.dodge,dodgeValue=dodgeReady?'PRONTA':secs(me.dodge)
+ function chip(x,width,title,value,status,color,key,fill){
+  cut(x,-48,width,40,7);c.fillStyle='#182837';c.fill();c.strokeStyle=status?color+'aa':'#879bb054';c.lineWidth=1;c.stroke()
+  txt(title,x+7,-36,12,muted,width-46,'left');cap(key,x+width-38,-45,31)
+  txt(value,x+7,-20,14,status?color:ivory,width-14,'left',true)
+  bar(x+7,-10,width-14,3,clamp(fill),color)
  }
- const next=A.forms[me.hero]
- const change=me.hero===51?'Sortear · '+(A.heroes[me.snForm]?.name||'forma'):next?A.form(me).name+' › '+next[(me.form+1)%next.length].name:(me.hero===28&&!A.sinalHero(me.hero))?A.snPower(me).name:me.hero===30&&!A.pulsoHero?.(30)&&me.snAbsorbReady?'Combo pronto':'Emote'
- key(-253,-61,'M1',ball?'Chutar':'Atacar',122)
- if(ball)key(-126,-61,'M2 / '+keys.pass,'Passar',190)
- else key(-126,-61,next||me.hero===51?keys.form:(me.hero===28&&!A.sinalHero(me.hero))?'→':keys.mood,change,189)
- key(76,-61,'SHIFT',me.dodge?'Esquiva · '+me.dodge.toFixed(1)+'s':'Esquiva',177)
- key(-253,-24,keys.gear,!me.hasGear?'Acessório bloqueado':me.gearReady65>s.t?'Básico +  '+(me.gearReady65-s.t).toFixed(1)+'s':A.gear56[me.hero][0]+(me.gear?' · '+me.gear.toFixed(1)+'s':''),202,!me.hasGear?muted:me.gearReady65>s.t?gold:me.gear?muted:aqua)
- key(-43,-24,keys.ultra,'Sobrecarga  '+(me.ultra?me.ultra.toFixed(1)+'s':Math.floor(me.charge)+'%'),172,'#efbaff')
- bar(-10,-8,132,3,me.ultra?me.ultra/7:me.charge/100,'#db89ff')
- key(136,-24,[keys.up,keys.left,keys.down,keys.right].join(''),'Mover',121)
- plate(275,-86,278,86)
- const ready=!me.ult&&!s.noSuper&&!ball
- key(288,-63,keys.special,s.noSuper?'Super desativado':ball?'Super · com a bola':'Super · '+A.heroes[me.stolen??me.hero].superName,197,ready?gold:ivory)
- txt(ready?'PRONTO':s.noSuper||ball?'—':(7-me.ult)+'/7',541,-63,12,gold,54,'right')
- const state=!me.gange?'Bloqueada':s.noSuper?'Desativada':me.armed?'Use '+keys.special:me.energy+' / 12'
- key(288,-25,keys.wake,'Gange',119,'#e6c3ff');txt(state,541,-25,14,ivory,127,'right')
- for(let i=0;i<7;i++)bar(288+i*36.4,-46,34,4,s.noSuper?0:7-me.ult-i,gold)
- for(let i=0;i<12;i++)bar(288+i*21.2,-9,19,3,!me.gange||s.noSuper?0:me.armed?1:me.energy-i,'#c18cff')
+ chip(8,180,'ACESSÓRIO',gearValue,gearReady||gearActive,aqua,keyLabel('gear'),!me.hasGear?0:gearReady?1:1-safe(me.gear)/16)
+ chip(195,127,'ESQUIVA',dodgeValue,dodgeReady,gold,keyLabel(null,'SHIFT'),dodgeReady?1:1-safe(me.dodge)/3)
+ if(form){
+  // Extra form indicator is tucked against the upper edge of the local card.
+  cut(9,-139,Math.min(217,leftW-18),22,6);c.fillStyle='#182837e8';c.fill();txt((touch?'':(keys.form||'Q')+' • ')+form,17,-128,12,aqua,200,'left')
+ }
+ c.restore()
+ c.save();c.translate(xR,yR);c.scale(touchScale,touchScale)
+ plate(0,-cardH,rightW,cardH,10)
+ const gangeState=!me.gange?'BLOQUEADA':s.noSuper?'DESATIVADA':me.armed?'ARMADA':safe(me.energy)>=12?'PRONTA':safe(me.energy)+'/12'
+ const powers=[
+ {title:'SUPER',key:keyLabel('special'),value:s.noSuper?'DESATIVADO':ball?'COM A BOLA':ready?'PRONTO':(7-safe(me.ult))+'/7',fill:s.noSuper||ball?0:clamp((7-safe(me.ult))/7),color:gold,detail:A.heroes[me.stolen??me.hero]?.superName||'Super',segments:7},
+ {title:'GANGE',key:keyLabel('wake'),value:gangeState,fill:!me.gange||s.noSuper?0:me.armed?1:clamp(safe(me.energy)/12),color:'#c18cff',detail:me.armed?'No próximo Super':'12 acertos',segments:12},
+ {title:'SOBRECARGA',key:keyLabel('ultra'),value:me.ultra?secs(me.ultra):safe(me.charge)>=100?'PRONTA':Math.floor(safe(me.charge))+'%',fill:me.ultra?clamp(safe(me.ultra)/7):clamp(safe(me.charge)/100),color:'#ff9edf',detail:me.ultra?'Ativa':'Carga de energia',segments:0}
+ ]
+ const cw=rightW/3
+ for(let i=0;i<powers.length;i++){
+   const q=powers[i],x=i*cw;
+   if(i){c.fillStyle='#d3c4a24a';c.fillRect(x,-104,1,94)}
+   txt(q.title,x+cw/2,-99,12,q.color,cw-14)
+   cap(q.key,x+cw/2-17,-87,34)
+   txt(q.value,x+cw/2,-55,18,q.color,cw-12,'center',true)
+   if(q.segments)for(let n=0;n<q.segments;n++)bar(x+9+n*(cw-18)/q.segments,-37,(cw-18)/q.segments-2,7,clamp(q.fill*q.segments-n),q.color)
+   else bar(x+9,-37,cw-18,7,q.fill,q.color)
+   txt(q.detail,x+cw/2,-19,11,muted,cw-14)
+ }
+ c.restore()
  }
  c.restore()
 }
+
 function portraitPath63(id,skin=0){
  const canvas=document.createElement('canvas')
  portrait(canvas,id,skin)

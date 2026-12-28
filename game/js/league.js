@@ -5,6 +5,7 @@ A.titles=['Ás do céu','Engrenagem viva','Raiz forte','Chama eterna','Além do 
 A.train=(p,id)=>p.training[id]??={level:1,mastery:0,talent:0,gadget:0}
 A.cost=l=>60+35*l
 A.upgrade=(p,id)=>{
+ if(A.isRetiredHero(id))throw Error('Xunk retirado do jogo');
  const a=A.train(p,id),cost=A.cost(a.level)
  if(!p.items.includes('hero:'+id))throw Error('Desbloqueie o Xunk primeiro')
  if(a.level>=11)throw Error('Nível máximo')
@@ -128,7 +129,10 @@ A.tickExtra=(s,p,dt)=>{
 }
 A.tickWorld=(s,dt)=>{
  s.storms=s.storms.filter(b=>{
-   const p=s.players[b.owner]
+   const p=A.attackActor(s,b,b.shvCloneId!=null);
+   if(b.felixField)return A.felixFieldTick(s,b,dt);
+   if(b.tolGlue)return A.tolGlueTick(s,b,dt);
+   if(!p)return false;
    if(b.pulsoCorridor)return A.pulsoCorridorTick(s,b,dt);
    if(b.superKind)return A.tickReworkedField(s,b,p,dt);
    if(b.valPool){b.life-=dt;b.next=(b.next||0)-dt;const owner=s.players.find(p=>p.id===b.owner);if(owner&&b.next<=0&&b.life>0){b.next=.6;for(const v of s.players)if(!v.dead&&v.team!==owner.team&&A.dist(v,b)<=b.r&&!v.shield&&!v.spawnShield&&!v.dash&&!v.flight&&!v.bag){v.slow=Math.max(v.slow||0,.8);if(b.valPhase===1){const dist=A.dist(v,b);if(dist>.7)A.push(s,v,Math.atan2(b.z-v.z,b.x-v.x),Math.min(.55,dist-.7));}}}return b.life>0;}
@@ -162,9 +166,10 @@ A.tickWorld=(s,dt)=>{
  })
  s.clones=s.clones.filter(q=>{
    const p=s.players[q.owner]
+   if(q.shvClone)return A.shvCloneTick(s,q,dt);
    if(q.pulsoFarol)return A.pulsoFarolTick(s,q,dt);
    if(q.terminal||q.genteNode)return true;
-   if(q.cannon){if(q.life<=0||q.hp<=0)return false;const target=A.targets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.dist(q,v)<=(A.ownerControls?.kitaa?.range??7)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0];q.cd=Math.max(0,q.cd-dt);if(target&&q.cd<=0){q.cd=A.ownerControls?.kitaa?.interval??1.5;s.drops.push({id:++s.seq,owner:p.id,x:target.x,z:target.z,fromX:q.x,fromZ:q.z,life:.65,duration:.65,r:1.45,damage:A.ownerControls?.kitaa?.damage??800,color:A.looks(22)[q.skin]?.color||'#bd65ff',cannon:true,skin:q.skin});}return true;}
+   if(q.cannon){if(q.life<=0||q.hp<=0)return false;const target=A.targets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.dist(q,v)<=(A.ownerControls?.kitaa?.range??7)*(q.boost?1.2:1)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0];q.cd=Math.max(0,q.cd-dt);if(target&&q.cd<=0){q.cd=(A.ownerControls?.kitaa?.interval??1.5)*(q.boost?.85:1);s.drops.push({id:++s.seq,owner:p.id,x:target.x,z:target.z,fromX:q.x,fromZ:q.z,life:.65,duration:.65,r:1.45,damage:A.ownerControls?.kitaa?.damage??800,color:A.looks(22)[q.skin]?.color||'#bd65ff',cannon:true,skin:q.skin});}return true;}
    if(p.dead||(q.life-=dt)<=0)return false
    const target=A.targets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.clear(s,q,v)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0]
    const dest=p.angle+(q.side===0?Math.PI:q.side*1.57)
@@ -324,7 +329,11 @@ A.modifyBasic65=(s,p,u,firstShot,firstDrop,mod)=>{
     b.duration=b.life=.63+.093*distance
   }else{
     b.vx*=speed;b.vz*=speed;b.life*=(mod.range||1)/speed
-    b.r*=mod.size||1;b.damage*=mod.damage||1
+    b.r*=mod.size||1;b.damage*=mod.damage||1;
+    if(b.sinalNeedle&&mod.needle){b.remaining*=mod.needle;b.life*=mod.needle;}
+    if(b.pulsoSpark&&mod.sparkHeal)b.pulsoHeal*=mod.sparkHeal;
+    if(b.shvMain&&mod.shvRocket)b.shvRocketBoost=mod.shvRocket;
+    if(b.felixComet){b.echoDamage*=mod.felixEcho||1;b.echoRadius*=mod.felixRadius||1;}
   }
   b.gear65=true
  }

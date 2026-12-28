@@ -46,7 +46,7 @@ function aether62(s,me,c,X,Z,k,w,H){
  c.save();c.lineCap='round';c.globalCompositeOperation='lighter'
  let budget=low?24:62
  for(const b of s.shots){
-  const x=X(b.x),y=Z(b.z)-.424*k
+  const x=X(b.x,b.z),y=Z(b.z,b.x)-.424*k
   if(!visible(x,y)||!(budget>0))continue
   budget--
   let p=s.players[b.owner],col=b.color||hue(p?.hero,p)
@@ -90,7 +90,7 @@ function aether62(s,me,c,X,Z,k,w,H){
  }
  for(const p of s.players){
   if(p.dead||p.bag||!actors?.[p.id]?.a.visible)continue
-  const x=X(p.x),y=Z(p.z),col=hue(p.hero,p),style=element(p)
+  const x=X(p.x,p.z),y=Z(p.z,p.x),col=hue(p.hero,p),style=element(p)
   if(!visible(x,y))continue
   const sin=Math.sin(p.angle),cos=Math.cos(p.angle)
   const cast=p.cast54,u63=cast?(t-cast.at)/.84:2
@@ -98,11 +98,11 @@ function aether62(s,me,c,X,Z,k,w,H){
    const u=u63,m=cast.boost?1.36:1,r=k*m*(.59+1.91*(1-(1-u)**3)),a=(1-u)**1.3
    const glow=cast.boost?'#fb9cff':hue(cast.id,p)
    const tile=({fire:6,water:7,ice:7,storm:1,venom:3,void:3,wind:2,blade:4,leaf:5})[kinds[cast.id]]??8
-   stamp(tile,x+cos*k*u,y-k*.48+sin*k*u*tilt,r*1.69,r*1.43,a*.82,p.angle+u*.6)
+   stamp(tile,x+cos*k*u,y-k*.48+sin*k*u*tilt,r*1.69,r*1.43,a*.37,p.angle+u*.6)
    ring(x,y,r,glow,a,2.8);ring(x,y,r*.95,'#ffefc9',a,1,p.angle-1.2,2.4)
-   if(!low){
-    for(let i=0;i<8;i++){
-     const theta=i*tau/8+u*2,px=x+r*Math.cos(theta),py=y+r*tilt*Math.sin(theta)
+   if(!low&&!signature88.designs[cast.id]){
+     for(let i=0;i<8;i++){
+      const theta=i*tau/8+u*2,px=x+r*Math.cos(theta),py=y+r*tilt*Math.sin(theta)
      ring(x,y,r*.79,glow,a,2,theta,.58)
      star(px,py-k*u*1.4,k*.19*a,glow,a);line(px,py,px,py-k*u*1.4,glow,1.4,a*.66)
     }
@@ -110,7 +110,7 @@ function aether62(s,me,c,X,Z,k,w,H){
    }
   }
   if(p.burn||p.poison||p.snBlackFire)stamp(p.poison||p.snBlackFire?3:0,x,y-k*.87,k*2.15,k*1.39,.52+.12*Math.sin(t*29),1.57)
-  if(p.burst>0&&!low){
+  if(p.burst>0&&!low&&!cast){
    const a=clamp(p.burst/.42),r=k*(4.8-3*a)
    stamp(style==='fire'?6:style==='ice'||style==='water'?7:8,x,y-.32*k,r,r*.89,a*.84,t*.84)
   }
@@ -133,7 +133,7 @@ function aether62(s,me,c,X,Z,k,w,H){
     if(u<.42){star(x1,y1,k*.52*power,'#fff3c6',power);fragments(x1,y1,k*.71,col,u/.42,p.id,low?3:9)}
    }
   }
-  if(p.burst>0||p.wake>0||p.rush>0||p.ultra){
+  if((p.burst>0&&!p.cast54)||p.wake>0||p.rush>0){
    const u=p.burst>0?clamp(1-p.burst/.42):.5+.14*Math.sin(t*6),radius=k*(p.burst>0?.65+2.25*(1-(1-u)**2):1.24)
    const a=1-u
    halo(x,y,radius*1.26,col,.37*a);ring(x,y,radius,col,a,k*.09)
@@ -149,7 +149,7 @@ function aether62(s,me,c,X,Z,k,w,H){
   }
  }
  for(const d of s.drops){
-  const x=X(d.x),y=Z(d.z),f=clamp(1-d.life/(d.duration||.62))
+  const x=X(d.x,d.z),y=Z(d.z,d.x),f=clamp(1-d.life/(d.duration||.62))
   if(!visible(x,y))continue
   if(d.superKind==='snSword'){
    const sy=y-k*(.4+8*(1-f*f))*.525
@@ -159,15 +159,15 @@ function aether62(s,me,c,X,Z,k,w,H){
    stamp(6,x,y-k*.5,k*3.25,k*3.25,.64,2*f)
   }else if(d.superKind==='snLightning')stamp(1,x,y-k*1.86,k*5.2,k*2,.91,1.57)
   else if(!d.superKind&&d.fromX!=null){
-   const px=X(d.fromX+(d.x-d.fromX)*Math.min(1,f/.45))
-   const py=Z(d.fromZ+(d.z-d.fromZ)*Math.min(1,f/.45))-k*(.83+(1-f)*.58+Math.sin(f*Math.PI)*6)*.525
+   const ix=d.fromX+(d.x-d.fromX)*Math.min(1,f/.45),iz=d.fromZ+(d.z-d.fromZ)*Math.min(1,f/.45);const px=X(ix,iz)
+   const py=Z(iz,ix)-k*(.83+(1-f)*.58+Math.sin(f*Math.PI)*6)*.525
    if(!d.numeral)stamp(8,px,py,k*1.23,k*1.82,.48,f*2)
   }
  }
  let hits=low?9:24
  for(const f of s.fx){
   if(f.time<=0||f.time>.36||hits<=0)continue
-  const x=X(f.x),y=Z(f.z)-.45*k
+  const x=X(f.x,f.z),y=Z(f.z,f.x)-.45*k
   if(!visible(x,y))continue
   hits--
   const u=clamp(1-f.time/.35),r=k*Math.min(2.1,Math.max(.63,f.n||1)),col=/^#[a-f\d]{6}$/i.test(f.color)?f.color:'#ffbd66'
