@@ -104,3 +104,64 @@ for(const [u,i] of [[ah,0],[ag,2]]){assert(A.ecosBegin(u.profile,ah.game,ah.game
 ah.game.winner=0;
 for(const [u,i] of [[ah,0],[ag,2]]){assert.equal(A.ecosRecord(u.profile,ah.game,ah.game.players[i],time).wins,1);assert(!A.ecosState(u.profile));}
 console.log('Ascensão: seleção de evento em equipe existente, duas contas aliadas, bots restantes e progresso independente.');
+
+// Social invites use the inviter's current team first (ordinary room codes keep
+// their prior fill order). Exercise the actual send/accept handlers and handshake.
+peers.clear();
+const ih=client('AIRA-HHHHH.IIIII'),codeGuest=client('AIRA-AAAAA.BBBBB'),a1=client('AIRA-BBBBB.CCCCC'),a2=client('AIRA-CCCCC.DDDDD'),a3=client('AIRA-DDDDD.EEEEE');
+function inviteFriends(host,guests){
+ const contacts=new Map(guests.map(g=>[g.profile.accountId,g]));
+ host.socialAction=()=>false;
+ host.send25=(pid,payload)=>{
+   const g=contacts.get(pid);assert(g,'invite target');
+   g.profile.socialInbox=[{...payload,from:host.profile.accountId,name:host.profile.name}];
+ };
+ vm.runInContext(social.slice(social.indexOf('const oldSocial25='),social.indexOf("window.addEventListener('pagehide'")),host);
+ for(const g of guests){
+   g.inbox25=()=>g.profile.socialInbox||[];
+   g.profile.socialInbox=[];g.saveClub=()=>{};g.refreshFriends57=()=>{};g.el=()=>null;g.page='friends';g.parseCode=x=>x;
+   vm.runInContext(social.slice(social.indexOf('function handleRequest57('),social.indexOf('const oldSocial25=')),g);
+ }
+ return g=>{
+   host.act('socialAction("s25team","'+g.profile.accountId+'")');
+   assert(host.room.invitedTeam702.has(g.profile.accountId));
+   g.act('handleRequest57(0,true)');flush();assert(g.room?.entered);
+   assert(!host.room.invitedTeam702.has(g.profile.accountId));
+   assert(!g.profile.socialInbox.length);
+ };
+}
+ih.act('openRoom(true,"'+code+'")');flush();
+codeGuest.act('openRoom(false,"'+code+'")');flush();
+assert.equal(codeGuest.room.me,1);
+const sendInvite=inviteFriends(ih,[a1,a2,a3]);
+a1.profile.items.push('hero:1');a1.profile.hero=1;sendInvite(a1);
+assert.equal(a1.room.me,2,'the first explicitly invited friend is allied');
+sendInvite(a2);assert.equal(a2.room.me,4,'the last own-side slot is preferred even when the hero conflicts');
+a2.act('sendPacket(room.uplink,{type:"ready"})');flush();
+assert(!ih.room.members.find(m=>m.id===4).ready,'duplicate heroes cannot mark ready');
+a2.profile.items.push('hero:2');a2.profile.hero=2;
+a2.act('sendPacket(room.uplink,{type:"member",member:A.member(profile)})');flush();
+assert.equal(ih.room.members.find(m=>m.id===4).hero,2);
+sendInvite(a3);assert.equal(a3.room.me,3,'the inviter side is full; opposing slot is permitted');
+assert.equal(A.teamHeroConflicts(ih.room.mode,ih.room.members).length,1+1,'opponent duplicate still requires correction');
+a3.profile.items.push('hero:3');a3.profile.hero=3;a3.act('sendPacket(room.uplink,{type:"member",member:A.member(profile)})');flush();
+assert.equal(A.teamHeroConflicts(ih.room.mode,ih.room.members).length,0);
+for(const g of [codeGuest,a1,a2,a3]){g.act('sendPacket(room.uplink,{type:"ready"})');flush()}
+ih.act('lobbyAction(room,0,"ready")');flush();
+assert(ih.game);assert.equal(ih.game.players.filter(p=>!p.bot).length,5);
+assert.equal(ih.game.players[0].team,ih.game.players[2].team);assert.equal(ih.game.players[0].team,ih.game.players[4].team);
+assert.notEqual(ih.game.players[0].team,ih.game.players[3].team);
+assert.equal(A.teamHeroConflicts(ih.game.mode,ih.game.players).length,0);
+
+// Survival duos have five teams: prefer the leader's actual switched team, not
+// team zero simply because the leader created the lobby.
+peers.clear();
+const dh=client('AIRA-GGGGG.XXXXX'),da=client('AIRA-YYYYY.ZZZZZ'),db=client('AIRA-JJJJJ.KKKKK');
+dh.mode=7;dh.act('openRoom(true,"'+code+'")');flush();
+dh.act('lobbyAction(room,0,"swap",3)');flush();assert.equal(dh.room.me,3);
+const duoInvite=inviteFriends(dh,[da,db]);
+da.profile.items.push('hero:1');da.profile.hero=1;duoInvite(da);assert.equal(da.room.me,8);
+duoInvite(db);assert.equal(db.room.me,0);
+assert.equal(A.team(7,dh.room.me),A.team(7,da.room.me));
+assert.notEqual(A.team(7,dh.room.me),A.team(7,db.room.me));
+console.log('Convites: envio/aceite reais, aliados antes de rivais, equipe cheia, troca de cor do anfitrião e Xunks únicos na partida.');

@@ -6,7 +6,7 @@ assert.deepEqual([...ids].sort((a,b)=>a-b),Array.from(A.rosterHeroes(),h=>h.id))
 for(const t of A.trios){assert.ok(t.members.length>0&&t.members.length<=3);assert.equal(t.next.length,3-t.members.length);for(const id of t.members)assert.equal(A.trioOf(id).key,t.key)}
 assert.deepEqual(Array.from(A.trioOf(0).members),[0,2,15]);
 assert.equal(A.trioOf(28).members.length,1);
-assert.equal(A.trioOf(35),null);assert.equal(A.trioOf(6).members.length,1);assert.notEqual(A.trioOf(27).key,A.trioOf(6).key);assert.equal(A.trioOf(27).members.length,1);
-assert.equal(A.trioSummary().missing,10);
+assert.equal(A.trioOf(35),null);assert.deepEqual(Array.from(A.trioOf(6).members),[6,27]);assert.equal(A.trioOf(27).key,A.trioOf(6).key);
+assert.equal(A.trioSummary().missing,7);
 assert.equal(A.trioSummary().members,38);
-console.log('Trios: cobertura completa de 38 Xunks, 16 grupos, 10 vagas futuras.');
+console.log('Trios: cobertura completa de 38 Xunks, 15 grupos, 7 vagas futuras.');

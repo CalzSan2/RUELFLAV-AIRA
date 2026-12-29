@@ -5,7 +5,7 @@ const make=(hero=34)=>{const s=A.create(6,0,[hero,1,0,0,0,0].map(hero=>({hero}))
 const step=(s,n,inputs=[])=>{for(let i=0;i<n;i++)A.step(s,inputs,1/60)};
 assert.equal(A.heroes.length,40);assert.equal(A.heroes[34].name,'SHV');assert.equal(A.looks(34).length,6);
 assert.deepEqual(Array.from(A.maintenanceHeroes),[]);
-const profile=A.profile();profile.coins=50000;profile.items.push('skin:7');profile.hero=7;A.roll(profile);assert.equal(profile.hero,7);assert(profile.items.includes('hero:7')&&profile.items.includes('skin:7'));
+const profile=A.profile();profile.coins=50000;profile.gems=10000;for(const id of [7,8,11])A.change(profile,'buy','hero:'+id);profile.items.push('skin:7');profile.hero=7;A.roll(profile);assert.equal(profile.hero,7);assert(profile.items.includes('hero:7')&&profile.items.includes('skin:7'));
 for(const hero of [7,8,11]){
  assert.equal(profile.items.filter(k=>k==='hero:'+hero).length,1)
  A.change(profile,'select',hero);assert.equal(A.member(profile).hero,hero)

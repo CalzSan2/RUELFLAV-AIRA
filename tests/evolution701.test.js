@@ -47,7 +47,7 @@ const bonus=A.profile()
 bonus.wild701=2
 assert(A.anoNovo702(bonus))
 assert.equal(bonus.wild701,8)
-A.useWild(bonus,11)
+bonus.gems=10000;A.change(bonus,'buy','hero:11');A.useWild(bonus,11)
 const savedBonus=JSON.parse(JSON.stringify(bonus))
 assert(!A.anoNovo702(savedBonus))
 assert.equal(savedBonus.wild701,7)
@@ -55,14 +55,14 @@ assert.equal(A.evoCount(savedBonus,11),1)
 assert(A.anoNovo702(A.profile()))
 const t=A.profile()
 // Exercita o caso em que só falta um Xunk na coleção.
-for(const id of A.trioLivre702)for(let i=0;i<6;i++)A.addFragment(t,id)
+t.gems=10000;for(const id of A.trioLivre702){A.change(t,'buy','hero:'+id);for(let i=0;i<6;i++)A.addFragment(t,id)};t.gems=0
 assert(!A.rollFragment(t,()=>.10))
 assert.equal(A.rollFragment(t,()=>.099999).hero,0)
 assert.equal(A.evoCount(t,0),1)
 assert.throws(()=>A.buyWild(t))
-t.gems=25000
+t.gems=10000
 A.buyWild(t)
-assert.equal(t.gems,20000)
+assert.equal(t.gems,8000)
 assert.throws(()=>A.useWild(t,19))
 assert.equal(t.wild701,1)
 for(let i=1;i<=5;i++){
@@ -109,7 +109,7 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
 // Baús do passe e do estoque também premiam a mesma conta apenas na abertura.
 const drop=A.rollFragment
 const account=A.profile()
-for(const id of A.trioLivre702)for(let i=0;i<6;i++)A.addFragment(account,id)
+account.gems=10000;for(const id of A.trioLivre702){A.change(account,'buy','hero:'+id);for(let i=0;i<6;i++)A.addFragment(account,id)}
 account.passXP=900
 account.ruinChests=1
 let rolls=0

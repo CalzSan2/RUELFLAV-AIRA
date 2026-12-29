@@ -37,12 +37,50 @@ for(const key of purchased){
 }
 const persisted=JSON.parse(JSON.stringify(p));
 assert(persisted.items.includes(legacy.key));assert.deepEqual(persisted.casinoHistory,[legacy]);
-assert.equal(A.impacts.length,12);
-for(let i=6;i<=11;i++){
+assert.equal(A.impacts.length,32);
+const oldNames=['Padrão','Neon','Nevasca','Meteoro','Natureza','Supernova','Aurora','Maré','Florada','Fogo Dracônico','Cometa','Prisma'];
+assert.deepEqual(Array.from(A.impacts.slice(0,12),d=>d.name),oldNames);
+let dealt;
+for(let i=6;i<=31;i++){
  const battle=A.create(6,0,[{hero:0,effect:i},{hero:1}]);battle.walls=[];battle.loot67=[];battle.bushes=[];
  const a=battle.players[0],b=battle.players.find(q=>q.team!==a.team);
  Object.assign(a,{level:1,effect:i,shield:0,spawnShield:0});Object.assign(b,{shield:0,spawnShield:0,dash:0});
  A.hit(battle,b,a,1000,{});const marker=battle.fx.find(f=>f.style===i);
  assert.ok(marker&&marker.color===A.impacts[i].color);
+ if(dealt===undefined)dealt=a.damage;else assert.equal(a.damage,dealt,'impact is cosmetic only');
 }
-console.log('Loja OK • presente diário, ofertas pessoais, cosméticos antigos e impactos');
+const fxProfile=A.profile();fxProfile.coins=100000;
+const appearance=new Set(),icons=new Set();
+const fs=require('node:fs'),vm=require('node:vm');
+const iconContext=vm.createContext({A,document:{body:{insertAdjacentHTML(){}}}});
+vm.runInContext(fs.readFileSync('game/js/icons.js','utf8'),iconContext);
+const motion=fs.readFileSync('game/js/motion.js','utf8');
+const fxContext=vm.createContext({A,settings:{quality:'Alta'}});
+vm.runInContext(motion.slice(motion.indexOf('function animateImpact('),motion.indexOf('function meleeMode(')),fxContext);
+const snapshots=require('../game/js/net-snapshot');
+for(let id=12;id<=31;id++){
+ const def=A.impacts[id],key='effect:'+id,offer=A.offers.find(o=>o[0]===key);
+ assert(offer&&offer[1]>0&&offer[2]==='coins');const balance=fxProfile.coins;
+ A.change(fxProfile,'buy',key);assert.equal(fxProfile.coins,balance-offer[1]);
+ A.change(fxProfile,'equip',key);assert.equal(fxProfile.effect,id);
+ assert.throws(()=>A.change(fxProfile,'buy',key));assert.equal(fxProfile.coins,balance-offer[1]);
+ assert.equal(JSON.parse(JSON.stringify(fxProfile)).effect,id);
+ const svg=vm.runInContext('icon('+JSON.stringify(def.icon)+')',iconContext);
+ assert(svg.includes(def.icon));assert(!icons.has(svg));icons.add(svg);
+ const marker={style:id,id:151,x:5,z:4,n:1.15,time:.2,color:def.color};
+ const signature=[];
+ for(const low of [false,true])for(const t of [0,.15,.45,.8,.99]){
+  const particles=[];assert(A.impactParticles702(marker,t,low,(...v)=>particles.push(v)));
+  assert(particles.length>=4&&particles.length<=(low?6:12));
+  for(const [i,k,c,...v] of particles){assert(Number.isInteger(i));assert(['gem','box','orb','cone','cyl'].includes(k));assert(/^#[a-f0-9]{6}$/i.test(c));assert(v.every(Number.isFinite));assert(v.slice(3,6).every(n=>n>0));}
+  if(!low){signature.push(JSON.stringify(particles.map(([i,k,c,...p])=>[k,...p])))}
+ }
+ const combined=signature.join('|');assert(!appearance.has(combined));appearance.add(combined);
+ assert.notEqual(signature[0],signature[4],'animation evolves over time');
+ const seen=[];const object=(key,k,c,x,y,z,r,flat)=>{const row={key,k,c,x,y,z,r,flat};seen.push(row);return {scale:{set(...s){row.scale=s}},rotation:{set(...s){row.rot=s}}}};
+ fxContext.animateImpact(marker,object);assert.equal(seen.length,def.count);
+ assert(seen.every(q=>q.key.startsWith('newImpact702-151-')&&q.scale.length===3&&q.rot.length===3));
+ const g={players:[],fx:[marker]};assert.equal(snapshots.normalize(g).fx[0].style,id);
+}
+assert.equal(appearance.size,20);assert.equal(icons.size,20);
+console.log('Loja OK • presente diário, ofertas pessoais, cosméticos antigos, 20 impactos únicos compráveis/equipáveis e efeitos visuais sem alterar dano.');

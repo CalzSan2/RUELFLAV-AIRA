@@ -2,7 +2,9 @@
 const assert=require('node:assert/strict')
 const {A}=require('../battle-engine').createEngine()
 const p=A.roll(A.profile())
+p.gems=10000;
 for(const id of [7,8,11]){
+ assert(!p.items.includes('hero:'+id));A.change(p,'buy','hero:'+id);
  assert(p.items.includes('hero:'+id))
  A.change(p,'select',id)
  assert.equal(p.hero,id)
