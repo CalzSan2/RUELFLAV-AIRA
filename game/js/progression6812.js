@@ -16,13 +16,43 @@
  function add(o,k,d){const row=o[k]??={played:0,wins:0,kills:0,points:0};for(const x of Object.keys(d))row[x]=num(num(row[x])+d[x]);}
  function tally(stats,s,v,season){const d=roundStats(s,v);add(stats.hero,v.hero,d);add(stats.mode,s.mode,d);add(stats.season,season,d);for(const k of Object.keys(stats.season).sort((a,b)=>+b-+a).slice(6))delete stats.season[k]}
  const stats=()=>({hero:{},mode:{},season:{}});
- const levels=[{goal:150,coins:150},{goal:300,coins:300},{goal:700,chests:1},{goal:1200,coins:650},{goal:2200,gems:30},{goal:4000,chests:2}];
+ const levels=[{goal:500,coins:300},{goal:1000,coins:500,chests:1},{goal:2000,gems:80,chests:1},{goal:2300,coins:900,xp:250},{goal:4000,gems:180,chests:2},{goal:6500,coins:1200,chests:2,final:true}];
+ A.masterAvatar702=id=>'masterAvatar'+id;
+ // Títulos antigos eram liberados automaticamente aos 300 pontos. A migração
+ // ocorre uma vez, para não retirar títulos conquistados antes da atualização.
+ A.migrateMaster702=p=>{
+   if(p.masterTitlesVersion702===1)return false;
+   const old=new Set(Array.isArray(p.masterTitles702)?p.masterTitles702:[]);
+   for(const h of A.heroes)if(validHero(h.id)&&(p.items.includes('hero:'+h.id)||p.heroicoReview702?.archived?.includes(h.id))&&(num(p.training?.[h.id]?.mastery)>=300||p.title===h.id))old.add(h.id);
+   p.masterTitles702=[...old];p.masterTitlesVersion702=1;return true;
+ };
+ A.masterTitle702=(p,id)=>validHero(id)&&p.items.includes('hero:'+id)&&(p.masterTitles702?.includes(id)||p.masterTitlesVersion702!==1&&num(p.training?.[id]?.mastery)>=300);
+ A.masterFinal702=(p,id)=>Array.isArray(p.masterFinal702)&&p.masterFinal702.includes(id);
+ for(const h of A.heroes)if(validHero(h.id))A.labels[A.masterAvatar702(h.id)]='de maestria '+h.name;
+ const previousAward=A.award;
+ A.award=(p,s,v)=>{
+   if(!noRewards(s)&&v&&!v.bot&&!v.bench)A.migrateMaster702(p);
+   const medal=previousAward(p,s,v);
+   // O novo título é concedido no resgate final, não no meio de uma partida.
+   return {...medal,title:false};
+ };
  A.masterLevels6812=levels;
  function give(p,r){for(const [field,value] of [['coins',r.coins],['gems',r.gems],['ruinChests',r.chests],['xp',r.xp],['passXP',r.xp]])if(value)p[field]=(Number(p[field])||0)+value;}
- function rewardName(r){return [r.coins&&r.coins+' ouro',r.gems&&r.gems+' Vandais',r.chests&&r.chests+' Baú(s) RVM',r.xp&&r.xp+' XP'].filter(Boolean).join(' + ')}
+ function rewardName(r){return [r.coins&&r.coins+' ouro',r.gems&&r.gems+' Vandais',r.chests&&r.chests+' Baú(s) RVM',r.xp&&r.xp+' XP',r.final&&'Avatar + título do Xunk'].filter(Boolean).join(' + ')}
  A.claimMaster6812=(p,id,t)=>{
    if(!validHero(id)||!p.items.includes('hero:'+id)||!Number.isInteger(t)||!levels[t]||num(p.training?.[id]?.mastery)<levels[t].goal)return false;
-   const d=state(p).masterClaims[id]??=[];if(d.includes(t))return false;d.push(t);give(p,levels[t]);return true;
+   A.migrateMaster702(p);
+   const d=state(p).masterClaims[id]??=[],level=levels[t];
+   const newClaim=!d.includes(t),final=!!level.final&&!A.masterFinal702(p,id);
+   if(!newClaim&&!final)return false;
+   if(newClaim){d.push(t);give(p,level)}
+   if(final){
+     (p.masterFinal702??=[]).push(id);
+     if(!p.masterTitles702.includes(id))p.masterTitles702.push(id);
+     const key='avatar:'+A.masterAvatar702(id);
+     if(!p.items.includes(key))p.items.push(key);
+   }
+   return true;
  };
  const clanMissions=[{goal:6,personal:1,key:'games',name:'Unidos em campo',coins:250},{goal:12,personal:2,key:'wins',name:'Uma bandeira, muitas vitórias',chests:1},{goal:40,personal:5,key:'kills',name:'Força coletiva',xp:350,coins:350}];
  A.clanMissions6812=clanMissions;
@@ -60,9 +90,9 @@
    {mode:2,maps:[0,3,13]},{mode:3,maps:[1,4,14]},{mode:5,maps:[2,5,15]},{mode:18,maps:[6,7,16]},{mode:19,maps:[0,8,17]},{mode:13,maps:[2,4,18]}
  ];
  A.weekCircuit6812=(now=Date.now())=>{const id=currentWeek(now),t=tracks[((id%tracks.length)+tracks.length)%tracks.length];return {id,mode:t.mode,maps:t.maps.filter(i=>A.maps[i]),end:((id+1)*7-3)*86400000+10800000}};
- const circuitState=(p,id=currentWeek())=>{const d=state(p).circuit;if(!d[id])d[id]={games:0,wins:0,maps:[],claimed:false};return d[id]};
- A.circuitProgress6812=circuitState;
- A.claimCircuit6812=p=>{const d=circuitState(p);if(d.claimed||d.games<3||d.maps.length<2)return false;d.claimed=true;give(p,{coins:350,xp:250,chests:1});return true};
+ // Circuito semanal encerrado. Consulte o histórico sem criar entradas novas.
+ A.circuitProgress6812=(p,id=currentWeek())=>p.progression6812?.circuit?.[id]||{games:0,wins:0,maps:[],claimed:false};
+ A.claimCircuit6812=()=>false;
  const seen=new WeakMap(),baseFinish=A.finish;
  A.finish=(p,s,v)=>{
    if(noRewards(s))return {xp:0,coins:0,trophies:0};
@@ -81,9 +111,6 @@
    }
    const c=clanFor(p);
    if(c){c.self.xp=num(c.self.xp)+(won?65:35)+Math.min(20,num(v.kills))*3;c.self.games++;c.self.wins+=+won;c.self.kills+=num(v.kills,500);if(typeof notifyMember57==='function'&&typeof profile!=='undefined'&&p===profile)syncProgressClan();}
-   const e=A.weekCircuit6812();if(s.mode===e.mode&&e.maps.includes(s.map)){
-     const r=circuitState(p,e.id);r.games++;r.wins+=+won;if(!r.maps.includes(s.map))r.maps.push(s.map);
-   }
    return loot;
  };
  const baseTasks=A.tasks;
@@ -101,6 +128,7 @@
  };
  // UI/peer hooks are loaded only in the game browser; pure functions above run in tests.
  if(typeof window==='undefined'||typeof pages==='undefined')return;
+ if(A.migrateMaster702(profile))A.save('profile',profile);
  function syncProgressClan(request=false,target=null){
    const d=clanFor(profile);if(!d)return;
    const ids=target?[target]:Object.keys(d.roster).filter(id=>id!==profile.accountId);
@@ -124,30 +152,58 @@
  };
  const card=(label,n,goal,award,action,enabled,claimed)=>'<article class="journeyCard6812"><small>'+esc(label)+'</small><h3>'+num(n).toLocaleString('pt-BR')+' / '+goal+'</h3>'+progress(Math.min(n,goal),goal)+'<footer><b>'+esc(rewardName(award))+'</b>'+button(action,claimed?'✓ Recebido':enabled?'Resgatar':'Em curso','btn hot',claimed||!enabled)+'</footer></article>';
  const section=(title,sub,html)=>'<section class="journey6812"><header><small>JORNADA • AIRA</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></header>'+html+'</section>';
- const nav='<div class="journeyNav6812">'+[['journeyMaster6812','Maestria'],['journeyRank6812','Rankings'],['journeyWeek6812','Circuito semanal'],['journeyClan6812','Nível do clã']].map(([k,n])=>button(k,n,'btn')).join('')+'</div>';
+ const nav='<div class="journeyNav6812">'+[['journeyRank6812','Rankings'],['journeyClan6812','Nível do clã']].map(([k,n])=>button(k,n,'btn')).join('')+'</div>';
  function save(){A.save('profile',profile);home()}
  let masterId=profile.hero,rankKind='hero',rankValue=String(profile.hero),rankNet=false,rankRequest=0;
  function masterPage(){
    if(!A.collectionHeroes(profile).some(h=>h.id===masterId))masterId=profile.hero;
    const h=A.heroes[masterId],m=num(profile.training?.[masterId]?.mastery),claims=state(profile).masterClaims[masterId]||[];
-   panel('journeyMaster6812','Maestria dos Xunks',section(h.name,'Maestria individual • títulos existentes continuam aos 300 pontos. Recompensas são cosméticas ou recursos, sem alterar poderes.',nav+'<div class="journeyHero6812">'+xunkPortrait(h.id,profile.skins[h.id]||0)+'<div><label for="journeyHero6812">Escolha seu Xunk</label><select id="journeyHero6812">'+A.collectionHeroes(profile).map(x=>'<option value="'+x.id+'"'+(x.id===h.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select><h3>'+m.toLocaleString('pt-BR')+' pontos de maestria</h3></div></div><div class="journeyGrid6812">'+levels.map((r,i)=>card(['Bronze','Prata','Ouro','Diamante','Mítico','Lenda'][i],m,r.goal,r,'journeyMasterClaim6812:'+i,m>=r.goal,claims.includes(i))).join('')+'</div>'));
-   el('journeyHero6812').onchange=e=>{masterId=+e.target.value;masterPage()};
+   const final=A.masterFinal702(profile,masterId),max=levels.at(-1).goal,format=n=>n.toLocaleString('pt-BR');
+   const oldTrack=document.querySelector('.masterTrack703'),oldScroll=oldTrack?.scrollLeft??0;
+   const ranks=['Bronze','Prata','Ouro','Diamante','Mítico','Lenda'];
+   const colors=['#eea16c','#b5d5f5','#ffd269','#62e7ff','#d498ff','#ffac48'];
+   const next=levels.findIndex(r=>m<r.goal),stage=next<0?levels.length:next;
+   const eligible=i=>m>=levels[i].goal,received=i=>claims.includes(i)&&(!levels[i].final||final);
+   const rewards=(r,i)=>{
+     const row=(symbol,value,label)=>'<span class="masterLoot703">'+icon(symbol)+'<b>'+format(value)+'</b><small>'+label+'</small></span>';
+     const oldFinal=r.final&&claims.includes(i);
+     return (oldFinal?'':[
+       r.coins&&row('coin',r.coins,'Ouro'),r.gems&&row('gem',r.gems,'Vandais'),
+       r.chests&&row('chest',r.chests,'Baú RVM'),r.xp&&row('star',r.xp,'XP')].filter(Boolean).join(''))+
+       (r.final?'<span class="masterLoot703 masterExclusive703">'+icon(A.masterAvatar702(h.id))+'<b>Avatar</b><small>+ título</small></span>':'');
+   };
+   const medal=(i)=>'<span class="masterMedalArt703"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="masterShield703" d="M32 3 55 15 55 43 32 61 9 43 9 15Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" opacity=".8" d="M32 9 49 19 49 40 32 53 15 40 15 19Z"/><path fill="currentColor" d="'+(i===5?'M16 21 24 29 32 15 40 29 48 21 44 43H20Z':'M32 14 37 24 48 26 40 34 42 46 32 40 22 46 24 34 16 26 27 24Z')+'"/><text x="32" y="56" text-anchor="middle" fill="currentColor" font-size="7" font-weight="900">'+['I','II','III','IV','V','VI'][i]+'</text></svg></span>';
+   const cards=levels.map((r,i)=>{
+     const got=received(i),ready=eligible(i),start=levels[i-1]?.goal||0,pct=Math.max(0,Math.min(100,100*(m-start)/(r.goal-start)));
+     const stateLabel=got?'RECEBIDO':ready?'DISPONÍVEL':i===next?'EM PROGRESSO':'BLOQUEADO';
+     return '<article class="masterTier703 '+(got?'got703':ready?'ready703':i===next?'next703':'locked703')+(r.final?' final703':'')+'" style="--tier:'+colors[i]+';--tier-progress:'+pct.toFixed(1)+'%"><div class="masterTrackNode703">'+medal(i)+'<span>'+ranks[i]+'</span></div><div class="masterRewardCard703"><small class="masterState703">'+stateLabel+'</small><h3>'+format(r.goal)+' <small>PTS</small></h3><div class="masterMini703"><i></i></div><div class="masterLootGrid703">'+rewards(r,i)+'</div>'+button('journeyMasterClaim6812:'+i,got?'✓ Recebido':ready?'Resgatar':'🔒 Bloqueado','masterClaim703 '+(ready&&!got?'masterReadyBtn703':''),got||!ready)+'</div></article>';
+   }).join('');
+   const selector='<label class="masterSelect703">XUNK SELECIONADO<select id="journeyHero6812">'+A.collectionHeroes(profile).map(x=>'<option value="'+x.id+'"'+(x.id===h.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>';
+   const heroArt=xunkPortrait(h.id,profile.skins[h.id]||0,A.evolved?.(profile,h.id));
+   const banner='<header class="masterBanner703" style="--hero-tone:'+h.color+'"><div class="masterHero703">'+heroArt+'</div><div class="masterInfo703"><span class="masterEyebrow703">PROGRESSÃO INDIVIDUAL • CAMINHO DA LENDA</span><h2>'+esc(h.name)+'</h2>'+selector+'<div class="masterOverall703"><div><b>'+format(m)+' <small>PONTOS</small></b><span>'+format(max)+' · META FINAL</span></div><div class="masterOverallBar703"><i style="width:'+Math.min(100,m/max*100).toFixed(1)+'%"></i></div><p>'+(next<0?'Todos os patamares alcançados.':format(Math.max(0,levels[next].goal-m))+' pontos até '+ranks[next])+' • '+levels.filter((_,i)=>received(i)).length+'/6 recompensas recebidas</p></div></div><div class="masterRankBadge703" style="--tier:'+colors[Math.max(0,stage-1)]+'">'+medal(Math.max(0,stage-1))+'<small>'+(stage?ranks[stage-1]:'ASPIRANTE')+'</small><b>'+stage+' / 6</b></div></header>';
+   const finalPrize='<footer class="masterPrize703"><div class="masterPrizeIcon703">'+icon(A.masterAvatar702(h.id))+'</div><div><small>PRÊMIO EXCLUSIVO • '+format(max)+' PONTOS</small><h3>'+esc(A.titles[h.id]||h.name)+'</h3><p>Avatar de '+esc(h.name)+' + seu título de maestria.</p></div><div class="masterPrizeActions703">'+(final?button('equip:avatar:'+A.masterAvatar702(h.id),profile.avatar===A.masterAvatar702(h.id)?'✓ Avatar em uso':'Equipar avatar','btn',profile.avatar===A.masterAvatar702(h.id))+button('title:'+h.id,profile.title===h.id?'✓ Título em uso':'Equipar título','btn hot',profile.title===h.id):'<span>🔒 Complete o último patamar e resgate.</span>')+'</div></footer>';
+   panel('journeyMaster6812','Maestria dos Xunks','<section class="masteryPanel703">'+banner+'<div class="masterTrackHeader703"><h3>Trilha de recompensas</h3><span>Progresso permanente • 6 patamares</span></div><div class="masterTrack703" role="region" aria-label="Trilha da maestria" tabindex="0">'+cards+'</div>'+finalPrize+'</section>');
+   const track=document.querySelector('.masterTrack703');if(track)track.scrollLeft=oldScroll;
+   el('journeyHero6812').onchange=e=>{masterId=+e.target.value;masterPage();const t=document.querySelector('.masterTrack703');if(t)t.scrollLeft=0};
  }
  function clanPage(){
-   const d=A.clanSummary6812(profile);if(!d)return panel('clanJourney6812','Nível do clã',section('Crie ou entre em um clã','O progresso coletivo é calculado a partir das contribuições recebidas dos membros atuais.',nav+button('club','Abrir Comunidade','btn hot')));
-   const claims=state(profile).clanClaims;
-   panel('clanJourney6812','Nível do clã',section(profile.clan,'Contribuições compartilhadas P2P entre membros conectados. Não é uma classificação global verificada; sincronize quando seus colegas estiverem online.',nav+'<div class="journeyLevel6812"><div><small>NÍVEL DO CLÃ</small><h2>'+d.level+'</h2></div><div><b>'+d.total.xp.toLocaleString('pt-BR')+' XP coletivo</b>'+progress(d.total.xp%1000,1000)+'<small>'+d.synced+' contribuições locais/recebidas • '+d.self.xp+' XP próprio</small></div>'+button('journeyClanSync6812','Sincronizar membros','btn hot')+'</div><div class="journeyGrid6812">'+clanMissions.map((m,i)=>card(m.name+' • Sua meta: '+m.personal+' ('+d.self[m.key]+')',d.total[m.key],m.goal,m,'journeyClanClaim6812:'+i,d.total[m.key]>=m.goal&&d.self[m.key]>=m.personal,!!claims[currentWeek()+':'+i])).join('')+'</div><small>Missões reiniciam segunda-feira às 0h de Brasília. Um resgate por conta/objetivo a cada semana, mesmo ao trocar de clã.</small>'));
- }
- function weekPage(){
-   const e=A.weekCircuit6812(),r=circuitState(profile,e.id);
-   panel('journeyWeek6812','Circuito semanal',section('Circuito • '+A.mode(e.mode).name,'Evento independente. Partidas do modo e arenas da semana contam também em equipe; solo sorteia dentro da rota. Não interrompe os eventos exclusivos.',nav+'<div class="journeyLevel6812"><div><small>ROTA DA SEMANA</small><h3>'+A.mode(e.mode).name+'</h3></div><div>'+e.maps.map(i=>'<span class="journeyMap6812">'+esc(A.maps[i].name)+'</span>').join('')+'</div>'+button('journeyWeekPlay6812',room?.party?'Selecionar modo semanal (equipe)':'Jogar circuito (solo)','btn hot',!!room?.party&&!room.host)+'</div><div class="journeyGrid6812">'+card('Complete 3 partidas e visite 2 arenas • '+r.maps.length+'/2 arenas',r.games,3,{coins:350,xp:250,chests:1},'journeyWeekClaim6812',r.games>=3&&r.maps.length>=2,r.claimed)+'</div><small>Virada: '+new Date(e.end).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Brasília).</small>'));
- }
- function weekPlay(){
-   if(room?.party&&!room.live&&!room.ecos){if(!room.host)return toast('Somente o líder escolhe o modo.');return click('mode:'+A.weekCircuit6812().mode)}
-   if(room||activeGame||queueRun||soloRankSpin)return toast('Saia da sala ou partida antes de iniciar o circuito.');
-   const e=A.weekCircuit6812(),r=circuitState(profile,e.id),remaining=e.maps.filter(i=>!r.maps.includes(i)),pool=remaining.length?remaining:e.maps,chosen=pool[Math.floor(Math.random()*pool.length)];
-   if(!Number.isInteger(chosen))return toast('Arena indisponível.');
-   online=false;ranked=false;topoMode=false;mode=e.mode;soloRankSpin=true;showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;if(A.weekCircuit6812().id!==e.id)return weekPage();map=chosen;const g=A.configure(A.create(mode,map,[A.member(profile)]),{});g.weekCircuit6812=e.id;startGame(g,0)});
+   const d=A.clanSummary6812(profile),fmt=n=>Math.max(0,Math.floor(Number(n)||0)).toLocaleString('pt-BR');
+   if(!d)return panel('clanJourney6812','Nível do clã','<section class="clanJourney703"><div class="clanEmptyJourney703"><span>'+icon('crown')+'</span><small>JORNADA COLETIVA</small><h2>Uma bandeira para conquistar.</h2><p>Crie ou entre em um clã para somar XP com os membros e resgatar recompensas semanais.</p>'+button('club','Abrir Comunidade','btn hot')+button('journeyRank6812','Rankings','btn')+'</div></section>');
+   const claims=state(profile).clanClaims,xp=d.total.xp%1000,nextXP=1000-xp;
+   const stat=(sym,label,value,caption)=>'<article class="clanProgressStat703">'+icon(sym)+'<div><small>'+label+'</small><strong>'+fmt(value)+'</strong><span>'+caption+'</span></div></article>';
+   const header='<header class="clanProgressBanner703"><div class="clanLevelBadge703">'+icon('crown')+'<small>NÍVEL</small><strong>'+fmt(d.level)+'</strong></div><div class="clanProgressInfo703"><span class="clanEyebrow703">JORNADA DO CLÃ • UMA SÓ BANDEIRA</span><h2>'+esc(profile.clan)+'</h2><b>'+fmt(d.total.xp)+' XP coletivo</b><div class="clanXP703"><i style="width:'+Math.min(100,xp/10).toFixed(1)+'%"></i></div><small>'+fmt(xp)+' / 1.000 XP no nível • '+fmt(nextXP)+' para o próximo nível</small></div><div class="clanSync703"><small>CONTRIBUIÇÕES CONHECIDAS</small><strong>'+fmt(d.synced)+'</strong><span>'+fmt(d.self.xp)+' XP próprio</span>'+button('journeyClanSync6812','Sincronizar membros','btn hot')+'</div></header>';
+   const stats='<div class="clanProgressStats703">'+stat('flag','PARTIDAS',d.total.games,'nesta semana')+stat('trophy','VITÓRIAS',d.total.wins,'nesta semana')+stat('swords','ABATES',d.total.kills,'nesta semana')+'</div>';
+   const missions=clanMissions.map((m,i)=>{
+     const n=d.total[m.key],personal=d.self[m.key],done=!!claims[currentWeek()+':'+i],ready=n>=m.goal&&personal>=m.personal;
+     const p=(v,t)=>Math.min(100,v/t*100).toFixed(1)+'%';
+     const prize='<div class="clanMissionLoot703">'+[
+       m.coins&&icon('coin')+'<b>'+fmt(m.coins)+' ouro</b>',
+       m.chests&&icon('chest')+'<b>'+fmt(m.chests)+' Baú RVM</b>',
+       m.xp&&icon('star')+'<b>'+fmt(m.xp)+' XP</b>'
+     ].filter(Boolean).map(t=>'<span>'+t+'</span>').join('')+'</div>';
+     return '<article class="clanMission703 '+(done?'claimed703':ready?'ready703':'')+'"><header><span>'+icon(['flag','trophy','swords'][i])+'</span><div><small>MISSÃO '+String(i+1).padStart(2,'0')+'</small><h4>'+esc(m.name)+'</h4></div><b>'+(done?'RECEBIDO':ready?'PRONTO':'EM CURSO')+'</b></header><div class="clanMissionMetric703"><div><small>META DO CLÃ</small><strong>'+fmt(n)+' / '+fmt(m.goal)+'</strong></div><div class="clanMissionBar703"><i style="width:'+p(n,m.goal)+'"></i></div></div><div class="clanMissionMetric703"><div><small>SUA CONTRIBUIÇÃO</small><strong>'+fmt(personal)+' / '+fmt(m.personal)+'</strong></div><div class="clanMissionBar703 self703"><i style="width:'+p(personal,m.personal)+'"></i></div></div>'+prize+button('journeyClanClaim6812:'+i,done?'✓ Recebido':ready?'Resgatar':'Em curso','btn '+(ready&&!done?'hot':''),done||!ready)+'</article>';
+   }).join('');
+   panel('clanJourney6812','Nível do clã','<section class="clanJourney703">'+header+stats+'<div class="clanMissionHeader703"><div><small>SEMANA ATUAL</small><h3>Missões coletivas</h3></div>'+button('journeyRank6812','Ver rankings','btn')+'</div><div class="clanMissionGrid703">'+missions+'</div><footer class="clanProgressNote703"><p>Reinício na segunda-feira às 0h de Brasília. Um resgate por conta e objetivo a cada semana, mesmo ao trocar de clã.</p><small>Contribuições de membros conectados e histórico sincronizado P2P. Não é uma classificação global verificada.</small></footer></section>');
  }
  function observedRows(kind,value){
    const d=state(profile),rows=[];
@@ -171,7 +227,7 @@
      }catch{if(token===rankRequest&&page==='journeyRank6812')el('journeyRankScope6812').textContent='Ranking online indisponível. Histórico observado neste perfil; instale a migração opcional do jogo.'}
    }
  }
- pages.journeyMaster6812=masterPage;pages.journeyRank6812=rankPage;pages.journeyWeek6812=weekPage;pages.journeyClan6812=clanPage;
+ pages.journeyMaster6812=masterPage;pages.journeyRank6812=rankPage;pages.journeyClan6812=clanPage;
  function appendNav(selector,buttons=nav){const node=document.querySelector(selector);if(node&&!node.querySelector('.journeyNav6812'))node.insertAdjacentHTML('afterbegin',buttons)}
  const origCenter=center;center=function(...a){const r=origCenter(...a);appendNav('#modal .content');return r};pages.center=center;
  const origAccount=account;account=function(...a){const r=origAccount(...a);appendNav('#modal .page58');return r};pages.profile=account;
@@ -185,16 +241,29 @@
    panel('missions','Missões',section('Centro de desafios','Diárias renovam à 0h. Semanais renovam na segunda-feira, horário de Brasília.',nav+'<div class="journeySummary6812"><div><small>DIÁRIAS</small><h2>'+count(daily)+' / '+daily.length+'</h2>'+progress(count(daily),daily.length)+'</div><div><small>SEMANAIS</small><h2>'+count(weekly)+' / '+weekly.length+'</h2>'+progress(count(weekly),weekly.length)+'</div><div><small>RECOMPENSAS PRONTAS</small><h2>'+ready.length+'</h2>'+button('claimAll58','Resgatar tudo','btn hot',!ready.length)+'</div></div>'+tabs58('missions',['Todas','Diárias','Semanais','Outras','Prontas'])+'<div class="journeyGrid6812">'+(cards||'<p>Sem desafios nesta aba.</p>')+'</div>'));
  };pages.missions=missions;
  const origClub=club;club=function(...a){const r=origClub(...a);appendNav('#modal .clanView57','<div class="journeyNav6812">'+button('journeyClan6812','Níveis e missões do clã','btn hot')+button('journeyRank6812','Rankings','btn')+'</div>');return r};pages.club=club;
- const origModes=modes;modes=function(...a){const r=origModes(...a);if(!modeGroup||modeGroup==='Eventos'){const tile=document.querySelector('#modal .modes59 .filters54');tile?.insertAdjacentHTML('afterend','<div class="journeyNav6812">'+button('journeyWeek6812','Circuito semanal • '+A.mode(A.weekCircuit6812().mode).name,'btn hot')+'</div>')}return r};pages.modes=modes;
  const origTraining=training;training=function(...a){const r=origTraining(...a);const node=document.querySelector('#modal .master57');node?.insertAdjacentHTML('beforeend',button('journeyMasterFor6812:'+trainingId,'Ver patamares e recompensas','btn'));return r};
+ // The shortcut creates a normal room; after connection, show the existing
+ // Friends page, so the user can choose the recipient explicitly.
+ const origWaiting=waiting;waiting=function(s){
+   const r=origWaiting(s);
+   if(s===room&&s.host&&s.party&&s.entered&&!s.live&&s.inviteFromLobby702){
+     delete s.inviteFromLobby702;
+     socialStart25();friendsMenu();
+     if(friendTab57!=='people'){friendTab57='people';friendsMenu()}
+   }
+   return r;
+ };
  const origClick=click;click=async function(cmd){
    const [key,v]=cmd.split(':');
+   if(key==='inviteLobby702'){
+     if(room||activeGame||queueRun||soloRankSpin)return toast('Aguarde a sala ou a partida atual.');
+     topoMode=false;openRoom(true,makeCode());if(room?.host)room.inviteFromLobby702=true;return;
+   }
    if(key==='journeyMasterFor6812'){masterId=+v;return masterPage()}
    if(key==='journeyMasterClaim6812'){if(A.claimMaster6812(profile,masterId,+v)){save();toast('Recompensa de maestria recebida!')}return masterPage()}
    if(key==='journeyClanClaim6812'){if(A.claimClan6812(profile,+v)){save();toast('Recompensa do clã recebida!')}return clanPage()}
    if(key==='journeyClanSync6812'){syncProgressClan(true);toast('Solicitação enviada aos membros online.');return clanPage()}
-   if(key==='journeyWeekPlay6812')return weekPlay();
-   if(key==='journeyWeekClaim6812'){if(A.claimCircuit6812(profile)){save();toast('Recompensa do circuito recebida!')}return weekPage()}
+   if(['journeyWeek6812','journeyWeekPlay6812','journeyWeekClaim6812'].includes(key))return toast('O Circuito semanal foi encerrado.');
    if(key==='journeyRankKind6812'&&['hero','mode','season'].includes(v)){rankKind=v;rankValue=rankKind==='hero'?String(profile.hero):rankKind==='season'?String(profile.season.period):String(mode);return rankPage()}
    if(key==='journeyRankNet6812'){rankNet=!rankNet;return rankPage()}
    return origClick(cmd)

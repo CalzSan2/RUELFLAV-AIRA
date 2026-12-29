@@ -1,0 +1,29 @@
+AIRA 7.0.3 — REVISADA
+Atualização baseada no AIRA-7.0.2-Protein-Jogo-Completo.zip (35.451.041 bytes).
+
+INSTALAÇÃO
+- Patch: extraia por cima da RAIZ da versão Protein (a pasta que contém game/, package.json e server.js).
+  Aceite substituir arquivos. Nunca apague a conta nem o armazenamento do navegador. No GitHub Pages, envie todos os arquivos do patch, inclusive as subpastas dos retratos e da trilha.
+- Jogo completo: extraia em pasta separada. Abra game/index.html. Não misture com versões anteriores.
+- Hospedagem online: publique todos os arquivos e atualize/reinicie o Render se usar servidor dedicado. Os jogadores precisam da mesma versão. Depois, recarregue com Ctrl+F5.
+- Nenhuma operação foi aplicada diretamente no GitHub, Render ou Supabase.
+
+HEROICOS
+A Protein liberava automaticamente Jone Pikes (7), Ktrak Calzsan (8) e Laranja Player (11) no login, inclusive novas contas.
+A 7.0.3 elimina a concessão automática, registra novas compras e preserva dados de skins, acessórios, Gange, níveis, maestria e evolução.
+O inventário com os três simultaneamente e sem recibos era indistinguível de compras reais. Esses desbloqueios não comprovados são suspensos, com registro de revisão reversível; inventários antigos parciais ficam preservados por não serem prova do desbloqueio em massa.
+Não há como afirmar que todos que compraram antes da Protein foram identificados: o código antigo não registrava recibos. Se uma compra real ficar suspensa, valide um backup anterior e restaure a posse pelo ID. Nunca exija uma segunda compra de quem já pagou.
+Scripts SQL opcionais: REVISAO-HEROICOS-7.0.3.sql é consulta somente leitura; RESTAURAR-HEROICOS-COMPROVADOS-7.0.3.sql é modelo VAZIO que termina em ROLLBACK por segurança. Não é obrigatório para iniciar o jogo.
+
+NOVO CONTEÚDO
+- AIRA Universe e TV removidos a pedido do criador.
+- Maestria: 500, 1000, 2000, 2300, 4000 e 6500; baús e recursos, avatar e título exclusivos no final.
+- Circuito Semanal removido, progresso anterior preservado. Missões semanais normais permanecem.
+- Premium: 6 fragmentos no primeiro patamar, 18 skins premium por temporada, mais recursos; 20 temporadas futuras com prêmios por tema.
+- Acessórios 2000 ouro, fragmentos universais 2000 Vandais, Gange 6000 ouro.
+- Avisos nos botões certos de Notícias, Loja, Equipe, Amigos, Comunidade. Convites aliados antes de adversários; doações pendentes visíveis, concluídas ocultas sem remover recibos.
+- 20 emotes, 12 avatares, 20 impactos. Notícias redesenhadas.
+- Rádio: 4 faixas antes existentes, preservadas byte a byte, e seis novas originais. 27 músicas retrô removidas da interface. As músicas novas são composições originais renderizadas com instrumentos virtuais.
+- Finn, Brasa e Grol: modelos normais, skins e evoluções exatamente da Protein. Demais modelos, skins e evolução: polimento sem alterar mecânicas. Retratos pré-renderizados, cache, filas, reutilização e instanciamento dos efeitos sem mudar física.
+
+Atenção: os efeitos de otimização foram testados em ambiente de navegador, não medidos no seu PC.

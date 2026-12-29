@@ -24,18 +24,50 @@ function button(action,label,cls='btn',disabled=false){return '<button data-do="
 function art(id,skin=0,evolved=false){
  return '<canvas data-art="'+id+'" data-skin="'+skin+'" '+(evolved?'data-evo701':'')+'></canvas>'
 }
-const portraitObserver56=new IntersectionObserver(entries=>{
- for(const {target:c,isIntersecting} of entries)if(isIntersecting&&c.isConnected&&c.hasAttribute('data-art')){
-   portraitObserver56.unobserve(c);(c.hasAttribute("data-illustrated")?gallery610.draw:portrait)(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art')
+// Render visible cards incrementally, never as a burst of WebGL calls.
+// Keep the first frame free for the menu itself to appear and remain interactive.
+const portraitJobs702=new Set()
+let portraitFrame702=0
+function schedulePortrait702(){
+ if(portraitFrame702||!portraitJobs702.size||document.hidden)return
+ portraitFrame702=requestAnimationFrame(()=>{
+   portraitFrame702=requestAnimationFrame(drainPortrait702)
+ })
+}
+function queuePortrait702(c){
+ if(c?.isConnected&&c.hasAttribute('data-art')){
+   portraitJobs702.add(c);schedulePortrait702()
  }
-},{rootMargin:'110px'})
+}
+function drainPortrait702(){
+ portraitFrame702=0
+ if(document.hidden)return
+ // Draw cache hits cheaply, but at most one new 3D model per frame.
+ const started=performance.now()
+ for(const c of portraitJobs702){
+   portraitJobs702.delete(c)
+   if(!c.isConnected||!c.hasAttribute('data-art')||!c.getClientRects().length)continue
+   portraitObserver56.unobserve(c)
+   const id=+c.dataset.art,skin=+c.dataset.skin,evolved=c.hasAttribute('data-evo701'),illustrated=c.hasAttribute('data-illustrated')
+   const hit=illustrated?gallery610.cached(id,skin,evolved):portraitCache.has(portraitKey702(id,skin,evolved))
+   ;(illustrated?gallery610.draw:portrait)(c,id,skin);c.removeAttribute('data-art')
+   if(!hit||performance.now()-started>5)break
+ }
+ if(portraitJobs702.size)portraitFrame702=requestAnimationFrame(drainPortrait702)
+}
+const portraitObserver56=new IntersectionObserver(entries=>{
+ for(const {target:c,isIntersecting} of entries){
+   if(isIntersecting)queuePortrait702(c);else portraitJobs702.delete(c)
+ }
+},{rootMargin:'80px'})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedulePortrait702()})
 function paint(){
  portraitObserver56.disconnect()
+ for(const c of portraitJobs702)if(!c.isConnected||!c.hasAttribute('data-art'))portraitJobs702.delete(c)
  document.querySelectorAll('canvas[data-art]').forEach(c=>{
    if(c.closest('.hero')||+c.dataset.art>=27&&c.closest('.xunkOverview .preview')){turntable(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art');return}
-   if(c.closest('.owned56 .lineup,.shelves,.sortepPackGrid,.roster57,.looks57,canvas[data-illustrated]'))return portraitObserver56.observe(c)
-   if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9,null,c.hasAttribute("data-evo701"));else portrait(c,+c.dataset.art,+c.dataset.skin)
-   c.removeAttribute('data-art')
+   if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.partyMate')){turntable(c,11,9,null,c.hasAttribute('data-evo701'));c.removeAttribute('data-art');return}
+   portraitObserver56.observe(c)
  })
 }
 function home(){
@@ -44,6 +76,8 @@ function home(){
  const avatar=p.avatar==='fox'?'':icon(p.avatar)
  const countPass=passReady57(p),ready=A.tasks(p.hero,p.day.period).filter(t=>p[t.scope][t.key]>=t.goal&&!p[t.scope].claims.includes(t.id)).length
  function amount(id,n){return button('shop',sigil62(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
+ // Keep the animated character when only lobby counters, cards or party status change.
+ const previousLobby=el('spinLobby57'),rigKey=turntableKey702(p.hero,p.skins[p.hero]||0,A.evolved(p,p.hero))
  el('home').innerHTML=button('profile','<span class="avatar '+p.avatar+'">'+avatar+'</span><span class="rank">'+A.level(p)+'</span><div><span class="thick">'+p.name+'</span><small>'+icon('trophy')+p.trophies+' <span class="badgeTitle">'+profileBadge(p)+'</span></small></div>','profile rim banner'+p.banner+' frame'+p.frame)+
  '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+ '<button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
  '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,sigil62(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
@@ -53,6 +87,7 @@ function home(){
  button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
  carousel56()+dailyBar701()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
+ if(previousLobby?.dataset.rigkey702===rigKey)el('spinLobby57')?.replaceWith(previousLobby)
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
 }
 function panel(id,title,html,close=true,footer=""){
@@ -74,8 +109,8 @@ function xunkPortrait(id,skin,evolved=false){
 }
 let xunkClass="",infoMode57=false;
 function gearCard651(id){
- const [title,description]=A.gear56[id],owned=has('gear:'+id),missing=A.powerPrice-profile.coins
- const price=A.powerPrice.toLocaleString('pt-BR')
+ const [title,description]=A.gear56[id],owned=has('gear:'+id),missing=A.gearPrice-profile.coins
+ const price=A.gearPrice.toLocaleString('pt-BR')
  const label=owned?'✓ Acessório adquirido':'Comprar acessório • '+price+' moedas'
  return '<div class="gear56 gear651"><b>'+settings.keys.gear+' • '+title+' / 16 s</b><p>'+description+'</p>'+
  button('buy:gear:'+id,label,owned?'btn':'btn hot',owned||!has('hero:'+id)||missing>0)+
@@ -163,19 +198,19 @@ function passReady57(p,range=-1){
 let passPage=0
 function pass(){
  const p=A.roll(profile),tier=A.tier(p),n=p.season.period;
- const rows=A.pass.slice(passPage*10,passPage*10+10).map((row,index)=>{
+ const rows=A.passForProfile702(p).slice(passPage*10,passPage*10+10).map((row,index)=>{
    const i=passPage*10+index,c=p.chests[i],locked=tier<=i,activeLevel=i===tier-1;
    const cards=row.map((k,j)=>{
      const id=i*2+j,claimed=p.passClaims.includes(id),premiumBlocked=!!j&&!p.premium;
      const status=claimed?'Recebido':locked?'Bloqueado':premiumBlocked?'Ative Premium':'Resgatar';
-     return '<div class="passReward684 '+(j?'premium684':'free684')+(claimed?' got684':'')+'"><div class="rewardInfo684"><small>'+(j?'Premium':'Grátis')+'</small><b>'+A.item(k)+'</b></div>'+button('passReward:'+id,status,'btn'+(!claimed&&!locked&&!premiumBlocked?' hot':' muted684'),claimed||locked||premiumBlocked)+'</div>'
+     return '<div class="passReward684 '+(j?'premium684':'free684')+(claimed?' got684':'')+'"><div class="rewardInfo684"><small>'+(j?'Premium':'Grátis')+'</small><b>'+A.item(claimed?k:A.passReward702(p,id))+'</b>'+(j&&A.looksAll.some(l=>l.key===k)&&!claimed&&p.items.includes(k)?'<small>Skin já adquirida • compensação</small>':'')+'</div>'+button('passReward:'+id,status,'btn'+(!claimed&&!locked&&!premiumBlocked?' hot':' muted684'),claimed||locked||premiumBlocked)+'</div>'
    }).join('');
    const chestStatus=locked?'Bloqueado':c?.reward?'Aberto':c?'Estágio '+c.stage:'Abrir baú';
    return '<article class="passRow684 '+(locked?'locked684':'unlocked684')+(activeLevel?' current684':'')+'"><div class="tier684"><small>PATAMAR</small><b>'+(i+1)+'</b><span>'+(locked?'🔒':'✓')+'</span></div>'+cards+button('chest:'+i,chestArt(c?.stage||1,!!c?.reward)+'<span><small>Baú RVM</small><b>'+chestStatus+'</b></span>','passChest684 '+(!locked&&!c?.reward?'ready684':''),locked)+'</article>'
  }).join('')
  const pages=Array.from({length:9},(_,i)=>button('patamares:'+i,(i*10+1)+'–'+(i*10+10)+(passReady57(p,i)?'<i class="drop57">'+passReady57(p,i)+'</i>':''),active(i===passPage,'tab'))).join('')
  const rewards=rewardSet58(p),earned=tier===90?900:p.passXP%900
- const hero='<header class="passHero684"><div><small>TEMPORADA '+n+' • <span id="seasonClock">'+clockText()+'</span></small><h2>'+(n===1?'Primeiras impressões':'Céus de Aira')+'</h2><span>Patamar <strong>'+tier+'</strong> de 90 • '+(tier===90?'Completo':earned+' / 900 XP para o próximo')+'</span>'+progress(earned,900)+'</div><div class="passActions684"><b>'+rewards.length+' recompensa'+(rewards.length===1?'':'s')+' disponível'+(rewards.length===1?'':'is')+'</b>'+button('passAll58','Resgatar tudo','btn hot',!rewards.length)+button('premium',p.premium?'Premium ativo':icon('gem')+' Premium • 5.900 Vandais','btn',p.premium)+'</div></header>'
+ const hero='<header class="passHero684"><div><small>TEMPORADA '+n+' • <span id="seasonClock">'+clockText()+'</span></small><h2>'+A.seasonName702(n)+'</h2><span>Patamar <strong>'+tier+'</strong> de 90 • '+(tier===90?'Completo':earned+' / 900 XP para o próximo')+'</span>'+progress(earned,900)+'</div><div class="passActions684"><b>'+rewards.length+' recompensa'+(rewards.length===1?'':'s')+' disponível'+(rewards.length===1?'':'is')+'</b>'+button('passAll58','Resgatar tudo','btn hot',!rewards.length)+button('premium',p.premium?'Premium ativo':icon('gem')+' Premium • 5.900 Vandais','btn',p.premium)+'</div></header>'
  panel('pass','Passe Aira','<section class="page58 pass684">'+hero+ruinChestButton()+'<nav class="ranges passRanges684" aria-label="Escolher patamares">'+pages+'</nav><div class="passLegend684"><span>Patamar</span><span>Trilha grátis</span><span>Trilha premium</span><span>Baú RVM</span></div><div class="track684">'+rows+'</div><small class="passHint684">Baús RVM abrem individualmente. O resgate em lote não abre os baús.</small></section>')
 }
 
@@ -188,7 +223,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 7.0.2 EVOLUÇÃO E UNIÃO',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 7.0.3 REVISADA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -200,7 +235,7 @@ document.addEventListener('input',e=>{
  if(e.target.type==='range')e.target.nextElementSibling.value=settings[key]
  A.save('options',settings)
  if(key==='visualXunk'){
-  portraitCache.clear()
+  portraitCache.clear();gallery610.clear()
   if(!activeGame)home()
   toast('Visual dos Xunks • '+settings.visualXunk+(activeGame?' • A partir da próxima partida':''))
  }

@@ -9,3 +9,163 @@
 .journeySummary6812{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.journeySummary6812>div{display:grid;gap:5px;align-content:center;background:linear-gradient(120deg,#25485e,#132b40);border:1px solid #8bc7cb58;border-radius:12px;padding:12px}.journeySummary6812 small{font-size:12px;color:#9ae7d8;font-weight:800}.journeySummary6812 h2{margin:0}.journeySummary6812 progress{width:100%}
 .journeyQuest6812{display:grid;gap:8px;padding:12px;border:1px solid #7d9db963;border-radius:12px;background:linear-gradient(140deg,#2a415c,#15243b);box-shadow:inset 0 0 0 2px #fff1}.journeyQuest6812.ready{border-color:#73e8c4;background:linear-gradient(145deg,#214f51,#163741)}.journeyQuest6812.claimed{opacity:.72}.journeyQuestTop6812{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px}.journeyQuestTop6812 span{font-size:12px;color:#acd9e2;text-transform:uppercase}.journeyQuestTop6812 b{font-size:10px;background:#0c2034;border-radius:5px;padding:4px 6px;color:#d0e8f6;letter-spacing:.35px}.journeyQuest6812.ready .journeyQuestTop6812 b{color:#a4ffdc}.journeyQuest6812 h3{margin:0;font-size:clamp(15px,2vw,20px);color:#f6f8ff}.journeyQuestProgress6812{display:flex;justify-content:space-between;color:#fbe3ab;font-variant-numeric:tabular-nums}.journeyQuestProgress6812 span{font-size:12px;color:#b9d8e8}.journeyQuest6812 progress{width:100%;height:9px}.journeyQuest6812 footer{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.journeyQuest6812 footer>div{font-size:13px;display:flex;gap:3px;align-items:center;color:#ffe0a0}.journeyQuest6812 footer .icon{width:22px;height:22px}.journeyQuest6812 footer>div>span{color:#c7d6ea;font-size:12px}.journeyQuest6812 footer button{min-height:36px}.journey6812 .tabs58{margin:0}.journey6812 .tabs58 button{min-height:40px}
 @media(max-width:600px){.journeySummary6812>div{padding:7px}.journeySummary6812 small{font-size:10px}.journeyQuest6812{padding:9px}}
+
+/* A maestria acompanha o Xunk selecionado: lateral solo, sobre o próprio Xunk em equipe. */
+#home .lobbyMaster702,#home .lobbyInvite702{position:absolute;z-index:5;display:grid;justify-items:center;gap:3px;align-content:center;padding:.25rem .4rem;background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 2px 4px #071026;transform:translateX(-50%);pointer-events:auto;cursor:pointer}
+#home .lobbyMaster702:focus-visible,#home .lobbyInvite702:focus-visible{outline:2px solid #f9dc93;outline-offset:4px;border-radius:10px}
+#home .masterLeft702{left:30%;bottom:36%}
+#home .lobbyInvite702{left:70%;bottom:36%}
+#home .masterMedal702,#home .invitePlus702{width:clamp(42px,7vw,91px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+#home .masterMedal702{color:var(--master-color);background:radial-gradient(circle,#17243b 60%,transparent 62%),conic-gradient(var(--master-color) var(--master-pct),#52637e8c 0);border:2px solid #fff2b0b3;box-shadow:0 4px 14px #0e1425cc,inset 0 0 0 2px #111c39}
+#home .masterMedal702 svg{width:58%;height:58%;filter:drop-shadow(0 2px 2px #131627)}
+#home .lobbyMaster702 b,#home .lobbyInvite702 b{font-size:clamp(11px,1.21vw,18px);line-height:1.1;font-weight:950;white-space:nowrap}
+#home .lobbyMaster702 small,#home .lobbyInvite702 small{font-size:clamp(8px,.85vw,12px);font-weight:900;color:#fff1be;letter-spacing:.06em}
+#home .invitePlus702{background:radial-gradient(circle,#14223ec9,#263e63b3 55%,#132339df);border:2px dashed #a5daef;box-shadow:0 4px 14px #0e1425aa;color:#d5faff;font:800 clamp(32px,4.8vw,62px)/1 Nunito,sans-serif}
+#home .lobbyInvite702:hover .invitePlus702,#home .lobbyMaster702:hover .masterMedal702{filter:brightness(1.22)}
+#home .masterAbove702{left:50%;top:26%;bottom:auto;gap:1px;padding:0}
+#home .masterAbove702 .masterMedal702{width:clamp(26px,3.8vh,47px);border-width:1px}
+#home .masterAbove702 b{font-size:clamp(9px,1.5vh,14px)}
+#home .masterAbove702 small{display:none}
+@media(max-aspect-ratio:1/1){
+ #home .masterLeft702{left:29%;bottom:47%}
+ #home .lobbyInvite702{left:70%;bottom:47%}
+ #home .masterMedal702,#home .invitePlus702{width:clamp(34px,10vw,64px)}
+ #home .masterAbove702{left:48%;top:29%}
+ #home .masterAbove702 .masterMedal702{width:clamp(26px,4vh,47px)}
+}
+.masteryAvatarIcon702{display:inline-grid;place-items:center;flex-shrink:0;width:2.8rem;height:2.8rem;aspect-ratio:1;border-radius:50%;overflow:hidden;vertical-align:middle;background:radial-gradient(circle,var(--avatar-tone,#595f9c),#172138 76%);border:2px solid #f5d98c;box-shadow:0 2px 4px #17203180}
+.masteryAvatarIcon702 img,.masteryAvatarIcon702 svg{width:100%;height:100%;object-fit:cover;display:block}
+#home .avatar .masteryAvatarIcon702{width:100%;height:100%;border:0;box-shadow:none}
+.masterFinal702{display:flex;gap:1rem;padding:1rem;border:1px solid #ffe0a261;border-radius:.9rem;background:linear-gradient(135deg,#293751,#312750);align-items:center}
+.masterFinal702 .masteryAvatarIcon702{width:clamp(66px,11vw,110px);height:auto}
+.masterFinal702 small{color:#ffd98c;font-weight:800}
+.masterFinal702 h3{margin:.35rem 0;font-size:clamp(16px,2vw,25px);color:#fff3d0}
+.masterFinal702 button{margin:.3rem .3rem 0 0}
+
+/* 7.0.3 — Trilha horizontal, medalhas e recompensas individuais. */
+#modal .panel:has(.masteryPanel703){width:min(1180px,96vw);max-height:94dvh}
+#modal .panel:has(.masteryPanel703) .content{padding:clamp(8px,1.15vw,17px);background:linear-gradient(155deg,#111c31,#171d2f)}
+.masteryPanel703{display:grid;gap:12px;color:#f1f4ff}
+.masterBanner703{position:relative;display:grid;grid-template-columns:clamp(90px,14vw,166px) 1fr clamp(75px,10vw,119px);align-items:center;gap:18px;padding:10px 20px 12px 12px;min-height:164px;border-radius:18px;border:1px solid color-mix(in srgb,var(--hero-tone) 50%,#637184);overflow:hidden;background:radial-gradient(ellipse at 0 50%,color-mix(in srgb,var(--hero-tone) 38%,#253a52) 0,transparent 53%),linear-gradient(115deg,#1d3045,#1c2236 63%,#29253c);box-shadow:inset 0 0 0 1px #fff1,0 8px 22px #070c1840}
+.masterHero703{height:148px;min-width:0;display:grid;place-items:center;isolation:isolate;overflow:hidden;position:relative;}
+.masterHero703:before{content:"";position:absolute;inset:9% 7% 5%;border:1px solid #f7dc9877;border-radius:50%;background:radial-gradient(ellipse,#f9d99b22,transparent 67%);z-index:-1}
+.masterHero703 .art610{width:100%;height:100%;aspect-ratio:auto;background:transparent!important;box-shadow:none;border:0}
+.masterHero703 canvas,.masterHero703 img{width:100%;height:100%;object-fit:contain}
+.masterHero703 .art610:after,.masterHero703 .art610:before{display:none}
+.masterInfo703{display:grid;gap:3px;min-width:0}
+.masterEyebrow703{font:900 clamp(9px,1.25vw,12px)/1.2 Nunito,sans-serif;letter-spacing:.09em;color:#f2d49e}
+.masterInfo703 h2{font-size:clamp(27px,3.1vw,42px);letter-spacing:.015em;line-height:1.05;margin:0 0 4px;color:#fff1cf;text-shadow:0 3px 8px #080d18}
+.masterSelect703{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.08em;font-weight:900;color:#a7becf}
+.masterSelect703 select{font-size:clamp(12px,1.2vw,16px);background:#12243c;color:#fff;border:1px solid #91b5df66;border-radius:7px;padding:4px 7px;min-width:120px;max-width:100%;height:31px}
+.masterOverall703>div:first-child{display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap;margin-top:6px}
+.masterOverall703 b{font-size:clamp(20px,2.5vw,29px);font-weight:950;line-height:1;color:#fce6b7}
+.masterOverall703 b small,.masterOverall703 span{font-size:10px;letter-spacing:.06em;color:#b9cede;font-weight:900}
+.masterOverallBar703,.masterMini703{height:10px;border-radius:30px;background:#0a1726;box-shadow:inset 0 1px 4px #070d17cc;overflow:hidden;border:1px solid #88a5b535}
+.masterOverallBar703{margin-top:6px}
+.masterOverallBar703 i,.masterMini703 i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#74b9df,#ffdc8a);box-shadow:0 0 10px #edc3698b}
+.masterOverall703 p{font-size:12px;color:#c7d8e4;margin:4px 0 0}
+.masterRankBadge703{display:grid;justify-items:center;gap:2px;color:var(--tier);text-align:center}
+.masterRankBadge703 .masterMedalArt703{width:clamp(54px,7vw,82px);height:auto;aspect-ratio:1}
+.masterRankBadge703 small{font:900 11px/1.1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.07em}
+.masterRankBadge703 b{font-size:19px;color:#f4edda}
+.masterTrackHeader703{display:flex;justify-content:space-between;align-items:end;gap:8px;padding:0 2px}
+.masterTrackHeader703 h3{font-weight:950;font-size:clamp(17px,2vw,23px);margin:0;color:#fff2d6}
+.masterTrackHeader703 span{font-size:11px;color:#a8bdcf}
+.masterTrack703{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;overflow:auto;scrollbar-width:thin;scrollbar-color:#ddc07d #142336;padding:5px 2px 9px;scroll-snap-type:x proximity;outline:none;align-items:stretch}
+.masterTrack703:before{content:"";position:absolute;top:36px;left:8.5%;right:8.5%;height:3px;border-radius:3px;background:linear-gradient(90deg,#c48352,#b8d8f5,#ffd079,#7be9ff,#d294ff,#ffc05c);opacity:.65}
+.masterTier703{min-width:0;display:grid;grid-template-rows:auto 1fr;gap:7px;align-items:start;scroll-snap-align:start;position:relative}
+.masterTrackNode703{display:grid;justify-items:center;gap:4px;position:relative;z-index:1;color:var(--tier)}
+.masterTrackNode703>span:last-child{font:950 clamp(12px,1.45vw,16px)/1.1 Nunito,sans-serif;letter-spacing:.025em;text-shadow:0 2px 3px #050b16}
+.masterMedalArt703{display:grid;place-items:center;width:59px;height:63px;filter:drop-shadow(0 3px 6px #070c17aa)}
+.masterMedalArt703 svg{width:100%;height:auto;overflow:visible}
+.masterShield703{fill:#253044;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+.masterRewardCard703{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 7px 8px;border-radius:13px;border:1px solid color-mix(in srgb,var(--tier) 54%,#293748);background:linear-gradient(150deg,color-mix(in srgb,var(--tier) 12%,#27344c),#132236 70%);box-shadow:0 5px 8px #070f1c50,inset 0 0 0 1px #ffffff0c}
+.masterState703{font:950 9px/1.2 Nunito,sans-serif;letter-spacing:.05em;text-align:center;color:#b2c3d2}
+.masterRewardCard703 h3{font-size:clamp(18px,2.1vw,25px);font-weight:950;color:#f5e9ca;margin:0;text-align:center;line-height:1}
+.masterRewardCard703 h3 small{font-size:9px;color:#bfcede}
+.masterMini703{height:6px;margin:0 0 2px}
+.masterMini703 i{width:var(--tier-progress);background:var(--tier)}
+.masterLootGrid703{display:grid;gap:4px;min-height:110px;align-content:center;flex:1;}
+.masterLoot703{min-width:0;display:grid;grid-template-columns:28px auto;grid-template-rows:auto auto;align-items:center;gap:0 5px;padding:4px 5px;border-radius:7px;background:#0f1b2d80;border:1px solid #c8d5ef16}
+.masterLoot703 .icon,.masterLoot703 .masteryAvatarIcon702{grid-row:1/3;width:27px;height:27px;min-width:0;margin:0}
+.masterLoot703 b{font-size:14px;color:#ffe4b4;font-weight:950;line-height:1.04}
+.masterLoot703 small{font-size:9px;color:#b2c7da;line-height:1.1}
+.masterExclusive703{background:linear-gradient(130deg,#543c2d,#292339);border-color:#e6b34b65}
+.masterClaim703{font-weight:950;font-size:clamp(11px,1.1vw,14px);border:1px solid #8697ae66;border-radius:7px;color:#c0ccda;background:#132134;min-height:34px;padding:4px 2px;text-align:center;white-space:nowrap;box-shadow:none;margin-top:auto}
+.masterClaim703:disabled{opacity:.82;cursor:default}
+.masterReadyBtn703{color:#1a222d;background:linear-gradient(#ffebaa,#e6bc62);border-color:#ffd98c;box-shadow:0 2px 0 #966829}
+.masterReadyBtn703:hover{filter:brightness(1.12)}
+.ready703 .masterState703{color:#9ae9b5}
+.got703 .masterShield703{fill:#254c44}
+.got703 .masterClaim703{color:#89e3b2;border-color:#85dbaa38;background:#12392f}
+.next703 .masterRewardCard703{box-shadow:0 0 0 2px color-mix(in srgb,var(--tier) 46%,transparent),0 6px 14px #08111c77}
+.next703 .masterState703{color:var(--tier)}
+.locked703 .masterMedalArt703{opacity:.62}
+.final703 .masterRewardCard703{background:radial-gradient(ellipse at 50% 0,#9c702448 0,transparent 70%),linear-gradient(145deg,#382e38,#1d253a);border-color:#f5bc5cae}
+.masterPrize703{display:flex;gap:12px;align-items:center;padding:10px 15px;border-radius:13px;border:1px solid #f2c87871;background:linear-gradient(115deg,#53372d,#2b293e 64%,#183345)}
+.masterPrizeIcon703{flex-shrink:0;}
+.masterPrizeIcon703 .masteryAvatarIcon702{width:60px;height:60px}
+.masterPrize703 small{font-size:10px;letter-spacing:.06em;color:#ffd38a;font-weight:950}
+.masterPrize703 h3{font-size:clamp(18px,2vw,25px);line-height:1.1;margin:3px 0;color:#fff0ce}
+.masterPrize703 p{font-size:12px;color:#d7d8e4;margin:0}
+.masterPrizeActions703{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-align:right}
+.masterPrizeActions703 span{font-size:11px;color:#c6d2de}
+@media(max-width:900px){.masterTrack703{grid-template-columns:repeat(6,minmax(140px,1fr))}.masterTrack703:before{left:70px;width:calc(100% + 48px);right:auto}.masterTier703{min-width:140px}}
+@media(max-width:600px){.masterBanner703{grid-template-columns:85px 1fr;gap:8px;padding:9px;min-height:132px}.masterHero703{height:100px}.masterRankBadge703{display:none}.masterInfo703 h2{font-size:25px}.masterSelect703{align-items:start;flex-direction:column;gap:3px}.masterSelect703 select{height:28px;min-width:0;width:100%}.masterOverall703>div:first-child{gap:3px}.masterOverall703 b{font-size:20px}.masterOverall703 span{font-size:8px}.masterOverall703 p,.masterTrackHeader703 span{font-size:9px}.masterTrackHeader703{align-items:start;flex-direction:column;gap:2px}.masterPrize703{gap:8px;padding:9px;flex-wrap:wrap}.masterPrizeIcon703 .masteryAvatarIcon702{width:44px;height:44px}.masterPrizeActions703{width:100%;margin-left:0;text-align:left}}
+
+/* Nível do clã — painel de progresso coletivo, sem mudar as metas. */
+#modal .panel:has(.clanJourney703){width:min(1030px,95vw);max-height:94dvh}
+#modal .panel:has(.clanJourney703) .content{padding:clamp(8px,1.1vw,16px);background:linear-gradient(140deg,#142339,#142d36)}
+.clanJourney703{display:grid;gap:11px;color:#eef7f7}
+.clanProgressBanner703{display:grid;grid-template-columns:110px 1fr minmax(138px,174px);gap:15px;align-items:center;border:1px solid #e8ca8275;border-radius:17px;padding:13px 17px;background:radial-gradient(ellipse at left,#4d715457,transparent 50%),linear-gradient(135deg,#30484a,#24404b 57%,#1a2b40);box-shadow:0 6px 17px #071b2390,inset 0 0 0 1px #fff1}
+.clanLevelBadge703{position:relative;display:grid;gap:1px;align-content:center;justify-items:center;width:100px;height:116px;color:#ffdc85;background:linear-gradient(150deg,#3d563f,#173a3b);clip-path:polygon(50% 0,96% 18%,90% 75%,50% 100%,10% 75%,4% 18%);filter:drop-shadow(0 3px 5px #071d2699)}
+.clanLevelBadge703 .icon{width:43px;height:43px;filter:drop-shadow(0 2px 4px #0b2635)}
+.clanLevelBadge703 small,.clanEyebrow703{font-size:10px;letter-spacing:.08em;font-weight:950;color:#f8dc92}
+.clanLevelBadge703 strong{font-size:clamp(27px,4vw,37px);font-weight:950;line-height:1.05;color:#fff7dc}
+.clanProgressInfo703{display:grid;gap:4px;min-width:0}
+.clanProgressInfo703 h2{font-size:clamp(26px,3.2vw,39px);color:#fff0cc;margin:0;line-height:1.05;overflow-wrap:anywhere;text-shadow:0 3px 6px #0b2931}
+.clanProgressInfo703>b{font:950 clamp(17px,2vw,25px)/1.15 Nunito,sans-serif;color:#baf4d0}
+.clanXP703,.clanMissionBar703{height:11px;border-radius:30px;background:#102635;overflow:hidden;border:1px solid #b6d6c13b;box-shadow:inset 0 2px 3px #071925}
+.clanXP703 i,.clanMissionBar703 i{height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,#38bdb0,#83e4a5,#e4d582);box-shadow:0 0 12px #c9e7a86e}
+.clanProgressInfo703>small{font-size:11px;color:#bdd6d8}
+.clanSync703{display:grid;align-content:center;gap:4px;padding:9px 11px;border:1px solid #a5c6b94d;border-radius:10px;background:#14303bcc;min-width:0;text-align:center}
+.clanSync703 small{font-size:9px;letter-spacing:.04em;font-weight:900;color:#b4ddd0}
+.clanSync703 strong{font-size:25px;line-height:1.05;font-weight:950;color:#fff0c5}
+.clanSync703 span{font-size:11px;color:#d9eadf}
+.clanSync703 .btn{font-size:12px;min-height:32px;white-space:normal;padding:4px 7px}
+.clanProgressStats703,.clanMissionGrid703{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.clanProgressStat703{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #8fc7c656;border-radius:11px;background:linear-gradient(140deg,#294650,#1b3241)}
+.clanProgressStat703 .icon{width:35px;height:35px;flex-shrink:0}
+.clanProgressStat703>div{display:grid;gap:1px;min-width:0}
+.clanProgressStat703 small,.clanProgressStat703 span{font-size:10px;font-weight:850;color:#b0d8d9}
+.clanProgressStat703 strong{font-size:clamp(20px,2.6vw,30px);line-height:1.05;color:#ffeac1}
+.clanMissionHeader703{display:flex;justify-content:space-between;align-items:end;gap:8px}
+.clanMissionHeader703 small{font-size:10px;letter-spacing:.08em;font-weight:950;color:#9de5c8}
+.clanMissionHeader703 h3{font-size:clamp(20px,2.2vw,26px);margin:2px 0 0;color:#fff2d1}
+.clanMission703{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #85bdb965;border-radius:14px;background:linear-gradient(140deg,#2b454f,#182b3f);box-shadow:inset 0 0 0 1px #fff1}
+.clanMission703 header{display:grid;grid-template-columns:32px 1fr;gap:6px;align-items:center;min-height:67px}
+.clanMission703 header>span .icon{width:30px;height:30px}
+.clanMission703 header small{color:#9ccbc5;font-size:9px;font-weight:950;letter-spacing:.07em}
+.clanMission703 header h4{font-size:clamp(16px,1.7vw,21px);margin:1px 0;color:#fff1d4;line-height:1.12}
+.clanMission703 header>b{grid-column:1/3;justify-self:start;font-size:9px;letter-spacing:.06em;background:#132b3b;color:#c3d7e2;border-radius:5px;padding:4px 6px}
+.clanMission703.ready703{border-color:#91e7ab;box-shadow:0 0 0 1px #7edda340}
+.clanMission703.ready703 header>b{color:#9decb3}
+.clanMission703.claimed703 header>b{color:#90cfb3}
+.clanMissionMetric703>div:first-child{display:flex;justify-content:space-between;align-items:end;gap:4px;margin-bottom:4px}
+.clanMissionMetric703 small{font-size:9px;letter-spacing:.04em;font-weight:950;color:#ace0d1}
+.clanMissionMetric703 strong{font-size:14px;color:#fff2ce;font-weight:950;white-space:nowrap}
+.clanMissionBar703{height:8px}
+.clanMissionBar703.self703 i{background:linear-gradient(90deg,#e8bf70,#ffe29a)}
+.clanMissionLoot703{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+.clanMissionLoot703 span{display:flex;gap:3px;align-items:center;padding:4px 6px;border:1px solid #e4cd7f3d;border-radius:7px;background:#172739}
+.clanMissionLoot703 .icon{width:19px;height:19px}
+.clanMissionLoot703 b{font-size:11px;color:#ffe4aa}
+.clanMission703 .btn{min-height:35px;margin-top:auto}
+.clanProgressNote703{border-top:1px solid #c9e4dc33;padding:7px 2px 0;color:#b8d6d9}
+.clanProgressNote703 p,.clanProgressNote703 small{font-size:11px;margin:0 0 4px}
+.clanEmptyJourney703{display:grid;justify-items:center;text-align:center;gap:8px;padding:32px 16px;border-radius:16px;border:1px solid #91d2c66b;background:radial-gradient(ellipse,#30615c,#1e3345);color:#fff1d7}
+.clanEmptyJourney703>span .icon{width:85px;height:85px}
+.clanEmptyJourney703 small{color:#f1d492;letter-spacing:.09em;font-weight:950}
+.clanEmptyJourney703 h2{margin:0;font-size:clamp(24px,3vw,36px)}
+.clanEmptyJourney703 p{max-width:440px;color:#e1eeed;margin:0 0 8px}
+@media(max-width:630px){.clanProgressBanner703{grid-template-columns:65px 1fr;padding:8px;gap:8px}.clanLevelBadge703{width:61px;height:89px}.clanLevelBadge703 .icon{width:30px;height:30px}.clanProgressInfo703 h2{font-size:24px}.clanSync703{grid-column:1/3;grid-template-columns:auto auto auto 1fr;align-items:center;gap:5px;text-align:left}.clanSync703 small{font-size:8px}.clanSync703 strong{font-size:18px}.clanSync703 span{font-size:9px}.clanSync703 .btn{font-size:10px;min-height:29px}.clanProgressStats703{gap:5px}.clanProgressStat703{display:grid;gap:4px;padding:6px;justify-items:center;text-align:center}.clanProgressStat703 .icon{width:25px;height:25px}.clanProgressStat703 strong{font-size:20px}.clanProgressStat703 small,.clanProgressStat703 span{font-size:8px}.clanMissionGrid703{grid-template-columns:1fr}.clanMission703{gap:8px;padding:10px}.clanMission703 header{min-height:0}}

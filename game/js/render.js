@@ -176,26 +176,97 @@ function scene3(){
 }
 let portraitRenderer
 const portraitCache=new Map()
+const portraitKey702=(id,skin,evolved)=>[id,skin||0,!!evolved,typeof settings!=='undefined'?settings.visualXunk||'':''].join('/')
 function portrait(canvas,id,skin,evolved=canvas?.hasAttribute('data-evo701')){
  if(!canvas)return
  try{
-   const cacheKey=id+'-'+skin+'-'+!!evolved
+   const cacheKey=portraitKey702(id,skin,evolved)
    canvas.width=canvas.height=512
-   if(portraitCache.has(cacheKey)){canvas.getContext('2d').drawImage(portraitCache.get(cacheKey),0,0);return}
+   if(portraitCache.has(cacheKey)){const hit=portraitCache.get(cacheKey);canvas.getContext('2d').drawImage(hit,0,0);portraitCache.delete(cacheKey);portraitCache.set(cacheKey,hit);return}
    portraitRenderer??=new T.WebGLRenderer({alpha:true,antialias:true})
    const r=portraitRenderer,sc=scene3(),cam=new T.OrthographicCamera(-1.68,1.68,1.68,-1.68,.1,80)
    r.setSize(512,512,false);cam.position.set(-3,3,9);cam.lookAt(0,1.32,0)
    if(skin>=4||id===10||id>=17){cam.zoom=id>=27?1.04:skin===8?.75:id===10&&skin===6||id>=17?.79:.89;cam.updateProjectionMatrix()}
    frameHero60(model(sc,id,skin,false,evolved),sc,cam);r.render(sc,cam)
    canvas.getContext('2d').drawImage(r.domElement,0,0)
-   const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);if(portraitCache.size>=48)portraitCache.delete(portraitCache.keys().next().value);portraitCache.set(cacheKey,copy)
-   sc.traverse(o=>{o.skeleton?.dispose();if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
+   const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);if(portraitCache.size>=64)portraitCache.delete(portraitCache.keys().next().value);portraitCache.set(cacheKey,copy)
+   sc.traverse(o=>{o.skeleton?.dispose();if(o.userData.owned88)o.geometry?.dispose();if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
  }catch{canvas.replaceWith(document.createTextNode(A.heroes[id].name))}
+}
+// Recycle only our unowned, childless primitive meshes. Special models and
+// per-object geometry/materials still follow the ordinary disposal path.
+const primitivePool702=new Map(),primitiveMeta702=new WeakMap()
+let primitiveCount702=0
+function acquirePrimitive702(g,k,c,flat){
+ const key=k+'/'+c+'/'+flat,bucket=primitivePool702.get(key)
+ let o=bucket?.pop()
+ if(o){
+   primitiveCount702--;if(!bucket.length)primitivePool702.delete(key)
+   o.rotation.order='XYZ';o.rotation.set(0,0,0);o.visible=true;o.renderOrder=0
+   o.material=primitiveMeta702.get(o).material;g.add(o)
+ }else{
+   o=shape(g,k,c,0,0,0,1,1,1,flat)
+   primitiveMeta702.set(o,{key,geometry:o.geometry,material:o.material})
+ }
+ return o
+}
+function recyclePrimitive702(o){
+ const meta=primitiveMeta702.get(o)
+ if(!meta||o.geometry!==meta.geometry||o.children.length||Object.keys(o.userData).length||primitiveCount702>=384)return false
+ const bucket=primitivePool702.get(meta.key)||[]
+ if(bucket.length>=24)return false
+ bucket.push(o);primitivePool702.set(meta.key,bucket);primitiveCount702++
+ return true
+}
+// Flat, opaque effects with identical geometry/material can share a GPU draw.
+// Transparent, custom, child-bearing and per-object effects remain unchanged.
+const primitiveBatches702=new Map()
+let batchFrame702=0
+function clearPrimitiveBatches702(g){
+ for(const {mesh} of primitiveBatches702.values()){g?.remove(mesh);mesh.dispose()}
+ primitiveBatches702.clear();batchFrame702=0
+}
+function preparePrimitiveBatches702(g,items){
+ batchFrame702++
+ const eligible=new Map(),hidden=[]
+ for(const o of Object.values(items)){
+   const meta=primitiveMeta702.get(o)
+   if(!meta||!o.visible||o.parent!==g||o.children.length||o.geometry!==meta.geometry||o.material!==meta.material||!o.material.isMeshBasicMaterial||o.material.transparent||o.renderOrder!==0||Object.keys(o.userData).length)continue
+   let list=eligible.get(meta.key)
+   if(!list)eligible.set(meta.key,list=[])
+   list.push(o)
+ }
+ for(const {mesh} of primitiveBatches702.values())mesh.visible=false
+ for(const [key,list] of eligible){
+   if(list.length<4)continue
+   let entry=primitiveBatches702.get(key)
+   if(!entry||entry.max<list.length){
+     if(entry){g.remove(entry.mesh);entry.mesh.dispose()}
+     const max=2**Math.ceil(Math.log2(list.length)),sample=list[0]
+     const mesh=new T.InstancedMesh(sample.geometry,sample.material,max)
+     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;g.add(mesh)
+     entry={mesh,max,last:batchFrame702};primitiveBatches702.set(key,entry)
+   }
+   const {mesh}=entry;entry.last=batchFrame702;mesh.visible=true;mesh.count=list.length
+   list.forEach((o,i)=>{o.updateMatrix();mesh.setMatrixAt(i,o.matrix);o.visible=false;hidden.push(o)})
+   mesh.instanceMatrix.needsUpdate=true
+ }
+ // No unbounded growth if many colours or powers appeared during a long match.
+ for(const [key,entry] of primitiveBatches702)if(batchFrame702-entry.last>120){
+   g.remove(entry.mesh);entry.mesh.dispose();primitiveBatches702.delete(key)
+ }
+ return ()=>{
+   for(const o of hidden)o.visible=true
+   // Hidden outside the actual render pass, including camera/pose inspection.
+   for(const {mesh} of primitiveBatches702.values())mesh.visible=false
+ }
 }
 let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
  const m=A.maps[s.map]
+ clearPrimitiveBatches702(scene)
  if(scene)scene.traverse(o=>{if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
+ primitivePool702.clear();primitiveCount702=0
  scene=scene3();actors={};objects={}
  if(!renderer){
    try{renderer=new T.WebGLRenderer({canvas:el('field'),antialias:true,alpha:true})}
@@ -301,13 +372,14 @@ function render(s,me,u,overview=false,replay=false){
  juiceMesh(s)
  const dt=motionTime(s)
  let t=s.t,own=me.team
+ const large=A.large(s.mode)
  clock62.value=t
  const team=p=>overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865'
  const showTeam610=room?.live&&A.roomTeams610(room).length>0
  const seen=new Set()
  function object(id,k,c,x,y,z,r,flat=false){
    seen.add(id)
-   let o=objects[id]??=shape(scene,k,c,x,y,z,r,r,r,flat)
+   let o=objects[id]??=acquirePrimitive702(scene,k,c,flat)
    o.position.set(x,y,z);o.scale.set(r,r,r)
    return o
  }
@@ -315,9 +387,10 @@ function render(s,me,u,overview=false,replay=false){
  if(s.mode===17&&s.robotWarning){const q=s.robotWarning;const r=object("robotWarning","cyl","#ff4929",q.x,.045,q.z,9,true);r.scale.y=.008;}
  for(const p of s.players){
    const o=actors[p.id],scale=p.boss?(s.mode===17?2.65:1.82):.98
-   o.a.visible=o.shadow.visible=o.circle.visible=(overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
+   o.a.visible=o.shadow.visible=o.circle.visible=(overview||!large||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
    o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
-   if(A.large(s.mode)&&!o.a.visible)continue;
+   // Hidden/dead actors need no animation, material updates or skill VFX.
+   if(!o.a.visible){o.pose=null;continue}
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.shadow.scale.set(1.18,.94,.88);o.shadow.position.x+=.17;o.shadow.position.z-=.13
    const accent610=showTeam610?p.team:room?.live?room.members?.find(m=>m.id===p.id)?.color610:null
@@ -376,21 +449,45 @@ function render(s,me,u,overview=false,replay=false){
        object('strike'+p.id+'_'+j,p.hero===16?'cone':'gem',p.skin?A.skinColors[p.skin]:p.hero===16?'#fff8cc':'#ff632b',p.x+Math.cos(a)*d,.54,p.z+Math.sin(a)*d,.45*(1-u),true).scale.y=1-u
      }
    }
-   if(p.skin&&p.casting){
-     const pct=1-p.casting/.48,kind=['','orb','gem','cone','box','cyl','gem','cone','gem','gem'][p.skin]
-     const count=3+p.skin,reach=.39+pct*1.18
-     for(let j=0;j<count;j++){
-       const arc=p.angle+j*6.283/count+pct*(p.skin%2?-3:3)
-       const glow=object('cast'+p.id+'@'+j,kind,j%2?A.heroes[p.hero].superColor:A.skinColors[p.skin],p.x+Math.cos(arc)*reach,.55+Math.sin(pct*Math.PI)*(.47+.32*(j%3)),p.z+Math.sin(arc)*reach,.237*(1-pct),true)
-       glow.rotation.y=arc;glow.rotation.x=pct*4
+   if(!p.skin||[0,3,6].includes(p.hero)||p.hero===8&&p.skin===8){
+     // Raijin maintains its original effect silhouette.
+     if(p.skin&&p.casting){
+       const pct=1-p.casting/.48,kind=['','orb','gem','cone','box','cyl','gem','cone','gem','gem'][p.skin]
+       const count=3+p.skin,reach=.39+pct*1.18
+       for(let j=0;j<count;j++){
+         const arc=p.angle+j*6.283/count+pct*(p.skin%2?-3:3)
+         const glow=object('cast'+p.id+'@'+j,kind,j%2?A.heroes[p.hero].superColor:A.skinColors[p.skin],p.x+Math.cos(arc)*reach,.55+Math.sin(pct*Math.PI)*(.47+.32*(j%3)),p.z+Math.sin(arc)*reach,.237*(1-pct),true)
+         glow.rotation.y=arc;glow.rotation.x=pct*4
+       }
+       o.body.rotation.z=Math.sin(Math.PI*pct)*(p.skin%2?1:-1)*.19
+     }else if(p.hero!==6&&p.hero!==9)o.body.rotation.z=0
+     if(p.rush||p.haste||p.skin&&p.casting>0)for(let j=0;j<6;j++){
+       const col=p.rush?'#ff4a22':A.skinColors[p.skin]
+       const side=(j%2?1:-1)*.62,d=(j>>1)*.45
+       const trail=object('run'+p.id+'-'+j+col,p.skin===6?'gem':'orb',col,p.x-d*Math.cos(p.angle)-side*Math.sin(p.angle),.39+Math.abs(Math.sin(t*7+j))*.65,p.z-d*Math.sin(p.angle)+side*Math.cos(p.angle),.281-d*.16,true)
+       trail.scale.y*=1.65
      }
-     o.body.rotation.z=Math.sin(Math.PI*pct)*(p.skin%2?1:-1)*.19
-   }else if(p.hero!==6&&p.hero!==9)o.body.rotation.z=0
-   if(p.rush||p.haste||p.skin&&p.casting>0)for(let j=0;j<6;j++){
-     const col=p.rush?'#ff4a22':A.skinColors[p.skin]
-     const side=(j%2?1:-1)*.62,d=(j>>1)*.45
-     const trail=object('run'+p.id+'-'+j+col,p.skin===6?'gem':'orb',col,p.x-d*Math.cos(p.angle)-side*Math.sin(p.angle),.39+Math.abs(Math.sin(t*7+j))*.65,p.z-d*Math.sin(p.angle)+side*Math.cos(p.angle),.281-d*.16,true)
-     trail.scale.y*=1.65
+   }else{
+     if(p.skin&&p.casting){
+       const fx=skinFx703(p.hero,p.skin),u=A.clamp(1-p.casting/.48,0,1)
+       // Ordered themed floor-level sparks follow the attack, not a cluttered
+       // multicoloured orbit around the face.
+       const amp=Math.sin(u*Math.PI),reach=.51+u*.94
+       for(let j=0;j<fx.count;j++){
+         const arc=p.angle+(j-(fx.count-1)/2)*.33+u*.19
+         const spark=object('cast'+p.id+'@'+j,fx.kind,j===Math.floor(fx.count/2)?fx.glow:fx.base,p.x+Math.cos(arc)*reach,.18+amp*(.30+.03*(j%2)),p.z+Math.sin(arc)*reach,.14+.14*amp,true)
+         spark.rotation.y=arc;spark.rotation.x=.23+u*.4;spark.scale.y*=1.22
+       }
+       o.body.rotation.z=amp*(p.skin%2?1:-1)*.12
+     }else if(p.hero!==6&&p.hero!==9)o.body.rotation.z=0
+     if(p.rush||p.haste||p.skin&&p.casting>0){
+       const fx=skinFx703(p.hero,p.skin),col=p.rush?'#ff4a22':fx.base
+       for(let j=0;j<4;j++){
+         const side=(j%2?1:-1)*.43,d=(j>>1)*.43
+         const light=object('run'+p.id+'-'+j+col,fx.kind,col,p.x-d*Math.cos(p.angle)-side*Math.sin(p.angle),.16+Math.abs(Math.sin(t*7+j))*.23,p.z-d*Math.sin(p.angle)+side*Math.cos(p.angle),.19-d*.13,true)
+         light.scale.y*=.63;light.rotation.y=p.angle
+       }
+     }
    }
    o.body.position.y=0
    if(p.hero===4){o.body.position.y=.12+.09*Math.sin(t*4);if(o.orbit)o.orbit.rotation.y=t*1.6;const cast=Math.max(0,(p.astralCast||0)-s.t);o.gun.rotation.x=-Math.sin(Math.min(1,cast/.8)*Math.PI)*1.3;o.body.position.y+=cast*.6;}
@@ -812,7 +909,7 @@ function render(s,me,u,overview=false,replay=false){
  if(s.mode===2)animateBall(s,object,dt)
  if(s.evoZones?.length||s.traps701?.length)evoField701(s,object)
  for(const f of s.fx)if(overview||!A.large(s.mode)||inView(f))animateImpact(f,object)
- for(const id in objects)if(!seen.has(id)){const o=objects[id];scene.remove(o);disposeTransientRenderObject(o);delete objects[id]}
+ for(const id in objects)if(!seen.has(id)){const o=objects[id];scene.remove(o);if(!recyclePrimitive702(o))disposeTransientRenderObject(o);delete objects[id]}
  if(renderer){
    const fps=!overview&&!replay&&!aerial671
    meadow66.frame(scene,s,me,fps)
@@ -824,9 +921,14 @@ function render(s,me,u,overview=false,replay=false){
      if(view66.first())local.a.visible=local.circle.visible=local.shield.visible=local.shadow.visible=false
    }
    if(!fps&&scene.userData.fpsSky)scene.userData.fpsSky.visible=false
-   for(const obj of scene.children)if(obj.name.startsWith('Cover '))obj.scale.y=aerial671&&!replay?.39:1
+   const coverScale=aerial671&&!replay?.39:1
+   if(scene.userData.coverScale702!==coverScale){
+     scene.userData.coverScale702=coverScale
+     for(const obj of scene.children)if(obj.name.startsWith('Cover '))obj.scale.y=coverScale
+   }
    A.sinalRender?.(s,scene)
-   renderer.render(scene,fps?chase3.lens:camera)
+   const restorePrimitives=preparePrimitiveBatches702(scene,objects)
+   try{renderer.render(scene,fps?chase3.lens:camera)}finally{restorePrimitives()}
    if(fps&&view66.first())castHands66.render(s,me,u)
  }
  if(!replay)drawHUD(s,me,u,team,overview)
