@@ -261,7 +261,9 @@ A.think=(s,p)=>{
  const w=p.flight?g:A.route(s,p,g),move=avoid(s,p,w.x-p.x,w.z-p.z)
  let special=[clear&&d<9,(move.danger||low)&&d<9,[p,...allies].some(a=>!a.dead&&!a.poison&&a.hp<a.max*.67&&A.dist(p,a)<6),d<4.9,clear&&d<12,d<7,clear&&d<11,d<5.35,d<7,d>3.9&&d<8&&(low||move.danger||p.cd>.43),d<7||low,d<6,low,d<7,d<4.8,d<11,d<4.5&&clear,d<8,d<4.5][p.stolen??p.hero]
  const superId=p.stolen??p.hero;
- if(superId===A.collectorId)special=!!e&&d<10&&clear;
+ if(superId===1)special=A.bitaHealingSide!=='enemies'&&[p,...allies].some(v=>!v.dead&&v.hp<v.max*.7&&A.dist(p,v)<7);
+ else if(superId===13)special=!!e&&d<9;
+ else if(superId===A.collectorId)special=!!e&&d<10&&clear;
  else if(superId===A.secretHeroId)special=!!e&&d<10&&clear;
  else if(superId===A.tolId)special=!!e&&d<11.5;
  else if(superId===A.shvId)special=A.playableHero(p.shvLast?.hero)&&!!e&&d<11;

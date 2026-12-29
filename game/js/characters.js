@@ -4,7 +4,7 @@ globalThis.A = {
   colors:['#92eb90','#55ccff','#7391ff','#e58cff','#ff778c','#ffcf49','#ff9364'],
   heroes:[
     ['Finn','Piloto das ilhas flutuantes, encontrou um motor de tempestade num dirigível perdido.',4200,5.8,720,.36,16,1,'Raio celeste','Rajada de sete raios',0,'#ff7220','#185bdd','Aurora'],
-    ['Bita','A mecânica de Órion construiu o próprio corpo de aço para explorar novas luas.',6300,4.6,430,.64,9,3,'Dispersor triplo','Escudo por 3 segundos',280,'#19ded4','#374468','Cobre'],
+    ['Bita','A mecânica de Órion construiu o próprio corpo de aço para explorar novas luas.',6300,4.6,640,.64,9,3,'Dispersor triplo','Instala um canhão que recupera 120 PV por segundo dos Xunks na zona até ser destruído.',280,'#19ded4','#374468','Cobre'],
     ['Pipa','Guardiã saltitante da floresta, carrega a última semente de uma árvore ancestral.',4300,6.3,820,.24,14,1,'Sementes velozes','Cura de 2.400 em área',420,'#fe8ec2','#9d39dd','Menta'],
     ['Brasa','Um pequeno dragão que fugiu da forja real para disputar os torneios do céu.',4800,5.1,380,.55,11,4,'Chamas em leque','Explosão ao redor',680,'#fa4341','#852036','Geada'],
     ['Orbe','Mago astral de chapéu e cajado que aprendeu a dobrar distâncias entre dois mundos.',3400,5.6,1050,.66,20,1,'Pulso astral','Portal de 3 s: atrai rivais em 5 m, reduz velocidade em 60%, causa 400 de dano por segundo e explode por 1.200 de dano.',950,'#7742ed','#321d78','Solar'],
@@ -16,7 +16,7 @@ globalThis.A = {
     ['Kel','O carteiro de penas das Ilhas do Vento largou a mochila para defender seu ninho. Onde ele passa, chove ovo!',4100,6,810,.53,14,1,'Ovada','Voa por 5 segundos sem receber dano. Solta um ovo a cada meio segundo, totalizando 10 impactos de 570 em área.',1250,'#ffcd30','#139eab','Tucano'],
     ['Laranja Player','O corredor de jaqueta preta e vermelha transforma velocidade em golpes de impacto. Troque de marcha com Q.',4800,6.8,970,.38,4.1,1,'Marcha dupla','Acelera por 5 s. Atinge os rivais no caminho com 920 de dano e atravessa o espaço entre eles.',1900,'#ff4828','#171621','Drift'],
     ['Tik Tak','Um relógio de bolso que se perdeu no tempo. Guarda quatro segundos do próprio passado.',4300,5.45,770,.48,16,1,'Ponteiro','Volta à posição, vida e FIX de quatro segundos atrás, sem perder vida ou cargas. No início, usa a lembrança mais antiga.',1250,'#ffcb37','#28559f','Cuco'],
-    ['Zapp','A tomada que escapou da oficina de Bita encontrou uma nova fonte de energia nas tempestades.',4500,5.6,510,.56,13,2,'Contato duplo','Cria uma tempestade à frente por 4 s. São oito pulsos de 430 de dano em um raio de 3,6 m.',650,'#ffe436','#292478','Alta tensão'],
+    ['Zapp','A tomada que escapou da oficina de Bita encontrou uma nova fonte de energia nas tempestades.',4500,5.6,600,.62,13,2,'Contato de Raios','Instala um relé de descargas que conecta rivais próximos.',650,'#ffe436','#292478','Alta tensão'],
     ['Bolho','Uma bolha de sabão que coleciona reflexos do céu e prende quem tenta estourá-la.',3900,5.95,705,.46,14,1,'Espuma','Aprisiona os rivais a até 5 m em bolhas por 2,2 s. Eles ficam sem se mover ou atacar.',680,'#63ebff','#775bef','Axolote'],
     ['VHS','Uma TV de tubo que só sintoniza batalhas. Seus ecos confundem a mira dos rivais.',4400,5.6,610,.41,15,1,'Ruído','Invoca dois clones por 8 s. Cada um dispara cópias de 340 de dano e pode absorver um tiro.',950,'#9b70ef','#222654','Canal 8'],
     ['Dentão','Uma planta carnívora que trocou o vaso pelo campo de batalha e nunca recusa um lanche.',7200,5.2,1320,.67,3.6,1,'Mordida','Engole um rival à frente por 1,2 s e o cospe na direção da mira, empurrando e causando 1.650 de dano.',950,'#8cdd35','#da215a','Orquídea']
@@ -91,7 +91,7 @@ A.looksAll=A.heroes.flatMap(h=>A.looks(h.id))
 
 A.astralColors={0:"#bd68ff",1:"#ff9c24",4:"#b8ffff",5:"#668cff",6:"#f34cff",7:"#ffdc78"};
 
-A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-6.8.11')!=='1'}catch{return true}};
+A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-6.8.12')!=='1'}catch{return true}};
 
 // Taxonomia única dos Xunks. Vantagens são táticas, não multiplicadores de dano.
 A.classes=Object.freeze({

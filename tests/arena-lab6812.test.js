@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const {A}=require('../battle-engine').createEngine();
+const context=vm.createContext({A,console,JSON,Math,Date,profile:{all:{games:0,kills:0,supers:0,wins:0}},Number});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../game/js/arena-lab6812.js'),'utf8'),context);
+const lab=vm.runInContext('arenaLab6812',context);
+assert.equal(lab.unlocked(context.profile,'stars'),false);context.profile.all.games=3;assert.equal(lab.unlocked(context.profile,'stars'),true);assert.equal(lab.unlocked(context.profile,'invalid'),false);
+const s=A.create(3,0,[{name:'Tester',hero:0}],true);lab.setupTraining(s);
+assert(s.labTraining);assert.equal(s.players.length,4);assert(s.players.slice(1).every(p=>p.bot&&p.team===1&&p.max===100000&&p.hp===100000&&p.hero===1));
+const p=s.players[0],q=s.players[1];Object.assign(p,{x:-1,z:0,angle:0});Object.assign(q,{x:2,z:0});
+const before=JSON.stringify(context.profile);
+for(let i=0;i<180;i++)A.step(s,[{a:0,x:0,z:0,fire:i%30===0,distance:3}],1/60);
+assert(p.damage>0);assert.equal(JSON.stringify(context.profile),before);assert.equal(s.winner,null);
+const live=A.create(3,0,[],false);assert(live.players.every(p=>p.bot));const player=live.players[0];
+for(let i=0;i<180;i++)A.step(live,[],1/60);assert.equal(JSON.stringify(context.profile),before);
+assert(live.players.every(p=>Number.isFinite(p.hp+p.x+p.z)));assert.equal(lab.setupTraining(live),undefined);
+console.log('Arena Lab: unlock requirements, actual damage statistics, legal practice dummies, bot simulation, no profile rewards.');

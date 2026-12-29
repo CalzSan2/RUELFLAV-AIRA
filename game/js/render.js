@@ -315,7 +315,7 @@ function render(s,me,u,overview=false,replay=false){
  if(s.mode===17&&s.robotWarning){const q=s.robotWarning;const r=object("robotWarning","cyl","#ff4929",q.x,.045,q.z,9,true);r.scale.y=.008;}
  for(const p of s.players){
    const o=actors[p.id],scale=p.boss?(s.mode===17?2.65:1.82):.98
-   o.a.visible=o.shadow.visible=o.circle.visible=(overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)
+   o.a.visible=o.shadow.visible=o.circle.visible=(overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
    o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
    if(A.large(s.mode)&&!o.a.visible)continue;
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
@@ -451,6 +451,7 @@ function render(s,me,u,overview=false,replay=false){
      }
    }
    animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
+   if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
    if(o.jaws){
@@ -486,6 +487,15 @@ function render(s,me,u,overview=false,replay=false){
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
    if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
+   if(q.bitaCannon){
+     const k2=k+'healingZone';seen.add(k2);const halo=objects[k2]??=ring(scene,q.r,'#7affb1',.68,.10);halo.position.set(q.x,.06,q.z);
+     object(k,'cyl','#344e62',q.x,.17,q.z,1).scale.set(1.35,.35,1.35);
+     object(k+'body','orb','#36c4ad',q.x,.63,q.z,1).scale.set(.98,.82,.98);
+     object(k+'cap','cyl','#bcead2',q.x,1.02,q.z,.88).scale.set(.9,.20,.9);
+     object(k+'stem','cyl','#375569',q.x,1.30,q.z,.37).scale.set(.48,.85,.48);
+     object(k+'core','orb','#89ffac',q.x,1.65+.07*Math.sin(t*5),q.z,.54,true);
+     for(let j=0;j<5;j++){const a=j*Math.PI*2/5+t*.6;object(k+'particle'+j,'gem','#a6ffd2',q.x+Math.cos(a)*q.r*.72,.15+.12*Math.sin(t*6+j),q.z+Math.sin(a)*q.r*.72,.16,true);}continue;
+   }
    if(q.pulsoFarol){
      const radius=q.r||4.8,haloKey=k+'beamRing';seen.add(haloKey);
      const halo=objects[haloKey]??=ring(scene,radius,'#ffe287',.70,.12);halo.position.set(q.x,.07,q.z);

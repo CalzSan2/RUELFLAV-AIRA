@@ -1,5 +1,6 @@
 'use strict'
 let bracket=false,cupLength=1,cupName='Copa de Aira'
+const cupModes6812=[2,3,5,13,18,19,20]
 const reasons=['Abuso no chat','Trapaça','Sabotagem']
 function saveClub(){A.save('profile',profile)}
 function rosterLog(s){
@@ -17,7 +18,7 @@ function competition57(){
  '<h2>Denúncias da sala</h2>'+((p.reports||[]).map(r=>'<div class="row">'+cleanName(r.name)+' • '+reasons[r.reason]+' • '+new Date(r.at).toLocaleDateString('pt-BR')+'</div>').join('')||'<small>Use as opções da sala para denunciar e silenciar. O anfitrião pode remover jogadores.</small>')
 }
 function tournament(){
- panel('cup','Torneio P2P','<div class="tabs">'+button('draw:0','Final por equipes',active(!bracket,'tab'))+button('draw:1','Eliminatórias • 4 jogadores',active(bracket,'tab'))+'</div><div class="league"><div><small>TORNEIO PERSONALIZADO</small><h2>'+cupName+'</h2></div>'+icon('trophy')+'</div><div class="line"><input id="cupName" value="'+cupName+'" maxlength="16">'+(bracket?'<b>2 semifinais + final</b>':button('rounds:3','Melhor de 3',active(cupLength===3,'tab'))+button('rounds:5','Melhor de 5',active(cupLength===5,'tab')))+'</div><small>'+(bracket?'Quatro jogadores disputam três duelos de mata-mata na arena escolhida. As vagas 1 e 2 jogam a primeira semifinal. As vagas 3 e 4 jogam a segunda. Quem aguarda assiste e continua para a próxima partida.':'Escolha o modo e a arena. Use Revanche até decidir o campeão.')+'</small><div class="tabs">'+(bracket?[3]:[0,2,3,4,5,6,9,10,13,14]).map(i=>button('cupMode:'+i,A.modes[i].name,active(mode===i,'tab'))).join('')+'</div><div class="tabs">'+A.maps.slice(0,12).map((m,i)=>button('cupMap:'+i,m.name,active(map===i,'tab'))).join('')+'</div>'+button('startCup','Criar sala do torneio','btn hot'))
+ panel('cup','Torneio P2P','<div class="tabs">'+button('draw:0','Final por equipes',active(!bracket,'tab'))+button('draw:1','Eliminatórias • 4 jogadores',active(bracket,'tab'))+'</div><div class="league"><div><small>TORNEIO PERSONALIZADO</small><h2>'+cupName+'</h2></div>'+icon('trophy')+'</div><div class="line"><input id="cupName" value="'+cupName+'" maxlength="16">'+(bracket?'<b>2 semifinais + final</b>':button('rounds:3','Melhor de 3',active(cupLength===3,'tab'))+button('rounds:5','Melhor de 5',active(cupLength===5,'tab')))+'</div><small>'+(bracket?'Quatro jogadores disputam três duelos de mata-mata na arena escolhida. As vagas 1 e 2 jogam a primeira semifinal. As vagas 3 e 4 jogam a segunda. Quem aguarda assiste e continua para a próxima partida.':'Escolha o modo e a arena. Use Revanche até decidir o campeão.')+'</small><div class="tabs">'+(bracket?[3]:cupModes6812).map(i=>button('cupMode:'+i,A.modes[i].name,active(mode===i,'tab'))).join('')+'</div><div class="tabs">'+A.maps.slice(0,12).map((m,i)=>button('cupMap:'+i,m.name,active(map===i,'tab'))).join('')+'</div>'+button('startCup','Criar sala do torneio','btn hot'))
 }
 function seriesPanel(){
  const c=room?.cup
@@ -124,16 +125,16 @@ function socialAction(k,v){
  const s=room
  if(k==='cup'){
    if(map===12)map=0
-   if([1,7,8,11,12,15,16].includes(mode))mode=2
+   if(!cupModes6812.includes(mode))mode=2
    bracket=false;cupLength=3;tournament()
  }else if(['draw','rounds','cupMap','cupMode','startCup'].includes(k)){
    cupName=cleanName(el('cupName').value)
    if(k==='draw'){bracket=!!+v;if(bracket)mode=3}
    if(k==='rounds')cupLength=+v
    if(k==='cupMap')map=+v
-   if(k==='cupMode')mode=+v
+   if(k==='cupMode'&&(bracket?+v===3:cupModes6812.includes(+v)))mode=+v
    ranked=false
-   if(k==='startCup')openRoom(true,makeCode(),false,{bracket,winners:[],name:cupName,length:cupLength,score:[0,0]})
+   if(k==='startCup'){if(!(bracket?mode===3:cupModes6812.includes(mode)))mode=bracket?3:2;openRoom(true,makeCode(),false,{bracket,winners:[],name:cupName,length:cupLength,score:[0,0]})}
    else tournament()
  }else if(s&&['kick','mute','joinClan','flagPeer','giftPeer','sendPresent'].includes(k)){
    const id=Number(el('recipient')?.value),target=s.members.find(m=>m.id===id)

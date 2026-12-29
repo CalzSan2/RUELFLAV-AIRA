@@ -138,8 +138,9 @@ function drawHUD(s,me,u,team,overview){
    oval(p.x,p.z,1.75,'#16fb9742');targetRing(p,1.75,'#34ff88',p.revive/2)
    label('✚ '+Math.ceil(p.down),X(p.x,p.z),Z(p.z,p.x),16,'#74ffb5')
  }
+ for(const q of s.clones)if(q.bitaCannon&&q.life>0){mark(q,q.r,'#8affb8','120 PV/s');label('CANHÃO • '+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#9bffbe');}
  for(const q of s.clones)if(q.cannon&&q.life>0&&(!third||view66.visible(s,me,q,1.1))){label("CANHÃO • "+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.7,12,"#ffcf63");}
- if(!third)drawGuide(s,me,u,c,X,Z,k)
+ drawGuide(s,me,u,c,X,Z,k)
  if(third)view66.reticle(c,s,me,u,w,H)
  for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
    if(third&&(p.id===me.id||!view66.visible(s,me,p)))continue

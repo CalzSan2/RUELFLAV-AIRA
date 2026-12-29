@@ -223,102 +223,27 @@ function animateImpact(f,object){
 }
 function meleeMode(p){return p.hero===9||p.hero===16||(p.hero===7||p.hero===11)&&!p.form}
 function drawGuide(s,me,u,c,X,Z,k){
- if(!u.aiming||me.dead||me.stun||me.flight||me.bag||s.breakTime||room?.watch)return
- const f=A.form(me),ball=s.ball.owner===me.id,ready=ball||me.fix&&me.cd<=0
- const color=ball?'#ffe15c':!ready?'#b1c9ef':A.forms[me.hero]?f.color:'#eaffff'
- const a=u.a,base={x:me.x,z:me.z},lift=ball?0:k*.32,pi=Math.PI
- const foes=s.players.filter(p=>p.team!==me.team&&!p.flight&&!p.bag&&!p.dead&&A.canSee(me,p))
- const locks=new Set()
- function path(angle,range,radius){
-   const x=Math.cos(angle),z=Math.sin(angle)
-   let end=0
-   for(let i=1;i<=Math.ceil(range/.15);i++){
-     const d=Math.min(i*.15,range),xx=base.x+x*d,zz=base.z+z*d
-     if(Math.abs(xx)>s.W||Math.abs(zz)>s.H||A.solid(s,xx,zz,radius))break
-     end=d
-   }
-   if(!ball&&!meleeMode(me)){
-     let target=null
-     for(const p of foes){
-       const dx=p.x-base.x,dz=p.z-base.z,d=dx*x+dz*z,lateral=dx*z-dz*x
-       const reach=(p.boss?1:.56)+.19
-       if(Math.abs(lateral)>reach||d<0)continue
-       const entry=d-Math.sqrt(reach*reach-lateral*lateral)
-       if(entry<end){target=p;end=Math.max(.6,entry)}
-     }
-     if(target)locks.add(target)
-   }
-   return {x:base.x+end*x,z:base.z+end*z}
- }
- function stroke(q,col,width=2,dashed=false,y=lift){
-   c.beginPath();c.moveTo(X(base.x,base.z),Z(base.z,base.x)-y);c.lineTo(X(q.x,q.z),Z(q.z,q.x)-y)
-   c.setLineDash(dashed?[8,6]:[]);c.lineDashOffset=-motion.time*27
-   c.strokeStyle=col;c.lineWidth=width;c.stroke();c.setLineDash([])
- }
- function cross(q,r,col,y=0){
-   const x=X(q.x,q.z),z=Z(q.z,q.x)-y
-   c.strokeStyle=col;c.lineWidth=2.4
-   for(let i=0;i<4;i++){
-     c.beginPath();c.arc(x,z,r,i*pi/2+.24,(i+1)*pi/2-.24);c.stroke()
-   }
-   c.fillStyle=col;c.beginPath();c.arc(x,z,2,0,pi*2);c.fill()
- }
- c.save();c.lineCap='round';c.globalAlpha=ready?.93:.53
- if(!ball&&me.hero===26&&me.gearReady65>s.t){
-   const d=A.orbitDistance65(u.distance),x=Math.cos(a),z=Math.sin(a)
-   for(let side=-1;side<=1;side++){
-    c.beginPath()
-    for(let i=0;i<=28;i++){
-     const t=i/56,r=d*Math.sin(Math.PI*t),q=side*d*.23*Math.sin(2*Math.PI*t)
-     c.lineTo(X(base.x+x*r-z*q,base.z+z*r+x*q),Z(base.z+z*r+x*q,base.x+x*r-z*q)-lift)
-    }
-    c.lineWidth=2;c.strokeStyle='#ffdc77';c.stroke()
-   }
-   cross({x:base.x+x*d,z:base.z+z*d},12,'#fff6bb',lift)
- }else if(!ball&&me.hero===23){
-   const radius=me.fix>=3?8:me.fix===2?6:4.5,half=me.fix<=1?Math.PI:Math.acos(.47);
-   c.beginPath();c.moveTo(X(base.x,base.z),Z(base.z,base.x));for(let i=-24;i<=24;i++){const q=path(a+i*half/24,radius,.1);c.lineTo(X(q.x,q.z),Z(q.z,q.x));}c.closePath();c.fillStyle=color+'24';c.fill();c.strokeStyle=color+'ba';c.stroke();
- }else if(!ball&&(me.hero===6||(me.hero===20||me.hero===21||me.hero===24||me.hero===25))){
-   const q=A.landing(me,u,s)
-   stroke(q,color,1.7,true,0)
-   c.beginPath();c.ellipse(X(q.x,q.z),Z(q.z,q.x),k*1.68,k*1.68*tilt,0,0,pi*2)
-   c.fillStyle='#ffcc3730';c.fill();c.strokeStyle='#fff27a';c.stroke()
-   cross(q,10,'#fff5bd')
-   for(const p of foes)if(A.dist(q,p)<=1.68)locks.add(p)
- }else if(!ball&&meleeMode(me)){
-   if(me.hero===11){
-     A.push(s,base,a,1.3)
-     stroke(me,color,3)
-   }
-   const half=Math.acos(.47)
-   c.beginPath();c.moveTo(X(base.x,base.z),Z(base.z,base.x))
-   for(let i=-16;i<=16;i++){
-     const q=path(a+i*half/16,f.range,.1)
-     c.lineTo(X(q.x,q.z),Z(q.z,q.x))
-   }
-   c.closePath();c.fillStyle=color+'24';c.fill();c.strokeStyle=color+'ba';c.lineWidth=1.7;c.stroke()
-   locks.clear()
-   for(const p of foes)if(A.dist(p,base)<=f.range&&Math.cos(Math.atan2(p.z-base.z,p.x-base.x)-a)>=.47&&A.clear(s,base,p))locks.add(p)
- }else{
-   const n=ball?1:f.count||1
-   if(ball){
-     const mate=A.passTarget(s,me,a)
-     if(mate){
-       const point=A.passPoint(s,me,mate)
-       const line=A.clear(s,me,point,.26)?'#70ffb9cc':'#ff9a7c99'
-       stroke(point,line,2.3,true)
-       if(A.dist(point,mate)>.7)cross(point,8,line)
-     }
-   }
-   for(let i=0;i<n;i++){
-     const q=path(a+(i-(n-1)/2)*(me.hero===5?.072:.17),ball?26/1.26:f.range*(me.skin===8&&!s.ranked?1.05:1),ball?.25:.124)
-     stroke(q,'#0d244949',n===1?5:3)
-     stroke(q,color,n===1?2.2:1.45,true)
-     cross(q,n===1?7.5:4.5,color,lift)
+ if(!(u.aiming||u.superAiming)||me.dead||me.stun||me.flight||me.bag||s.breakTime||room?.watch)return;
+ const ball=s.ball.owner===me.id,power=!!u.superAiming;if(power&&ball)return;
+ const ready=power?me.ult<=0&&!s.noSuper:ball||me.fix&&me.cd<=0,color=power?'#ffcf6a':ball?'#ffe15c':A.forms[me.hero]?A.form(me).color:'#9defff';
+ c.save();c.globalAlpha=ready?.93:.48;c.lineJoin='round';c.lineCap='round';
+ const drawPath=points=>{c.beginPath();points.forEach((q,i)=>{const x=X(q.x,q.z),y=Z(q.z,q.x);if(i)c.lineTo(x,y);else c.moveTo(x,y);});};
+ const outline=(points,fill=false)=>{drawPath(points);if(fill){c.closePath();c.fillStyle=color+'26';c.fill();}c.strokeStyle=color;c.lineWidth=2;c.stroke();};
+ const ring=(q,r)=>{const pts=Array.from({length:49},(_,i)=>({x:q.x+Math.cos(i*Math.PI/24)*r,z:q.z+Math.sin(i*Math.PI/24)*r}));outline(pts,true);};
+ const plan=ball?[{kind:'line',x:me.x,z:me.z,a:u.a,range:26/1.26,r:.4}]:A.aimPlan(s,me,u,power);
+ for(const q of plan){
+   if(q.kind==='circle'){ring(q,q.r);continue;}
+   if(q.kind==='rectangle'){outline([{x:q.x-q.w/2,z:q.z-q.h/2},{x:q.x+q.w/2,z:q.z-q.h/2},{x:q.x+q.w/2,z:q.z+q.h/2},{x:q.x-q.w/2,z:q.z+q.h/2}],true);continue;}
+   if(q.kind==='sector'){const pts=q.half>=Math.PI?[]:[{x:q.x,z:q.z}];for(let i=0;i<=48;i++){const a=q.a-q.half+2*q.half*i/48;let end=0;for(let d=.13;d<=q.r+.13;d+=.13){const r=Math.min(d,q.r),x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;if(A.solid(s,x,z,.08))break;end=r;}pts.push({x:q.x+Math.cos(a)*end,z:q.z+Math.sin(a)*end});}outline(pts,true);continue;}
+   if(q.kind==='curve'){outline(q.points);continue;}
+   if(q.kind==='lob'){c.setLineDash([6,5]);outline([{x:q.x,z:q.z},{x:q.tx,z:q.tz}]);c.setLineDash([]);continue;}
+   if(q.kind==='line'){
+     const dx=Math.cos(q.a),dz=Math.sin(q.a),x=q.x+dx*q.range,z=q.z+dz*q.range,r=q.r||.19;
+     outline([{x:q.x-dz*r,z:q.z+dx*r},{x:x-dz*r,z:z+dx*r},{x:x+dz*r,z:z-dx*r},{x:q.x+dz*r,z:q.z-dx*r}],true);
+     if(q.return){c.setLineDash([5,5]);outline([{x,z},{x:q.x,z:q.z}]);c.setLineDash([]);}
    }
  }
- for(const p of locks)cross(p,k*.81,p.shield?'#93e7ff':'#ffdb52',k*.34)
- c.restore()
+ c.restore();
 }
 function drawFeedback(s,me,c,X,Z,k,label){
  const now=motion.time

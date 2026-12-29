@@ -35,6 +35,7 @@ A.starOrder611=(s,a,b)=>A.metric611(s,b)[1]-A.metric611(s,a)[1]||
 A.mvp=s=>s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0)).sort((a,b)=>A.starOrder611(s,a,b))[0]
 A.value=p=>p.damage+.8*p.healing+p.kills*900-120*p.deaths
 A.award=(p,s,v)=>{
+ if(s.teamPractice)return {mastery:0,delta:0};
  const a=A.train(p,v.hero),won=s.winner===v.team,draw=s.winner===-1
  const mastery=(won?40:22)+Math.min(v.kills,8)*3
  const delta=s.ranked?(draw?0:won?32:-Math.min(18,p.ladder)):0
@@ -181,6 +182,7 @@ A.tickWorld=(s,dt)=>{
  })
  s.clones=s.clones.filter(q=>{
    const p=s.players[q.owner]
+   if(q.bitaCannon)return A.bitaTick(s,q,dt);
    if(q.shvClone)return A.shvCloneTick(s,q,dt);
    if(q.pulsoFarol)return A.pulsoFarolTick(s,q,dt);
    if(q.terminal||q.genteNode)return true;

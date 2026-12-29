@@ -21,17 +21,20 @@ function sendPacket(ch,packet){
  ch.send(JSON.stringify(packet))
 }
 function broadcastGame(s,game){
+ const links=[...s.channels.values()].filter(ch=>ch.open&&(game.winner!==null||(ch.dataChannel?.bufferedAmount||0)<=32768));
+ if(!links.length)return; // No snapshots/JSON work while every link is congested.
  const now=performance.now(),next=AiraSnapshots.normalize(game),frame=s.netFrame=(s.netFrame||0)+1;
  const ack=s.netAcks||{};
  const full={type:'state',game:next,frame,ack};
  const keyframe=!s.netTxBase||now-s.netTxBase.time>=1000||game.winner!==null||s.netTxBase.game.players.length!==next.players.length;
  if(keyframe)s.netTxBase={frame,game:next,time:now};
  const base=s.netTxBase;
- const rawFull=JSON.stringify(full);
- const rawDelta=keyframe?null:JSON.stringify(AiraSnapshots.delta(base,next,frame,ack));
- for(const ch of s.channels.values()){
-   if(!ch.open||(game.winner===null&&(ch.dataChannel?.bufferedAmount||0)>32768))continue;
-   const useDelta=!keyframe&&ch.netBase===base.frame&&rawDelta.length<rawFull.length;
+ let rawFull,rawDelta;
+ for(const ch of links){
+   const eligible=!keyframe&&ch.netBase===base.frame;
+   if(eligible&&rawDelta===undefined)rawDelta=JSON.stringify(AiraSnapshots.delta(base,next,frame,ack));
+   const useDelta=eligible&&rawDelta.length<(s.netFullSize||0);
+   if(!useDelta&&rawFull===undefined){rawFull=JSON.stringify(full);s.netFullSize=rawFull.length;}
    if(ch.send(useDelta?rawDelta:rawFull)!==false){
      // If this link missed the baseline, use its own full snapshot now and
      // continue full snapshots until the next shared keyframe.
@@ -42,6 +45,8 @@ function broadcastGame(s,game){
 function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
  if(room?.done)disconnectRoom()
  if(room)return
+ if(host&&!automatic&&!watch&&!A.teamMode(mode)){if(ecos||cup)return toast('Modo indisponível.');mode=2;map=0;ranked=false;}
+ if(host&&!A.activeMode(mode))return toast('Modo indisponível.');
  if(ecos&&(!A.ecosValid(ecos,mode)||!A.ecosSame(ecos,A.ecosDesc(profile))||host&&A.ecosState(profile).pending))return ecosMenu();
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
@@ -79,7 +84,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
    }
    if(host){
      clearTimeout(s.timer);s.status='Sala aberta • Envie este código aos amigos'
-     s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic,ecosEligible:ecosPartyEligible(s)}]
+     s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic,ecosEligible:ecosPartyEligible(s),ecosPending:!!A.ecosState(profile)?.pending}]
      waiting(s)
    }else{
      if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile)});return;}
@@ -117,7 +122,7 @@ function bindChannel(s,ch){
    }
  }
  ch.on('close',drop);ch.on('error',drop)
- ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),rejoin:topoToken()})})
+ ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosPending:!!A.ecosState(profile)?.pending,rejoin:topoToken()})})
  ch.on('data',raw=>{
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
@@ -139,14 +144,14 @@ function bindChannel(s,ch){
          const slots=d.watch?[limit,limit+1]:A.roomSlots610(s)
          const slot=slots.find(i=>!s.members.some(m=>m.id===i))
          if(slot===undefined)return rejectPeer(ch,'Sala cheia')
-         s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:d.ecosEligible||d.ecos||null});s.channels.set(id,ch);ch.slot=slot
+         s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:d.ecosEligible||d.ecos||null,ecosPending:d.ecosPending===true});s.channels.set(id,ch);ch.slot=slot
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
        }else if(!s.live&&s.draft611){
          if(d.type==='ban611'||d.type==='repick611')draftVote611(s.draft611,s.members.find(m=>m.key===id)?.id,d)
        }else if(!s.live&&d.type==='ecosStatus'){
- const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosConfig.modes[q.stage])?{id:q.id,stage:q.stage}:null;m.ready=false;if(!s.resultOpen)publish(s)}
+ const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosConfig.modes[q.stage])?{id:q.id,stage:q.stage}:null;m.ecosPending=d.pending===true;m.ready=false;if(!s.resultOpen)publish(s)}
  }else if(!s.live&&d.type==='member'){
- const m=s.members.find(v=>v.key===id);if(m){Object.assign(m,safeMember(d.member),{ready:false});publish(s)}
+ const m=s.members.find(v=>v.key===id);if(m){const change=safeMember(d.member);if(A.teamHeroTaken(s.mode,s.members,m.id,change.hero)){sendPacket(ch,{type:'heroConflict',hero:m.hero,rejected:change.hero,msg:'Esse Xunk já está no seu time.'});return}Object.assign(m,change,{ready:false});publish(s)}
  }else if(!s.live&&d.type==='social'){
          relaySocial(s,s.members.find(v=>v.key===id),d)
        }else if(!s.live&&d.type==='chat'){
@@ -163,6 +168,7 @@ function bindChannel(s,ch){
      if(d.type==='rankSpin'&&!s.live){showRankSpin(s,d.mode,d.map);return}
      if(d.type==='social'){receiveSocial(s,d);return}
      if(d.type==='chat'){addChat(s,d,d.text);return}
+     if(d.type==='heroConflict'){if(Number.isInteger(d.rejected)&&profile.hero===d.rejected&&Number.isInteger(d.hero)&&A.canUseHero(profile,d.hero)){profile.hero=d.hero;A.save('profile',profile);home()}toast(String(d.msg||'Xunk já selecionado').slice(0,80));return;}
      if(d.type==='error')return failRoom(s,String(d.msg).slice(0,75))
      if(d.type==='lobby'&&!s.live){
        if(d.ecos&&(!A.ecosValid(d.ecos,d.mode)||s.watch||d.rules?.ranked||d.rules?.rapid||d.rules?.power||d.rules?.noSuper)||!d.party&&!A.ecosSame(s.ecos,d.ecos))return failRoom(s,'Etapa do evento incompatível.');
@@ -171,12 +177,12 @@ function bindChannel(s,ch){
        s.ecos=d.ecos||null;
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
-       s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper}
-       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.modes[d.mode]||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
+       s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
+       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
-         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null}
+         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null,ecosPending:m.ecosPending===true}
        })
        if(!ids.has(d.me)||s.watch!==(d.me>=A.capacity(d.mode)))throw Error()
        clearTimeout(s.timer)
@@ -214,7 +220,7 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+ return !!g&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
    g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
@@ -232,13 +238,15 @@ function sendLobby(s,m){
 function publish(s){
  if(s!==room||s.live||s.matchActive||s.dedicatedPending)return
  if(s.resultOpen||s.draft611)return;
+ if(!A.activeMode(s.mode)||s.party&&!A.teamMode(s.mode))return failRoom(s,'Modo indisponível nesta versão.');
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
- if(s.ecos)s.members[0].ecosEligible=ecosPartyEligible(s);
+ if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile)?.pending;}
+ for(const m of A.teamHeroConflicts(s.mode,s.members))m.ready=false;
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id
  waiting(s)
  const players=s.members.filter(m=>m.id<A.capacity(s.mode))
- if(!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready&&(!s.ecos||A.ecosSame(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
+ if(!A.teamHeroConflicts(s.mode,players).length&&!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready&&(!s.ecos||A.ecosSame(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
    if(!s.rankDrawn){if(s.rules.ranked)return spinRanked(s);s.spinning=true;s.map=s.mode===16?12:A.sinalArena(s.mode);map=s.map;for(const ch of s.channels.values())sendPacket(ch,{type:"rankSpin",mode:s.mode,map:s.map});showRankSpin(s,s.mode,s.map,()=>{s.rankDrawn=true;publish(s)});return;}
    s.rankDrawn=false;
    if(s.rules.ranked)return draft54(s);
@@ -250,7 +258,7 @@ function publish(s){
    }
    if(s.renderNet)return requestDedicated(s);
    const game=A.configure(A.create(s.mode,s.map,roster),s.rules)
-   game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
+   game.teamPractice=!!s.rules.teamPractice;game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
    if(s.cup?.bracket)prepareDuel(game,s.cup)
    startPeer(s,game)
  }
@@ -259,6 +267,7 @@ function lobbyAction(s,key,cmd,target){
  if(s.live||s.spinning||s.draft611)return
  const m=s.members.find(v=>v.key===key)
  if(!m||m.id>=A.capacity(s.mode))return
+ if((cmd==='ready'&&!m.ready||cmd==='rematch')&&A.teamHeroTaken(s.mode,s.members,m.id,m.hero)){if(key===0)toast('Escolha um Xunk diferente do aliado.');else sendPacket(s.channels.get(key),{type:'heroConflict',msg:'Escolha um Xunk diferente do aliado.'});return;}
  if(cmd==='rematch')m.ready=true
  if(cmd==='ready'){if(!m.ready&&s.ecos&&(!A.ecosSame(s.ecos,m.ecosEligible)||key===0&&!ecosPartyCommit(s)))return toast('A etapa do evento não corresponde à sua tentativa.');m.ready=!m.ready}
  if(cmd==='swap'&&!A.switch610(s,m,target))return
@@ -311,13 +320,13 @@ function startPeer(s,game){
 function finishPeer(s,game){
  if(s.done||advance54(game,s))return
  topoClear();s.done=true;s.live=false;s.matchActive=false;s.resultOpen=true;clearInterval(s.tick)
- for(const m of s.members){m.ready=false;if(s.ecos)m.ecosEligible=null}
+ for(const m of s.members){m.ready=false;if(s.ecos){m.ecosEligible=null;m.ecosPending=true}}
  const watch=s.watch||s.bench,me=game.players[watch?game.duel?.[0]??0:s.me]
  let loot={xp:90,coins:30,trophies:0}
- if(!watch){
+ if(!watch&&!game.teamPractice){
    loot=A.finish(profile,game,me)
- }
- recordMatch(s,game)
+ }else if(game.teamPractice)loot={xp:0,coins:0,trophies:0};
+ if(!game.teamPractice)recordMatch(s,game)
  if(s.host&&s.departed?.size)s.members=s.members.filter(m=>!s.departed.has(m.key));
  finishScene(game,me,()=>report(game,me,loot,watch))
 }

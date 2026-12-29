@@ -5,9 +5,9 @@ const codec=require('./game/js/net-snapshot');
 const STEP=1/60,roomCode=/^AIRA-[A-Z0-9]{3}\.[A-Z0-9]{3}$/;
 const roomPeer=code=>'ruelflav-v23-'+code.toLowerCase().replace('.','-');
 const cleanName=n=>String(n||'').replace(/[^\p{L}\d _-]/gu,'').slice(0,16).trim()||'Jogador';
-const flags=['jump','fire','special','dodge','wake','gear','ultra','pass'];
+const flags=['jump','fire','special','superAuto','dodge','wake','gear','ultra','pass'];
 const isOpen=ws=>ws?.readyState===1;
-const rankedModes=[0,2,3,4,5,6,9,10,13,14,18];
+
 function member(A,m,verified=false){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk inválido.');
  if(!A.playableHero(m.hero)||A.isSecretHero(m.hero)&&!verified)m={...m,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};
@@ -55,7 +55,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(prior)g.players.forEach((p,i)=>{p.bot=prior.players[i].bot;});
    for(const p of m.participants.values())if(!p.watch)g.players[p.slot].bot=!isOpen(p.ws);
    if(m.series)g.series={score:m.series.slice(),bans:m.bans.slice()};
-   g.code=m.code;g.topo=m.topo;if(m.ecos&&!A.ecosTag(g,m.ecos,wallNow()))throw Error('Evento encerrado.');g.countdown=5;prepareDuel(A,g,m.cup);
+   g.teamPractice=!!m.rules.teamPractice;g.code=m.code;g.topo=m.topo;if(m.ecos&&!A.ecosTag(g,m.ecos,wallNow()))throw Error('Evento encerrado.');g.countdown=5;prepareDuel(A,g,m.cup);
    m.game=g;m.round++;m.phase='countdown';m.until=now()+5000;m.prev=now();m.acc=0;m.lastSent=-Infinity;m.base=null;m.acks={};m.nextAt=0;
    for(const p of m.participants.values()){p.base=null;p.input={};p.pulse={};p.lastAt=now();}
  }
@@ -67,12 +67,12 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if([...matches.values()].filter(m=>!m.ended).length>=maxMatches)throw Error('Servidor cheio. Tente novamente em instantes.');
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
-   if(mode===16||msg.topo||!Number.isInteger(mode)||!A.modes[mode]||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
+   if(mode===16||msg.topo||!Number.isInteger(mode)||!A.activeMode(mode)||msg.party&&!A.teamMode(mode)||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
-   const rules={ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
-   if(rules.ranked&&(!rankedModes.includes(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
-   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
+   const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
+   if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
+   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();
    const limit=cup?.bracket?4:mode===17?5:mode===12?3:capacity;
    if(cup?.bracket&&mode!==3)throw Error('Modo de eliminatórias inválido.');
@@ -89,9 +89,14 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    const players=[...participants.values()].filter(p=>!p.watch);
    if(!participants.has(ws.userId)||participants.get(ws.userId).watch||players.length<(cup?.bracket?4:2)||players.length>limit)throw Error('Quantidade de jogadores inválida.');
    if(msg.party&&ecos&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
+   if(!rules.ranked&&A.teamHeroConflicts(mode,players.map(p=>({...p.member,id:p.slot}))).length)throw Error('Xunk repetido no mesmo time.');
    const bans=rules.ranked?[...new Set(Array.isArray(msg.bans)?msg.bans:[])]:[];
    if(rules.ranked&&(bans.length!==6||msg.bans.length!==6||bans.some(id=>!A.banAllowed611(id))))throw Error('Banimentos inválidos.');
-   for(const p of players)if(bans.includes(p.member.hero))Object.assign(p.member,{hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
+   const chosen=[];
+   for(const p of players.slice().sort((a,b)=>a.slot-b.slot)){
+    if(bans.includes(p.member.hero)||A.teamHeroTaken(mode,chosen,p.slot,p.member.hero))Object.assign(p.member,A.teamLoan(p.member,A.teamFallback(mode,[...chosen,...players.filter(q=>q.slot>p.slot).map(q=>({...q.member,id:q.slot}))],p.slot,bans)));
+    chosen.push({...p.member,id:p.slot});
+   }
    const m={id:randomUUID(),code,mode,map,rules,cup,ecos,topo:msg.topo===true,engine,arenaCode:map===9?msg.arenaCode:null,participants,bans,series:rules.ranked?[0,0]:null,round:0,frame:0,ended:false,emptySince:null,hostPeer:ws.airaId};
    beginRound(m);
    matches.set(m.id,m);rooms.set(code,m);

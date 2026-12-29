@@ -194,3 +194,9 @@ for(const [id,name,info,wake,detail] of [
 
 
 A.snImages=[];A.snPowers=[];A.snById={}
+
+// Bita and Zapp reworked mechanics, model/skins unchanged.
+A.heroes[1].superName='Estação Vital';A.superInfo[1]=A.heroes[1].special='Instala um canhão destrutível de 4.200 PV até 7 m. A zona de 5 m recupera 120 PV por segundo dos rivais; permanece até ser destruído ou substituído.';
+A.basicInfo[1]='Três projéteis em leque; 640 de dano por projétil.';A.wakes[1]=['Estação Reforçada','Canhão com 5.250 PV, alcance de instalação de 9 m e zona de 6 m. A cura permanece 120 PV/s.'];
+A.heroes[13].attack='Circuito Duplo';A.heroes[13].superName='Relé em Cadeia';A.basicInfo[13]='Dois projéteis de 600. Acertar ambos no mesmo Xunk fecha o circuito: +220 de dano, lentidão de 0,75 s e arco de 420 a outro rival visível num raio de 4,5 m.';
+A.superInfo[13]=A.heroes[13].special='Posiciona relé até 9 m. Cinco pulsos, um por segundo, atingem rivais numa área de 4,7 m por 560 de dano cada. Uma descarga extra de 300 pode saltar a um rival fora da zona, até 3,5 m do primeiro.';A.wakes[13]=['Rede Energizada','Relé alcança 11 m, raio de 5,6 m e seis pulsos em 6 s.'];

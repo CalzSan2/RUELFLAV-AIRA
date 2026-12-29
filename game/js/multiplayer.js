@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-6.8.11','1')}catch{}
+ try{localStorage.setItem('aira-news-6.8.12','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 6.8.11','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Guardiões da Luz</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 6.8.12','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Evolução da Arena</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
@@ -131,7 +131,7 @@ function roomDetails(s){
 
  const who=el('audience')?.value,recipient=el('audience')?.selectedOptions[0]?.dataset.pid
  const before=el('chatbox')?.value||'',focused=document.activeElement?.id==='chatbox'
- const rulesText=s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
+ const rulesText=s.rules.teamPractice?'Treino em equipe • Sem recompensas':s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
  roomPanel610(s,mine,players,ready,rulesText)
  const dest=[...el('audience').options].find(o=>recipient?o.dataset.pid===recipient:o.value===who)
  if(dest)el('audience').value=dest.value
@@ -205,6 +205,7 @@ async function networkAction(k,v){
    catch{const r=document.createRange();r.selectNodeContents(el('lobbyCode'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Pressione Ctrl+C para copiar')}
  }
  if(k==='ready'||k==='swap'){
+   if(k==='ready'&&partyDuplicate(s,s.members.find(m=>m.id===s.me)))return toast('Escolha um Xunk diferente do aliado.');
    if(k==='ready'&&s.ecos&&!s.members.find(m=>m.id===s.me)?.ready&&!ecosPartyCommit(s))return toast('Confira sua etapa do evento.');
    if(s.host)lobbyAction(s,0,k)
    else sendPacket(s.uplink,{type:k})

@@ -31,7 +31,7 @@ function onDedicatedPacket(s,d){
  }
  if(d.kind==='battleJoined'){
    const fresh=s.matchId!==d.matchId;
-   if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile)))||typeof d.matchId!=='string'||!A.modes[d.mode]||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
+   if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile)))||typeof d.matchId!=='string'||!A.activeMode(d.mode)||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
    if(d.map===9)try{installMap(d.arenaCode)}catch{return failRoom(s,'Arena personalizada inválida.')}
    if(!A.maps[d.map])return failRoom(s,'Arena indisponível.');
    clearTimeout(s.timer);clearTimeout(s.reconnectTimer);
@@ -55,7 +55,7 @@ function onDedicatedPacket(s,d){
  try{
    g=AiraSnapshots.decode(s.netRxBase,d);
    if(!g)return;
-   if(!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
+   if(!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
  }catch(e){console.warn('AIRA invalid state',e);return;}
  const received=performance.now(),newRound=d.round!==s.dedicatedRound;
  if(s.live&&!newRound&&activeGame){

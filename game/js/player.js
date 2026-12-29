@@ -23,6 +23,15 @@ A.spawn=(s,p)=>{
  A.newSpawn(s,p)
  A.land(s,p)
 }
+// Each team's selected Xunks are unique; opposing teams need not differ.
+A.teamHeroTaken=(mode,rows,slot,hero)=>rows.some((q,i)=>q&&Number.isInteger(q.hero)&&q.hero===hero&&(q.id??i)!==slot&&(q.id??i)<A.capacity(mode)&&A.team(mode,q.id??i)===A.team(mode,slot));
+A.teamHeroConflicts=(mode,rows)=>rows.filter((q,i)=>q&&(q.id??i)<A.capacity(mode)&&A.teamHeroTaken(mode,rows,q.id??i,q.hero));
+A.teamBotPool=(bans=[])=>A.heroes.map(h=>h.id).filter(id=>A.botHero(id)&&!bans.includes(id));
+A.teamFallback=(mode,rows,slot,bans=[])=>{
+ const legal=A.teamBotPool(bans).filter(id=>!A.teamHeroTaken(mode,rows,slot,id));
+ return legal.find(id=>!A.ownerControls?.blocked?.includes(id))??legal[0];
+};
+A.teamLoan=(h,hero)=>({...h,hero,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
 A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  if(mode===16)map=12
  else if(map===12)map=0
@@ -38,26 +47,38 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
 
  const count=practice?2:A.capacity(mode)
- const roster=A.heroes.map(h=>h.id).filter(id=>A.botHero(id)&&!bans.includes(id)&&!A.ownerControls?.blocked?.includes(id))
- // Reserve every human choice before selecting bots, including later slots.
- const used=new Set(Array.from({length:count},(_,id)=>mode===17&&id>=5?null:humans[id]?.hero).filter(id=>id!=null))
- const previous=A.previousBotHeroes||new Set(), current=new Set()
- const pool=roster.length?roster:A.heroes.map(h=>h.id).filter(A.botHero)
- const pick=()=>{
-   const fresh=pool.filter(id=>!used.has(id)), repeated=pool.filter(id=>used.has(id))
-   const candidates=fresh.length&&(!repeated.length||Math.random()>=.10)?fresh:repeated.length?repeated:fresh
-   const varied=candidates.filter(id=>!previous.has(id))
-   const choices=varied.length?varied:candidates
-   return choices[Math.floor(Math.random()*choices.length)]
+ const legal=A.teamBotPool(bans),roster=legal.filter(id=>!A.ownerControls?.blocked?.includes(id))
+ // Reserve valid human picks for each team before any bot is appointed. Preserve
+ // the earliest selection; repair only impossible/legacy duplicated rosters.
+ const assigned=Array(count).fill(null),humanRoster=Array(count).fill(null)
+ for(let id=0;id<count;id++){
+   let h=humans[id];if(!h||mode===17&&id>=5)continue
+   if(!A.canJoinHero(h)||bans.includes(h.hero)||A.teamHeroTaken(mode,assigned,id,h.hero))continue;
+   humanRoster[id]=h;assigned[id]={id,hero:h.hero}
  }
  for(let id=0;id<count;id++){
-   let h=humans[id],hero=h?.hero
-   if(h&&!A.canJoinHero(h,hero)){h={...h,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};hero=0}
+   if(humanRoster[id]||!humans[id]||mode===17&&id>=5)continue;
+   const h=A.teamLoan(humans[id],A.teamFallback(mode,assigned,id,bans));humanRoster[id]=h;assigned[id]={id,hero:h.hero};
+ }
+ const previous=A.previousBotHeroes||new Set(),current=new Set()
+ const pick=(id,preferred)=>{
+   const available=legal.filter(hero=>!A.teamHeroTaken(mode,assigned,id,hero))
+   const allowed=available.filter(hero=>roster.includes(hero))
+   const choices=allowed.length?allowed:available
+   if(choices.includes(preferred))return preferred
+   const varied=choices.filter(hero=>!previous.has(hero))
+   // deterministic fallback if the owner's allowed pool cannot fill the team.
+   if(!allowed.length)return choices[0]
+   const candidates=varied.length?varied:choices
+   return candidates[Math.floor(Math.random()*candidates.length)]
+ }
+
+ for(let id=0;id<count;id++){
+   let h=humanRoster[id],hero=h?.hero
    if(mode===17&&id>=5){h=null;hero=id===5?1:[1,13,3][id%3]}
    if(!h&&mode===12&&id>=3)hero=[16,14,3][id-3]
    if(!h){
-     if(!pool.includes(hero))hero=pick()
-     used.add(hero);current.add(hero)
+     hero=pick(id,hero);assigned[id]={id,hero};current.add(hero)
    }
    let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))

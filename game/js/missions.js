@@ -29,6 +29,7 @@ A.medals=[['Estreante','games',1],['Na mira','kills',20],['Campeão','wins',10],
  ['Sem cair','flawless',5],['Demolidor','damage',100000],['Poder total','supers',50],
  ['Artilharia','kills',100],['Lenda de Aira','wins',100],['Na prorrogação','football',10]]
 A.finish=(p,s,v)=>{
+ if(s.teamPractice)return {xp:0,coins:0,trophies:0};
  A.roll(p)
  const win=s.winner===v.team,draw=s.winner===-1
  const ruins=s.mode===16,champion=ruins&&win

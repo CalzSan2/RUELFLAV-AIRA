@@ -46,11 +46,11 @@ function home(){
  function amount(id,n){return button('shop',sigil62(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
  el('home').innerHTML=button('profile','<span class="avatar '+p.avatar+'">'+avatar+'</span><span class="rank">'+A.level(p)+'</span><div><span class="thick">'+p.name+'</span><small>'+icon('trophy')+p.trophies+' <span class="badgeTitle">'+profileBadge(p)+'</span></small></div>','profile rim banner'+p.banner+' frame'+p.frame)+
  '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+ '<button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
- '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,sigil62(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
+ '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja'],['arenaLab','Arena Lab']].map(([id,label])=>button(id,sigil62(id==='arenaLab'?'team':id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
  button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+
  '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">'+sigil62('gift')+'</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
  '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+sigil62('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+sigil62('next')+'</button></div>'+
- button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
+ button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.rules?.teamPractice?'Treino em equipe':room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
  carousel56()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
@@ -188,7 +188,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.11 GUARDIÕES DA LUZ',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.12 EVOLUÇÃO DA ARENA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -206,6 +206,7 @@ document.addEventListener('input',e=>{
  }
 })
 async function change(action,v){
+ if((action==='select'&&partyHeroTaken(Number(v))||action==='equip'&&partyHeroTaken(A.looksAll.find(l=>l.key===v)?.id)))return toast('Esse Xunk já está no seu time. Escolha outro.');
  if(action==='gift'&&document.getElementById('shopRewardReveal'))return;
  A.change(profile,action,v);A.save('profile',profile);syncPartyMember()
  home()
@@ -223,15 +224,18 @@ async function change(action,v){
 }
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
+ if(k.startsWith('arenaLab'))return arenaLab6812.action(k,v)
  if(k==='color610'&&room&&!room.live&&!room.watch)return room.host?lobbyAction(room,0,'swap',+v):sendPacket(room.uplink,{type:'swap',target:+v})
  if(k==='profile610'&&A.playerIdValid(v))return profileCard610({pid:v,nickname:A.load('friendIds',{})[v]||v})
  if(closetAction610(k,v))return
  if(k==='reset610'){closetFilter610='Todas';closetOwned610=false;return wardrobe()}
+ if(k==='teamPractice')return selectTeamPractice();
+ if(k==='ecosUnselect')return unselectEcosTeam();
  if(ecosAction(k))return
  if(k==='replay652')return replay652.open()
  if(k==='test651')return swapTrial651()
  if(k==='progress65')return progress65()
- if(k==='penPractice')return penalty61.practice()
+ if(k==='penPractice')return toast('Os pênaltis continuam no desempate da Bola Explosiva.');
  if(k==='academy')return academy60.start(true)
  if(k==='filter58'){
    const [name,i]=args
@@ -311,8 +315,8 @@ async function click(cmd){
    finally{chestBusy=false}
    break
  case 'modeGroup':modeGroup=v;return modes();
- case 'rankMode':if(room?.ecos)return toast('A etapa do desafio é fixa.');return selectRanked(true);
- case 'mode':if(+v===16||!A.modes[+v])return;if(room?.ecos)return toast('A etapa do desafio é fixa.');if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
+ case 'rankMode':return selectRanked(true);
+ case 'mode':if(!A.activeMode(+v))return toast('Modo indisponível.');if(room?.party&&!A.teamMode(+v))return toast('Este modo é solo. Escolha Duplas, Trios ou outro modo de equipe.');if(+v===16||!A.modes[+v])return;if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,ecos:null,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');if(room?.ecos&&!leaveEcosSelection(room))return;ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
  case 'map':return toast('Arena escolhida exclusivamente pela roleta');
  case 'won':{
    const item=A.looksAll.find(l=>l.key===v)
@@ -320,7 +324,7 @@ async function click(cmd){
  }
  case 'look':lookId=+v;wardrobe();break
  case 'patamares':passPage=+v;pass();document.querySelector('.content').scrollTop=0;break
- case 'play':if(room?.ecos&&!ecosPartyCanReady(room))return ecosMenu();if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
+ case 'play':if(room?.party&&partyDuplicate(room,room.members.find(m=>m.id===room.me)))return toast('Escolha um Xunk diferente do aliado.');if(room?.ecos&&!ecosPartyCanReady(room))return ecosMenu();if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
  case 'try':return playTrial651(focusId,profile.skins[focusId]||0,map)
  case 'pause':if(activeGame?.winner===null)pauseGame();break
  case 'exit':return leaveGame()

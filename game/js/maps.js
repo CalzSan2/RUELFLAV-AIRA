@@ -39,6 +39,9 @@ A.modes=[
  ['Sobrevivência trio','Dois trios. Salve aliados antes que a névoa feche.',1,'heroes'],
  ['Caça aos drones','Atinja o drone antes dos rivais. Cada acerto o teleporta. Faça 20 pontos.',20,'flag']
 ].map(([name,info,goal,icon])=>({name,info,goal,icon}))
+A.activeMode=id=>[1,2,3,5,7,8,13,18,19,20,22,24].includes(id);
+A.activeRankedMode=id=>[2,3,5,13,18,19].includes(id);
+A.teamMode=id=>A.activeMode(id)&&id!==1;
 A.survival=mode=>[1,7,8,15,16].includes(mode)
 A.team=(mode,id)=>mode===17?+(id>=5):mode===11?+(id===1):mode===12?+(id>=3):mode===1||mode===15||mode===16?id:mode===7||mode===8?id%5:id%2
 // A cobrança pode passar das traves. O goleiro continua limitado à boca do gol.
@@ -52,7 +55,7 @@ A.controls=u=>{
    if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){Object.assign(pen61,A.penaltyAim(pick.x,pick.y))}
    return {pen61}
  }
- return {pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,ultra:!!u?.ultra,pass:!!u?.pass,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,mood:!!u?.mood}
+ return {pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,ultra:!!u?.ultra,pass:!!u?.pass,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
 }
 A.blocked=(map,x,z,r)=>(A.maps[map].near?.(x,z,r)??A.maps[map].blocks).some(b=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.h/2+r)
 A.wallList=s=>s.walls??=A.maps[s.map].blocks.map((b,i)=>({...b,id:i}));

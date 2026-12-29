@@ -43,9 +43,9 @@ const tick=(s,n)=>{for(let i=0;i<n;i++)A.step(s,[],1/60)};
 // Dedicated service gates secret character by server-verified socket, not the incoming member flag.
 const {createBattleService}=require('../battle-service');
 function game(verified){
- const code='AIRA-AAA.BBB',host={readyState:1,userId:'host',airaId:'ruelflav-v23-aira-aaa-bbb',secretEntitlement:verified},guest={readyState:1,userId:'guest',airaId:'aira-guest-foo',lobbyHost:host.airaId,lobbyMember:{hero:0},lobbyWatch:false};
+ const code='AIRA-AAA.BBB',host={readyState:1,userId:'host',airaId:'ruelflav-v23-aira-aaa-bbb',secretEntitlement:verified},guest={readyState:1,userId:'guest',airaId:'aira-guest-foo',lobbyHost:host.airaId,lobbyMember:{hero:1},lobbyWatch:false};
  const peers=new Map([[host.airaId,host],[guest.airaId,guest]]),errors=[],b=createBattleService({peers,send:(ws,msg)=>{if(msg.kind==='battleError')errors.push(msg.message);return true},log:{warn(){}}});
- b.handle(host,{kind:'battleStart',code,mode:0,map:0,rules:{},roster:[{peer:host.airaId,slot:0},{peer:guest.airaId,slot:2}],member:{hero:id,secretEntitlement:true,skin:4}});
+ b.handle(host,{kind:'battleStart',code,mode:2,map:0,rules:{},roster:[{peer:host.airaId,slot:0},{peer:guest.airaId,slot:2}],member:{hero:id,secretEntitlement:true,skin:4}});
  assert(!errors.length,errors.join(';'));return [...b.matches.values()][0].game.players[0];
 }
 assert.equal(game(false).hero,0);assert.equal(game(true).hero,id);

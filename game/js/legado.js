@@ -11,18 +11,18 @@ function clock54(){
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function modes54(){
- const groups={'Sobrevivência':[1,7,8,15],'Robozão':[17,12],'Esportes':[2,22,23],'Combate':[24,3,10,11,14,20,21],'Objetivos':[0,4,5,6,9,13,18,19],'Eventos':[]}
+ const groups={'Sobrevivência':[1,7,8],'Esportes':[2,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
- const ids=groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]
+ const ids=(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]).filter(A.activeMode)
  const cards=ids.map(i=>{
   const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
   const size=({24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
   const tag=i===22?'21 PTS • 2:30':i===23?'15 PTS • 3:00':i===2?'2:00 + PRORROGAÇÃO':''
   const info=i===22?'Arremesse mirando na cesta. Use o passe para roubar de perto ou toque para um aliado. A posse dura 12 segundos.':i===23?'Use até 3 toques por equipe. Ataque de perto ou levante para um aliado. Ganhe com 2 de vantagem ou ao chegar a 21.':m.info
-  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4))
+  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile():'')+'<div class="tiles54">'+(ids.includes(2)?button('penPractice','<span class="scene59 s1">'+icon(A.mode(2).icon)+'</span><div><small>Treino solo • Bola explosiva</small><h3>Pênaltis em 3D</h3><p>Alterne entre chutar e defender com o mouse. Sem valer troféus.</p></div>','tile54 t1'):'')+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ (room?.party?button('teamPractice','Treino em equipe • Sem recompensas','btn hot'):'')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0
@@ -58,14 +58,14 @@ function draft54(net){
  advanceDraft611(d)
 }
 function publishDraft611(d){
- const packet={type:'draft611',round:d.round,stage:d.stage,bans:d.bans.slice(),pending:d.pending.slice(),names:d.slots.map((m,i)=>m?m.name:'Bot '+(i+1)),seconds:Math.max(0,d.until-Date.now()),pool:d.pool}
+ const packet={type:'draft611',round:d.round,stage:d.stage,bans:d.bans.slice(),pending:d.pending.slice(),names:d.slots.map((m,i)=>m?m.name:'Bot '+(i+1)),heroes:d.slots.map(m=>m?.hero??null),seconds:Math.max(0,d.until-Date.now()),pool:d.pool}
  if(d.net)for(const ch of d.net.channels.values())sendPacket(ch,packet)
  draftPage611(d.net,packet)
 }
 function draftVote611(d,index,msg){
  if(!d||d!==draftState611||d.net&&d.net!==room||msg.round!==d.round||!Number.isInteger(index)||!d.slots[index])return
  if(d.stage==='ban'&&msg.type==='ban611'&&d.bans[index]===null&&d.pool.includes(msg.hero)&&!d.bans.includes(msg.hero))d.bans[index]=msg.hero
- else if(d.stage==='pick'&&msg.type==='repick611'&&d.pending.includes(index)&&A.canJoinHero(msg.member)&&!d.bans.includes(msg.member.hero)){
+ else if(d.stage==='pick'&&msg.type==='repick611'&&d.pending.includes(index)&&A.canJoinHero(msg.member)&&!d.bans.includes(msg.member.hero)&&!A.teamHeroTaken(d.net?.mode??mode,d.slots,index,msg.member.hero)){
   const m=d.slots[index],p=safeMember(msg.member)
   for(const key of ['hero','skin','gange','hasGear','level','talent','gadget','secretEntitlement'])m[key]=p[key]
   d.pending=d.pending.filter(i=>i!==index)
@@ -90,7 +90,7 @@ function advanceDraft611(d,timeout=false){
  if(d.stage!=='pick')return
  if(d.pending.length&&!timeout)return publishDraft611(d)
  clearTimeout(d.timer)
- for(const i of d.pending)Object.assign(slots[i],{hero:0,skin:0,gange:false,hasGear:false,level:1,talent:0,gadget:0,secretEntitlement:false})
+ for(const i of d.pending)Object.assign(slots[i],A.teamLoan(slots[i],A.teamFallback(net?.mode??mode,slots,i,bans)))
  d.pending=[];d.stage='done';d.until=Date.now()+1600
  publishDraft611(d)
  d.timer=setTimeout(()=>{
@@ -107,12 +107,12 @@ let draftClock611
 function draftPage611(net,d){
  if(!Array.isArray(d.bans)||d.bans.length!==6||!d.bans.every(id=>id===null||A.banAllowed611(id)))return
  const me=net?net.me:0,pick=d.stage==='pick',done=d.stage==='done',can=!net?.watch&&!done&&(pick?d.pending.includes(me):d.bans[me]===null)
- const pool=can?(pick?A.collectionHeroes(profile).filter(h=>A.canUseHero(profile,h.id)):A.heroes.filter(h=>d.pool.includes(h.id)&&A.banAllowed611(h.id))).filter(h=>!d.bans.includes(h.id)):[]
+ const pool=can?(pick?A.collectionHeroes(profile).filter(h=>A.canUseHero(profile,h.id)):A.heroes.filter(h=>d.pool.includes(h.id)&&A.banAllowed611(h.id))).filter(h=>!d.bans.includes(h.id)&&(!pick||!A.teamHeroTaken(net?.mode??mode,(d.heroes||[]).map((hero,id)=>({id,hero})),me,h.id))):[]
  const row=d.bans.map((id,i)=>'<div class="'+(i%2?'red611':'')+'"><small>'+esc25(String(d.names[i]).slice(0,16))+(i===me?' • Você':'')+'</small><b>'+(id===null?'…':esc25(A.heroes[id].name))+'</b></div>').join('')
  const cards=pool.map(h=>button('ban54:'+h.id,gallery610.art(h.id,0)+'<b>'+esc25(h.name)+'</b>','choice611')).join('')
  const title=done?'Seis banimentos confirmados':!can?(net?.watch?'Acompanhando a seleção':'Aguardando os outros jogadores'):pick?'Seu Xunk foi banido. Escolha um substituto':'Escolha um Xunk para banir da série'
  const prev=document.querySelector('.picks611')?.scrollTop||0
- panel('draft54','Ranqueada • Melhor de três','<div class="draft611"><div><strong>'+esc25(A.mode(net?.mode??mode).name)+' • '+esc25(A.maps[net?.map??map].name)+'</strong><b id="clock611"></b></div><h2>'+title+'</h2><section>'+row+'</section><p>'+(pick?'A troca só vale para esta série. Ao fim do tempo, Finn assume as vagas sem escolha.':done?'Os Xunks acima ficam fora de todas as partidas da série.':'Um banimento por jogador. Finn fica disponível. Escolhas pendentes são automáticas.')+'</p><div class="picks611">'+cards+'</div></div>',false)
+ panel('draft54','Ranqueada • Melhor de três','<div class="draft611"><div><strong>'+esc25(A.mode(net?.mode??mode).name)+' • '+esc25(A.maps[net?.map??map].name)+'</strong><b id="clock611"></b></div><h2>'+title+'</h2><section>'+row+'</section><p>'+(pick?'A troca só vale para esta série. Ao fim do tempo, um Xunk disponível e diferente dos aliados assume as vagas sem escolha.':done?'Os Xunks acima ficam fora de todas as partidas da série.':'Um banimento por jogador. Finn fica disponível. Escolhas pendentes são automáticas.')+'</p><div class="picks611">'+cards+'</div></div>',false)
  if(can)document.querySelector('.picks611').scrollTop=prev
  clearInterval(draftClock611)
  const expires=Date.now()+Math.max(0,Math.min(25000,d.seconds))

@@ -28,7 +28,7 @@ A.rewards611=[{coins:200},{xp:450},{gems:30},{chests:1},{coins:500},{gems:70},{s
 A.next611=p=>p.light611?.claims?.length||0
 A.ready611=p=>A.next611(p)<7&&(p.light611?.energy||0)>=3
 A.record611=(p,s,v,now=Date.now())=>{
- if(s.practice||s.school60||s.story!=null||s.penaltyPractice||v.bench||v.bot||s.winner==null)return null
+ if(s.teamPractice||s.practice||s.school60||s.story!=null||s.penaltyPractice||v.bench||v.bot||s.winner==null)return null
  if(!A.open611(now))return null
  const e=p.light611??={claims:[],energy:0}
  if(e.claims.length>=A.day611(now)||e.energy>=3)return null

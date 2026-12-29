@@ -26,16 +26,17 @@ function identity(){
 function profileBadge(p){return A.titles[p.title]||A.divisions[A.division(p)]}
 function report(s,me,loot,watch=false){
  const best=(s.mode===16?s.players[s.winner]:null)||A.mvp(s),victory=s.winner===me.team,draw=s.winner===-1
- const medal=watch?{mastery:0,delta:0}:A.award(profile,s,me)
- const title=s.mode===17?'Sobrevivência • '+Math.floor(s.t)+'s • Fúria '+s.wave:watch?'Fim de partida':draw?'Empate':victory?'Vitória!':'Derrota'
+ const medal=watch||s.teamPractice?{mastery:0,delta:0}:A.award(profile,s,me)
+ const title=s.teamPractice?'Treino em equipe concluído':s.mode===17?'Sobrevivência • '+Math.floor(s.t)+'s • Fúria '+s.wave:watch?'Fim de partida':draw?'Empate':victory?'Vitória!':'Derrota'
  const pose=best,replayButton=replay652.finish(s,me)
- if(!watch){A.save('profile',profile)}
+ if(!watch&&!s.teamPractice){A.save('profile',profile)}
  resetGame();tone(410,.65,false,victory?1060:119)
  panel('result',title+(s.series?' • Série '+s.series.score.join(' × '):'')+(s.mode===16&&!watch?' • '+me.place+'º lugar':''),seriesPanel()+resultScreen611(s,me,best,loot,medal,watch)+(loot.flare611?button("flare611",loot.flare611,"btn hot"):"")+
  replayButton+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen()?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,true)
 }
 function launchOffline(){
+ if(!A.activeMode(mode)){mode=2;map=0;ranked=false;return modes()}
  if(ranked){if(soloRankSpin)return;soloRankSpin=true;const pick=rankPick();showRankSpin(null,pick.mode,pick.map,()=>{soloRankSpin=false;mode=pick.mode;map=pick.map;draft54(null)});return}
  if(soloRankSpin)return;soloRankSpin=true;const chosen=mode===16?12:ranked?Math.floor(Math.random()*9):A.sinalArena(mode);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;map=chosen;startGame(A.configure(A.create(mode,map,[A.member(profile)]),{ranked}),0)})
 }

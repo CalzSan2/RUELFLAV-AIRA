@@ -12,8 +12,8 @@ A.ecosStart=(p,now=Date.now())=>{if(!A.ecosOpen(now)||A.ecosState(p)||p.items?.i
 A.ecosRetry=(p,now=Date.now())=>{const e=A.ecosState(p);if(!A.ecosOpen(now)||e?.status!=='eliminated'||!Number.isFinite(p.gems)||p.gems<A.ecosConfig.retry)return false;p.gems-=A.ecosConfig.retry;e.attempt++;e.wins=[0,0,0,0];e.losses=0;e.status='active';e.pending=null;return true};
 function ecosLoss(e){e.losses=Math.min(A.ecosConfig.maxLosses,e.losses+1);if(e.losses>=A.ecosConfig.maxLosses)e.status='eliminated'}
 A.ecosAbandon=(p,now=Date.now())=>{const e=A.ecosState(p);if(!A.ecosOpen(now)||e?.status!=='active'||!e.pending)return false;const id=e.pending.match;e.pending=null;if(!e.seen.includes(id)){e.seen.push(id);ecosLoss(e)}return true};
-A.ecosTag=(s,d,now=Date.now())=>{if(!A.ecosValid(d,s.mode,now)||s.practice||s.ranked||s.rapid||s.power||s.noSuper||typeof s.sinalMatchId!=='string')return false;s.ecos={id:d.id,stage:d.stage,match:s.sinalMatchId};return true};
-A.ecosGameValid=(s,d)=>!!s&&(!d&&!s.ecos||!!d&&!!s.ecos&&A.ecosSame(d,s.ecos)&&s.ecos.match===s.sinalMatchId&&A.ecosConfig.modes[d.stage]===s.mode&&!s.practice&&!s.ranked&&!s.rapid&&!s.power&&!s.noSuper);
+A.ecosTag=(s,d,now=Date.now())=>{if(!A.ecosValid(d,s.mode,now)||s.teamPractice||s.practice||s.ranked||s.rapid||s.power||s.noSuper||typeof s.sinalMatchId!=='string')return false;s.ecos={id:d.id,stage:d.stage,match:s.sinalMatchId};return true};
+A.ecosGameValid=(s,d)=>!!s&&(!d&&!s.ecos||!!d&&!!s.ecos&&A.ecosSame(d,s.ecos)&&s.ecos.match===s.sinalMatchId&&A.ecosConfig.modes[d.stage]===s.mode&&!s.teamPractice&&!s.practice&&!s.ranked&&!s.rapid&&!s.power&&!s.noSuper);
 A.ecosBegin=(p,s,v,now=Date.now())=>{
  const e=A.ecosState(p),d=A.ecosDesc(p,now);if(!v||s.players?.[v.id]!==v||v.bench||!A.ecosGameValid(s,d)||!d||e.seen.includes(s.ecos.match))return false;
  if(e.pending?.match===s.ecos.match)return true;
@@ -140,8 +140,8 @@ function ecosSelectTeam(){
 function ecosPartyStatus(s){
  if(!s?.party||s.live)return;
  const d=ecosPartyEligible(s);
- if(s.host){const m=s.members.find(m=>m.key===0);if(m)m.ecosEligible=d;}
- else sendPacket(s.uplink,{type:'ecosStatus',eligible:d});
+ if(s.host){const m=s.members.find(m=>m.key===0);if(m){m.ecosEligible=d;m.ecosPending=!!A.ecosState(profile)?.pending;}}
+ else sendPacket(s.uplink,{type:'ecosStatus',eligible:d,pending:!!A.ecosState(profile)?.pending});
 }
 function ecosPrepare(){if(!A.ecosOpen())return toast('Evento encerrado.');if(room||queueRun||activeGame||soloRankSpin)return toast('Saia da partida ou equipe antes de continuar.');const desc=A.ecosDesc(profile);if(!desc||A.ecosState(profile).pending)return toast('Inicie ou regularize sua tentativa.');topoMode=false;ranked=false;mode=A.ecosConfig.modes[desc.stage];map=0;return desc}
 function ecosPlaySolo(){const desc=ecosPrepare();if(!desc)return;online=false;soloRankSpin=true;const chosen=A.sinalArena(mode);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;if(!A.ecosSame(A.ecosDesc(profile),desc))return ecosMenu();map=chosen;const g=A.configure(A.create(mode,map,[A.member(profile)]),{});if(!A.ecosTag(g,desc))return ecosMenu();startGame(g,0)})}

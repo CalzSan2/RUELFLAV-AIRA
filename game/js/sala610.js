@@ -17,7 +17,7 @@ function roomPanel610(s,mine,players,ready,rulesText){
   const m=players.find(m=>m.id===id)
   if(!m)return '<div class="seat610 vacant610"><span>＋</span> Vaga livre</div>'
   const mineCard=m===mine,col=hex(m.color610??t)
-  return '<div class="seat610 '+(mineCard?'mine610':'')+'" style="--side:'+col+'" title="'+esc25([m.name,m.accountId,m.clan].filter(Boolean).join(' • '))+'">'+gallery610.art(m.hero,m.skin,col)+'<div><b>'+esc25(m.name)+(mineCard?' <em>Você</em>':'')+'</b><small>'+esc25(A.heroes[m.hero].name)+(m.clan?' · '+esc25(m.clan):'')+'</small><span class="'+(m.ready?'ok610':'')+'">'+(m.ready?'✓ Pronto':m.wants610!=null?'⇆ Quer '+name(m.wants610):'• Aguardando')+'</span></div></div>'
+  return '<div class="seat610 '+(mineCard?'mine610':'')+'" style="--side:'+col+'" title="'+esc25([m.name,m.accountId,m.clan].filter(Boolean).join(' • '))+'">'+gallery610.art(m.hero,m.skin,col)+'<div><b>'+esc25(m.name)+(mineCard?' <em>Você</em>':'')+'</b><small>'+esc25(A.heroes[m.hero].name)+(m.clan?' · '+esc25(m.clan):'')+'</small><span class="'+(m.ready?'ok610':'')+'">'+(partyDuplicate(s,m)?'Xunk repetido • trocar':m.ready?'✓ Pronto':m.wants610!=null?'⇆ Quer '+name(m.wants610):'• Aguardando')+'</span></div></div>'
  }
  const pool=t=>slots.filter(i=>!teams.length||A.team(s.mode,i)===t)
  const blocks=(teams.length?teams:[0]).map(t=>{
@@ -34,11 +34,11 @@ function roomPanel610(s,mine,players,ready,rulesText){
  const main='<section class="match610"><div class="teams610 '+(!teams.length?'single610':'')+'">'+blocks+'</div>'+teamBar+'</section>'
  const other=teams.length&&players.find(q=>q!==mine&&q.wants610===current)
  const hint=request!=null?'Time '+name(request)+' cheio. Aguardando troca. Escolha sua cor para cancelar.':other?esc25(other.name)+' quer trocar. Selecione '+name(A.team(s.mode,other.id))+' para aceitar.':players.length<(s.cup?.bracket?4:2)?'Aguardando mais jogadores':s.watch?'Você está assistindo':teams.length?'Começa quando todos estiverem prontos':'A cor do anel não altera os aliados'
- const controls=button('cancel','Sair','leave610')+button('friends','Convidar','invite610')+(s.watch?'<b>Espectador</b>':button('ready',mine?.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'✓ Pronto','launch610',!!s.ecos&&!ecosPartyCanReady(s)))
+ const controls=button('cancel','Sair','leave610')+button('friends','Convidar','invite610')+(s.watch?'<b>Espectador</b>':button('ready',partyDuplicate(s,mine)?'Xunk repetido':mine?.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'✓ Pronto','launch610',partyDuplicate(s,mine)||!!s.ecos&&!ecosPartyCanReady(s)))
  const footer='<div id="readyActions" class="go610"><div><b>'+ready+' / '+players.length+' prontos</b><small>'+hint+'</small></div>'+controls+'</div>'
- const event=s.ecos?'<div>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+' '+button('ecosMenu','Ver desafio','btn')+'</div>':''
+ const event=s.ecos?'<div>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+' '+button('ecosMenu','Ver desafio','btn')+(s.host?button('ecosUnselect','Desmarcar evento (manter equipe)','btn'):'')+'</div>':''
  const prior=document.querySelector('.teams610'),scroll=prior?.scrollTop||0,open=document.querySelector('.roomTools')?.open
- panel('room',s.ecos?'Sala • Ecos do Núcleo':'Sala Online',seriesPanel()+'<div class="room610">'+head+'<div class="space610">'+main+chat+'</div>'+event+'<div class="tools610"><small>'+esc25(s.status||'Sala aberta')+'</small>'+roomTools(s)+'</div></div>',!!s.party,footer)
+ panel('room',s.ecos?'Sala • Ecos do Núcleo':s.rules.teamPractice?'Sala • Treino em equipe':'Sala Online',seriesPanel()+'<div class="room610">'+head+'<div class="space610">'+main+chat+'</div>'+event+'<div class="tools610"><small>'+esc25(s.status||'Sala aberta')+'</small>'+roomTools(s)+'</div></div>',!!s.party,footer)
  const view=document.querySelector('.teams610')
  view.scrollTop=scroll
  const seat=view.querySelector('.mine610')
@@ -103,6 +103,6 @@ function resultScreen611(s,me,best,loot,medal,watch){
  const top='<div class="scoretop611">'+icon(A.mode(s.mode).icon)+'<b>'+esc25(A.mode(s.mode).name)+'</b><small>'+esc25(A.maps[s.map].name)+'</small>'+score+'</div>'
  const star='<aside><b>★　CRAQUE　★</b><canvas id="celebrate"></canvas><h2>'+esc25(best.name)+'</h2><span>'+esc25(A.heroes[best.hero].name)+'</span><strong>'+label+'　'+stat(best)+'</strong></aside>'
  const head='<div class="stat611 statHead611"><span>Jogador</span><span>'+label+'</span><span>'+(label==='Abates'?'Quedas':'A / Q')+'</span><span>Dano</span><span>Cura</span></div>'
- const prizes=watch?'Espectador':['+'+loot.xp+' XP','+'+loot.coins+' ouro','+'+medal.mastery+' maestria',loot.trophies?(loot.trophies>0?'+':'')+loot.trophies+' troféus':'',s.ranked?'Liga '+(medal.delta>=0?'+':'')+medal.delta:'',loot.rankGems?'+'+loot.rankGems+' Vandais':'',medal.title?A.titles[me.hero]:''].filter(Boolean).map(x=>'<b>'+x+'</b>').join('')
+ const prizes=s.teamPractice?'Treino • Sem recompensas':watch?'Espectador':['+'+loot.xp+' XP','+'+loot.coins+' ouro','+'+medal.mastery+' maestria',loot.trophies?(loot.trophies>0?'+':'')+loot.trophies+' troféus':'',s.ranked?'Liga '+(medal.delta>=0?'+':'')+medal.delta:'',loot.rankGems?'+'+loot.rankGems+' Vandais':'',medal.title?A.titles[me.hero]:''].filter(Boolean).map(x=>'<b>'+x+'</b>').join('')
  return '<section class="result611">'+top+'<div class="pod611">'+star+'<div class="rank611">'+head+rows+'</div></div><div class="gain611">'+prizes+'</div></section>'
 }

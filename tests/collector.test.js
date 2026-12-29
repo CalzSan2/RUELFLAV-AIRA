@@ -20,7 +20,7 @@ function steps(s,n){for(let i=0;i<n;i++)A.step(s,[],1/60)}
  const other=s.players[3];Object.assign(other,{x:0,z:0,hp:50000,max:50000,rest:999});
  s.shots=[];p.fix=3;p.cd=0;A.fireBasic(s,p,{a:0,distance:5});assert.equal(s.shots.length,4);assert.equal(s.shots.filter(b=>b.collectorBolt).length,1);assert.equal(s.shots.filter(b=>b.collectorHero===1).length,3);
  const copy=s.shots.find(b=>b.collectorHero===1);assert.equal(copy.collectorScale,.45);assert.equal(A.attackActor(s,copy).hero,1);
- const hp=other.hp;steps(s,25);assert(other.hp<hp-820);assert(other.hp>=hp-820-3*430*.45-1);
+ const hp=other.hp;steps(s,25);assert(other.hp<hp-820);assert(other.hp>=hp-820-3*640*.45-1);
 }
 {
  const s=make(24),p=capture(s);s.shots=[];s.drops=[];p.fix=3;p.angle=0;A.fireBasic(s,p,{a:0,distance:5});

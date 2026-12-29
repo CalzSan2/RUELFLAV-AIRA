@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{A}=require('../battle-engine').createEngine();
-const make=(hero=34)=>{const s=A.create(6,0,[hero,1,0,0,0,0].map(hero=>({hero})));s.walls=[];s.bushes=[];s.loot67=[];s.players.forEach((p,i)=>Object.assign(p,{x:i===0?-7:i===1?0:i%2?22:-22,z:i<2?0:10+i,spawnShield:0,shield:0,rest:999}));return s;};
+const make=(hero=34)=>{const s=A.create(6,0,[hero,1,2,3,4,5].map(hero=>({hero})));s.walls=[];s.bushes=[];s.loot67=[];s.players.forEach((p,i)=>Object.assign(p,{x:i===0?-7:i===1?0:i%2?22:-22,z:i<2?0:10+i,spawnShield:0,shield:0,rest:999}));return s;};
 const step=(s,n,inputs=[])=>{for(let i=0;i<n;i++)A.step(s,inputs,1/60)};
 const glue=s=>s.storms.filter(b=>b.tolGlue);
 const copied=(id,dist=2.3,skin=0)=>{
