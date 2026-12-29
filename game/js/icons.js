@@ -48,6 +48,61 @@ Object.assign(shapes,{
  cometImpact:'<path fill="#99adff" d="M4 57L28 8 56 29 7 58Z"/><path fill="#d9f3ff" d="M4 57L34 17 47 28Z"/><circle cx="43" cy="19" r="17" fill="#7f91ff"/><path fill="#fff" d="M43 6L47 15 56 19 47 23 43 32 39 23 30 19 39 15Z"/>',
  prismImpact:'<path fill="#97eefe" d="M32 3L60 32 32 61 4 32Z"/><path fill="#dc9afe" d="M32 3V61L4 32Z"/><path fill="#fff0b2" d="M32 15L48 32 32 49 16 32Z"/><path stroke="#fff" stroke-width="3" d="M5 5L17 17M59 5L47 17M59 59L47 47M5 59L17 47"/>'
 });
+
+// New expressive vector badges: distinct symbols/expressions, compatible with in-match emote canvas.
+const faceArt703={
+ wink703:'<path d="M12 27Q18 17 25 27M40 25L51 25M19 39Q32 56 45 39" fill="none"/>',
+ laugh703:'<path d="M11 25L22 18L27 27M37 27L44 18L54 25M17 36H47Q32 61 17 36Z" fill="#663a47"/><path d="M7 32L11 44M57 32L53 44" stroke="#5bc9ff"/>',
+ angry703:'<path d="M12 18L26 28M52 18L38 28M20 48Q32 36 44 48" fill="none"/><path d="M17 30h8v6h-8zM39 30h8v6h-8z" fill="#172139"/>',
+ sad703:'<path d="M13 26L25 22M39 22L51 26M21 47Q32 35 43 47" fill="none"/><path fill="#44caff" d="M18 29Q5 47 18 49Q31 47 18 29Z"/>',
+ think703:'<path fill="#172139" d="M17 23h7v6h-7zM40 23h7v6h-7z"/><path d="M16 15L26 17M40 14L51 10M26 36H38" fill="none"/><path fill="#ffe0a2" d="M31 54V44L44 36Q50 37 48 44L40 55Z"/>',
+ shock703:'<ellipse cx="19" cy="25" rx="8" ry="11" fill="#fff"/><ellipse cx="45" cy="25" rx="8" ry="11" fill="#fff"/><ellipse cx="32" cy="45" rx="9" ry="12" fill="#193c61"/>',
+ cool703:'<path fill="#19243d" d="M9 18H29L32 26L35 18H55V34H38L32 28L26 34H9Z"/><path d="M17 42Q32 54 47 42" fill="none"/>',
+ cheer703:'<path fill="none" d="M12 25Q20 16 27 25M37 25Q44 16 52 25M17 38Q32 57 47 38"/><path d="M6 40V10M58 40V10" stroke="#fff4ad" stroke-width="5"/>',
+ love703:'<path fill="#e84f81" d="M10 22Q19 13 27 23Q34 13 40 23L25 37Z M30 22Q39 13 47 23Q54 13 60 23L44 37Z"/><path d="M19 43Q32 54 45 43" fill="none"/>'
+};
+const avatarArt703={
+ orbit:'<circle cx="32" cy="32" r="14" fill="#c6e8ff"/><ellipse cx="32" cy="32" rx="28" ry="10" fill="none" transform="rotate(-35 32 32)"/><circle cx="50" cy="16" r="5" fill="#fff5b6"/>',
+ island:'<path d="M7 28L20 17L44 17L57 28L45 48L32 59L18 48Z" fill="#b58b6c"/><path d="M6 29L18 16H46L58 29Z" fill="#83f4be"/><path d="M32 20V8M25 13L32 5L39 13" stroke="#d7ffe5"/>',
+ mask:'<path d="M11 10L27 17L32 9L37 17L53 10L50 43L32 58L14 43Z" fill="#39304d"/><path d="M17 27L28 31L17 35M47 27L36 31L47 35" fill="#8ffff8"/>',
+ wings:'<path d="M31 46Q7 42 5 10L25 25L32 36L39 25L59 10Q57 42 33 46Z" fill="#e9fcff"/><path d="M32 46V57" stroke="#ffe9a0"/>',
+ forge:'<path d="M9 49H55L50 57H14Z" fill="#e2a588"/><path d="M31 5Q48 22 40 29Q58 24 56 45Q32 62 12 45Q9 23 21 31Q14 14 31 5Z" fill="#ff7040"/><path d="M32 25L43 45H21Z" fill="#fff29e"/>',
+ crystal:'<path d="M32 5L55 22L43 54H21L9 22Z" fill="#ba95ff"/><path d="M32 5L32 54L9 22M32 5L55 22L32 54" fill="none" stroke="#fce6ff"/>',
+ compass:'<circle cx="32" cy="32" r="24" fill="#f8e9ad"/><path d="M32 8V56M8 32H56" stroke="#76669f"/><path d="M45 19L35 35L19 45L29 29Z" fill="#ed7456"/>',
+ ocean:'<path d="M3 40Q15 25 26 38Q37 51 48 35Q54 27 61 31V52H3Z" fill="#65d8ff"/><path d="M32 7V35M22 15L32 7L42 15M20 14V24M44 14V24" stroke="#fbe594" fill="none" stroke-width="5"/>',
+ bloom:'<path d="M32 58V22M32 44L15 35M32 39L50 31" stroke="#abffd2" fill="none" stroke-width="5"/><path d="M32 25Q5 28 9 12Q28 9 32 25Q59 28 55 12Q36 9 32 25Z" fill="#affb7a"/><circle cx="32" cy="14" r="7" fill="#ffe189"/>',
+ tech:'<rect x="10" y="10" width="44" height="44" rx="8" fill="#26465d"/><path d="M15 32H25L29 17L36 47L41 32H50" fill="none" stroke="#75ffee" stroke-width="5"/>',
+ relic:'<path d="M15 12H49L55 38L42 57H22L9 38Z" fill="#9e825d"/><path d="M32 16L43 30L32 47L21 30Z" fill="#f5da78"/><path d="M15 37H23M41 37H49" stroke="#fff0b2"/>',
+ evo:'<path d="M32 3L38 20L57 16L48 33L60 48L41 49L32 62L23 49L4 48L16 33L7 16L26 20Z" fill="#ce9afa"/><circle cx="32" cy="32" r="11" fill="#fff4ff"/>'
+};
+for(const [id,label,emoji,color] of A.styleEmotes703){
+ shapes[id]='<circle cx="32" cy="32" r="29" fill="'+color+'"/>'+(faceArt703[id]||'<text x="32" y="45" font-size="34" text-anchor="middle" font-family="Arial, sans-serif" stroke="none">'+emoji+'</text>');
+}
+for(const [id,label,symbol,color] of A.styleAvatars703)shapes[id]='<circle cx="32" cy="32" r="30" fill="'+color+'"/>'+avatarArt703[symbol];
+
+// Distinct original thumbnails for the new impact animations.
+Object.assign(shapes,{
+ steelImpact702:'<path fill="#eafaff" d="M28 2 17 28 29 28 16 60 49 24 36 24 47 2Z"/><path stroke="#72e4ff" fill="none" d="M7 15L16 20 6 30M53 39L46 44 54 55"/>',
+ eclipseImpact702:'<circle cx="32" cy="32" r="27" fill="#a2b8ff"/><path fill="#332d78" d="M44 5A27 27 0 1 0 53 54A22 22 0 0 1 44 5Z"/><circle cx="51" cy="13" r="3" fill="#eef6ff"/>',
+ polarImpact702:'<path fill="#b8fbff" d="M32 2 42 22 38 42 32 62 24 42 22 22Z"/><path fill="#75efff" d="M5 16 23 29 28 50 13 44ZM59 16 41 29 36 50 51 44Z"/><path stroke="#fff" d="M32 7V56M10 23 23 41M54 23 41 41"/>',
+ phoenixImpact702:'<path fill="#ff963b" d="M32 34Q8 6 2 9Q2 34 24 42L32 61 40 42Q62 34 62 9Q56 6 32 34Z"/><path fill="#ffec9b" d="M7 18Q10 42 26 44L32 54 38 44Q54 42 57 18L42 30 32 17 22 30Z"/>',
+ confettiImpact702:'<path fill="#ff70bd" d="M7 7 21 4 24 18 10 22Z"/><path fill="#83efff" d="M40 8 57 16 49 28 35 20Z"/><path fill="#ffdb66" d="M7 37 23 31 28 47 13 50Z"/><path fill="#83ffa8" d="M40 39 59 36 57 54 42 58Z"/><path stroke="#cb87ff" fill="none" d="M29 4 34 14M31 51 27 61M2 29 9 31"/>',
+ soundImpact702:'<path fill="none" stroke="#74bcff" stroke-width="5" d="M9 15Q-5 32 9 49M19 21Q10 32 19 43M45 21Q54 32 45 43M55 15Q69 32 55 49"/><path fill="#edc9ff" d="M25 25H31L39 15V49L31 39H25Z"/>',
+ sandImpact702:'<path fill="#dca66a" d="M3 49Q22 26 34 41Q47 20 61 46L61 55H3Z"/><path fill="none" stroke="#fff0b3" stroke-width="4" d="M11 35Q-1 18 24 20Q50 22 43 9Q36 1 30 7M12 46Q28 37 44 49"/><circle cx="49" cy="29" r="4" fill="#fff0b3"/>',
+ butterflyImpact702:'<path fill="#e9a7ff" d="M30 34Q1 8 4 22Q0 47 27 44L22 56Q34 55 32 35Q34 55 42 56L37 44Q64 47 60 22Q63 8 34 34Z"/><path fill="#91ffd3" d="M8 26 24 35 15 40ZM56 26 40 35 49 40Z"/><path fill="none" stroke="#fff" d="M32 16 27 9M32 16 37 9M32 24V52"/>',
+ starRainImpact702:'<path fill="#ffdb64" d="M34 20 42 32 57 34 46 44 49 59 34 52 20 59 23 44 12 34 27 32Z"/><path fill="#fff8d3" d="M13 5 16 10 22 13 16 16 13 22 10 16 4 13 10 10ZM52 3 55 10 62 14 55 18 52 25 49 18 42 14 49 10Z"/><path fill="none" stroke="#ffdd86" d="M4 23 12 31M33 3V14M58 24 48 31"/>',
+ portalImpact702:'<ellipse cx="32" cy="32" rx="24" ry="29" fill="#41317b" stroke="#9175ff" stroke-width="6"/><ellipse cx="32" cy="32" rx="17" ry="23" fill="#1c214d" stroke="#65f0ff" stroke-width="3"/><path fill="none" stroke="#e4e2ff" d="M20 22Q43 15 44 37Q40 51 24 43Q18 32 34 31"/>',
+ gearImpact702:'<path fill="#c4cbdc" d="M24 3H40L42 12 49 16 58 15 62 28 53 33 52 41 59 48 50 59 40 55 32 60 24 55 14 59 5 48 12 41 11 33 2 28 6 15 15 16 22 12Z"/><circle cx="32" cy="32" r="13" fill="#ffce69"/><circle cx="32" cy="32" r="5" fill="#4b5669"/>',
+ pixelImpact702:'<path fill="#6dff8c" d="M6 6H18V18H6ZM28 16H40V28H28ZM45 39H58V52H45Z"/><path fill="#ff72c6" d="M45 4H58V17H45ZM6 43H18V56H6ZM24 34H39V49H24Z"/><path fill="#fff19c" d="M17 24H25V32H17ZM30 53H38V61H30Z"/>',
+ paintImpact702:'<path fill="#ff5fa4" d="M33 19Q41 4 48 11Q54 17 46 26Q63 25 59 36Q56 44 42 43Q49 58 36 59Q25 60 23 45Q6 54 4 42Q5 33 17 31Q3 14 16 13Q23 10 33 19Z"/><circle cx="32" cy="32" r="8" fill="#71e5fc"/><circle cx="9" cy="6" r="3" fill="#71e5fc"/><circle cx="60" cy="56" r="3" fill="#71e5fc"/>',
+ rubyImpact702:'<path fill="#ff345d" d="M32 2 42 24 37 49 27 49 22 24Z"/><path fill="#ff6689" d="M4 12 25 31 24 52 12 42ZM60 12 39 31 40 52 52 42Z"/><path fill="#ffc4b8" d="M32 3 32 48 22 24ZM6 14 22 32 13 43ZM58 14 42 32 51 43Z"/>',
+ heartImpact702:'<path fill="#fb5277" d="M32 56Q-7 28 7 12Q19 1 32 18Q45 1 57 12Q71 28 32 56Z"/><path fill="none" stroke="#ffd8ec" stroke-width="4" d="M8 32H22L26 22 33 43 39 32H55"/>',
+ hourglassImpact702:'<path fill="#fcbe68" d="M13 5H51V14H13ZM13 50H51V59H13Z"/><path fill="#fbf4ba" d="M17 14H47Q46 23 34 32Q46 40 47 50H17Q18 41 30 32Q18 23 17 14Z"/><path fill="#d39c4e" d="M22 17H42Q40 25 32 29Q24 25 22 17ZM24 47 32 38 40 47Z"/>',
+ paperImpact702:'<path fill="#dce3f6" d="M5 12L40 7 51 18 41 53 7 48Z"/><path fill="#febd8d" d="M40 7L37 18 51 18Z"/><path fill="none" stroke="#7d89a5" d="M13 24 35 21M11 32 33 28M9 40 24 37"/><path fill="none" stroke="#f6f5ff" d="M47 40Q57 43 61 32M47 51Q56 56 61 47"/>',
+ glitchImpact702:'<path fill="#79ffef" d="M4 8H40V19H4ZM19 25H58V36H19ZM4 42H45V54H4Z"/><path fill="#ea67ff" d="M25 13H61V19H25ZM3 30H38V37H3ZM28 47H61V56H28Z"/><path stroke="#fff" d="M14 5V21M51 22V39M17 40V58"/>',
+ crownImpact702:'<path fill="#f9ce59" d="M7 18 21 31 32 7 43 31 57 18 51 52H13Z"/><path fill="#fff5db" d="M13 46H51V54H13Z"/><circle cx="7" cy="18" r="4" fill="#fff5db"/><circle cx="32" cy="7" r="4" fill="#fff5db"/><circle cx="57" cy="18" r="4" fill="#fff5db"/><path fill="#67ddeb" d="M32 30 39 37 32 44 25 37Z"/>',
+ singularityImpact702:'<circle cx="32" cy="32" r="28" fill="#30215b"/><path fill="none" stroke="#6f52f3" stroke-width="7" d="M8 28Q16 5 42 9Q62 15 49 38Q35 56 17 45Q7 32 24 22Q39 14 44 28"/><path fill="none" stroke="#d1b8ff" stroke-width="3" d="M55 45Q38 62 21 51M36 5Q20 7 12 18"/><circle cx="32" cy="32" r="9" fill="#130e2f"/>'
+});
 const cosmeticEmoteCache=new Map();
 function customEmoteImage(key){
  if(!A.customCosmeticColors[key]||!A.emotes[key]||!shapes[key])return null;
@@ -59,4 +114,16 @@ function customEmoteImage(key){
  const im=cosmeticEmoteCache.get(key);return im.complete&&im.naturalWidth?im:null
 }
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute"><defs>'+[['gold','#fff781','#ffac00'],['purple','#fb77ff','#6c15da'],['mint','#73ffeb','#00d890']].map(([id,a,b])=>'<linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>').join('')+'</defs></svg>')
-function icon(id){return '<svg aria-hidden="true" class="icon '+id+'" viewBox="0 0 64 64" stroke="#101e42" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">'+(shapes[id]||shapes.star)+'</svg>'}
+// Portrait-backed mastery avatars are real equipable profile cosmetics.
+function masteryPortrait702(id){
+ const m=/^masterAvatar(0|[1-9]\d*)$/.exec(String(id)),n=Number(m?.[1]),h=A.heroes[n];
+ if(!m||!h||A.isRetiredHero(n))return '';
+ const image=n<=34||n===37?'<img src="assets/retratos610/'+n+'.webp" alt="" draggable="false">':'';
+ const special={
+   36:'<circle cx="32" cy="32" r="19" fill="#352e87"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-24 32 32)" fill="none" stroke="#a5efff" stroke-width="3"/><path fill="#ffeb83" d="M32 12 37 26 53 32 37 38 32 54 27 38 11 32 27 26Z"/>',
+   38:'<path fill="#fff4da" d="M12 49 17 15 32 7 47 15 52 49 32 57Z"/><path fill="#ffc868" d="M32 10 39 22 35 30 49 44 32 52 15 44 29 30 25 22Z"/><circle fill="#203657" cx="32" cy="34" r="8"/><path fill="#fff7b0" d="M32 23 35 31 44 34 35 37 32 45 29 37 20 34 29 31Z"/>',
+   39:'<rect x="13" y="14" width="38" height="41" rx="8" fill="#e7daa6"/><rect x="11" y="9" width="42" height="10" rx="3" fill="#936bdf"/><path d="M13 25H51V48H13Z" fill="#a5bd71"/><circle cx="23" cy="34" r="4" fill="#324329"/><circle cx="41" cy="34" r="4" fill="#324329"/><path d="M23 41Q32 48 41 41" fill="none" stroke="#324329" stroke-width="3"/>'
+ };
+ return '<span aria-hidden="true" class="icon masteryAvatarIcon702" style="--avatar-tone:'+h.color+'">'+(image||'<svg viewBox="0 0 64 64">'+(special[n]||'<circle cx="32" cy="32" r="24" fill="currentColor"/><path d="M32 9 40 27 58 32 40 37 32 55 24 37 6 32 24 27Z" fill="#fff1ae"/>')+'</svg>')+'</span>'
+}
+function icon(id){return masteryPortrait702(id)||'<svg aria-hidden="true" class="icon '+id+'" viewBox="0 0 64 64" stroke="#101e42" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">'+(shapes[id]||shapes.star)+'</svg>'}

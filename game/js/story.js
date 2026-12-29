@@ -66,7 +66,7 @@ A.storyPrize=(p,i)=>{
  const boss=i%5===4,n=boss?500:140
  p.coins+=n;p.gems+=boss?120:25
  let extra=''
- for(const key of ({4:['skin:0'],9:['skin:11'],14:['hero:17'],19:['hero:11'],24:['secret:17'],29:['hero:4','secret:0']}[i]||[])){
+ for(const key of ({4:['skin:0'],9:['skin:11'],14:['hero:17'],19:['gems:350'],24:['secret:17'],29:['hero:4','secret:0']}[i]||[])){
    extra+=' • '+(p.items.includes(key)?'100 moedas':A.item(key));A.give(p,key)
  }
  return '+'+n+' moedas • +'+(boss?120:25)+' Vandais'+extra
@@ -78,7 +78,7 @@ function storyMenu(){
    const i=storyChapter*5+j
    return button('scene:'+i,'<span>'+String(i+1).padStart(2,'0')+'</span>'+xunkPortrait(id,0)+'<h3>'+title+'</h3><small>'+(i>at?'Bloqueada':i<at?(profile.memories?.includes(i)?'✓ ◆ Memória':'✓ Concluída'):A.modes[m].name)+'</small>',active(i===at,'episode'),i>at)
  }).join('')
- panel('story','A origem de Aira','<div class="bookHero" style="--scene:url(assets/sortep/'+part[1]+'-ai.png)"><small>AIRA　 •　'+at+' / 30 FASES　 •　'+(profile.memories?.length||0)+' / 30 MEMÓRIAS</small><h2>'+part[0]+'</h2><p>'+part[2]+'</p>'+progress(at,30)+'</div>'+progressLink65()+'<div class="tabs">'+A.chapters.map((_,i)=>button('chapter:'+i,'Cap. '+(i+1),active(i===storyChapter,'tab'))).join('')+'</div><div class="episodes">'+tiles+'</div><div class="line"><small>Fase 15 • Wey　 /　 Fase 20 • Laranja Player　 /　 Fase 30 • Orbe</small>'+button('scene:'+Math.min(at,29),at<30?'Continuar':'Rever final','btn hot')+'</div>')
+ panel('story','A origem de Aira','<div class="bookHero" style="--scene:url(assets/sortep/'+part[1]+'-ai.png)"><small>AIRA　 •　'+at+' / 30 FASES　 •　'+(profile.memories?.length||0)+' / 30 MEMÓRIAS</small><h2>'+part[0]+'</h2><p>'+part[2]+'</p>'+progress(at,30)+'</div>'+progressLink65()+'<div class="tabs">'+A.chapters.map((_,i)=>button('chapter:'+i,'Cap. '+(i+1),active(i===storyChapter,'tab'))).join('')+'</div><div class="episodes">'+tiles+'</div><div class="line"><small>Fase 15 • Wey　 /　 Fase 20 • 350 Vandais extras　 /　 Fase 30 • Orbe</small>'+button('scene:'+Math.min(at,29),at<30?'Continuar':'Rever final','btn hot')+'</div>')
 }
 function cutscene(i,beat=0){
  if(!A.story[i]||i>(profile.chapter||0))return

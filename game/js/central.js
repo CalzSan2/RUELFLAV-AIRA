@@ -10,18 +10,18 @@ function center(){
 function training(){
  if(!A.canSeeXunk(profile,trainingId))trainingId=profile.hero;
  const h=A.heroes[trainingId],a=A.train(profile,h.id),own=has('hero:'+h.id),bonus=Math.round(3.5*(a.level-1)*10)/10
- const max=a.level===11,cost=A.cost(a.level),value=(n,level)=>Math.round(n*(1+.035*(level-1)))
+ const max=a.level===11,cost=A.cost(a.level),value=(n,level)=>Math.round(n*(1+.035*(level-1))),masterGoal=A.masterLevels6812?.at(-1)?.goal||6500
  const stat=(key,n)=>'<div class="stat57"><small>'+key+'</small><b>'+value(n,a.level)+(max?'':' <em>→ '+value(n,a.level+1)+'</em>')+'</b></div>'
  const content='<div class="label57"><h3>'+h.name+'</h3><b>'+(max?'Nível máximo':'Nível '+a.level+' → '+(a.level+1))+'</b></div><div class="levels57">'+Array.from({length:11},(_,i)=>'<i class="'+(i<a.level?'lit':'')+'">'+(i+1)+'</i>').join('')+'</div><div class="stats57">'+stat('Vida',h.hp)+stat('Dano base',h.damage)+'<div class="stat57"><small>Bônus atual</small><b>+'+bonus+'%</b></div></div>'+
- '<section class="master57"><b>Maestria • '+a.mastery+' / 300</b>'+progress(a.mastery,300)+'<small>'+(a.mastery>=300?'Título conquistado':'Prêmio')+' • '+A.titles[h.id]+'</small></section>'+
+ '<section class="master57"><b>Maestria • '+a.mastery.toLocaleString('pt-BR')+' / '+masterGoal.toLocaleString('pt-BR')+'</b>'+progress(Math.min(a.mastery,masterGoal),masterGoal)+'<small>'+(A.masterFinal702?.(profile,h.id)?'Avatar e título conquistados':'Prêmio final')+' • '+A.titles[h.id]+'</small></section>'+
  '<h3>Passiva equipada</h3><div class="traits57">'+button('talent:0','<b>Recarga</b><small>+12% de FIX</small>',active(!a.talent,'trait57'))+button('talent:1','<b>Fúria</b><small>+18% de dano com menos de 50% de vida</small>',active(!!a.talent,'trait57'))+'</div>'+
  gearCard651(h.id)+'<div class="move"><b>'+settings.keys.ultra+' • Sobrecarga</b><p>Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</p></div>'
  studio57('training',h.id,profile.skins[h.id]||0,evoLink701(h.id)+content,button('upgrade',max?'Nível máximo':profile.coins<cost?'Faltam '+(cost-profile.coins)+' moedas':icon('coin')+' Evoluir • '+cost,'btn hot',!own||max||profile.coins<cost))
 }
 function identity(){
  const p=profile
- const unlocked=A.collectionHeroes(p).filter(h=>A.train(p,h.id).mastery>=300)
- panel('identity','Identidade','<div class="sample banner'+p.banner+' frame'+p.frame+'"><h2>'+p.name+'</h2>'+profileBadge(p)+'</div><h3>Banner</h3><div class="tabs">'+['Oceano','Vulcão','Aurora','Galáxia'].map((n,i)=>button('banner:'+i,n,'tab banner'+i)).join('')+'</div><h3>Moldura</h3><div class="tabs">'+['Clássica','Ouro','Platina','Neon'].map((n,i)=>button('frame:'+i,n,active(i===p.frame,'tab'))).join('')+'</div><h3>Títulos</h3><small>Alcance 300 de maestria com cada Xunk para liberar seu título.</small><div class="tabs">'+button('title:-1','Divisão',active(p.title===-1,'tab'))+unlocked.map(h=>button('title:'+h.id,A.titles[h.id],active(h.id===p.title,'tab'))).join('')+'</div>'+button('center','Central Aira'))
+ const unlocked=A.collectionHeroes(p).filter(h=>A.masterTitle702?.(p,h.id))
+ panel('identity','Identidade','<div class="sample banner'+p.banner+' frame'+p.frame+'"><h2>'+p.name+'</h2>'+profileBadge(p)+'</div><h3>Banner</h3><div class="tabs">'+['Oceano','Vulcão','Aurora','Galáxia'].map((n,i)=>button('banner:'+i,n,'tab banner'+i)).join('')+'</div><h3>Moldura</h3><div class="tabs">'+['Clássica','Ouro','Platina','Neon'].map((n,i)=>button('frame:'+i,n,active(i===p.frame,'tab'))).join('')+'</div><h3>Títulos</h3><small>Resgate o prêmio final aos 6.500 pontos de maestria de cada Xunk. Títulos antigos já desbloqueados continuam disponíveis.</small><div class="tabs">'+button('title:-1','Divisão',active(p.title===-1,'tab'))+unlocked.map(h=>button('title:'+h.id,A.titles[h.id],active(h.id===p.title,'tab'))).join('')+'</div>'+button('center','Central Aira'))
 }
 function profileBadge(p){return A.titles[p.title]||A.divisions[A.division(p)]}
 function report(s,me,loot,watch=false){
@@ -49,15 +49,15 @@ function extraAction(k,v){
    else A.train(profile,trainingId)[k]=n
    A.save('profile',profile);if(profile.hero===trainingId)syncPartyMember();home();return training()
  }
- if(['title','banner','frame'].includes(k)){if(k==='title'&&n!==-1&&(!A.heroes[n]||A.train(profile,n).mastery<300))return;profile[k]=n;A.save('profile',profile);home();return identity()}
+ if(['title','banner','frame'].includes(k)){if(k==='title'&&n!==-1&&(!A.heroes[n]||!A.masterTitle702?.(profile,n)))return;profile[k]=n;A.save('profile',profile);home();return identity()}
  if(k==='ranking'){
    return selectRanked(!ranked)
  }
- if(k==='score702'){settings.score702=true;playing=true;shuffle=false;A.save('options',settings);syncScore702();return jukebox()}
+ if(k==='score702'){settings.score702=true;playing=true;shuffle=false;settings.radioShuffle703=false;A.save('options',settings);syncScore702();stepScore702(radioMuted703());return jukebox()}
  if(k==='track')return chooseSong(n)
  if(k==='skip')return chooseSong(songIndex+n)
- if(k==='shuffle'){settings.score702=false;A.save('options',settings);shuffle=!shuffle;return jukebox()}
- if(k==='musicPause'){playing=!playing;return jukebox()}
+ if(k==='shuffle'){settings.score702=false;settings.song=songIndex;shuffle=!shuffle;settings.radioShuffle703=shuffle;A.save('options',settings);return jukebox()}
+ if(k==='musicPause'){playing=!playing;if(playing){blocked702=false;error703=false}stepScore702(radioMuted703());return jukebox()}
  if(k==='rule'){rules[v]=!rules[v];return networkMenu()}
  return networkAction(k,v)
 }

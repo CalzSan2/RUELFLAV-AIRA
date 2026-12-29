@@ -214,6 +214,7 @@ function champions(a,body,head,legs,id,skin){
 }
 
 // Mostruário e pódio usam a mesma malha animada da partida.
+function turntableKey702(id,skin,evolved){return [id,skin,!!evolved,settings.quality,settings.visualXunk||''].join('/')}
 function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
  if(!canvas)return
  try{
@@ -225,6 +226,7 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
    frameHero60(o,sc,cam)
    const res88=canvas.id==='spinLobby57'&&settings.quality!=='Baixa'?640:448
    canvas.width=canvas.height=res88
+   canvas.dataset.rigkey702=turntableKey702(id,skin,evolved)
    const began=performance.now()
    const lobby=canvas.id==='spinLobby57'
    const animate88=victory===null?signature88.studio(sc,cam,o,id,canvas):null
@@ -238,7 +240,8 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
    function frame(now){
      if(!canvas.isConnected){sc.traverse(m=>{if(m.userData.owned88)m.geometry.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose()}m.skeleton?.dispose()});return}
      requestAnimationFrame(frame)
-     if(now-last<33||document.hidden||!canvas.getClientRects().length||canvas.closest('#home')&&page)return
+     const step=settings.quality==='Baixa'?55:33
+     if(now-last<step||document.hidden||!canvas.getClientRects().length||canvas.closest('#home')&&(page||activeGame))return
      last=now;const t=now*.001
      if(victory===null){if(auto)angle=lobby||canvas.id==='spin'||canvas.id==='stage57'?Math.sin((t-began*.001)*.72)*(o.mesh?.20:.44)-.05:angle+.012;o.a.rotation.y=angle;o.body.position.y=.037*Math.sin(t*3)}
      else if(victory){o.a.rotation.y=Math.sin(t*2)*.48;o.body.rotation.z=Math.sin(t*6)*.078;o.a.position.y=.335*Math.abs(Math.sin(t*4));o.gun.rotation.x=-1.1+.45*Math.sin(t*6)}

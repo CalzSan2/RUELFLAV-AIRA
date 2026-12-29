@@ -188,3 +188,13 @@ body:has(.victory610) #accountStatus{visibility:hidden!important}
 #modal .draft611 .picks611 button.choice611{height:auto;min-height:0;grid-template-rows:auto auto;overflow:visible}
 #modal .draft611 .picks611 button.choice611 .art610{height:clamp(62px,7vw,110px);aspect-ratio:auto;border-radius:7px 7px 0 0}
 #modal .draft611 .picks611 button.choice611 b{display:block;line-height:1.25;padding:.46em .1em}
+
+/* Universe: cosméticos com emblema, profundidade e contraste, sem animação ociosa. */
+.cos611 .item611{overflow:hidden;isolation:isolate;border-color:color-mix(in srgb,var(--tone) 40%,#26334c)}
+.cos611 .symbol611{position:relative;isolation:isolate;min-height:86px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tone) 35%,#192238),#111c32 74%)}
+.cos611 .symbol611::before{content:"";position:absolute;z-index:-1;width:5.2rem;height:5.2rem;max-width:75%;max-height:85%;border-radius:50%;border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);box-shadow:inset 0 0 13px color-mix(in srgb,var(--tone) 24%,transparent),0 0 14px #060d22a6;transform:rotate(-12deg)}
+.cos611 .symbol611::after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:2px;background:linear-gradient(90deg,transparent,var(--tone),transparent);opacity:.75}
+.cos611 .symbol611 :is(svg,.icon){filter:drop-shadow(0 4px 6px #060b20) drop-shadow(0 0 5px color-mix(in srgb,var(--tone) 25%,transparent));transition:transform 180ms ease}
+.cos611 .item611:is(:hover,:focus-within) .symbol611 :is(svg,.icon){transform:scale(1.08)}
+.cos611 .info611 h3{color:#f2f7ff;letter-spacing:.025em}
+@media(prefers-reduced-motion:reduce){.cos611 .symbol611 :is(svg,.icon){transition:none}}

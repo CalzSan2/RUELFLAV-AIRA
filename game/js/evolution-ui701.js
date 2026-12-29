@@ -13,7 +13,7 @@ function evoLink701(id){
  return button('evolution701:'+id,shard701+'<span><b>'+(n===6?'Evolução • '+A.evoForms[id][0]:'Evolução de '+esc25(A.heroes[id].name))+'</b>'+meter701(n)+'</span><strong>'+(n===6?(A.evolved(profile,id)?'Ativa':'Ativar'):n+' / 6')+'　›</strong>','link701')
 }
 function offer701(){
- return '<section class="offer701">'+shard701+'<div><small>EVOLUÇÃO　•　'+(profile.wild701||0)+' NA CONTA</small><h3>Fragmento universal</h3><p>Escolha o Xunk depois da compra, em Meus Xunks.</p></div>'+button('wildBuy701','+1　'+icon('gem')+' 5.000','price611',!A.evoPool(profile).length)+'</section>'
+ return '<section class="offer701">'+shard701+'<div><small>EVOLUÇÃO　•　'+(profile.wild701||0)+' NA CONTA</small><h3>Fragmento universal</h3><p>Escolha o Xunk depois da compra, em Meus Xunks.</p></div>'+button('wildBuy701','+1　'+icon('gem')+' '+A.evoPrice.toLocaleString('pt-BR'),'price611',!A.evoPool(profile).length)+'</section>'
 }
 function dailyBar701(){
  const d=A.dailyVault(profile),wins=A.dailyWins702(profile,d),available=d.boxes.filter((c,i)=>!c.reward&&A.dailyUnlocked702(profile,i,d)).length
@@ -41,7 +41,7 @@ function showEvolution701(id,unlocked=false){
  const [title,,color,basic,special]=A.evoForms[id],h=A.heroes[id],n=A.evoCount(profile,id),done=n===6,active=A.evolved(profile,id),stock=profile.wild701||0
  const [ability,description]=A.traits701[id]
  const action=done?button('switch701:'+id,active?'Usar forma clássica':'Ativar evolução','primary701'):
-  button('wildUse701:'+id,'Aplicar 1 universal','primary701',!stock)+button('wildBuy701',icon('gem')+' 5.000　Comprar 1','second701')
+  button('wildUse701:'+id,'Aplicar 1 universal','primary701',!stock)+button('wildBuy701',icon('gem')+' '+A.evoPrice.toLocaleString('pt-BR')+'　Comprar 1','second701')
  const preview='<div class="preview701"><span>'+(done?active?'EVOLUÇÃO ATIVA':'FORMA DESBLOQUEADA':'PRÉVIA 3D')+'</span><canvas id="turn701" title="Arraste para girar"></canvas><h2>'+h.name+'</h2><strong>'+title+'</strong></div>'
  const slot='<header>'+shard701+'<div><small>FRAGMENTOS DE '+esc25(h.name.toUpperCase())+'</small>'+meter701(n)+'</div><b>'+n+'/6</b></header>'
  const tips=done?'Com o último losango dourado, o próximo ataque ativa a técnica. Alterne de forma sem perder o progresso.':'Cada baú RVM tem 10% de chance de dar 1 fragmento para um Xunk disponível. O sexto ativa a evolução.'
@@ -54,7 +54,7 @@ function confirmWild701(use,id){
  const p=profile,from=page,d=document.createElement('dialog'),cost=A.evoPrice
  const ok=use?p.wild701>0:p.gems>=cost
  d.className='receipt611 confirm701'
- d.innerHTML=shard701+'<small>'+(use?'APLICAR FRAGMENTO':'CONFIRMAR COMPRA')+'</small><h2>'+(use?esc25(A.heroes[id].name):'Fragmento universal')+'</h2><p>'+(use?'Um universal será vinculado a este Xunk. Essa escolha é permanente.':'Você receberá 1 universal para usar em Meus Xunks. O saldo será descontado em Vandais.')+'</p><div><span>'+(use?'Evolução':'Preço')+'</span><b>'+(use?A.evoCount(p,id)+' → '+(A.evoCount(p,id)+1)+' de 6':'5.000 Vandais')+'</b></div>'+(use?'':'<div><span>'+(ok?'Saldo após a compra':'Faltam')+'</span><b>'+Math.abs(p.gems-cost).toLocaleString('pt-BR')+' Vandais</b></div>')+'<footer><button type="button">Voltar</button><button type="button" '+(ok?'':'disabled')+'>'+(ok?'Confirmar':'Saldo insuficiente')+'</button></footer>'
+ d.innerHTML=shard701+'<small>'+(use?'APLICAR FRAGMENTO':'CONFIRMAR COMPRA')+'</small><h2>'+(use?esc25(A.heroes[id].name):'Fragmento universal')+'</h2><p>'+(use?'Um universal será vinculado a este Xunk. Essa escolha é permanente.':'Você receberá 1 universal para usar em Meus Xunks. O saldo será descontado em Vandais.')+'</p><div><span>'+(use?'Evolução':'Preço')+'</span><b>'+(use?A.evoCount(p,id)+' → '+(A.evoCount(p,id)+1)+' de 6':cost.toLocaleString('pt-BR')+' Vandais')+'</b></div>'+(use?'':'<div><span>'+(ok?'Saldo após a compra':'Faltam')+'</span><b>'+Math.abs(p.gems-cost).toLocaleString('pt-BR')+' Vandais</b></div>')+'<footer><button type="button">Voltar</button><button type="button" '+(ok?'':'disabled')+'>'+(ok?'Confirmar':'Saldo insuficiente')+'</button></footer>'
  document.body.append(d)
  d.onclose=()=>d.remove()
  d.onkeydown=e=>e.stopPropagation()

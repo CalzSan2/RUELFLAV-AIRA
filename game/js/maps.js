@@ -86,6 +86,20 @@ A.roomSlots610=s=>{
  const n=s.cup?.bracket?4:s.mode===12?3:s.mode===17?5:A.capacity(s.mode)
  return s.ecos?[0,2,4]:s.party&&s.rules?.ranked?[0,2,4,1,3,5]:Array.from({length:n},(_,i)=>i)
 }
+// Explicit social invitations prefer the inviting leader's current side. The
+// host keeps the invite list; a join packet cannot override capacity or team rules.
+A.roomJoinSlot702=(s,accountId,watch=false)=>{
+ const limit=A.capacity(s.mode),slots=watch?[limit,limit+1]:A.roomSlots610(s)
+ const free=slots.filter(slot=>!s.members.some(m=>m.id===slot))
+ if(!watch&&s.party&&!s.automatic&&!s.cup&&s.invitedTeam702?.has(accountId)){
+   const leader=s.members.find(m=>m.key===0)
+   if(leader&&slots.includes(leader.id)){
+     const ally=free.find(slot=>A.team(s.mode,slot)===A.team(s.mode,leader.id))
+     if(ally!==undefined)return ally
+   }
+ }
+ return free[0]
+}
 A.roomTeams610=s=>s.cup||s.ecos||s.party&&s.rules?.ranked||[1,12,15,16,17].includes(s.mode)?[]:
  [...new Set(A.roomSlots610(s).map(slot=>A.team(s.mode,slot)))]
 A.switch610=(s,m,target)=>{

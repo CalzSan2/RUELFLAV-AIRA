@@ -141,10 +141,10 @@ function bindChannel(s,ch){
          const member=safeMember(d.member);if(s.ecos&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
          const limit=A.capacity(s.mode)
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
-         const slots=d.watch?[limit,limit+1]:A.roomSlots610(s)
-         const slot=slots.find(i=>!s.members.some(m=>m.id===i))
+         const slot=A.roomJoinSlot702(s,member.accountId,d.watch)
          if(slot===undefined)return rejectPeer(ch,'Sala cheia')
          s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:s.ecos?memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos):d.ecosEligible||d.ecos||null,ecosOptions:cleanEcosOptions702(d.ecosOptions),ecosPending:d.ecosPending===true});s.channels.set(id,ch);ch.slot=slot
+         if(!d.watch)s.invitedTeam702?.delete(member.accountId)
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
        }else if(!s.live&&d.type==='practiceIdle'){
          // Unlike a ready toggle, repeated practice messages cannot mark someone ready.

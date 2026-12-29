@@ -97,8 +97,9 @@ const view66=(()=>{
    }
    cam.lookAt(p.x+cx*convergence,eye-Math.tan(pitch)*convergence,p.z+cz*convergence)
    state.twist+=((p.dash?4:0)-state.twist)*(1-Math.exp(-dt*19))
-   cam.aspect=innerWidth/innerHeight;cam.near=.052;cam.fov=rig.fov*(1-.26*scope)+state.twist
-   cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+   const aspect=innerWidth/innerHeight,fov=rig.fov*(1-.26*scope)+state.twist
+   if(cam.aspect!==aspect||cam.near!==.052||Math.abs(cam.fov-fov)>.001){cam.aspect=aspect;cam.near=.052;cam.fov=fov;cam.updateProjectionMatrix()}
+   cam.updateMatrixWorld(true)
    viewCenter.x=rig.x=p.x;viewCenter.z=rig.z=p.z
  }
  function quick(s,p){

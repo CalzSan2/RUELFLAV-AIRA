@@ -40,9 +40,169 @@ A.offers.push(
  ['effect:6',440],['effect:7',480],['effect:8',520]
 );
 
+
+// AIRA Universe • coleção de estilo, preços em ouro, nenhum bônus de combate.
+A.styleEmotes703=[
+ ['wink703','Piscadela','😉','#ffca64',160],['laugh703','Gargalhada','😂','#ffe189',180],['angry703','Fúria Ardente','😡','#ff795d',200],
+ ['sad703','Choro Lunar','😢','#8dbeff',150],['think703','Pensativo','🤔','#c5bbff',180],['shock703','Que susto!','😱','#83eddf',190],
+ ['cool703','Estilo Neon','😎','#71e4ff',240],['cheer703','Bora, equipe!','🙌','#f8c76e',160],['love703','Carinho','😍','#ff92c2',220],
+ ['zap703','Energia Máxima','⚡','#f8e65c',210],['fox703','Esperteza da Raposa','🦊','#ffa75a',280],['dragon703','Sopro de Brasa','🐉','#f87961',290],
+ ['pencil703','Traço Perfeito','✏️','#ffdc78',210],['shield703','Proteção','🛡️','#83c8ff',240],['star703','Estrela Brilhante','🌟','#ffe982',230],
+ ['moon703','Boa Noite','🌙','#a4b5fb',190],['victory703','Vitória!','🏆','#ffcf58',260],['wave703','Salve!','👋','#ffbf86',150],
+ ['fire703','Pegando Fogo','🔥','#ff884d',220],['peace703','Na Paz','✌️','#a0f1cb',180]
+];
+A.styleAvatars703=[
+ ['space703','Explorador Cósmico','orbit','#8cafff',380],['island703','Ilha Flutuante','island','#97efba',300],
+ ['mask703','Máscara de Órion','mask','#b09dff',340],['wings703','Asas do Céu','wings','#b0e9ff',330],
+ ['forge703','Brasa da Forja','forge','#ff8862',340],['crystal703','Cristal da Aurora','crystal','#ffb3ff',360],
+ ['compass703','Bússola de Aira','compass','#ffd16d',280],['ocean703','Guardião das Marés','ocean','#79e2ff',320],
+ ['bloom703','Semente Ancestral','bloom','#9df891',280],['tech703','Sinal Digital','tech','#84fff0',340],
+ ['relic703','Relíquia Perdida','relic','#f7d998',390],['evo703','Centelha da Evolução','evo','#cf92ff',420]
+];
+for(const [id,label,emote,color,price] of A.styleEmotes703){A.labels[id]=label;A.emotes[id]=emote;A.customCosmeticColors[id]=color;A.offers.push(['emote:'+id,price]);}
+for(const [id,label,symbol,color,price] of A.styleAvatars703){A.labels[id]=label;A.customCosmeticColors[id]=color;A.offers.push(['avatar:'+id,price]);}
+// Impactos adicionais (IDs de inventário 12–31). Somente cosméticos: a
+// animação não modifica alcance, dano, recarga, colisão ou regras de partida.
+const impactoNovos702=[
+ ['Raio de Aço','#72e4ff','#f5fbff','steelImpact702',280,10],
+ ['Eclipse Lunar','#a2b8ff','#332d78','eclipseImpact702',350,10],
+ ['Cristal Polar','#75efff','#e6fdff','polarImpact702',320,8],
+ ['Fênix Dourada','#ff963b','#ffec9b','phoenixImpact702',620,10],
+ ['Confete Cósmico','#ff70bd','#83efff','confettiImpact702',240,12],
+ ['Ondas Sônicas','#74bcff','#edc9ff','soundImpact702',310,12],
+ ['Tempestade de Areia','#dca66a','#fff0b3','sandImpact702',260,10],
+ ['Borboletas de Luz','#e9a7ff','#91ffd3','butterflyImpact702',420,8],
+ ['Chuva de Estrelas','#ffdb64','#fff8d3','starRainImpact702',380,10],
+ ['Portal Espectral','#9175ff','#65f0ff','portalImpact702',530,12],
+ ['Engrenagens','#c4cbdc','#ffce69','gearImpact702',300,10],
+ ['Retrô Pixel','#6dff8c','#ff72c6','pixelImpact702',250,12],
+ ['Tinta Viva','#ff5fa4','#71e5fc','paintImpact702',280,10],
+ ['Espinhos de Rubi','#ff345d','#ffc4b8','rubyImpact702',410,8],
+ ['Coração Pulsante','#fb5277','#ffd8ec','heartImpact702',270,12],
+ ['Ampulheta','#fcbe68','#fbf4ba','hourglassImpact702',380,10],
+ ['Brisa de Papel','#dce3f6','#febd8d','paperImpact702',260,8],
+ ['Glitch Quântico','#79ffef','#ea67ff','glitchImpact702',470,10],
+ ['Coroa Celeste','#f9ce59','#fff5db','crownImpact702',600,10],
+ ['Singularidade','#6f52f3','#d1b8ff','singularityImpact702',640,12]
+];
+for(const [index,[name,color,accent,icon,price,count]] of impactoNovos702.entries()){
+ const id=12+index;A.impacts.push({name,color,accent,icon,count});A.offers.push(['effect:'+id,price,'coins']);
+ A.labels[icon]=name;
+}
+// Shared procedural layout for both renderers. Stable per hit and frame;
+// callback avoids building an array of particles per effect. Low graphics
+// uses at most six particles; normal/high at most twelve.
+A.impactParticles702=(f,t,low,emit)=>{
+ const id=Number(f.style),d=A.impacts[id];if(id<12||id>31||!d?.count)return false;
+ t=A.clamp(t,0,1);const fade=Math.max(.015,1-t),n=low?Math.max(4,Math.floor(d.count/4)*2):d.count;
+ const radius=Math.min(3,Math.max(.2,Number(f.n)||1.15)),spread=(1-fade*fade)*radius;
+ const seed=(Number(f.id)||0)*2.399963,pi=Math.PI;
+ for(let i=0;i<n;i++){
+   const a=i*2*pi/n,ca=Math.cos(a),sa=Math.sin(a),dir=i%2?1:-1,u=Math.floor(i/2)/Math.max(1,n/2-1),C=i%2?d.accent:d.color;
+   let k='gem',color=C,x=0,y=.55,z=0,sx=.25*fade,sy=.25*fade,sz=.25*fade,rx=0,ry=a,rz=0;
+   switch(id){
+     case 12:{ // Lightning forks shoot upward in a staggered zigzag.
+       const q=(i%3-1)*.17*radius,az=seed+Math.floor(i/3)*2.1;
+       k='box'; x=Math.cos(az)*spread*u+q;z=Math.sin(az)*spread*u-q;y=.42+.21*i+.45*t;
+       sx=.09*fade;sy=.64*fade;sz=.15*fade;rz=dir*.7;ry=az;break;
+     }
+     case 13:{ // Moon centre and orbiting crescent.
+       const az=seed+a+t*3.5,rr=.43+spread*.4;k=i===0?'orb':'orb';
+       if(i===0){color=d.accent;y=.8;sx=sy=sz=(.35+.15*Math.sin(pi*t))*fade}
+       else{x=Math.cos(az)*rr;z=Math.sin(az)*rr*.55;y=.72+Math.sin(az)*.46;sx=.15*fade;sy=.28*fade;sz=.28*fade;ry=az}
+       break;
+     }
+     case 14:{ // Ice crystals emerge and tilt outward like a frozen bloom.
+       x=ca*spread*.72;z=sa*spread*.72;y=.26+Math.sin(pi*t)*.68;
+       sx=.16*fade;sy=(.9+.4*(i%3))*fade;sz=.16*fade;rx=sa*.5;rz=-ca*.5;break;
+     }
+     case 15:{ // Flame wings fan outward in mirrored arcs.
+       const side=dir,b=u*pi*.65+t*.45;k='cone';x=side*spread*(.45+u*.88);z=(u-.5)*spread*.42;
+       y=.48+Math.sin(b)*1.12; sx=.25*fade;sy=.88*fade;sz=.25*fade;rz=-side*(.35+b*.48);ry=seed;break;
+     }
+     case 16:{ // Multicolour paper pieces arc out and tumble.
+       const hue=['#ff70bd','#83efff','#ffdb66','#83ffa8','#cb87ff'];color=hue[i%hue.length];k='box';
+       x=Math.cos(a+seed)*spread*(.7+i%3*.26);z=Math.sin(a+seed)*spread*(.7+i%3*.26);y=.25+Math.sin(pi*t)*(.5+i%4*.32);
+       sx=.28*fade;sy=.11*fade;sz=.47*fade;rx=t*(8+i%3);ry=a+9*t;rz=dir*t*7;break;
+     }
+     case 17:{ // Dashed dual sonic wave, near-ground circular crescents.
+       const rr=spread*(i%2?.62:1.18),az=a+t*.3;k='box';x=Math.cos(az)*rr;z=Math.sin(az)*rr;y=.16+(i%2)*.13;
+       sx=.07*fade;sy=.07*fade;sz=.68*fade;ry=-az;break;
+     }
+     case 18:{ // Sand coils hug the ground and lift into a dust funnel.
+       const az=a+seed+t*5.5,rr=spread*(.35+u*.9);k='orb';x=Math.cos(az)*rr;z=Math.sin(az)*rr;y=.10+u*.68+t*.38;
+       sx=(.12+u*.18)*fade;sy=.11*fade;sz=.27*fade;ry=az;break;
+     }
+     case 19:{ // Paired wings flutter, ascending on a sinusoidal arc.
+       const az=Math.floor(i/2)*4.2+seed+t*1.9,rr=spread*.72;
+       k='orb';x=Math.cos(az)*rr+dir*.12;z=Math.sin(az)*rr;y=.52+t*1.36+u*.14;
+       sx=.29*fade;sy=.08*fade;sz=.40*fade;rx=dir*Math.sin(t*21+u*4)*1.2;ry=az;rz=dir*.3;break;
+     }
+     case 20:{ // Golden sparks descend from above, with fading vertical streaks.
+       const az=seed+a; x=Math.cos(az)*radius*(.42+u*.44);z=Math.sin(az)*radius*(.42+u*.44);y=2.45-t*1.95+u*.25;
+       k=i%3===0?'box':'gem';sx=.13*fade;sy=(i%3===0?.8:.37)*fade;sz=.14*fade;ry=t*5+a;break;
+     }
+     case 21:{ // Vertical gateway expands and rotates in world space.
+       const az=a+t*2.6,rr=(.24+spread)*.96;k='gem';x=Math.cos(az)*rr;y=1.02+Math.sin(az)*rr*.70;z=.17*Math.sin(az);
+       sx=.15*fade;sy=.39*fade;sz=.19*fade;rz=az;ry=2*t;break;
+     }
+     case 22:{ // Clockwork teeth interlock around a spinning horizontal gear.
+       const az=a+seed+t*4,rr=.25+spread*.79;k='box';x=Math.cos(az)*rr;z=Math.sin(az)*rr;y=.34+.03*Math.sin(az);
+       sx=(i%2?.29:.43)*fade;sy=.18*fade;sz=.25*fade;ry=-az;break;
+     }
+     case 23:{ // Pixel fragments snap into an expanding square lattice.
+       const xx=(i%4)-1.5,zz=Math.floor(i/4)-1.2,step=Math.floor(t*6)/5;
+       k='box';x=xx*radius*.52*step;z=zz*radius*.55*step;y=.25+((i%3)+1)*.17*step;
+       color=['#6dff8c','#ff72c6','#7c9cff','#fff19c'][i%4];sx=sy=sz=(.28+.08*(i%3))*fade;ry=0;break;
+     }
+     case 24:{ // Low splatter droplets form irregular, flattened puddle marks.
+       const az=a+seed,rr=spread*(.38+(i%4)*.24);k='orb';x=Math.cos(az)*rr;z=Math.sin(az)*rr;y=.07+.18*Math.sin(pi*t)*(i%3);
+       sx=(.38+.13*(i%3))*fade;sy=.07*fade;sz=(.29+.15*(i%2))*fade;ry=az;break;
+     }
+     case 25:{ // Ruby spikes explode outward from an exposed crystalline core.
+       k='cone';x=ca*spread*.64;z=sa*spread*.64;y=.34+Math.sin(pi*t)*.48;
+       sx=.22*fade;sy=(.82+i%2*.3)*fade;sz=.20*fade;rx=sa*1.03;rz=-ca*1.03;break;
+     }
+     case 26:{ // The heart outline beats twice while expanding.
+       const rr=(.5+spread*.55)*(1+.16*Math.sin(t*pi*4));k='orb';
+       x=rr*Math.pow(sa,3);y=1.1+rr*(13*ca-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/21;z=.12;
+       sx=sy=sz=.23*fade;break;
+     }
+     case 27:{ // Hourglass: falling sand between two hexagonal caps.
+       if(i===0||i===1){k='cyl';x=0;z=0;y=i?1.95:.17;sx=sz=(.45+spread*.36)*fade;sy=.12*fade}
+       else{k='gem';x=ca*(.14+Math.abs(t-.5)*.38);z=sa*(.14+Math.abs(t-.5)*.38);y=1.9-1.5*t+(i%3)*.08;sx=sy=sz=.10*fade}
+       break;
+     }
+     case 28:{ // Loose paper slips glide sideways and turn end-over-end.
+       const az=seed+dir*.35+u*.7,kite=spread*(1.1+u*.35);
+       k='box';x=Math.cos(az)*kite;z=Math.sin(az)*kite;y=.42+Math.sin(t*pi)*.9+u*.4;
+       sx=.34*fade;sy=.055*fade;sz=.53*fade;rx=dir*t*9;ry=az+t*5;rz=t*3;break;
+     }
+     case 29:{ // Deterministic glitch bars jitter in discrete screen-like layers.
+       const phase=Math.floor(t*9),j=Math.sin((i+1)*79+phase*13+seed)*.22;k='box';
+       x=dir*spread*.62+j;z=(u-.5)*spread+Math.cos(i*4+phase)*.2;y=.27+u*1.35;
+       sx=(.55+i%3*.11)*fade;sy=.09*fade;sz=.12*fade;ry=i%3*.12;break;
+     }
+     case 30:{ // A floating royal crown: gold rim and upward points.
+       const az=a+seed+t*.55,rr=.36+spread*.50;k=i%2?'cone':'box';x=Math.cos(az)*rr;z=Math.sin(az)*rr;
+       y=.60+t*.78+(i%2?.30:0);sx=.22*fade;sy=(i%2?.72:.16)*fade;sz=.24*fade;ry=-az;break;
+     }
+     case 31:{ // A violet black-hole vortex converges rather than expanding.
+       const az=a+seed+t*6.8,rr=(.12+radius*1.25*fade)*(i%2?.55:1);
+       k=i===0?'orb':'gem';if(i===0){color='#38256c';y=.65;sx=sy=sz=(.22+.62*t)*fade}
+       else{x=Math.cos(az)*rr;z=Math.sin(az)*rr;y=.60+Math.sin(az)*.24+t*.40;sx=.14*fade;sy=.27*fade;sz=.49*fade;ry=Math.PI/2-az;rx=t*3}
+       break;
+     }
+   }
+   emit(i,k,color,x,y,z,Math.max(.004,sx),Math.max(.004,sy),Math.max(.004,sz),rx,ry,rz);
+ }
+ return true;
+};
+
 A.dailyGiftReward=Object.freeze({coins:75,gems:10,xp:50,passXP:50});
 A.item=key=>{
  let [k,n]=key.split(':'),h=A.heroes[n]
+ if(k==='fragments')return n+' fragmentos universais';
  const look=A.looksAll.find(l=>l.key===key)||((A.isSecretItem(key)||A.isRetiredItem(key))?A.looks(Number(n)).find(l=>l.key===key):null)
  if(look)return h.name+' • '+look.name
  return {coins:n+' moedas',gems:n+' Vandais',avatar:'Avatar '+A.labels[n],emote:'Emote '+A.labels[n],effect:'Impacto '+A.impacts[n]?.name,hero:h?.name,gear:'Acessório • '+h?.name,gange:'Gange • '+h?.name,skin:h?.name+' • '+h?.skin,exclusive:h?.name+' • Estelar',limited:h?.name+' • '+(n==='2'?'Luar':'Magma')}[k]
@@ -50,7 +210,8 @@ A.item=key=>{
 A.give=(p,key)=>{
  if(A.isRetiredItem(key)||A.isSecretItem(key))return false;
  let [k,n]=key.split(':')
- if(k==='coins'||k==='gems')p[k]+=Number(n)
+ if(k==='fragments'){const count=Number(n);if(!Number.isSafeInteger(count)||count<1||count>6)return false;p.wild701=(Number.isSafeInteger(p.wild701)?p.wild701:0)+count;}
+ else if(k==='coins'||k==='gems')p[k]+=Number(n)
  else if(!p.items.includes(key))p.items.push(key)
  else p.coins+=100
 }
@@ -87,7 +248,9 @@ A.dailyLooks=(day,p)=>{
  const pool=A.looksAll.filter(l=>A.playableHero(l.id)&&l.price>0&&l.currency!=='gems'&&!A.heroes[l.id].origin)
  return [0,1,2].map(i=>pool[(A.storeSeed(p,"skin")+day*11+i*(1+A.storeSeed(p,"style")%Math.floor((pool.length-1)/2)))%pool.length])
 }
-A.powerPrice=6000
+A.powerPrice=6000;
+A.gearPrice=2000;
+A.passReward702=(p,id)=>{const key=A.passForProfile702(p)[Math.floor(id/2)][id%2];return id%2&&A.looksAll.some(l=>l.key===key)&&p.items.includes(key)?'gems:500':key};
 A.change=(p,action,value)=>{
  A.roll(p)
  const owns=k=>p.items.includes(k)
@@ -142,13 +305,13 @@ A.change=(p,action,value)=>{
        check(A.ownsSecretHero(p)&&value!=='hero:36'&&!owns(value));
        const look=A.findLook(value,p),power=/^(gear|gange):36$/.test(value);
        check(power||look?.i>0&&look.price>0);
-       pay(power?A.powerPrice:look.price,power?'coins':look.currency);p.items.push(value);break;
+       pay(power?(value.startsWith('gear:')?A.gearPrice:A.powerPrice):look.price,power?'coins':look.currency);p.items.push(value);break;
      }
      const itemId=Number(String(value).split(':')[1]);if(A.isMaintenanceHero(itemId)&&(/^(hero|gear|gange):/.test(value)||A.looksAll.some(l=>l.key===value&&l.id===itemId)))throw Error('Xunk em manutenção');
      if(typeof value==='string'&&/^(gear|gange):(0|[1-9]\d*)$/.test(value)){
        const id=Number(value.split(':')[1])
        check(A.heroes[id]&&owns('hero:'+id)&&!owns(value))
-       pay(A.powerPrice);A.give(p,value);break
+       pay(value.startsWith('gear:')?A.gearPrice:A.powerPrice);A.give(p,value);break
      }
      const look=A.looksAll.find(l=>l.key===value);
      if(look&&A.heroes[look.id].origin)check(owns('hero:'+look.id));
@@ -159,14 +322,20 @@ A.change=(p,action,value)=>{
        if(p.xp-p.spentXP<offer[1])throw Error('XP disponível insuficiente')
        p.spentXP+=offer[1]
      }else pay(offer[1],offer[2])
-     A.give(p,value);break
+     A.give(p,value);
+     if(/^hero:(7|8|11)$/.test(value)){
+       const id=Number(value.split(':')[1]);
+       (p.heroicoPurchases702??={})[id]={price:offer[1],currency:offer[2]||'coins',at:Date.now()};
+       if(p.heroicoReview702?.archived)p.heroicoReview702.archived=p.heroicoReview702.archived.filter(x=>x!==id);
+     }
+     break
    }
    case 'premium':check(!p.premium);pay(A.premiumPrice,'gems');p.premium=true;break
    case 'pass':{
      check(Number.isInteger(value)&&value>=0&&value<A.pass.length*2&&!p.passClaims.includes(value))
      const tier=Math.floor(value/2)
      check((value%2===0||p.premium)&&tier<A.tier(p))
-     A.give(p,A.pass[tier][value%2]);p.passClaims.push(value);break
+     A.give(p,A.passReward702(p,value));if(value===1)p.premiumFragments702Season=p.season.period;p.passClaims.push(value);break
    }
    case 'claim':{
      let m=A.tasks(p.hero,p.day.period).find(t=>t.id===value)

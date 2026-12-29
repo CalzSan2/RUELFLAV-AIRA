@@ -203,7 +203,10 @@ socialAction=function(k,v){
  if(k==='s25accept'||k==='s25reject'){handleRequest57(+v,k==='s25accept');return true}
  if(k==='s25team'){
    if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
-   send25(v,{kind:'team',code:room.code,ecos:room.ecos||null});toast('Enviando convite…');return true
+   send25(v,{kind:'team',code:room.code,ecos:room.ecos||null});
+   // Record the recipient on this host's live room only; ordinary code joins stay unchanged.
+   const invited=room.invitedTeam702??=new Set();invited.delete(v);invited.add(v);if(invited.size>100)invited.delete(invited.values().next().value);
+   toast('Enviando convite…');return true
  }
  if(k==='s25tab'){clubTab57=v==='tower'?'roster':v;confirmClan57='';club();return true}
  if(k==='s25crest'&&crests57[+v]){

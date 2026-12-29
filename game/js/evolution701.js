@@ -51,7 +51,7 @@ A.doseHit702=(s,p,v,b)=>{
   if(p.doses702===2)A.fx(s,p,b.color,1.5)
  }
 }
-A.evoPrice=5000
+A.evoPrice=2000
 A.evoLimit=6
 A.anoNovo702=p=>{
  if(p.presente2027)return false

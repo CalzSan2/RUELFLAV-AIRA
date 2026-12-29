@@ -32,6 +32,20 @@ function drawHUD(s,me,u,team,overview){
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
    if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
+   // Match the same trajectories and silhouettes as the 3D renderer.
+   for(const f of s.fx)if(f.style>=12&&f.style<=31&&(overview||!A.large(s.mode)||inView(f))){
+     const t=A.clamp(1-f.time/.35,0,1);
+     c.save();c.globalAlpha=1-t;
+     A.impactParticles702(f,t,settings.quality==='Baixa',(i,shape,color,x,y,z,sx,sy,sz,rx,ry,rz)=>{
+       const px=X(f.x+x),py=Z(f.z+z)-k*y*.42,hx=Math.max(1,k*sx*.64),hy=Math.max(1,k*Math.max(sy,sz*.60)*.53);
+       c.save();c.translate(px,py);c.rotate(-ry+rz*.7+rx*.24);c.fillStyle=color;c.beginPath();
+       if(shape==='orb'||shape==='cyl')c.ellipse(0,0,hx,hy,0,0,Math.PI*2);
+       else if(shape==='box')c.rect(-hx,-hy,2*hx,2*hy);
+       else if(shape==='cone'){c.moveTo(0,-hy);c.lineTo(hx,hy);c.lineTo(-hx,hy);c.closePath()}
+       else{c.moveTo(0,-hy);c.lineTo(hx,0);c.lineTo(0,hy);c.lineTo(-hx,0);c.closePath()}
+       c.fill();c.restore();
+     });c.restore();
+   }
    for(const f of s.fx)if(f.style>=6&&f.style<=11&&A.impacts[f.style]){
      const t=A.clamp(1-f.time/.35,0,1),r=Math.max(3,k*f.n*t*.8);
      c.save();c.globalAlpha=1-t;c.strokeStyle=f.color;c.lineWidth=3;

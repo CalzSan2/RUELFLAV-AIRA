@@ -176,6 +176,10 @@ function animateImpact(f,object){
 
  if(f.dcPhase!=null){const t=A.clamp(1-f.time/.65,0,1),n=settings.quality==='Baixa'?12:36,arc=f.dcPhase===0||f.dcPhase===3?Math.PI*2:2.16;for(let i=0;i<n;i++){const a=(f.angle||0)-arc/2+i*arc/n,r=f.n*(f.dcPhase===2?1-t:t);const o=object(f.id+'wave'+i,'gem',i%3?f.color:'#fff4bc',f.x+Math.cos(a)*r,.2+Math.sin(t*Math.PI)*.7,f.z+Math.sin(a)*r,.3*(1-t)+.12,true);o.scale.y*=2; o.rotation.y=a; }return;}
  const t=1-f.time/.35,style=f.style||0,count=settings.quality==='Baixa'?2:f.damage?4:6
+ if(style>=12&&A.impactParticles702(f,t,settings.quality==='Baixa',(i,k,c,x,y,z,sx,sy,sz,rx,ry,rz)=>{
+   const q=object('newImpact702-'+f.id+'-'+i,k,c,f.x+x,y,f.z+z,1,true);
+   q.scale.set(sx,sy,sz);q.rotation.set(rx,ry,rz);
+ }))return;
  // Collection impacts use pooled meshes; they alter only appearance, never damage.
  if(style>=6&&style<=11&&A.impacts[style]){
    const ftime=A.clamp(t,0,1),left=Math.max(.025,1-ftime),spread=(1-left*left)*f.n;
