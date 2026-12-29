@@ -4,16 +4,114 @@ let socialPeer=null,socialOnline=false;
 const socialKey=id=>'aira-social-v25-'+id.toLowerCase().replace('.','-');
 const esc25=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inbox25=()=>profile.socialInbox??=[];
-// A live presence result is temporary, authenticated to the existing PeerJS friend
-// endpoint and never stored on the account or exposed to unknown players.
+// Live PeerJS presence is verified independently of the optional cloud last-seen service.
+// Cache only actual observations of friends, scoped to the signed-in AIRA profile.
 const presenceCache57=new Map(),presenceProbes57=new Map();
 const presenceReady57=()=>!!(socialOnline&&socialPeer?.open&&navigator.onLine!==false);
+const lastSeen703=new Map(),lastSeenCloud703=new Map();
+let lastSeenOwner703='',lastSeenRead703=0,lastSeenBusy703=false,lastSeenHeartbeat703=0,lastSeenBeatBusy703=false,lastSeenSaved703=0,lastSeenLoginSent703=false;
+function lastSeenFriends703(){return A.load('friendIds',{})}
+function lastSeenStorage703(){
+ const id=profile?.accountId||'';
+ if(lastSeenOwner703===id)return;
+ lastSeenOwner703=id;lastSeen703.clear();lastSeenCloud703.clear();
+ lastSeenRead703=0;lastSeenHeartbeat703=0;lastSeenSaved703=0;lastSeenLoginSent703=false;
+ try{
+   const saved=JSON.parse(localStorage.getItem('aira-last-seen-703:'+id)||'{}');
+   for(const [friend,at] of Object.entries(saved))if(Object.hasOwn(lastSeenFriends703(),friend)&&Number.isFinite(at)&&at>0&&at<=Date.now())lastSeen703.set(friend,at);
+ }catch{}
+}
+function lastSeenObserve703(id){
+ lastSeenStorage703();if(!Object.hasOwn(lastSeenFriends703(),id))return;
+ const now=Date.now(),prior=lastSeen703.get(id)||0;
+ lastSeen703.set(id,now);
+ // Avoid synchronous storage writes on every probe.
+ if(!prior||now-lastSeenSaved703>=45000)lastSeenPersist703();
+}
+function lastSeenPersist703(){
+ try{
+   lastSeenStorage703();
+   const friends=lastSeenFriends703();
+   for(const id of lastSeen703.keys())if(!Object.hasOwn(friends,id))lastSeen703.delete(id);
+   localStorage.setItem('aira-last-seen-703:'+lastSeenOwner703,JSON.stringify(Object.fromEntries(lastSeen703)));lastSeenSaved703=Date.now();
+ }catch{}
+}
+function lastSeenAge703(id){
+ lastSeenStorage703();if(!Object.hasOwn(lastSeenFriends703(),id))return null;
+ const now=Date.now(),local=lastSeen703.get(id),cloud=lastSeenCloud703.get(id);
+ const ages=[];
+ if(Number.isFinite(local)&&local>0&&local<=now)ages.push(now-local);
+ if(cloud&&Number.isFinite(cloud.age)&&now>=cloud.at)ages.push(cloud.age+now-cloud.at);
+ return ages.length?Math.min(...ages):null;
+}
+function lastSeenText703(ms){
+ if(!Number.isFinite(ms)||ms<0)return '';
+ const mins=Math.floor(ms/60000);
+ if(mins<1)return 'agora há pouco';
+ if(mins<60)return 'há '+mins+(mins===1?' minuto':' minutos');
+ const hours=Math.floor(mins/60);
+ if(hours<24)return 'há '+hours+(hours===1?' hora':' horas');
+ const days=Math.floor(hours/24);
+ if(days<30)return 'há '+days+(days===1?' dia':' dias');
+ const months=Math.floor(days/30);
+ if(months<12)return 'há '+months+(months===1?' mês':' meses');
+ const years=Math.floor(days/365)||1;
+ return 'há '+years+(years===1?' ano':' anos');
+}
+function lastSeenExact703(id){
+ const cloud=lastSeenCloud703.get(id);
+ const login=cloud?.login;
+ if(!Number.isFinite(login)||login<=0)return '';
+ const fmt=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const parts=Object.fromEntries(fmt.formatToParts(login).map(p=>[p.type,p.value]));
+ return 'Última entrada: '+parts.day+'/'+parts.month+'/'+parts.year+' às '+parts.hour+':'+parts.minute+':'+parts.second;
+}
+function lastSeenActivityExact703(id){
+ const cloud=lastSeenCloud703.get(id),local=lastSeen703.get(id);
+ const at=Number.isFinite(cloud?.seen)?cloud.seen:Number.isFinite(local)?local:0;
+ if(at<=0)return '';
+ return 'Última atividade: '+new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'medium'}).format(at);
+}
+function lastSeenCloudReady703(){return !!(window.airaCloud?.authenticated&&window.airaDB&&navigator.onLine!==false)}
+async function lastSeenBeat703(force=false){
+ if(!lastSeenCloudReady703()||lastSeenBeatBusy703||(!force&&Date.now()-lastSeenHeartbeat703<40000))return;
+ lastSeenBeatBusy703=true;lastSeenHeartbeat703=Date.now();
+ try{
+   const name=lastSeenLoginSent703?'aira_presence_beat703':'aira_presence_login703';
+   const r=await window.airaDB.rpc(name);
+   if(!r?.error)lastSeenLoginSent703=true;
+ }catch{}finally{lastSeenBeatBusy703=false}
+}
+async function lastSeenFetch703(){
+ if(!lastSeenCloudReady703()||lastSeenBusy703||page!=='friends'||friendTab57!=='people'||Date.now()-lastSeenRead703<25000)return;
+ lastSeenStorage703();lastSeenBusy703=true;lastSeenRead703=Date.now();
+ const owner=lastSeenOwner703,ids=Object.keys(lastSeenFriends703()).filter(A.playerIdValid);
+ // Fetch in batches, never pass arbitrary player lookups to the service.
+ try{
+   for(let i=0;i<ids.length;i+=100){
+     const batch=ids.slice(i,i+100),r=await window.airaDB.rpc('aira_presence_friends703',{p_ids:batch});
+     if(r.error||owner!==lastSeenOwner703)break;
+     const allowed=lastSeenFriends703();
+     for(const id of batch)lastSeenCloud703.delete(id);
+     for(const row of Array.isArray(r.data)?r.data:[]){
+       const id=row.pid,age=Number(row.age_seconds);
+       if(batch.includes(id)&&Object.hasOwn(allowed,id)&&row.age_seconds!=null&&Number.isFinite(age)&&age>=0)lastSeenCloud703.set(id,{age:age*1000,at:Date.now(),login:Date.parse(row.login_at),seen:Date.parse(row.seen_at)});
+     }
+   }
+ }catch{}finally{lastSeenBusy703=false;presencePaint57()}
+}
+window.airaPresenceStart703=()=>{lastSeenStorage703();lastSeenBeat703(true);lastSeenFetch703()};
+setInterval(()=>lastSeenBeat703(),45000);
+window.addEventListener('online',()=>{lastSeenBeat703(true);lastSeenFetch703()});
+
 function presenceLabel57(id){
- if(!presenceReady57())return {state:'unknown',label:'Sem conexão'};
+ const age=lastSeenAge703(id),seen=lastSeenText703(age),exact=[lastSeenActivityExact703(id),lastSeenExact703(id)].filter(Boolean).join(' · ');
+ const details=(text)=>exact?text+' · '+exact:text;
+ if(!presenceReady57())return {state:'unknown',label:details(seen?'Visto '+seen:'Sem conexão')};
  const q=presenceCache57.get(id);
- if(q&&Date.now()-q.at<24000&&q.state==='online')return {state:'online',label:'Online'};
- if(q&&Date.now()-q.at<24000&&q.state==='offline')return {state:'offline',label:'Offline'};
- return {state:'unknown',label:presenceProbes57.has(id)?'Consultando…':'Sem confirmação'};
+ if(q&&Date.now()-q.at<24000&&q.state==='online')return {state:'online',label:lastSeenExact703(id)?'Online · '+lastSeenExact703(id):'Online'};
+ if(q&&Date.now()-q.at<24000&&q.state==='offline')return {state:'offline',label:details(seen?'Online '+seen:'Offline · sem registro')};
+ return {state:'unknown',label:details(seen?'Visto '+seen:presenceProbes57.has(id)?'Consultando…':'Sem confirmação')};
 }
 function presencePaint57(){
  if(page!=='friends')return;
@@ -28,6 +126,7 @@ function presenceReply57(ch,d){
  if(!presenceReady57()||typeof d.nonce!=='string'||!/^[a-f0-9]{24}$/.test(d.nonce))return;
  const friends=A.load('friendIds',{});
  if(!Object.hasOwn(friends,d.from))return;
+ lastSeenObserve703(d.from);
  ch.send(JSON.stringify({kind:'presence57-pong',from:profile.accountId,nonce:d.nonce}));
 }
 function presenceProbe57(id){
@@ -37,7 +136,7 @@ function presenceProbe57(id){
  let ch;try{ch=socialPeer.connect(peer,{reliable:true});}catch{return;}
  let done=false,timer;const finish=state=>{
    if(done)return;done=true;clearTimeout(timer);presenceProbes57.delete(id);
-   if(presenceReady57()&&Object.hasOwn(A.load('friendIds',{}),id))presenceCache57.set(id,{state,at:Date.now()});
+   if(presenceReady57()&&Object.hasOwn(A.load('friendIds',{}),id)){presenceCache57.set(id,{state,at:Date.now()});if(state==='online')lastSeenObserve703(id);}
    try{ch.close()}catch{}
    presencePaint57()
  };
@@ -61,6 +160,7 @@ function presenceClear57(){
  presenceCache57.clear();presencePaint57()
 }
 function presenceTick57(){
+ lastSeenFetch703();
  if(page!=='friends'||friendTab57!=='people'||!presenceReady57()){presencePaint57();return;}
  // Bound simultaneous WebRTC connections; prioritize currently displayed rows.
  const ids=[...document.querySelectorAll('[data-presence57]')].map(el=>el.dataset.presence57)
@@ -250,7 +350,7 @@ socialAction=function(k,v){
  if(k==='s25pin')c.notice=el('notice57').value.trim().slice(0,120)
  saveClub();syncClan28();club();return true
 }
-window.addEventListener('pagehide',()=>socialPeer?.destroy())
+window.addEventListener('pagehide',()=>{lastSeenPersist703();socialPeer?.destroy()})
 pages.friends=friendsMenu;pages.club=club
 const oldReceive25=receiveSocial;receiveSocial=function(s,d){oldReceive25(s,d);if(d.kind==='direct'&&d.tag==='Clã'&&profile.clan&&d.from!==s.me){const m=s.members.find(m=>m.id===d.from);if(m?.clanId===profile.clanId){if(!clanData25().members[m.accountId])return;storeMessage25({id:Date.now()+'-'+d.from,name:d.name,text:d.text});if(page==='club')refreshClan28()}}};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='clanText25'){e.preventDefault();e.stopPropagation();try{socialAction('s25message','')}catch(err){toast(err.message)}}},true);

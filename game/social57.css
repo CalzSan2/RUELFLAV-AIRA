@@ -158,3 +158,6 @@
 #modal .panel .friends684 .soft57,#modal .panel .friends684 .star57{background:linear-gradient(#345985,#203b69)!important;color:#f0f7ff!important;border-color:#9bbceca0!important}
 #modal .panel .friends684 .star57.picked{color:#ffe173!important;border-color:#ffd66b!important}
 #modal .panel .friends684 #tabs57 .selected{background:linear-gradient(#3582ec,#2859ba)!important;color:#fff!important;border-color:#9ad8ff!important;box-shadow:inset 0 -.15rem #8af8ff!important}
+
+/* Exact last login wraps without overflowing narrow friend cards. */
+.presence57{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}.presence57:before{flex-shrink:0}
