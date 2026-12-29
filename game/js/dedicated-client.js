@@ -31,9 +31,10 @@ function onDedicatedPacket(s,d){
  }
  if(d.kind==='battleJoined'){
    const fresh=s.matchId!==d.matchId;
-   if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile)))||typeof d.matchId!=='string'||!A.activeMode(d.mode)||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
+   if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile,Date.now(),s.ecos.id)))||typeof d.matchId!=='string'||!A.activeMode(d.mode)||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
    if(d.map===9)try{installMap(d.arenaCode)}catch{return failRoom(s,'Arena personalizada inválida.')}
    if(!A.maps[d.map])return failRoom(s,'Arena indisponível.');
+   if(s.privateTrial)interruptPrivateTrial651(s);
    clearTimeout(s.timer);clearTimeout(s.reconnectTimer);
    if(fresh){
      s.netRxFrame=0;s.netRxBase=null;s.finishedRound=0;s.dedicatedRound=0;s.netInputSeq=0;

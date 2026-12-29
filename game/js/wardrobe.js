@@ -18,7 +18,7 @@ function wardrobe(){
 
  const action=A.isMaintenanceHero(id)?button('close','Xunk em manutenção • indisponível','btn',true):equipped?button('close','Em uso ✓','btn'):h.event611&&(!own||!unlocked(l))?button('flare611','Guardiões da Luz','btn hot'):!own?h.story?button('story','História • fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar Xunk • '+xunkPrice(h),'btn hot'):
    unlocked(l)?button('equip:'+l.key,'Equipar','btn hot'):l.price?button('buy:'+l.key,icon(l.currency==='gems'?'gem':'coin')+' Comprar • '+l.price,'btn hot'):l.key.startsWith('secret:')?button('close','Exclusiva de recompensas','btn',true):button('pass','Disponível no passe')
- const content=closetCards610(id,l)
+ const content=button('arenaLabCosmetics','✦ Efeitos especiais de ataque e Super','btn')+closetCards610(id,l)
  studio57('wardrobe',id,l.i,content,action,l.name,l.tier,l.color)
 }
 function studio57(view,id,skin,html,buttons,title,sub,color){
@@ -43,5 +43,5 @@ function studio57(view,id,skin,html,buttons,title,sub,color){
  const detail=document.querySelector('.details57')
  detail.scrollTop=prior
  const selected=detail.querySelector('.skin57.active,.xunkCard.active')
- if(selected){const b=selected.getBoundingClientRect(),l=detail.getBoundingClientRect();if(b.bottom>l.bottom||b.top<l.top)detail.scrollTop+=b.top-l.top-6}
+ if(selected){const b=selected.getBoundingClientRect(),l=detail.getBoundingClientRect();const offset=(detail.querySelector('.link701')?.offsetHeight||0)+6;if(b.bottom>l.bottom||b.top<l.top+offset)detail.scrollTop+=b.top-l.top-offset}
 }

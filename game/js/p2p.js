@@ -47,7 +47,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
  if(room)return
  if(host&&!automatic&&!watch&&!A.teamMode(mode)){if(ecos||cup)return toast('Modo indisponível.');mode=2;map=0;ranked=false;}
  if(host&&!A.activeMode(mode))return toast('Modo indisponível.');
- if(ecos&&(!A.ecosValid(ecos,mode)||!A.ecosSame(ecos,A.ecosDesc(profile))||host&&A.ecosState(profile).pending))return ecosMenu();
+ if(ecos&&(!A.ecosValid(ecos,mode)||!A.ecosSame(ecos,A.ecosDesc(profile,Date.now(),ecos.id))||host&&A.ecosState(profile,ecos.id).pending))return ecosMenu();
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
@@ -84,7 +84,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
    }
    if(host){
      clearTimeout(s.timer);s.status='Sala aberta • Envie este código aos amigos'
-     s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic,ecosEligible:ecosPartyEligible(s),ecosPending:!!A.ecosState(profile)?.pending}]
+     s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending}]
      waiting(s)
    }else{
      if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile)});return;}
@@ -122,7 +122,7 @@ function bindChannel(s,ch){
    }
  }
  ch.on('close',drop);ch.on('error',drop)
- ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosPending:!!A.ecosState(profile)?.pending,rejoin:topoToken()})})
+ ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending,rejoin:topoToken()})})
  ch.on('data',raw=>{
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
@@ -131,7 +131,7 @@ function bindChannel(s,ch){
      if(s.host){
        if(id===null){
          if(d.type!=='hello')return
-         if(s.ecos&&(!A.ecosValid(s.ecos,s.mode)||d.watch||!A.ecosSame(s.ecos,d.ecosEligible||d.ecos))||!s.ecos&&d.ecos)return rejectPeer(ch,'Evento incompatível. Confira a etapa do Ecos do Núcleo.');
+         if(s.ecos&&(!A.ecosValid(s.ecos,s.mode)||d.watch||!A.ecosSame(s.ecos,memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos)))||!s.ecos&&d.ecos)return rejectPeer(ch,'Evento incompatível. Confira a etapa do Ecos do Núcleo.');
          if(s.ecos&&s.party&&!s.live&&s.members.length>=3)return rejectPeer(ch,'Equipe do evento cheia.');
          if(s.spinning)return rejectPeer(ch,'Sorteio em andamento');
 
@@ -144,12 +144,17 @@ function bindChannel(s,ch){
          const slots=d.watch?[limit,limit+1]:A.roomSlots610(s)
          const slot=slots.find(i=>!s.members.some(m=>m.id===i))
          if(slot===undefined)return rejectPeer(ch,'Sala cheia')
-         s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:d.ecosEligible||d.ecos||null,ecosPending:d.ecosPending===true});s.channels.set(id,ch);ch.slot=slot
+         s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:s.ecos?memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos):d.ecosEligible||d.ecos||null,ecosOptions:cleanEcosOptions702(d.ecosOptions),ecosPending:d.ecosPending===true});s.channels.set(id,ch);ch.slot=slot
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
+       }else if(!s.live&&d.type==='practiceIdle'){
+         // Unlike a ready toggle, repeated practice messages cannot mark someone ready.
+         if(!s.spinning&&!s.draft611&&!s.matchActive&&!s.dedicatedPending&&!s.resultOpen){
+           const m=s.members.find(v=>v.key===id);if(m&&m.id<A.capacity(s.mode)){m.ready=false;publish(s)}
+         }
        }else if(!s.live&&s.draft611){
          if(d.type==='ban611'||d.type==='repick611')draftVote611(s.draft611,s.members.find(m=>m.key===id)?.id,d)
        }else if(!s.live&&d.type==='ecosStatus'){
- const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosConfig.modes[q.stage])?{id:q.id,stage:q.stage}:null;m.ecosPending=d.pending===true;m.ready=false;if(!s.resultOpen)publish(s)}
+ const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosMode(q))?{id:q.id,stage:q.stage}:null;m.ecosOptions=cleanEcosOptions702(d.options);m.ecosPending=d.pending===true;m.ready=false;if(!s.resultOpen)publish(s)}
  }else if(!s.live&&d.type==='member'){
  const m=s.members.find(v=>v.key===id);if(m){const change=safeMember(d.member);if(A.teamHeroTaken(s.mode,s.members,m.id,change.hero)){sendPacket(ch,{type:'heroConflict',hero:m.hero,rejected:change.hero,msg:'Esse Xunk já está no seu time.'});return}Object.assign(m,change,{ready:false});publish(s)}
  }else if(!s.live&&d.type==='social'){
@@ -173,8 +178,8 @@ function bindChannel(s,ch){
      if(d.type==='lobby'&&!s.live){
        if(d.ecos&&(!A.ecosValid(d.ecos,d.mode)||s.watch||d.rules?.ranked||d.rules?.rapid||d.rules?.power||d.rules?.noSuper)||!d.party&&!A.ecosSame(s.ecos,d.ecos))return failRoom(s,'Etapa do evento incompatível.');
        const switched=!A.ecosSame(s.ecos,d.ecos);
-       if(!s.entered&&d.ecos&&!A.ecosSame(d.ecos,ecosPartyEligible(s)))return failRoom(s,'Você precisa estar na mesma etapa do evento.');
-       s.ecos=d.ecos||null;
+       if(!s.entered&&d.ecos&&!A.ecosSame(d.ecos,A.ecosEligible(profile,s.code,Date.now(),d.ecos.id)))return failRoom(s,'Você precisa estar na mesma etapa do evento.');
+       s.ecos=d.ecos||null;if(s.ecos)selectedEcos702=s.ecos.id;
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
@@ -182,7 +187,7 @@ function bindChannel(s,ch){
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
-         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null,ecosPending:m.ecosPending===true}
+         ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null,ecosOptions:cleanEcosOptions702(m.ecosOptions),ecosPending:m.ecosPending===true}
        })
        if(!ids.has(d.me)||s.watch!==(d.me>=A.capacity(d.mode)))throw Error()
        clearTimeout(s.timer)
@@ -240,19 +245,19 @@ function publish(s){
  if(s.resultOpen||s.draft611)return;
  if(!A.activeMode(s.mode)||s.party&&!A.teamMode(s.mode))return failRoom(s,'Modo indisponível nesta versão.');
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
- if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile)?.pending;}
+ if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile,s.ecos.id)?.pending;s.members[0].ecosOptions=ecosOptions702(s);}
  for(const m of A.teamHeroConflicts(s.mode,s.members))m.ready=false;
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id
  waiting(s)
  const players=s.members.filter(m=>m.id<A.capacity(s.mode))
- if(!A.teamHeroConflicts(s.mode,players).length&&!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready&&(!s.ecos||A.ecosSame(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
+ if(!s.privateTrial&&!A.teamHeroConflicts(s.mode,players).length&&!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready&&(!s.ecos||A.ecosSame(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
    if(!s.rankDrawn){if(s.rules.ranked)return spinRanked(s);s.spinning=true;s.map=s.mode===16?12:A.sinalArena(s.mode);map=s.map;for(const ch of s.channels.values())sendPacket(ch,{type:"rankSpin",mode:s.mode,map:s.map});showRankSpin(s,s.mode,s.map,()=>{s.rankDrawn=true;publish(s)});return;}
    s.rankDrawn=false;
    if(s.rules.ranked)return draft54(s);
    const roster=[]
    for(const m of s.members){
-     if(m.id<A.capacity(s.mode))roster[m.id]=m
+     if(m.id<A.capacity(s.mode))roster[m.id]=s.rules.teamPractice?{...m,evolved:A.trialForm701(s.rules,m)}:m
      const ch=s.channels.get(m.key)
      if(ch)ch.slot=m.id
    }
@@ -264,7 +269,7 @@ function publish(s){
  }
 }
 function lobbyAction(s,key,cmd,target){
- if(s.live||s.spinning||s.draft611)return
+ if(s.live||s.spinning||s.draft611||key===0&&s.privateTrial&&['ready','rematch'].includes(cmd))return
  const m=s.members.find(v=>v.key===key)
  if(!m||m.id>=A.capacity(s.mode))return
  if((cmd==='ready'&&!m.ready||cmd==='rematch')&&A.teamHeroTaken(s.mode,s.members,m.id,m.hero)){if(key===0)toast('Escolha um Xunk diferente do aliado.');else sendPacket(s.channels.get(key),{type:'heroConflict',msg:'Escolha um Xunk diferente do aliado.'});return;}
@@ -320,7 +325,7 @@ function startPeer(s,game){
 function finishPeer(s,game){
  if(s.done||advance54(game,s))return
  topoClear();s.done=true;s.live=false;s.matchActive=false;s.resultOpen=true;clearInterval(s.tick)
- for(const m of s.members){m.ready=false;if(s.ecos){m.ecosEligible=null;m.ecosPending=true}}
+ for(const m of s.members){m.ready=false;if(s.ecos){m.ecosEligible=null;m.ecosOptions=[];m.ecosPending=true}}
  const watch=s.watch||s.bench,me=game.players[watch?game.duel?.[0]??0:s.me]
  let loot={xp:90,coins:30,trophies:0}
  if(!watch&&!game.teamPractice){

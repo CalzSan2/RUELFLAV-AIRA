@@ -47,6 +47,7 @@ function relief61(id){
 }
 function showRankSpin(s,chosenMode,chosenMap,done){
  if(!A.modes[chosenMode]||!A.maps[chosenMap])return
+ if(s?.privateTrial)interruptPrivateTrial651(s);
  if(s)s.spinning=true
  closePanel();el('rankSpin26')?.remove()
  const rankedSpin=!!(s?s.rules.ranked:ranked),overlay=document.createElement('section')

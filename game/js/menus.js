@@ -21,8 +21,8 @@ const has=key=>profile.items.includes(key)
 function toast(msg){clearTimeout(toastTimer);el('toast').textContent=msg;el('toast').className='visible';toastTimer=setTimeout(()=>el('toast').className='',3300)}
 function button(action,label,cls='btn',disabled=false){return '<button data-do="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
 
-function art(id,skin=0){
- return '<canvas data-art="'+id+'" data-skin="'+skin+'"></canvas>'
+function art(id,skin=0,evolved=false){
+ return '<canvas data-art="'+id+'" data-skin="'+skin+'" '+(evolved?'data-evo701':'')+'></canvas>'
 }
 const portraitObserver56=new IntersectionObserver(entries=>{
  for(const {target:c,isIntersecting} of entries)if(isIntersecting&&c.isConnected&&c.hasAttribute('data-art')){
@@ -34,7 +34,7 @@ function paint(){
  document.querySelectorAll('canvas[data-art]').forEach(c=>{
    if(c.closest('.hero')||+c.dataset.art>=27&&c.closest('.xunkOverview .preview')){turntable(c,+c.dataset.art,+c.dataset.skin);c.removeAttribute('data-art');return}
    if(c.closest('.owned56 .lineup,.shelves,.sortepPackGrid,.roster57,.looks57,canvas[data-illustrated]'))return portraitObserver56.observe(c)
-   if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9);else portrait(c,+c.dataset.art,+c.dataset.skin)
+   if(+c.dataset.art===11&&+c.dataset.skin===9&&c.closest('.hero,.partyMate'))turntable(c,11,9,null,c.hasAttribute("data-evo701"));else portrait(c,+c.dataset.art,+c.dataset.skin)
    c.removeAttribute('data-art')
  })
 }
@@ -46,13 +46,13 @@ function home(){
  function amount(id,n){return button('shop',sigil62(id)+'<span>'+n.toLocaleString('pt-BR')+'</span><b>+</b>','money rim '+(id==='gem'?'vandais':''))}
  el('home').innerHTML=button('profile','<span class="avatar '+p.avatar+'">'+avatar+'</span><span class="rank">'+A.level(p)+'</span><div><span class="thick">'+p.name+'</span><small>'+icon('trophy')+p.trophies+' <span class="badgeTitle">'+profileBadge(p)+'</span></small></div>','profile rim banner'+p.banner+' frame'+p.frame)+
  '<div class="title">Ruelflav<b>AIRA</b></div><div class="wallet">'+amount('coin',p.coins)+amount('gem',p.gems)+ '<button aria-label="Configurações" class="square" data-do="settings">'+sigil62('gear')+'</button></div>'+
- '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja'],['arenaLab','Arena Lab']].map(([id,label])=>button(id,sigil62(id==='arenaLab'?'team':id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
- button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+
+ '<div class="nav">'+[['heroes','Xunks'],['pass','Passe Aira'],['missions','Missões'],['wardrobe','Vestiário'],['shop','Loja']].map(([id,label])=>button(id,sigil62(id)+label+(id==='pass'&&countPass?'<span class="badge">'+countPass+'</span>':id==='missions'&&ready?'<span class="badge">'+ready+'</span>':id==='shop'&&p.giftDay!==p.day.period?'<span class="badge">1</span>':''),'tile')).join('')+'</div>'+
+ button('heroes','<canvas id="spinLobby57" title="Arraste para girar • Clique para ver os Xunks" aria-label="'+h.name+'" data-art="'+p.hero+'" data-skin="'+(p.skins[p.hero]||0)+'"></canvas><span class="spinHint57">↔ Arraste para girar</span>','hero')+partyMarkup()+fragmentChestButton702()+
  '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('donations','<span class="square">'+sigil62('gift')+'</span>Doações<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
  '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+sigil62('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+sigil62('next')+'</button></div>'+
- button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.rules?.teamPractice?'Treino em equipe':room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
+ button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
  '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
- carousel56()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
+ carousel56()+dailyBar701()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
 }
 function panel(id,title,html,close=true,footer=""){
@@ -61,7 +61,7 @@ function panel(id,title,html,close=true,footer=""){
  page=id;el('modal').hidden=false
  el('modal').innerHTML='<div role="dialog" aria-label="'+title+'" class="panel rim"><header><h1>'+title+'</h1><div class="funds">'+(activeGame?'':icon('coin')+profile.coins+icon('gem')+profile.gems)+'</div>'+(close?button('close','×','close rim'):'')+'</header><div class="content">'+html+'</div>'+footer+'</div>'
  document.querySelector('.content').scrollTop=y;paint()
- if(id==='chest'||id==='ruinVault'){
+ if(id==='chest'||id==='ruinVault'||id==='daily701'){
    try{vault63(!!document.querySelector('.vault .prize'))}catch(err){console.warn(err);document.querySelector('.vault .bigChest').innerHTML=chestArt(+document.querySelector('.vault').dataset.level,!!document.querySelector('.vault .prize'))}
  }
 }
@@ -69,8 +69,8 @@ function closePanel(){el('toast').className='';page='';el('modal').hidden=true;e
 const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const active=(ok,c='card')=>c+(ok?' active':'')
 const progress=(n,max)=>'<progress value="'+(n||0)+'" max="'+max+'"></progress>'
-function xunkPortrait(id,skin){
- return gallery610.art(id,skin)
+function xunkPortrait(id,skin,evolved=false){
+ return gallery610.art(id,skin,null,evolved)
 }
 let xunkClass="",infoMode57=false;
 function gearCard651(id){
@@ -91,16 +91,16 @@ function heroes(){
  const classFilters='<div class="xunkClassFilters">'+button('xunkClass:','Todos',active(!xunkClass,'classFilter'))+[...new Set(visible.map(c=>c.role))].map(c=>button('xunkClass:'+c,c,active(xunkClass===c,'classFilter'))).join('')+'</div>'
  const lineup=visible.map(h=>h.id).filter(id=>!xunkClass||A.heroes[id].role===xunkClass).map(id=>{
    const c=A.heroes[id],unlocked=has('hero:'+id)
-   return button('focus:'+id,xunkPortrait(id,p.skins[id])+'<h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard pic610')).replace('<button ','<button aria-pressed="'+(id===h.id)+'" title="'+esc25(c.name+' • '+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':''))+'" aria-label="'+esc25(c.name+' • '+A.rarities[c.rarity])+'" ')
+   return button('focus:'+id,portrait701(id,p.skins[id])+'<h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard pic610'+(A.evolved(p,id)?' evolved701':''))).replace('<button ','<button aria-pressed="'+(id===h.id)+'" title="'+esc25(c.name+' • '+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':''))+'" aria-label="'+esc25(c.name+' • '+A.rarities[c.rarity]+' • '+A.evoCount(p,id)+' de 6 fragmentos')+'" ')
  }).join('')
  const forms=A.forms[h.id]
  const specs='<div class="move"><h3>'+h.attack+'</h3><p>'+A.basicInfo[h.id]+'</p>'+(forms?'<b>'+settings.keys.form+' • Alternar modo</b>'+forms.map(f=>'<p><strong style="color:'+f.color+'">'+f.name+' ('+f.damage+')</strong> '+f.info+'</p>').join(''):'<small>Dano '+h.count+' × '+h.damage+' • Alcance '+h.range+' m</small>')+'</div>'+
- '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+A.superInfo[h.id]+'</p><small>'+settings.keys.special+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+settings.keys.wake+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
+ '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+(h.id===1&&A.evolved(p,1)?A.traits701[1][1]:A.superInfo[h.id])+'</p><small>'+settings.keys.special+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+settings.keys.wake+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
  const maintenance=A.isMaintenanceHero(h.id);const actions='<div class="actions">'+button('try',maintenance?'Em manutenção':'Treino livre','btn',maintenance)+button('select:'+h.id,maintenance?'Indisponível':equipped?'Em uso':'Selecionar','btn hot',maintenance||equipped)+'</div>'
  const gear=gearCard651(h.id)
  const tabs='<div class="label57">'+button('collection57','Coleção • '+collected+' / '+total,'soft57 '+(!infoMode57?'picked':''))+button('bio57','Habilidades','soft57 '+(infoMode57?'picked':''))+button('trios','Trios','soft57')+'</div>'
  const content=infoMode57?'<div class="bio57"><div class="move"><h3>'+h.name+'</h3><p>'+h.bio+'</p><p><b>Trio: '+(A.trioOf(h.id)?.name||'A definir')+'</b></p><b>♥ '+h.hp+' PV base • '+h.speed+' m/s</b></div>'+gear+specs+'</div>':classFilters+'<div class="roster57">'+lineup+'</div>'+button('store56','Conhecer Xunks na loja  ›','btn')
- studio57('heroes',h.id,skin,tabs+content,actions)
+ studio57('heroes',h.id,skin,evoLink701(h.id)+tabs+content,actions)
 }
 let modeGroup="";
 function modes(){return modes54()}
@@ -137,7 +137,7 @@ function account(){
  const [type,n]=k.split(':');return button('equip:'+k,icon(type==='effect'?(A.impacts[n]?.icon||'bolt'):A.labels[n]?n:'bolt')+(k==='effect:0'?'Impacto padrão':A.item(k)),active(String(p[type])===n,'btn'))
  }).join('')+'</div>'
  if(tab===2)content='<div class="cards58">'+A.medals.map(([name,key,goal])=>'<article class="quest58 '+(a[key]>=goal?'available':'')+'"><h3>'+name+'</h3><small>'+Math.min(a[key]||0,goal)+' / '+goal+'</small>'+progress(a[key]||0,goal)+'</article>').join('')+'</div>'
- if(tab===3)content=p.log.map(r=>'<div class="row"><h3>'+esc25(r.result)+'</h3>'+esc25(r.mode)+' • '+esc25(r.map)+' • '+(A.heroes[r.hero]?.name||'Xunk')+' • '+Number(r.kills)+' abates</div>').join('')||'<p>Conclua sua primeira partida.</p>'
+ if(tab===3)content=button('arenaLabReplays','▶ Replays e melhores momentos','btn hot')+(p.log.map(r=>'<div class="row"><h3>'+esc25(r.result)+'</h3>'+esc25(r.mode)+' • '+esc25(r.map)+' • '+(A.heroes[r.hero]?.name||'Xunk')+' • '+Number(r.kills)+' abates</div>').join('')||'<p>Conclua sua primeira partida.</p>')
  panel('profile','Perfil','<section class="page58">'+head+tabs58('profile',['Resumo','Personalizar','Conquistas','Histórico'])+content+'</section>')
  turntable(el('profile58'),p.hero,p.skins[p.hero]||0)
 }
@@ -188,7 +188,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
  '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 6.8.12 EVOLUÇÃO DA ARENA',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 7.0.2 EVOLUÇÃO E UNIÃO',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -225,11 +225,12 @@ async function change(action,v){
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
  if(k.startsWith('arenaLab'))return arenaLab6812.action(k,v)
+ if(fragmentAction702(k,v))return
+ if(actions701(k,v))return
  if(k==='color610'&&room&&!room.live&&!room.watch)return room.host?lobbyAction(room,0,'swap',+v):sendPacket(room.uplink,{type:'swap',target:+v})
  if(k==='profile610'&&A.playerIdValid(v))return profileCard610({pid:v,nickname:A.load('friendIds',{})[v]||v})
  if(closetAction610(k,v))return
  if(k==='reset610'){closetFilter610='Todas';closetOwned610=false;return wardrobe()}
- if(k==='teamPractice')return selectTeamPractice();
  if(k==='ecosUnselect')return unselectEcosTeam();
  if(ecosAction(k))return
  if(k==='replay652')return replay652.open()
@@ -311,7 +312,7 @@ async function click(cmd){
  case 'ruinSeal64':case 'ruinRoll':
    if(page!=='ruinVault'||chestBusy)return
    chestBusy=true
-   try{A.openRuinChest(profile,k==='ruinSeal64');A.save('profile',profile);home();ruinVault(true);tone(330,.2,false,profile.ruinChest.reward?1200:570)}
+   try{A.openRuinChest(profile,k==='ruinSeal64');if(profile.ruinChest.reward?.fragment?.count===6)syncPartyMember();A.save('profile',profile);home();ruinVault(true);tone(330,.2,false,profile.ruinChest.reward?1200:570)}
    finally{chestBusy=false}
    break
  case 'modeGroup':modeGroup=v;return modes();
@@ -324,7 +325,7 @@ async function click(cmd){
  }
  case 'look':lookId=+v;wardrobe();break
  case 'patamares':passPage=+v;pass();document.querySelector('.content').scrollTop=0;break
- case 'play':if(room?.party&&partyDuplicate(room,room.members.find(m=>m.id===room.me)))return toast('Escolha um Xunk diferente do aliado.');if(room?.ecos&&!ecosPartyCanReady(room))return ecosMenu();if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
+ case 'play':if(room?.party&&partyDuplicate(room,room.members.find(m=>m.id===room.me)))return toast('Escolha um Xunk diferente do aliado.');if(room?.ecos&&!ecosPartyCanReady(room))return ecosMenu('',room.ecos.id);if(room?.party&&room.entered&&!room.live)return networkAction('ready');if(online)return searchMatch();launchOffline();break
  case 'try':return playTrial651(focusId,profile.skins[focusId]||0,map)
  case 'pause':if(activeGame?.winner===null)pauseGame();break
  case 'exit':return leaveGame()

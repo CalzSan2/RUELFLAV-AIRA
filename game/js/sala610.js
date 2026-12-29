@@ -17,7 +17,7 @@ function roomPanel610(s,mine,players,ready,rulesText){
   const m=players.find(m=>m.id===id)
   if(!m)return '<div class="seat610 vacant610"><span>＋</span> Vaga livre</div>'
   const mineCard=m===mine,col=hex(m.color610??t)
-  return '<div class="seat610 '+(mineCard?'mine610':'')+'" style="--side:'+col+'" title="'+esc25([m.name,m.accountId,m.clan].filter(Boolean).join(' • '))+'">'+gallery610.art(m.hero,m.skin,col)+'<div><b>'+esc25(m.name)+(mineCard?' <em>Você</em>':'')+'</b><small>'+esc25(A.heroes[m.hero].name)+(m.clan?' · '+esc25(m.clan):'')+'</small><span class="'+(m.ready?'ok610':'')+'">'+(partyDuplicate(s,m)?'Xunk repetido • trocar':m.ready?'✓ Pronto':m.wants610!=null?'⇆ Quer '+name(m.wants610):'• Aguardando')+'</span></div></div>'
+  return '<div class="seat610 '+(mineCard?'mine610':'')+'" style="--side:'+col+'" title="'+esc25([m.name,m.accountId,m.clan].filter(Boolean).join(' • '))+'">'+gallery610.art(m.hero,m.skin,col,A.trialForm701(s.rules,m))+'<div><b>'+esc25(m.name)+(mineCard?' <em>Você</em>':'')+'</b><small>'+esc25(A.heroes[m.hero].name)+(m.clan?' · '+esc25(m.clan):'')+'</small><span class="'+(m.ready?'ok610':'')+'">'+(partyDuplicate(s,m)?'Xunk repetido • trocar':m.ready?'✓ Pronto':m.wants610!=null?'⇆ Quer '+name(m.wants610):'• Aguardando')+'</span></div></div>'
  }
  const pool=t=>slots.filter(i=>!teams.length||A.team(s.mode,i)===t)
  const blocks=(teams.length?teams:[0]).map(t=>{
@@ -36,9 +36,9 @@ function roomPanel610(s,mine,players,ready,rulesText){
  const hint=request!=null?'Time '+name(request)+' cheio. Aguardando troca. Escolha sua cor para cancelar.':other?esc25(other.name)+' quer trocar. Selecione '+name(A.team(s.mode,other.id))+' para aceitar.':players.length<(s.cup?.bracket?4:2)?'Aguardando mais jogadores':s.watch?'Você está assistindo':teams.length?'Começa quando todos estiverem prontos':'A cor do anel não altera os aliados'
  const controls=button('cancel','Sair','leave610')+button('friends','Convidar','invite610')+(s.watch?'<b>Espectador</b>':button('ready',partyDuplicate(s,mine)?'Xunk repetido':mine?.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'✓ Pronto','launch610',partyDuplicate(s,mine)||!!s.ecos&&!ecosPartyCanReady(s)))
  const footer='<div id="readyActions" class="go610"><div><b>'+ready+' / '+players.length+' prontos</b><small>'+hint+'</small></div>'+controls+'</div>'
- const event=s.ecos?'<div>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+' '+button('ecosMenu','Ver desafio','btn')+(s.host?button('ecosUnselect','Desmarcar evento (manter equipe)','btn'):'')+'</div>':''
+ const event=s.ecos?'<div>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+' '+button('ecosRoomMenu','Ver desafio','btn')+(s.host?button('ecosUnselect','Desmarcar evento (manter equipe)','btn'):'')+'</div>':''
  const prior=document.querySelector('.teams610'),scroll=prior?.scrollTop||0,open=document.querySelector('.roomTools')?.open
- panel('room',s.ecos?'Sala • Ecos do Núcleo':s.rules.teamPractice?'Sala • Treino em equipe':'Sala Online',seriesPanel()+'<div class="room610">'+head+'<div class="space610">'+main+chat+'</div>'+event+'<div class="tools610"><small>'+esc25(s.status||'Sala aberta')+'</small>'+roomTools(s)+'</div></div>',!!s.party,footer)
+ panel('room',s.ecos?'Sala • '+A.ecosName(s.ecos):s.rules.teamPractice?'Sala • Treino em equipe':'Sala Online',seriesPanel()+'<div class="room610">'+head+'<div class="space610">'+main+chat+'</div>'+event+'<div class="tools610"><small>'+esc25(s.status||'Sala aberta')+'</small>'+roomTools(s)+'</div></div>',!!s.party,footer)
  const view=document.querySelector('.teams610')
  view.scrollTop=scroll
  const seat=view.querySelector('.mine610')
@@ -71,7 +71,7 @@ function showWinners611(s,p,result,done){
  const names=champions.map(q=>'<div><canvas></canvas><b>'+esc25(q.name)+'</b><small>'+esc25(A.heroes[q.hero]?.name||'')+'</small></div>').join('')
  node.innerHTML='<div class="stage610"><header><small>'+esc25(A.mode(s.mode).name)+'　/　'+esc25(A.maps[s.map].name)+'</small><h1>'+label+'</h1></header><div class="winners610" style="--n:'+Math.max(1,champions.length)+'">'+(names||'<strong>◆</strong>')+'</div><footer>'+result+'</footer></div>'
  document.body.append(node)
- node.querySelectorAll('canvas').forEach((c,i)=>{const q=champions[i];turntable(c,q.hero,q.skin||0,true)})
+ node.querySelectorAll('canvas').forEach((c,i)=>{const q=champions[i];turntable(c,q.hero,q.skin||0,true,!!q.evolved)})
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const dur=reduced?130:535
  const reveal=()=>{

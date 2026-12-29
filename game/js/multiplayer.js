@@ -6,8 +6,8 @@ function showNetwork(tab){if(tab!=='friends')online=true;socialStart25();home();
 const cleanName=n=>String(n||'').replace(/[^\p{L}\d _-]/gu,'').slice(0,16).trim()||'Jogador'
 function safeMember(m){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk indisponível')
- if(!A.canJoinHero(m))m={...m,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};
- return {secretEntitlement:A.isSecretHero(m.hero)&&m.secretEntitlement===true,accountId:A.playerIdValid(m.accountId)?m.accountId:"",clanId:A.clanIdValid(m.clanId)?m.clanId:"",clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:Number.isInteger(m.level)?A.clamp(m.level,1,11):1,talent:m.talent===1?1:0,gadget:m.gadget===1?1:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0}
+ if(!A.canJoinHero(m))m={...m,hero:0,skin:0,level:1,evolved:false,trial701:null,gange:false,hasGear:false,talent:0,gadget:0};
+ return {secretEntitlement:A.isSecretHero(m.hero)&&m.secretEntitlement===true,accountId:A.playerIdValid(m.accountId)?m.accountId:"",clanId:A.clanIdValid(m.clanId)?m.clanId:"",clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:Number.isInteger(m.level)?A.clamp(m.level,1,11):1,talent:m.talent===1?1:0,gadget:m.gadget===1?1:0,name:cleanName(m.name),hero:m.hero,trial701:typeof m.trial701==='boolean'?m.trial701:null,evolved:m.evolved===true&&!!A.evoForms[m.hero],gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0}
 }
 // Catálogo local de amizades, convites recebidos e salas salvas.
 let friendTab57='people',friendQuery57='',forget57=''
@@ -114,13 +114,13 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-6.8.12','1')}catch{}
+ try{localStorage.setItem('aira-news-7.0.2','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 6.8.12','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Evolução da Arena</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 7.0.2','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Evolução e União</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
- if(s.party&&!s.watch&&!s.cup){if(s!==room||s.live||s.resultOpen)return;rosterLog(s);mode=s.mode;map=s.map;ranked=!!s.rules.ranked;if(!s.entered){s.entered=true;closePanel();home();return}home();if(page==='room')return roomDetails(s);return}
+ if(s.party&&!s.watch&&!s.cup){if(s!==room||s.live||s.resultOpen)return;rosterLog(s);mode=s.mode;map=s.map;ranked=!!s.rules.ranked;if(s.privateTrial)return;if(!s.entered){s.entered=true;closePanel();home();return}home();if(page==='room')return roomDetails(s);return}
  return roomDetails(s)
 }
 function roomDetails(s){
@@ -205,6 +205,7 @@ async function networkAction(k,v){
    catch{const r=document.createRange();r.selectNodeContents(el('lobbyCode'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Pressione Ctrl+C para copiar')}
  }
  if(k==='ready'||k==='swap'){
+   if(s.privateTrial)return toast('Saia do treino individual antes de marcar pronto.');
    if(k==='ready'&&partyDuplicate(s,s.members.find(m=>m.id===s.me)))return toast('Escolha um Xunk diferente do aliado.');
    if(k==='ready'&&s.ecos&&!s.members.find(m=>m.id===s.me)?.ready&&!ecosPartyCommit(s))return toast('Confira sua etapa do evento.');
    if(s.host)lobbyAction(s,0,k)

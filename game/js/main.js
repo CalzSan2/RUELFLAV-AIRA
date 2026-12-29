@@ -44,7 +44,7 @@ function input(){
  return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),ultra:ultraTap||down("ultra"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
 function clearInput(){superPressTime=null;superTap=false;keys.clear();view66.clear();pointer.jumpUntil=0;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false}
-window.addEventListener('blur',()=>{clearInput();if(activeGame?.practice&&!online&&!paused)pauseGame()})
+window.addEventListener('blur',()=>{clearInput();if(activeGame?.practice&&!paused)pauseGame()})
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select')&&e.key!=='Escape')return
  const key=e.key.toUpperCase()
@@ -110,7 +110,8 @@ window.addEventListener('resize',()=>{
  if(!el('lineup').hidden)previewArena(activeGame,myId)
 })
 function startGame(s,id){
- if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu()}const pending=A.ecosState(profile).pending;if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}
+ if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
+ if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id).pending;if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}
  spectatorFree.reset();matchPresentation.reset();
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
@@ -133,6 +134,7 @@ function pauseGame(){
  trialMenu651(activeGame.players[myId])
 }
 function resetGame(){
+ if(activeGame?.privateSoloTrial)endPrivateTrial651();
  spectatorFree.reset();matchPresentation.reset();arenaLab6812.reset();
  castHands66.dispose()
  if(document.pointerLockElement===el("hud"))document.exitPointerLock()

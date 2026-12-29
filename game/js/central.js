@@ -16,7 +16,7 @@ function training(){
  '<section class="master57"><b>Maestria • '+a.mastery+' / 300</b>'+progress(a.mastery,300)+'<small>'+(a.mastery>=300?'Título conquistado':'Prêmio')+' • '+A.titles[h.id]+'</small></section>'+
  '<h3>Passiva equipada</h3><div class="traits57">'+button('talent:0','<b>Recarga</b><small>+12% de FIX</small>',active(!a.talent,'trait57'))+button('talent:1','<b>Fúria</b><small>+18% de dano com menos de 50% de vida</small>',active(!!a.talent,'trait57'))+'</div>'+
  gearCard651(h.id)+'<div class="move"><b>'+settings.keys.ultra+' • Sobrecarga</b><p>Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</p></div>'
- studio57('training',h.id,profile.skins[h.id]||0,content,button('upgrade',max?'Nível máximo':profile.coins<cost?'Faltam '+(cost-profile.coins)+' moedas':icon('coin')+' Evoluir • '+cost,'btn hot',!own||max||profile.coins<cost))
+ studio57('training',h.id,profile.skins[h.id]||0,evoLink701(h.id)+content,button('upgrade',max?'Nível máximo':profile.coins<cost?'Faltam '+(cost-profile.coins)+' moedas':icon('coin')+' Evoluir • '+cost,'btn hot',!own||max||profile.coins<cost))
 }
 function identity(){
  const p=profile
@@ -32,7 +32,7 @@ function report(s,me,loot,watch=false){
  if(!watch&&!s.teamPractice){A.save('profile',profile)}
  resetGame();tone(410,.65,false,victory?1060:119)
  panel('result',title+(s.series?' • Série '+s.series.score.join(' × '):'')+(s.mode===16&&!watch?' • '+me.place+'º lugar':''),seriesPanel()+resultScreen611(s,me,best,loot,medal,watch)+(loot.flare611?button("flare611",loot.flare611,"btn hot"):"")+
- replayButton+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen()?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
+ replayButton+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen(Date.now(),s.ecos.id)?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,true)
 }
 function launchOffline(){

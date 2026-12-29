@@ -1,18 +1,21 @@
 'use strict'
 let vaultRenderer63
-function vaultPage64(c,ruins=false){
+function vaultPage64(c,ruins=false,daily=-1){
+ const day=daily>=0?A.dailyVault(profile):null
+ const key=day?day.day+':'+daily:''
+ const nextDaily=day?.boxes.findIndex((b,i)=>!b.reward&&A.dailyUnlocked702(profile,i,day))
  const r=c.reward,i=c.stage,max=i===10
  const accent=['#8ce6ff','#65facb','#ce99ff','#ffaf67','#ffdc8e'][Math.floor((i-1)/2)]
- const action=ruins?'ruinRoll':'roll:'+chestIndex
- const seal=ruins?'ruinSeal64':'seal64:'+chestIndex
+ const action=day?'dailyRoll701:'+key:ruins?'ruinRoll':'roll:'+chestIndex
+ const seal=day?'dailySeal701:'+key:ruins?'ruinSeal64':'seal64:'+chestIndex
  const meter=Array.from({length:10},(_,j)=>'<i class="'+(j<i?'lit':'')+'">'+(j+1)+'</i>').join('')
  const heading=r?'Tesouro revelado':max?'Estágio máximo':'Estágio '+i+' de 10'
  const status=max?'Abertura garantida':c.sealed?'Selo utilizado':'1 selo disponível'
- const next=ruins?(profile.ruinChests?button('ruinVault','Próximo baú','btn hot'):button('ruins','Voltar ao evento','btn hot')):button('pass','Voltar ao passe','btn hot')
- const reward=r?'<div class="loot64"><div class="prize">'+[['coin',r.coins,'Moedas'],['gem',r.gems,'Vandais'],['star',r.xp,'XP']].map(([k,n,t],j)=>'<span style="--j:'+j+'">'+icon(k)+'<b>'+n+'</b>'+t+'</span>').join('')+'</div>'+skinPrize(r.skin)+'</div>'+next:''
- return '<div class="vault" data-level="'+i+'" style="--a:'+accent+'"><small>'+(ruins?'BAÚS RVM · '+profile.ruinChests+' RESTANTES':'PASSE AIRA · PATAMAR '+(chestIndex+1))+'</small><h2>'+heading+'</h2><div class="steps64">'+meter+'</div>'+
+ const next=day?(nextDaily>=0?button('daily701:'+nextDaily,'Próximo baú','btn hot'):button('close','Voltar ao lobby','btn hot')):ruins?(profile.ruinChests?button('ruinVault','Próximo baú','btn hot'):button('pass','Voltar ao passe','btn hot')):button('pass','Voltar ao passe','btn hot')
+ const reward=r?'<div class="loot64"><div class="prize">'+[['coin',r.coins,'Moedas'],['gem',r.gems,'Vandais'],['star',r.xp,'XP']].map(([k,n,t],j)=>'<span style="--j:'+j+'">'+icon(k)+'<b>'+n+'</b>'+t+'</span>').join('')+'</div>'+skinPrize(r.skin)+fragmentPrize701(r.fragment)+'</div>'+next:''
+ return '<div class="vault" data-level="'+i+'" style="--a:'+accent+'"><small>'+(day?'RVM DIÁRIO · BAÚ '+(daily+1)+' DE 5':ruins?'BAÚS RVM · '+profile.ruinChests+' RESTANTES':'PASSE AIRA · PATAMAR '+(chestIndex+1))+'</small><h2>'+heading+'</h2><div class="steps64">'+meter+'</div>'+
  button(action,'<span>Baú RVM</span>','bigChest',!!r)+
- (r?reward:'<div class="odds64"><b>'+status+'</b> · '+(max?'Toque para revelar seu tesouro.':'78% de avanço · 22% de abertura')+'</div><div class="actions64">'+(!c.sealed&&!max?button(seal,'Usar selo · +1 garantido','btn'):'')+button(action,max?'Abrir baú':'Tentar a sorte','btn hot')+'</div>')+'</div>'
+ (r?reward:'<div class="odds64"><b>'+status+'</b> · '+(max?'Toque para revelar seu tesouro.':'78% de avanço · 22% de abertura')+'<span class="rate701">'+(A.evoPool(profile).length?'10% de chance de fragmento ao abrir':'Evoluções disponíveis completas')+'</span></div><div class="actions64">'+(!c.sealed&&!max?button(seal,'Usar selo · +1 garantido','btn'):'')+button(action,max?'Abrir baú':'Tentar a sorte','btn hot')+'</div>')+'</div>'
 }
 function vault63(done){
  const root=document.querySelector('.vault'),btn=root?.querySelector('.bigChest')

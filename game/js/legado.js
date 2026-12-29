@@ -22,7 +22,7 @@ function modes54(){
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- (room?.party?button('teamPractice','Treino em equipe • Sem recompensas','btn hot'):'')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id):'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0
@@ -67,7 +67,7 @@ function draftVote611(d,index,msg){
  if(d.stage==='ban'&&msg.type==='ban611'&&d.bans[index]===null&&d.pool.includes(msg.hero)&&!d.bans.includes(msg.hero))d.bans[index]=msg.hero
  else if(d.stage==='pick'&&msg.type==='repick611'&&d.pending.includes(index)&&A.canJoinHero(msg.member)&&!d.bans.includes(msg.member.hero)&&!A.teamHeroTaken(d.net?.mode??mode,d.slots,index,msg.member.hero)){
   const m=d.slots[index],p=safeMember(msg.member)
-  for(const key of ['hero','skin','gange','hasGear','level','talent','gadget','secretEntitlement'])m[key]=p[key]
+  for(const key of ['hero','skin','evolved','gange','hasGear','level','talent','gadget','secretEntitlement'])m[key]=p[key]
   d.pending=d.pending.filter(i=>i!==index)
  }else{publishDraft611(d);return}
  advanceDraft611(d)
@@ -106,6 +106,7 @@ function advanceDraft611(d,timeout=false){
 let draftClock611
 function draftPage611(net,d){
  if(!Array.isArray(d.bans)||d.bans.length!==6||!d.bans.every(id=>id===null||A.banAllowed611(id)))return
+ if(net?.privateTrial)interruptPrivateTrial651(net);
  const me=net?net.me:0,pick=d.stage==='pick',done=d.stage==='done',can=!net?.watch&&!done&&(pick?d.pending.includes(me):d.bans[me]===null)
  const pool=can?(pick?A.collectionHeroes(profile).filter(h=>A.canUseHero(profile,h.id)):A.heroes.filter(h=>d.pool.includes(h.id)&&A.banAllowed611(h.id))).filter(h=>!d.bans.includes(h.id)&&(!pick||!A.teamHeroTaken(net?.mode??mode,(d.heroes||[]).map((hero,id)=>({id,hero})),me,h.id))):[]
  const row=d.bans.map((id,i)=>'<div class="'+(i%2?'red611':'')+'"><small>'+esc25(String(d.names[i]).slice(0,16))+(i===me?' • Você':'')+'</small><b>'+(id===null?'…':esc25(A.heroes[id].name))+'</b></div>').join('')
@@ -147,11 +148,12 @@ function advance54(g,net){
  return true
 }
 
-let railLight611=false,slide56=0,railEcos88=false
+let railLight611=false,slide56=0,railEcos88=false,railAsc702=false
 function slides88(){
- railEcos88=A.ecosOpen();railLight611=flareVisible611()
+ railEcos88=A.ecosOpen();railAsc702=A.ecosOpen(Date.now(),A.ascensao702.id);railLight611=flareVisible611()
  return [
  ...(flareVisible611()?[['flare611','Especial • 7 dias','Guardiões da Luz',flareCaption611(),'vulcao-ai']]:[]),
+ ...(railAsc702?[['ascensao702','Especial • 7 dias','Ascensão dos Xunks',ecosLobbyLine(A.ascensao702.id),'espaco-ai']]:[]),
  ...(railEcos88?[['ecosMenu','Evento especial','Ecos do Núcleo',ecosLobbyLine(),'espaco-ai']]:[]),
  ['story','História','A origem de Aira',(profile.chapter||0)+' de 30 fases','dojo-ai'],
  ]

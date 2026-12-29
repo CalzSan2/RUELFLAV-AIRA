@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const A={playerIdValid:id=>typeof id==='string'&&/^AIRA-[A-Z0-9]{5}\.[A-Z0-9]{5}$/.test(id)};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/js/community700.js'),'utf8'),{A});
+const a='AIRA-ABCDE.12345',b='AIRA-ZYXWV.54321',c='AIRA-ABCDE.55555';
+const x=A.clanTrophySummary700([a,b,c,a,'invalid'],{[a]:{trophies:100},[b]:{trophies:'250'},[c]:{trophies:null}});
+assert.equal(x.total,'350');assert.equal(x.known,2);assert.equal(x.count,3);assert.equal(x.complete,false);
+const y=A.clanTrophySummary700([a,b,c],{[a]:{trophies:0},[b]:{trophies:12},[c]:{trophies:99}});
+assert.equal(y.total,'111');assert.equal(y.complete,true);
+const z=A.clanTrophySummary700([a,b,c],{[a]:{trophies:-1},[b]:{trophies:NaN},[c]:{trophies:'abc'}});
+assert.equal(z.total,'0');assert.equal(z.known,0);
+const big=A.clanTrophySummary700([a,b],{[a]:{trophies:Number.MAX_SAFE_INTEGER},[b]:{trophies:Number.MAX_SAFE_INTEGER}});
+assert.equal(big.total,(2n*BigInt(Number.MAX_SAFE_INTEGER)).toString());assert(big.complete);
+console.log('Comunidade: soma exata por ID, zero real, membros desconhecidos, deduplicação e saldo grande OK');

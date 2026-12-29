@@ -1,0 +1,30 @@
+RUELFLAV AIRA 7.0.2 — Evolução e União • edição final
+PATCH EXCLUSIVO PARA AIRA 7.0.1 Jogo Completo
+
+1. Guarde uma cópia da pasta 7.0.1 antes de atualizar.
+2. Extraia este PATCH na raiz do jogo (onde já estão package.json, server.js e a pasta game).
+3. Confirme a substituição dos arquivos correspondentes. Não apague outros arquivos.
+4. Abra game/index.html no mesmo navegador/endereço de antes. Se publicar no GitHub Pages, publique os arquivos do patch preservando as pastas. Atualize também a versão do pacote no serviço Render se usar servidor dedicado; a lógica do servidor 7.0.1 permanece intacta. Todos os jogadores devem usar a mesma versão.
+
+MUDANÇAS
+- Comunidade: design de clã renovado, chat direto, brasão, membros, nível e troféus somados por ID.
+- Treino Livre individual em Meus Xunks, mesmo estando numa equipe. Não desfaz a sala, não consome fragmentos, não concede recompensas.
+- Mantidas as opções da 7.0.1: forma normal/evoluída, visual 3D, skins, nível, passivas, alvos ativos e aliado ferido. Esc permite testar outra configuração.
+- Arena Lab retirada da navegação. Replays e melhores momentos em Perfil > Histórico; efeitos especiais em Vestiário; espectador em Equipe/Online.
+- Cinco baús RVM diários: começam bloqueados e liberam um por vitória, até cinco. Reset à meia-noite de Brasília; baús já abertos ou iniciados são preservados. Chance de fragmento mantida em 10%.
+- Mantidos os fragmentos específicos/universais, evoluções, todos os poderes, modelos, perfil e progresso da 7.0.1.
+- A modalidade treino em equipe anterior foi substituída pelo treino individual, conforme solicitado.
+
+SUPABASE (OPCIONAL)
+COMUNIDADE-7.0.0.sql é a mesma função de consulta da atualização anterior. Caso já tenha sido instalada, não é necessário repetir. Se ainda não tiver sido instalada, consulte LEIA-ME-COMUNIDADE-7.0.0.txt para habilitar a consulta em lote de troféus offline do clã. Sem SQL o painel funciona com os dados conhecidos e mostra se o total é parcial.
+Não foi alterado nenhum banco online.
+
+VERIFICAÇÃO
+38 suítes automatizadas passaram, incluindo as evoluções da 7.0.1, treinamento individual com equipe simulada e comunidade. Navegador: interface, cinco baús, treino normal e evoluído, alvos ativos e partida 3D de seis jogadores sem erros JavaScript. Ascensão: solo real no navegador, duas contas aliadas simuladas e servidor dedicado simulado; seis fragmentos, aplicação em Xunks diferentes e baú oculto quando vazio. Não foram feitos deploy nem teste no servidor público.
+
+ASCENSÃO DOS XUNKS
+Novo evento independente ao lado dos outros eventos. Período fixo de sete dias: 29/12/2026 00:40 a 05/01/2027 00:40 (Brasília).
+São três vitórias em cada etapa (Bola Explosiva, Circuito Duplo, Guerra Territorial e Núcleo em Movimento), 12 no total. A terceira derrota elimina; empate não aumenta derrotas. Entrada gratuita, tentativa única.
+Jogar solo: bots completam seu trio e os adversários. Jogar em equipe: sala de até três amigos, completada por bots, com todos na mesma etapa.
+Após a 12ª vitória, os 6 fragmentos ficam no baú ao lado do Xunk no lobby. Selecione um Xunk desbloqueado elegível e confirme uma aplicação por vez. Pode dividir entre vários Xunks ou usar todos em um; respeita o limite de seis por Xunk. O baú desaparece somente quando não há mais fragmentos. O prêmio conquistado continua disponível mesmo após o fim do evento.
+IMPORTANTE: o servidor Render precisa ser atualizado junto com os arquivos do GitHub Pages para reconhecer o novo evento. Não há SQL novo para Ascensão. O SQL de Comunidade continua opcional.

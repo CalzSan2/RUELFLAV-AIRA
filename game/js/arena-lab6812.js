@@ -31,22 +31,11 @@ const arenaLab6812=(()=>{
  async function remove(key){const owner=account();if(!key.startsWith(owner+':'))return;const d=await db();await req(d.transaction('matches','readwrite').objectStore('matches').delete(key));if(page==='arenaLabReplays')replays()}
  const num=n=>Math.max(0,Math.round(Number(n)||0)).toLocaleString('pt-BR');
  const time=n=>Math.floor(Math.max(0,n)/60)+':'+String(Math.floor(Math.max(0,n)%60)).padStart(2,'0');
- function menu(){
-  panel('arenaLab','CENTRAL DE ARENA','<section class="lab6812"><h2>Treine, assista, reveja</h2><p>Seu desempenho e seus melhores lances. Sem mudar as regras de batalha.</p><div class="labGrid6812">'+
-    button('arenaLabTraining','<b>🎯 Treinamento</b><span>Bonecos e estatísticas de dano</span>','labCard6812')+
-    button('arenaLabReplays','<b>▶ Replays</b><span>Partidas completas e melhores momentos neste PC</span>','labCard6812')+
-    button('arenaLabSpectator','<b>◉ Espectador</b><span>Assista uma sala por código ou bots locais</span>','labCard6812')+
-    button('arenaLabCosmetics','<b>✦ Efeitos especiais</b><span>Desbloqueie e equipe visuais de ataque e Super</span>','labCard6812')+'</div></section>');
- }
- function trainingMenu(){
-  const hero=profile.hero;
-  panel('arenaLabTraining','Laboratório de combate','<section class="lab6812"><h2>Teste qualquer carga de golpes</h2><p>Três bonecos de treino com vida alta, reaparecimento e distâncias diferentes. Sem ganhos de perfil. Esc abre a seleção de Xunk, nível e skin. Em equipe, abre o treino da sala.</p>'+button('arenaLabTrain:'+hero,'Iniciar treino com '+esc25(A.heroes[hero].name),'btn hot')+button('arenaLab','Voltar')+'</section>');
- }
  function spectatorMenu(){
-  panel('arenaLabSpectator','Espectador','<section class="lab6812"><h2>AO VIVO • Sala privada</h2><p>Peça o código da sala ao anfitrião. É necessário que a partida permita espectadores; conexão depende da rede. Não há recompensas ou comandos de jogador.</p><label>Código da sala<input id="labRoom6812" maxlength="14" placeholder="AIRA-XXX.XXX" autocomplete="off"></label>'+button('arenaLabWatch','Assistir sala','btn hot')+'<hr><h2>SIMULAÇÃO LOCAL</h2><p>Assista partidas de bots sem internet. Tab troca o Xunk observado, Esc sai da simulação.</p><div class="labGrid6812">'+[2,3,22,24].map(id=>button('arenaLabBots:'+id,esc25(A.mode(id).name),'btn')).join('')+'</div>'+button('arenaLab','Voltar')+'</section>');
+  panel('arenaLabSpectator','Espectador','<section class="lab6812"><h2>AO VIVO • Sala privada</h2><p>Peça o código da sala ao anfitrião. É necessário que a partida permita espectadores; conexão depende da rede. Não há recompensas ou comandos de jogador.</p><label>Código da sala<input id="labRoom6812" maxlength="14" placeholder="AIRA-XXX.XXX" autocomplete="off"></label>'+button('arenaLabWatch','Assistir sala','btn hot')+'<hr><h2>SIMULAÇÃO LOCAL</h2><p>Assista partidas de bots sem internet. Tab troca o Xunk observado, Esc sai da simulação.</p><div class="labGrid6812">'+[2,3,22,24].map(id=>button('arenaLabBots:'+id,esc25(A.mode(id).name),'btn')).join('')+'</div>'+button('team','Voltar à equipe')+'</section>');
  }
  async function replays(){
-  const owner=account();panel('arenaLabReplays','Replays locais','<section class="lab6812"><h2>Arquivo de partidas</h2><p>Registra cenas 3D reais de até quatro partidas concluídas neste navegador. Pênaltis 3D não são reproduzidos; lances do tempo normal permanecem disponíveis. Não grava voz/chat, nem envia para a nuvem.</p><div id="labReplays6812">Carregando...</div>'+button('arenaLab','Voltar')+'</section>');
+  const owner=account();panel('arenaLabReplays','Replays locais','<section class="lab6812"><h2>Arquivo de partidas</h2><p>Registra cenas 3D reais de até quatro partidas concluídas neste navegador. Pênaltis 3D não são reproduzidos; lances do tempo normal permanecem disponíveis. Não grava voz/chat, nem envia para a nuvem.</p><div id="labReplays6812">Carregando...</div>'+button('arenaLabBackHistory','Voltar ao histórico')+'</section>');
   try{const records=await list(owner);if(page!=='arenaLabReplays'||owner!==account())return;
    el('labReplays6812').innerHTML=records.length?records.map(r=>{const m=r.meta,key=r.key;return '<article class="labReplay6812"><h3>'+esc25(m.mode)+' • '+esc25(m.map)+'</h3><p>'+esc25(m.result)+' • '+time(m.seconds)+' • '+esc25(new Date(m.date).toLocaleString('pt-BR'))+'</p><div>'+button('arenaLabPlay:'+key,'Partida completa','btn hot')+(m.highlights||[]).map((h,i)=>button('arenaLabHighlight:'+key+'~'+i,esc25(h.title)+' • '+time(h.at),'btn')).join('')+button('arenaLabDelete:'+key,'Excluir','btn red')+'</div></article>'}).join(''):'<p>Nenhum replay salvo. Termine uma partida para começar seu arquivo.</p>';
   }catch{if(page==='arenaLabReplays'&&el('labReplays6812'))el('labReplays6812').textContent='O armazenamento local está indisponível neste navegador.'}
@@ -54,7 +43,7 @@ const arenaLab6812=(()=>{
  function cosmetics(){
   const p=profile,labels={games:'partidas completas',kills:'abates',supers:'Supers usados',wins:'vitórias'};
   const section=k=>'<h3>'+(k==='attack'?'Ataque básico':'Super')+'</h3><div class="labGrid6812">'+button('arenaLabEquip:'+k+'~','Padrão'+(loadout(p,k)?'':' ✓'),'btn')+catalog.map(c=>{const ready=unlocked(p,c.id),chosen=loadout(p,k)===c.id;return '<div class="labCard6812"><b style="color:'+c.color+'">✦ '+c.name+'</b><span>'+c.desc+'</span><small>'+num(p.all?.[c.key])+' / '+c.goal+' '+labels[c.key]+'</small>'+button('arenaLabEquip:'+k+'~'+c.id,chosen?'✓ Equipado':ready?'Equipar':'Bloqueado','btn',!ready||chosen)+'</div>'}).join('')+'</div>';
-  panel('arenaLabCosmetics','Efeitos especiais','<section class="lab6812"><p>Desbloqueios por desempenho da conta. Escolha independente da skin e dos impactos. Efeitos são cosméticos pessoais: só aparecem na sua tela, sem alteração de dano, alcance ou colisão.</p>'+section('attack')+section('super')+button('arenaLab','Voltar')+'</section>');
+  panel('arenaLabCosmetics','Efeitos especiais','<section class="lab6812"><p>Desbloqueios por desempenho da conta. Escolha independente da skin e dos impactos. Efeitos são cosméticos pessoais: só aparecem na sua tela, sem alteração de dano, alcance ou colisão.</p>'+section('attack')+section('super')+button('wardrobe','Voltar ao vestiário')+'</section>');
  }
  function setupTraining(s){
   if(!s.practice||s.school60||s.penaltyPractice)return;
@@ -67,7 +56,14 @@ const arenaLab6812=(()=>{
    A.spawn(s,d);Object.assign(d,{x:2.5+(i-1)*5,z:(i-2)*4,angle:Math.PI,spawnShield:0,rest:999});A.land(s,d);
   }
   s.walls=[];s.bushes=[];s.boxes=[];s.cubes=[];
+  placeLab701(s)
   return s;
+ }
+ function placeLab701(s){
+  if(!s.reactive701)return
+  const [user,left,right,ally]=s.players
+  Object.assign(ally,{name:'Aliado',team:user.team,x:-1,z:2.5,hp:50000})
+  left.x=1;right.x=5
  }
  let label=null,stats=null;
  function start(s,id){stats=null;label?.remove();label=null;if(s.practice||s.teamPractice)stats={t:s.t,damage:s.players[id]?.damage||0,shots:0,casts:s.players[id]?.casts||0,lastShot:s.players[id]?.shotIndex||0,next:0};}
@@ -75,6 +71,15 @@ const arenaLab6812=(()=>{
  function step(s,id){
    if(s.spectatorLocal&&s.winner===null)return makeLabel('SIMULAÇÃO LOCAL • Tab troca o jogador • Esc sai',s.t);
    if(s.labTraining){for(const d of s.players.slice(1)){if(!d.dead)d.rest=999;else if(d.dead<=.05){A.spawn(s,d);Object.assign(d,{x:2.5+(d.id-1)*5,z:(d.id-2)*4,rest:999});A.land(s,d)}}}
+  if(s.labTraining&&s.reactive701){
+   const [user,left,right,ally]=s.players
+   for(const d of [left,right]){
+    const fire=!d.dead&&!user.dead&&s.t>=(d.fireAt701??d.id*1.5)
+    d.brain={a:Math.atan2(user.z-d.z,user.x-d.x),fire}
+    if(fire)d.fireAt701=s.t+2.9
+   }
+   if(ally.hp>=ally.max)ally.hp=ally.max/2
+  }
    if(!(s.labTraining||s.teamPractice)||!stats)return;
    const p=s.players[id];if(!p)return;
    const incoming=Number(p.damage)||0;const current=Number(p.shotIndex)||0;
@@ -85,7 +90,7 @@ const arenaLab6812=(()=>{
    makeLabel('TREINO '+(s.teamPractice?'EM EQUIPE':'LIVRE')+' • Dano '+num(damage)+' • DPS '+num(dps)+' • Ataques '+num(stats.shots)+' • Supers '+num(p.casts-stats.casts)+' • '+time(elapsed),s.t);
  }
  function makeLabel(text,t){if(!label){label=document.createElement('div');label.className='labHud6812';document.body.append(label)}if(label.textContent!==text)label.textContent=text;}
- function resetDummies(){if(!activeGame?.labTraining||!paused||room)return;const s=activeGame;for(const d of s.players.slice(1)){A.spawn(s,d);Object.assign(d,{x:2.5+(d.id-1)*5,z:(d.id-2)*4,rest:999});A.land(s,d)}toast('Bonecos reposicionados') }
+ function resetDummies(){if(!activeGame?.labTraining||!paused||room&&!activeGame.privateSoloTrial)return;const s=activeGame;for(const d of s.players.slice(1)){A.spawn(s,d);Object.assign(d,{x:2.5+(d.id-1)*5,z:(d.id-2)*4,rest:999});A.land(s,d)}placeLab701(s);toast('Bonecos reposicionados') }
  function restartStats(){if(activeGame&&(activeGame.labTraining||activeGame.teamPractice)){start(activeGame,myId);step(activeGame,myId);toast('Estatísticas zeradas');}}
  function castVisual(s,p,o,object,t){
   if(p.id!==myId||room?.watch||room?.bench||s.spectatorLocal||!o.a.visible)return;
@@ -104,16 +109,15 @@ const arenaLab6812=(()=>{
  async function action(k,v){
   if(!k.startsWith('arenaLab'))return false;
   try{
-   if(k==='arenaLab')menu();else if(k==='arenaLabTraining')trainingMenu();else if(k==='arenaLabReplays')await replays();else if(k==='arenaLabSpectator')spectatorMenu();else if(k==='arenaLabCosmetics')cosmetics();
-   else if(k==='arenaLabTrain'){if(activeGame||room&&!room.party)return toast('Saia da partida ou sala antes do treino');const id=Number(v);playTrial651(id,profile.skins[id]||0,map)}
+   if(k==='arenaLabReplays')await replays();else if(k==='arenaLabBackHistory'){filters58.profile=3;return click('profile');}else if(k==='arenaLabSpectator')spectatorMenu();else if(k==='arenaLabCosmetics')cosmetics();
    else if(k==='arenaLabWatch'){if(room||activeGame)return toast('Saia da sala antes de assistir');openRoom(false,parseCode(el('labRoom6812').value),true)}
    else if(k==='arenaLabBots'){if(room||activeGame)return toast('Saia da equipe ou partida');const id=Number(v);if(![2,3,22,24].includes(id))return;online=false;const s=A.create(id,A.sportsMap(id,Math.floor(Math.random()*9)),[],false);s.spectatorLocal=true;startGame(s,s.players[0].id)}
    else if(k==='arenaLabEquip'){const [type,id]=v.split('~');if(!['attack','super'].includes(type)||!unlocked(profile,id))return toast('Efeito bloqueado');(profile.castCosmetics??={})[type]=id;A.save('profile',profile);cosmetics()}
    else if(k==='arenaLabPlay'||k==='arenaLabHighlight'){const [key,i]=v.split('~');const archive=await read(key);if(page!=='arenaLabReplays'||!archive)return;replay652.openArchive(archive,k==='arenaLabHighlight'?Number(i):null)}
    else if(k==='arenaLabDelete'){await remove(v);toast('Replay excluído')}
    else if(k==='arenaLabResetStats')restartStats();else if(k==='arenaLabResetDummies')resetDummies();
-  }catch(e){console.warn('Arena Lab',e);toast(e.message||'Não foi possível concluir')}
+  }catch(e){console.warn('Treino e replays',e);toast(e.message||'Não foi possível concluir')}
   return true;
  }
- return {menu,action,store,list,read,remove,setupTraining,start,reset,step,castVisual,unlocked};
+ return {action,store,list,read,remove,setupTraining,start,reset,step,castVisual,unlocked};
 })();

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),{A}=require('../battle-engine').createEngine();
-const time=A.ecosConfig.start+30000,d={id:A.ecosConfig.id,stage:0},code='AIRA-ABC.DEF';
+let time=A.ecosConfig.start+30000;const d={id:A.ecosConfig.id,stage:0},code='AIRA-ABC.DEF';
 const source=name=>fs.readFileSync('game/js/'+name,'utf8');
 const tasks=[],peers=new Map();
 class Channel{
@@ -18,9 +18,9 @@ class Peer{
 function flush(){let n=0;while(tasks.length){assert(++n<500,'loop');tasks.shift()()}}
 function client(id){
  const profile=A.profile();profile.accountId=id;profile.name=id.slice(5,10);const saved={},U=Object.create(A);
- U.ecosOpen=()=>A.ecosOpen(time);U.ecosValid=(d,m)=>A.ecosValid(d,m,time);U.ecosDesc=p=>A.ecosDesc(p,time);U.ecosStart=p=>A.ecosStart(p,time);U.ecosEligible=(p,c)=>A.ecosEligible(p,c,time);U.ecosTag=(s,d)=>A.ecosTag(s,d,time);U.save=(k,v)=>{saved[k]=JSON.parse(JSON.stringify(v))};
+ U.ecosOpen=(_,id)=>A.ecosOpen(time,id);U.ecosValid=(d,m)=>A.ecosValid(d,m,time);U.ecosDesc=(p,_,id)=>A.ecosDesc(p,time,id);U.ecosStart=(p,_,id)=>A.ecosStart(p,time,id);U.ecosEligible=(p,c,_,id)=>A.ecosEligible(p,c,time,id);U.ecosTag=(s,d)=>A.ecosTag(s,d,time);U.save=(k,v)=>{saved[k]=JSON.parse(JSON.stringify(v))};
  const c=vm.createContext({A:U,profile,Date:{now:()=>time},window:{Peer,addEventListener(){}},mode:0,map:0,ranked:false,rules:{},topoMode:false,activeGame:null,online:false,room:null,queueRun:null,soloRankSpin:false,button:(k,t)=>'<button data-do="'+k+'">'+t+'</button>',icon:()=>'',art:()=>'',panel:(k,t,h)=>{c.html=h},toast:t=>{c.toastText=t},loadIsland(){},networkMenu(){},resetGame(){},closePanel(){},home(){},waiting(){const s=c.room;s.entered=true;c.marker=vm.runInContext("room.ecos?ecosPartyLabel(room):''",c)},showRankSpin(s,m,n,cb){if(s)s.spinning=false;cb?.()},setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},makeCode:()=>code,topoToken:()=>id,readCup:()=>null,cleanName:s=>String(s||'').replace(/[^\w -]/g,'').slice(0,16)||'Jogador',safeMember:m=>({...m}),startPeerReal:null,performance:{now:()=>100},console});
- vm.runInContext(source('ecos.js').slice(source('ecos.js').indexOf('function ecosTile()')).replace(/if\(typeof window!=='undefined'\)setInterval[\s\S]*$/,''),c);
+ vm.runInContext(source('ecos.js').slice(source('ecos.js').indexOf('let selectedEcos702')).replace(/if\(typeof window!=='undefined'\)setInterval[\s\S]*$/,''),c);
  vm.runInContext(source('p2p.js')+'\nstartPeer=(s,g)=>{s.live=true;globalThis.game=g;};',c);
  c.act=x=>vm.runInContext(x,c);return c;
 }
@@ -56,10 +56,51 @@ console.log('Ecos amigos: criar pela UI, código comum, mesma equipe, entrada gr
 
 peers.clear();
 const th=client('AIRA-GGGGG.GGGGG'),tg=client('AIRA-HHHHH.HHHHH');
+for(const c of [th,tg]){
+ vm.runInContext(source('party.js'),c);
+ c.paused=false;
+ c.arenaLab6812={setupTraining(s){s.labTraining=true}};
+ c.startGame=(s,id)=>{c.activeGame=s;c.paused=false;c.localId=id};
+ c.resetGame=()=>{if(c.activeGame?.privateSoloTrial)c.act('endPrivateTrial651()');c.activeGame=null};
+ vm.runInContext(source('trial651.js'),c);
+}
 th.act('openRoom(true,"'+code+'")');flush();tg.act('openRoom(false,"'+code+'")');flush();
-vm.runInContext(source('party.js'),th);
-th.act('selectTeamPractice()');flush();
-assert.equal(th.room.rules.teamPractice,true);assert.equal(tg.room.rules.teamPractice,true);
-assert(!th.room.ecos);tg.act('sendPacket(room.uplink,{type:"ready"})');flush();th.act('lobbyAction(room,0,"ready")');flush();
-assert(th.game.teamPractice);assert(!th.game.practice);assert(!th.game.ecos);assert.equal(th.game.players[0].bot,false);assert.equal(th.game.players[1].bot,false);
-console.log('Treino em equipe: seleção no lobby, sincronização dos dois peers e início real sem modo solo.');
+const hroom=th.room,groom=tg.room,hbefore=JSON.stringify(th.profile),gbefore=JSON.stringify(tg.profile);
+const roster=hroom.members.map(m=>({id:m.id,hero:m.hero,name:m.name}));
+const oldMode=hroom.mode,oldMap=hroom.map,oldRules=JSON.stringify(hroom.rules);
+tg.act('sendPacket(room.uplink,{type:"ready"})');flush();assert(hroom.members.find(m=>m.key!==0).ready);
+tg.act('playTrial651(0,0,map,undefined,undefined,false)');flush();assert(tg.activeGame?.practice&&tg.activeGame.privateSoloTrial);
+assert.equal(tg.room,groom);assert(tg.online&&groom.privateTrial&&!groom.live);assert(!hroom.members.find(m=>m.key!==0).ready);
+tg.act('sendPacket(room.uplink,{type:"practiceIdle"})');flush();assert(!hroom.members.find(m=>m.key!==0).ready,'duplicate idle must not toggle ready');
+th.act('lobbyAction(room,0,"ready")');flush();assert(hroom.members[0].ready&&!th.game);
+th.act('playTrial651(0,0,map,undefined,undefined,false)');flush();assert(th.activeGame?.practice&&th.activeGame.privateSoloTrial);
+assert.equal(th.room,hroom);assert(!hroom.members[0].ready&&th.online&&hroom.privateTrial&&!hroom.live);
+assert.equal(JSON.stringify(hroom.rules),oldRules);assert.equal(hroom.mode,oldMode);assert.equal(hroom.map,oldMap);
+assert.deepEqual(hroom.members.map(m=>({id:m.id,hero:m.hero,name:m.name})),roster);
+assert.equal(JSON.stringify(th.profile),hbefore);assert.equal(JSON.stringify(tg.profile),gbefore);
+tg.paused=true;tg.act('playTrial651(1,0,map,8,1,true,true)');flush();assert.equal(tg.activeGame.players[0].hero,1);assert.equal(tg.activeGame.players[0].level,8);assert(tg.activeGame.players[0].evolved);assert(tg.activeGame.reactive701);
+assert.equal(JSON.stringify(tg.profile),gbefore);assert.equal(hroom.members.find(m=>m.key!==0).hero,roster[1].hero);
+tg.act('interruptPrivateTrial651(room)');assert.equal(tg.activeGame,null);assert.equal(tg.room,groom);assert(!groom.privateTrial);
+th.act('resetGame()');assert.equal(th.activeGame,null);assert.equal(th.room,hroom);assert(!hroom.privateTrial);
+assert(hroom.members.every(m=>!m.ready));assert(!th.game);
+hroom.spinning=true;th.act('playTrial651(0,0,map,undefined,undefined,false)');assert(!th.activeGame);hroom.spinning=false;
+tg.act('sendPacket(room.uplink,{type:"ready"})');flush();th.act('lobbyAction(room,0,"ready")');flush();
+assert(th.game&&!th.game.practice&&!th.game.teamPractice);assert.equal(th.game.players.filter(p=>!p.bot).length,2);
+console.log('Treino livre individual: dois peers reais simulados, retirada idempotente de pronto, troca de Xunk só local, sala/regras/perfil intactos, retorno ao lobby e início normal posterior.');
+
+// Ascensão in an ordinary pre-existing friend lobby, with independent progress.
+time=A.ascensao702.start+30000;peers.clear();
+const ah=client('AIRA-JJJJJ.JJJJJ'),ag=client('AIRA-KKKKK.KKKKK');
+for(const c of [ah,ag])vm.runInContext(source('party.js'),c);
+ah.act('openRoom(true,"'+code+'")');flush();ag.act('openRoom(false,"'+code+'")');flush();
+assert(ah.room.members[1].ecosOptions.some(q=>q.id===A.ascensao702.id));
+ah.act('ecosAction("ascensao702")');ah.act('ecosAction("ecosStart")');ah.act('ecosAction("ecosSelectTeam")');flush();
+assert.equal(ah.room.ecos.id,A.ascensao702.id);assert.equal(ag.room.ecos.id,A.ascensao702.id);assert.equal(ag.room.me,2);
+assert(ah.marker.includes('Ascensão dos Xunks'));assert(!A.ecosState(ag.profile,A.ascensao702.id));
+ag.profile.items.push('hero:1');ag.profile.hero=1;ag.act('sendPacket(room.uplink,{type:"member",member:A.member(profile)})');flush();
+ag.act('ecosPartyCommit(room)');ag.act('sendPacket(room.uplink,{type:"ready"})');flush();ah.act('lobbyAction(room,0,"ready")');flush();
+assert.equal(ah.game.ecos.id,A.ascensao702.id);assert.equal(ah.game.players.filter(p=>!p.bot).length,2);assert.equal(ah.game.players[0].team,ah.game.players[2].team);
+for(const [u,i] of [[ah,0],[ag,2]]){assert(A.ecosBegin(u.profile,ah.game,ah.game.players[i],time));}
+ah.game.winner=0;
+for(const [u,i] of [[ah,0],[ag,2]]){assert.equal(A.ecosRecord(u.profile,ah.game,ah.game.players[i],time).wins,1);assert(!A.ecosState(u.profile));}
+console.log('Ascensão: seleção de evento em equipe existente, duas contas aliadas, bots restantes e progresso independente.');
