@@ -13,7 +13,7 @@ function safeMember(m){
 let friendTab57='people',friendQuery57='',forget57=''
 const roomKey57=id=>/^AIRA-[A-Z0-9]{3}\.[A-Z0-9]{3}$/.test(id)
 function badge57(){
- const gifts=Object.values(profile.donations?.in||{}).filter(d=>!d.claimed).length,gb=el('gift57')
+ const gifts=(profile.presente2027?0:1)+Object.values(profile.donations?.in||{}).filter(d=>!d.claimed).length,gb=el('gift57')
  if(gb){gb.hidden=!gifts;gb.textContent=gifts||''}
  const n=inbox25().length,spot=el('requests57')
  const teams=inbox25().filter(d=>d.kind==='team').length,b=el('teamCount57')

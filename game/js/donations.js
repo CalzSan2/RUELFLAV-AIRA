@@ -33,14 +33,15 @@ function showPlayer57(i){return profileCard610(rankRows57[i],i)}
 let donationTab57='send',giftTarget57=''
 function donationMenu(){
  const s=donationState(),received=Object.values(s.in).reverse(),sent=Object.values(s.out).reverse()
- if(page!=='donations'&&!giftTarget57)donationTab57=received.some(d=>!d.claimed)?'in':'send'
- const tabs=[['send','Doar'],['in','Recebidas • '+received.filter(d=>!d.claimed).length],['out','Enviadas • '+sent.length]].map(([k,n])=>button('giftTab57:'+k,n,'soft57 '+(donationTab57===k?'picked':''))).join('')
+ if(page!=='donations'&&!giftTarget57)donationTab57='in'
+ const tabs=[['in','Entrada • '+(received.filter(d=>!d.claimed).length+(profile.presente2027?0:1))],['send','Doar'],['out','Enviadas • '+sent.length]].map(([k,n])=>button('giftTab57:'+k,n,'soft57 '+(donationTab57===k?'picked':''))).join('')
  const list=Object.entries(A.load('friendIds',{})).filter(([id])=>A.playerIdValid(id)).map(([id,n])=>'<option value="'+id+'">'+esc25(n)+'</option>').join('')
  const heroes=A.rosterHeroes().filter(h=>h.id&&!h.origin&&!h.event611&&has('hero:'+h.id))
  const form='<div class="clanNew57"><section><small>01 • DESTINATÁRIO</small><h2>Escolha um jogador</h2><select id="giftFriend57"><option value="">Usar ID do jogador</option>'+list+'</select><input id="donationTarget" maxlength="16" placeholder="AIRA-XXXXX.XXXXX"><p>Os dois jogadores precisam estar online para a entrega.</p></section><section><small>02 • PRESENTE</small><h2>O que vai enviar?</h2><select id="donationType"><option value="coins">Ouro • '+profile.coins+'</option><option value="gems">Vandais • '+profile.gems+'</option><option value="hero" '+(heroes.length?'':'disabled')+'>Xunk</option></select><input id="donationAmount" type="number" min="1" step="1" value="100"><select id="donationHero" hidden>'+heroes.map(h=>'<option value="'+h.id+'">'+esc25(h.name)+'</option>').join('')+'</select><small>Ao confirmar, o presente sai da sua conta.</small>'+button('donateNow','Revisar doação','primary57')+'</section></div>'
  const incoming=donationTab57==='in'
  const rows=(incoming?received:sent).map(d=>'<article class="friend57"><div class="initial57" style="--tone:270">'+icon(d.type==='hero'?'heroes':d.type==='coins'?'coin':'gem')+'</div><div class="who57"><small>'+esc25(incoming?d.name:d.to)+'</small><b>'+esc25(donationLabel(d))+'</b></div><div class="tools57">'+(incoming?button('donateClaim:'+esc25(d.id),d.claimed?'Recebido':d.type==='hero'&&A.isRetiredHero(d.amount)?'Arquivada':'Resgatar','primary57',d.claimed||d.type==='hero'&&A.isRetiredHero(d.amount)):d.sent?'Entregue':button('donateRetry:'+esc25(d.id),'Reenviar','primary57',donationBusy.has(d.id))+button('donateCancel:'+esc25(d.id),'Cancelar','soft57',donationBusy.has(d.id)||!!d.transmitted))+'</div></article>').join('')
- panel('donations','Doações','<div class="social57 gifts57"><nav>'+tabs+'</nav>'+(donationTab57==='send'?form:rows||'<div class="empty57">Nenhuma doação nesta aba.</div>')+'</div>')
+ const gift=incoming?'<section class="present702 '+(profile.presente2027?'received':'')+'"><div class="stack702">'+shard701.repeat(3)+'</div><div><small>EQUIPE AIRA　 •　 FELIZ 2027</small><h2>Presente de Ano Novo</h2><p>6 fragmentos universais para evoluir um Xunk ou distribuir entre vários.</p></div>'+(profile.presente2027?'<div><small>✓ RECEBIDO</small>'+button('heroes','Ver Xunks','btn')+'</div>':button('claim2027','Resgatar ×6','btn hot'))+'</section>':''
+ panel('donations','Caixa de entrada','<div class="social57 gifts57"><nav>'+tabs+'</nav>'+gift+(donationTab57==='send'?form:rows||'<div class="empty57">Nenhuma doação nesta aba.</div>')+'</div>')
  if(el('donationTarget')){
    el('donationTarget').value=giftTarget57;giftTarget57=''
    el('giftFriend57').onchange=e=>el('donationTarget').value=e.target.value
@@ -48,6 +49,18 @@ function donationMenu(){
  }
 }
 function giving57(k,v){
+ if(k==='inbox702'){giftTarget57='';donationTab57='in';donationMenu();return true}
+ if(k==='claim2027'){
+  if(activeGame||page!=='donations'||donationTab57!=='in')return true
+  if(profile.presente2027||window.airaCloud.data.profile?.presente2027){toast('Você já recebeu o presente de Ano Novo.');return true}
+  const reward={...profile}
+  if(!A.anoNovo702(reward))return true
+  try{window.airaCloud.save('profile',reward)}catch{toast('Não foi possível salvar o presente. Tente novamente.');return true}
+  profile.wild701=reward.wild701;profile.presente2027=true
+  home();donationMenu();tone(520,.56,false,1450)
+  toast('+6 fragmentos universais • Use em Xunks > Evolução')
+  return true
+ }
  if(k==='players57')players57()
  else if(k==='rankFind57')players57(0,el('term57').value.trim())
  else if(k==='rankPage57')players57(Math.max(0,rankStart57+Number(v)*50),term57)

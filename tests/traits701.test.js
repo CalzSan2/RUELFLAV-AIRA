@@ -51,6 +51,19 @@ check(6,(s,a,b,c,d,step)=>{
  assert(b.snTrapUntil>s.t&&b.snNoDodgeUntil>s.t)
  step(1,[{},{dodge:true}]);assert(!b.dash&&b.snTrapUntil>s.t&&!b.snFlightUntil)
 })
+check(7,(s,a,b)=>{
+ a.hp=8000;A.hit(s,b,a,100,{form702:1});A.hit(s,b,a,100,{form702:0})
+ assert(a.hp===8380&&b.snNoDodgeUntil>s.t)
+})
+check(8,(s,a,b,c,d)=>{
+ for(const form702 of [0,0,2])A.hit(s,b,a,100,{form702})
+ assert.equal(d.hp,d.max);A.hit(s,b,a,100,{form702:3})
+ assert(c.armor67===650&&d.hp<d.max)
+})
+check(11,(s,a,b)=>{
+ a.dodge=3;A.hit(s,b,a,100,{form702:1});assert(a.dodge)
+ A.hit(s,b,a,100,{form702:0});assert(a.haste&&b.x>1&&!a.dodge)
+})
 check(9,(s,a,b)=>{
  b.x=6;A.buildDoors(s,a);assert.equal(s.doors.length,3)
  A.evoDodge701(s,a);assert(a.x>0&&a.guard>0);assert.equal(s.doors.length,2)
@@ -153,6 +166,14 @@ check(37,(s,a,b)=>{
 check(38,(s,a,b)=>{
  a.fix=1;const q={iris611:1};A.evoRicochet701(s,a,q,b);assert.equal(a.fix,1)
  q.reflected701=true;b.hidden=true;A.evoRicochet701(s,a,q,b);assert.equal(a.fix,2);assert(!b.hidden&&b.revealUntil>s.t)
+})
+check(39,(s,a,b,c,d,step)=>{
+ c.hp=8000
+ for(let i=0;i<2;i++){A.fireBasic(s,a);step(14)}
+ assert.equal(a.doses702,2)
+ A.fireBasic(s,a);assert.equal(a.doses702,0);assert(s.shots.at(-1).ticket.heavy)
+ const f=a.fix;step(14);assert(a.fix>f);assert.equal(c.hp,8520)
+ A.proteinCast702(s,a,true,true);assert.equal(c.armor67,1400);assert.equal(a.armor67,1400)
 })
 assert.equal(verified.size,A.heroes.filter(h=>A.playableHero(h.id)).length)
 console.log('OK • '+verified.size+' especialidades com ativação e renascimento')

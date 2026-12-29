@@ -1,7 +1,64 @@
 'use strict'
 // A contagem pertence à conta e ao Xunk. A forma original continua disponível.
+// Família Napolitana. O ID é permanente para não deslocar os itens já salvos.
+A.proteinId=39
+A.heroes.push({id:39,name:'Protein',rarity:3,role:'Suporte',hp:6400,speed:5.45,damage:850,delay:.46,range:10,count:1,attack:'Colherada',superName:'Bate o Pote',special:'Bate a tampa no chão. Aliados a até 5 m e Protein recebem 950 de armadura por 4 s. A onda causa 1150 de dano e empurra os rivais.',price:2200,color:'#5bffbf',coat:'#132648',superColor:'#74fadb',skin:'Framboesa',bio:'Irmão de Jey e Wey, este frasco de creatina treina com uma colher dosadora. Quando os irmãos discutem, ele dá uma batida na tampa e separa a briga.'})
+A.basicInfo[39]='Lança uma dose de 850 de dano. Após dois acertos em rivais, a próxima dose causa 1450 de dano e empurra o alvo. A sequência expira após 5 s sem acerto.'
+A.superInfo[39]=A.heroes[39].special
+A.titles[39]='Peso pesado'
+A.collections[39]=[]
+A.wakes[39]=['Série máxima','O raio sobe para 7 m, a armadura para 1400 e a onda também acelera aliados por 3 s.']
+A.gear56[39]=['Dosador duplo','Próximo ataque básico em até 8 s • Reforça a próxima colherada e aumenta o alcance em 30%.',()=>{}]
+A.basicGear65[39]=['Reforça a próxima colherada e aumenta o alcance em 30%.',{scoop702:true,range:1.3}]
+A.proteinTones702=['#64ffbe','#ff5882','#ffd25c','#4fe6ff','#ff56d6','#eb4555']
+const beforeProtein702=A.looks
+A.looks=id=>id!==39?beforeProtein702(id):['Original','Framboesa','Peso de Ouro','Fossa Abissal','DJ Neon','Ronin Carmesim'].map((name,i)=>({name,id,i,key:(i?'pote'+i:'base')+':39',price:[0,700,1550,1150,1950,2800][i],color:A.proteinTones702[i],tier:['Original','Rara','Épica','Épica','Mítica','Lendária'][i]}))
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id))
+A.proteinCast702=(s,p,power,boost=false,gear=false)=>{
+ const tint=A.proteinTones702[p.skin]||A.proteinTones702[0]
+ if(!power){
+  const charged=p.doseUntil702>s.t&&p.doses702>=2,heavy=!!(gear||charged)
+  if(charged)p.doses702=0
+  const speed=heavy?22:19
+  s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:speed*Math.cos(p.angle),vz:speed*Math.sin(p.angle),r:heavy?.38:.235,life:10/speed,damage:(heavy?1450:850)*(A.survival(s.mode)?.56:1),color:tint,ticket:{dose702:true,heavy},life702:p.deaths,...A.shvSourceFields(p)})
+  return true
+ }
+ const r=boost?7:5
+ A.fx(s,p,tint,r)
+ for(const v of s.players){
+  if(v.bench||v.dead||v.bag||v.flight||A.dist(p,v)>r||v!==p&&!A.clear(s,p,v))continue
+  if(v.team===p.team){
+   v.armor67=Math.max(v.armorUntil>s.t?v.armor67||0:0,boost?1400:950)
+   v.armorUntil=Math.max(v.armorUntil||0,s.t+4)
+   if(boost)v.haste=Math.max(v.haste||0,3)
+   A.fx(s,v,tint,1.55)
+  }else{
+   const before=v.hp
+   A.hit(s,v,p,1150*(A.survival(s.mode)?.56:1))
+   if(v.hp<before&&!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),2.4)
+  }
+ }
+ return true
+}
+A.doseHit702=(s,p,v,b)=>{
+ if(!s.players.includes(v))return
+ if(b.ticket.heavy){
+  if(!v.dead)A.push(s,v,Math.atan2(b.vz,b.vx),1.55)
+  A.fx(s,v,b.color,1.7)
+ }else if(p.hero===39&&!p.dead&&b.life702===p.deaths&&!p.shvActor){
+  p.doses702=p.doseUntil702>s.t?Math.min(2,(p.doses702||0)+1):1
+  p.doseUntil702=s.t+5
+  if(p.doses702===2)A.fx(s,p,b.color,1.5)
+ }
+}
 A.evoPrice=5000
 A.evoLimit=6
+A.anoNovo702=p=>{
+ if(p.presente2027)return false
+ p.wild701=(Number.isSafeInteger(p.wild701)?p.wild701:0)+6
+ p.presente2027=true
+ return true
+}
 // Só o treino em equipe lê a preferência temporária enviada com a vaga.
 A.trialForm701=(rules,m)=>rules?.teamPractice&&!rules.ranked&&typeof m.trial701==='boolean'&&A.traits701[m.hero]?m.trial701:m.evolved===true
 A.evoCount=(p,id)=>Math.min(6,Math.max(0,Math.floor(Number(p.fragments701?.[id])||0)))
@@ -99,7 +156,8 @@ A.evoForms=[
  null,
  ['Leão das Estrelas','flame','#ffdc85','fork','sky'],
  ['Arquivo de Almas','horn','#b3a4ff','drain','reset'],
- ['Rainha Boreal','plume','#ff99e7','prism','squad']
+ ['Rainha Boreal','plume','#ff99e7','prism','squad'],
+ ['Colosso de Titânio','tower','#70ffe0','slam','refuge']
 ]
 A.evoBasics={
  wing:'Dois raios laterais cruzam a mira e ricocheteiam nas paredes.',

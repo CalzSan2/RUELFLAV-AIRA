@@ -1,5 +1,5 @@
 'use strict'
-let ac,mixer,beat=0,songIndex=1,nextNote=0,playing=true,shuffle=false
+let ac,mixer,beat=0,songIndex=27,nextNote=0,playing=true,shuffle=false
 // Nome, andamento, tônica MIDI, motivo A, motivo B, baixos, sintetizador, bateria.
 const songs=[
  ['Tema de Aira',128,57,'0479a97403764074','9753475204731242','0654',0,1],
@@ -31,6 +31,35 @@ songs.push(
  ['Forja de Brasa',158,46,'0010.0305653.120','7a87.7543230.050','0634',2,3],
  ['Pulso de Bita',144,51,'4.607.09a.7.420.','a7.976.3420.7.02','0235',1,2],
  ['Ruído de VHS',169,45,'07.27.a40.17.9.5','c0.a40.74.1a70.9','0652',2,3])
+const score702=['ilha','pulso','neon','farol']
+songs.push(['Ilha do Amanhã',120],['Pulso da Fronteira',140],['Cidade Neon',128],['Farol dos Ventos',100])
+let player702,loaded702=-1,blocked702=false,oldScene702=null
+const pair702=[[27,30],[28,29]],slot702=[0,0]
+function syncScore702(){
+ if(settings.score702===false)return
+ const scene=Number(!!activeGame)
+ if(oldScene702!==null&&oldScene702!==scene)slot702[oldScene702]^=1
+ oldScene702=scene
+ songIndex=pair702[scene][slot702[scene]]
+}
+function stepScore702(muted){
+ const m=player702
+ if(!m)return
+ if(muted){m.pause();m.volume=0;return}
+ if(loaded702!==songIndex){
+  if(m.volume>.025&&!m.paused){m.volume*=.71;return}
+  m.pause();m.volume=0;loaded702=songIndex;blocked702=false
+  if(songIndex<27)return
+  m.src='assets/trilha702/'+score702[songIndex-27]+'.mp3'
+ }
+ if(songIndex<27)return
+ if(m.paused&&!blocked702){
+  blocked702=true
+  m.play().then(()=>{blocked702=false}).catch(()=>{})
+ }
+ const target=Math.min(1,settings.music*.008)
+ m.volume+=.18*(target-m.volume)
+}
 function voice(t,hz,len,volume,wave,end=hz,output=mixer){
  if(!ac||!output||!volume)return
  const o=ac.createOscillator(),g=ac.createGain()
@@ -71,24 +100,42 @@ function playStep(t){
 function chooseSong(n,restart=true){
  let next=(n+songs.length)%songs.length
  while(!songUnlocked(next))next=(next+(n<songIndex?-1:1)+songs.length)%songs.length
+ settings.score702=false
  songIndex=next;settings.song=songIndex;A.save('options',settings)
- if(restart){beat=0;nextNote=ac?.currentTime||0;playing=true}
+ if(restart){beat=0;nextNote=ac?.currentTime||0;playing=true;if(loaded702===next&&next>=27)player702.currentTime=0}
  if(page==='jukebox')jukebox()
 }
-document.addEventListener('pointerdown',()=>{
- if(!ac&&window.AudioContext){
-   ac=new AudioContext();mixer=ac.createGain();mixer.connect(ac.destination);songIndex=songs[settings.song]&&songUnlocked(settings.song)?settings.song:1
+function startScore702(){
+ if(!player702){
+   player702=new Audio();player702.volume=0
+   if(settings.score702===false&&songs[settings.song]&&songUnlocked(settings.song))songIndex=+settings.song
+   player702.onended=()=>{
+    if(settings.score702!==false){
+     slot702[oldScene702]^=1;syncScore702()
+     if(page==='jukebox')jukebox()
+    }else chooseSong(shuffle?Math.floor(Math.random()*songs.length):songIndex+1)
+   }
+   player702.onerror=()=>{blocked702=true}
+   if(window.AudioContext){ac=new AudioContext();mixer=ac.createGain();mixer.connect(ac.destination)}
    setInterval(()=>{
-     const muted=!!document.querySelector("#tvBox")||document.hidden||!playing||!settings.music
-     mixer.gain.setTargetAtTime(muted?0:settings.music*.009,ac.currentTime,.04)
-     if(muted||ac.state!=='running')return
+     const muted=!!document.querySelector('#tvBox')||document.hidden||!playing||!settings.music
+     syncScore702();stepScore702(muted)
+     if(!ac)return
+     mixer.gain.setTargetAtTime(muted||songIndex>=27?0:settings.music*.009,ac.currentTime,.04)
+     if(muted||ac.state!=='running'||songIndex>=27||!player702.paused)return
      nextNote=Math.max(ac.currentTime,nextNote)
-     while(nextNote<ac.currentTime+.12)nextNote+=playStep(nextNote)
+     while(nextNote<ac.currentTime+.12&&songIndex<27)nextNote+=playStep(nextNote)
    },45)
  }
  if(ac?.state==='suspended')ac.resume()
-},{passive:true})
+ blocked702=false;syncScore702();stepScore702(!playing||!settings.music||document.hidden||!!document.querySelector('#tvBox'))
+}
+document.addEventListener('pointerdown',startScore702,{passive:true})
+document.addEventListener('keydown',e=>{if(!e.repeat&&!player702)startScore702()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)player702?.pause();else blocked702=false})
 function jukebox(){
- panel('jukebox','Rádio Aira','<div class="playerBar"><div><small>TOCANDO • '+songs[songIndex][1]+' BPM</small><h2>'+songs[songIndex][0]+'</h2></div>'+button('skip:-1','◀')+button('musicPause',playing?'Pausa':'Ouvir','btn hot')+button('skip:1','▶')+button('shuffle',shuffle?'Aleatório ✓':'Aleatório')+'</div><div class="line">Música <input type="range" data-set="music" value="'+settings.music+'"><output>'+settings.music+'</output></div><div class="listMusic">'+songs.map(([name],i)=>button(songUnlocked(i)?'track:'+i:'extras','<span>'+String(i+1).padStart(2,'0')+'</span> '+name+(songUnlocked(i)?'':' • Loja'),active(songIndex===i,'tab'))).join('')+'</div>')
+ const auto=settings.score702!==false
+ const list=songs.map(([name],i)=>button(songUnlocked(i)?'track:'+i:'extras','<span>'+String(i+1).padStart(2,'0')+'</span> '+name+(songUnlocked(i)?'':' • Loja'),active(songIndex===i,'tab')))
+ panel('jukebox','Rádio Aira','<div class="playerBar"><div><small>'+(playing?'TOCANDO':'PAUSA')+' • '+(auto?'AUTOMÁTICO':songIndex>=27?'TRILHA ORIGINAL':'RETRÔ')+'</small><h2>'+songs[songIndex][0]+'</h2></div>'+button('skip:-1','◀')+button('musicPause',playing?'Pausa':'Ouvir','btn hot')+button('skip:1','▶')+button('shuffle',shuffle?'Aleatório ✓':'Aleatório')+'</div><div class="line">Música <input type="range" data-set="music" value="'+settings.music+'"><output>'+settings.music+'</output>'+button('score702',auto?'✓ Trilha automática':'Trilha automática',active(auto,'tab'))+'</div><small>TRILHA ORIGINAL　 •　 Alterna entre lobby e combate</small><div class="listMusic score702">'+list.slice(27).join('')+'</div><small>COLEÇÃO RETRÔ</small><div class="listMusic">'+list.slice(0,27).join('')+'</div>')
 }
 

@@ -1,6 +1,6 @@
 'use strict'
 A.spawn=(s,p)=>{
- p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}
+ p.doses702=p.doseUntil702=0;p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}
  p.remoteTarget=null;p.charging=false;p.snCycle=0;p.snLast=null;p.snBlackFire=false;Object.assign(p,{snForm:null,snFormUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snStored:[],snAbsorbHits:0,snAbsorbUntil:0,snAbsorbReady:false,snGhostUntil:0,snFlightUntil:0,snJimmyUntil:0,snSticky:[],snTrapUntil:0,snLavaEscapeUntil:0,snAttackLock:0,snNoDodgeUntil:0,snBlindUntil:0,snLastDmg:0,snGroghReady:false});
  let x=p.team?12.4:-12.4,z=[0,-5.8,5.8][p.id>>1]||0
  if(s.mode===1){x=[-12.5,12.5,-8,8,-8,8][p.id];z=[0,0,7,7,-7,-7][p.id]}

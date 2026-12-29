@@ -46,7 +46,7 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
 {
  // TOL never enters a current match; old selected profiles switch to Finn,
  // historical skin/gear ownership and recorded results stay untouched.
- assert.equal(A.heroes.length,39);assert.equal(A.rosterHeroes().length,37);assert.equal(A.rosterHeroes().filter(h=>A.playableHero(h.id)).length,34);
+ assert.equal(A.heroes.length,40);assert.equal(A.rosterHeroes().length,38);assert.equal(A.rosterHeroes().filter(h=>A.playableHero(h.id)).length,38);
  assert(A.isRetiredHero(35));assert(!A.isMaintenanceHero(35));assert(!A.playableHero(35));assert.equal(A.heroes[35].id,35);
  const profile=A.profile();profile.hero=35;profile.items.push('hero:35','tol5:35','gear:35','gange:35');
  profile.skins[35]=5;profile.training[35]={level:8,mastery:137,talent:1};profile.log.push({hero:35,result:'Vitória'});
@@ -91,6 +91,6 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
   A.actionPower(s,p,{gear:true});assert.equal(p.hp,health);assert.equal(v.hp,vhp);assert(!s.shots.length&&!s.drops.length&&!s.storms.length);
   assert(p.gearReady65>s.t);A.fireBasic(s,p,{a:0,distance:Math.min(6,h.range)});assert.equal(p.gearReady65,0);assert(Number.isFinite(p.cd));
  }
- assert.equal(A.basicGear65.length,39);assert.equal(A.gear56.length,39);assert.equal(A.wakes.length,39);
+ assert.equal(A.basicGear65.length,40);assert.equal(A.gear56.length,40);assert.equal(A.wakes.length,40);
 }
 console.log('TOL + SHV: all playable copied basics, Dentão, Zíper, CD, Valdete, Gente Boa, SHV, retired TOL blocked everywhere, historical glue replay, 36 legacy gear IDs: OK.');

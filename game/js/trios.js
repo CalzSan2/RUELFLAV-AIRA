@@ -6,7 +6,7 @@ A.trios=Object.freeze([
  {key:'oficina',name:'Oficina de Órion',theme:'Circuitos, ferramentas e máquinas',color:'#53d9db',members:[1,13,22],next:[]},
  {key:'frequencia',name:'Frequência Invertida',theme:'Sinal, terminais e circuitos irmãos',color:'#bb91ff',members:[23,24,34],next:[]},
  {key:'numerais',name:'Os Numerais',theme:'Irmãos e símbolos numéricos',color:'#84c6ff',members:[20,21],next:['Um terceiro Xunk inspirado em um número']},
- {key:'napolitano',name:'Família Napolitana',theme:'Misturas, bebidas e laços de família',color:'#ffa2cd',members:[17,18],next:['Um integrante da família de bebidas']},
+ {key:'napolitano',name:'Família Napolitana',theme:'Misturas, bebidas e laços de família',color:'#ffa2cd',members:[17,18,39],next:[]},
  {key:'atelie',name:'Ateliê das Ilhas',theme:'Desenho e pintura',color:'#fce085',members:[6],next:['Um Xunk pincel','Um Xunk de material artístico']},
  {key:'costura',name:'Costura Encantada',theme:'Linhas, tecidos e costura',color:'#f4b6ff',members:[27],next:['Um Xunk de tecido','Um Xunk de carretel ou linha']},
  {key:'forja',name:'Forja Solar',theme:'Fogo, brasas e raios solares',color:'#ff7656',members:[3,5,19],next:[]},
@@ -19,7 +19,7 @@ A.trios=Object.freeze([
  {key:'musica',name:'Ritmo da Arena',theme:'Música, instrumentos e batidas',color:'#ee81bc',members:[28],next:['Um Xunk de cordas','Um Xunk de sopro ou teclado']}
 ].map(t=>Object.freeze({...t,members:Object.freeze(t.members),next:Object.freeze(t.next)})));
 A.trioOf=id=>A.trios.find(t=>t.members.includes(id))||null;
-A.trioLinks={15:'Irmão de SHV, do trio Frequência Invertida.',34:'Irmão de VHS, que pertence ao Trio Clássico.'};
+A.trioLinks={17:'Irmão de Jey e Protein.',18:'Irmão de Wey e Protein.',39:'Irmão de Jey e Wey.',15:'Irmão de SHV, do trio Frequência Invertida.',34:'Irmão de VHS, que pertence ao Trio Clássico.'};
 A.trioSummary=()=>({groups:A.trios.length,complete:A.trios.filter(t=>t.members.filter(id=>A.heroes[id]).length===3).length,missing:A.trios.reduce((n,t)=>n+3-t.members.filter(id=>A.heroes[id]).length,0),members:A.trios.flatMap(t=>t.members).filter(id=>A.heroes[id]).length});
 function triosMenu(){
  const stats=A.trioSummary(),profileState=typeof profile==='undefined'?null:profile;

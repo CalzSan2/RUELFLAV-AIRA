@@ -42,7 +42,7 @@ function launchOffline(){
 }
 function extraAction(k,v){
  const n=Number(v)
- if(['brush','undo','clearMap','copyMap','useMap','readMap'].includes(k))return doMap(k,v)
+ if(['brush','undo','mirror702','sample702','redo702','clearMap','copyMap','useMap','readMap'].includes(k))return doMap(k,v)
  if(k==='build'){if(!A.canSeeXunk(profile,n))return toast('Xunk exclusivo de pacote da loja');trainingId=n;return training()}
  if(['talent','gadget','upgrade'].includes(k)){
    if(k==='upgrade')A.upgrade(profile,trainingId)
@@ -53,9 +53,10 @@ function extraAction(k,v){
  if(k==='ranking'){
    return selectRanked(!ranked)
  }
+ if(k==='score702'){settings.score702=true;playing=true;shuffle=false;A.save('options',settings);syncScore702();return jukebox()}
  if(k==='track')return chooseSong(n)
  if(k==='skip')return chooseSong(songIndex+n)
- if(k==='shuffle'){shuffle=!shuffle;return jukebox()}
+ if(k==='shuffle'){settings.score702=false;A.save('options',settings);shuffle=!shuffle;return jukebox()}
  if(k==='musicPause'){playing=!playing;return jukebox()}
  if(k==='rule'){rules[v]=!rules[v];return networkMenu()}
  return networkAction(k,v)

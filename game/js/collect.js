@@ -4,7 +4,7 @@ const albums=[
  ['Forja digital','Forja de Brasa','Pulso de Bita','Ruído de VHS']
 ]
 const entries=['Clássica','Queda celeste','Giro orbital','Portal arcano']
-function songUnlocked(i){return i<21||has('album:'+Math.floor((i-21)/3))}
+function songUnlocked(i){return i>=27||i<21||has('album:'+Math.floor((i-21)/3))}
 function extras(){
  const entry=profile.entry||0
  const music=albums.map(([title,...list],i)=>'<div class="row"><div><h3>'+title+'</h3><small>'+list.join(' • ')+'</small></div>'+ (has('album:'+i)?button('track:'+(21+i*3),'Ouvir'):button('album:'+i,icon('coin')+' 450','btn hot'))+'</div>').join('')

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{createEngine}=require('../battle-engine'),{A}=createEngine();
 const make=(map=13)=>{const s=A.create(2,map,[{hero:27},{hero:28}],true);s.players.forEach(p=>{p.spawnShield=0;p.shield=0});return s};
-assert.equal(A.heroes.length,39);assert.equal(A.heroes[27].name,'Zíper');assert.equal(A.heroes[28].name,'Batuque');
+assert.equal(A.heroes.length,40);assert.equal(A.heroes[27].name,'Zíper');assert.equal(A.heroes[28].name,'Batuque');
 {
  const s=make(),p=s.players[0],v=s.players[1];Object.assign(p,{x:-5,z:0,angle:0});Object.assign(v,{x:0,z:0});s.walls=[];
  A.sinalCast(s,p,27,false,{});const b=s.shots[0];const initial=v.hp;

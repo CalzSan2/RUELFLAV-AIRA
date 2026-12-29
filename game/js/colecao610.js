@@ -11,7 +11,7 @@ const gallery610=(()=>{
   const col=tint||A.colors[A.heroes[id].rarity]||tones.Rara
   const [zoom,lift,shift=0]=framing[id]||[1.46,0]
   const alt=esc25(A.heroes[id].name)
-  const view=!evolved&&!skin&&framing[id]&&id!==A.secretHeroId?'<img class="rig610" data-rig="'+id+'" alt="'+alt+'" src="assets/retratos610/'+id+'.webp">':'<canvas data-art="'+id+'" data-skin="'+skin+'" data-illustrated '+(evolved?'data-evo701 ':'')+'aria-label="'+alt+'"></canvas>'
+  const view=!evolved&&!skin&&!A.trioLivre702.includes(id)&&framing[id]&&id!==A.secretHeroId?'<img class="rig610" data-rig="'+id+'" alt="'+alt+'" src="assets/retratos610/'+id+'.webp">':'<canvas data-art="'+id+'" data-skin="'+skin+'" data-illustrated '+(evolved?'data-evo701 ':'')+'aria-label="'+alt+'"></canvas>'
   return '<div class="art610" style="--tint:'+col+';--zoom:'+zoom+';--lift:'+lift+'%;--shift:'+shift+'%">'+view+'</div>'
  }
  function draw(c,id,skin=0){

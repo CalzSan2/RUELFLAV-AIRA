@@ -11,80 +11,31 @@ const academy60=(()=>{
  ['.nav [data-do="shop"]','Loja pessoal','Resgate o presente diário. Compre Xunks, skins e pacotes com moedas ou Vandais. As ofertas mudam à meia-noite de Brasília.'],
  ['[data-do="missions"]','Missões','Veja o objetivo de cada missão e resgate os prêmios. As bolinhas vermelhas contam quantas recompensas estão prontas.'],
  ['[data-do="pass"]','Passe Aira','Ganhe XP para avançar pelos patamares. Abra os baús RVM e resgate a trilha grátis. A trilha premium exige Vandais. Confira o tempo restante.'],
- ['.feature56','História e eventos','Use as setas para alternar entre História e os eventos disponíveis. '+(A.ecosOpen()?'No Ecos do Núcleo, vença três vezes em cada uma das quatro etapas antes da terceira derrota.':'Em Ruínas, fuja da névoa e fique na área segura.')],
+ ['.feature56','História e eventos','Use as setas para alternar entre História e os eventos disponíveis. Confira a duração e as recompensas de cada desafio.'],
  ['[data-do="team"]','Equipe e amigos','Abra Equipe para criar ou entrar em uma sala com código. Convide em Amigos pelo ID AIRA. Escolha seu Xunk e confirme Pronto antes da partida.'],
- ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Em Doações, envie presentes. A Central reúne o ranking e outras atividades.'],
+ ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Na Caixa de entrada você recebe presentes e pode fazer doações. A Central reúne o ranking e outras atividades.'],
  ['[data-do="settings"]','Controles e ajuda','Ajuste gráficos, áudio e teclas. Em Ajuda, você pode repetir este treino. Consulte Notícias para acompanhar novidades.'],
  ['[data-do="modes"]','Modos de jogo','Selecione um modo e leia o objetivo. No Mata-Mata, espere a rodada acabar se cair. Na Ranqueada há sorteio, banimentos e uma série melhor de três.'],
  ['.connection','Onde jogar','Use Offline para treinar com bots ou Online para enfrentar outros jogadores. Em partidas valendo, Esc não abandona a equipe.'],
  ['[data-do="play"]','Tudo pronto!','Escolha seu modo e clique em Jogar quando quiser começar. Você já pode explorar o lobby.']
  ]
- const chapters=['Loja e moedas','Xunks e evolução','Elenco clássico','Passe e baús','Partidas e equipe']
+ const chapters=['Trocas','Heroicos','Evolução','Baús','Treino']
  const course=[
- ['Entre na loja','Procure Loja na lateral do lobby. A página Destaques reúne seu presente e a seleção do dia.','Loja','Vestiário'],
- ['Presente diário','Em Destaques, procure Presente diário e use Resgatar grátis. A renovação acontece à meia-noite de Brasília.','Destaques','Pacotes'],
- ['Encontre a troca','Na barra da loja, escolha Moedas e XP. Você verá o saldo disponível e os pacotes.','Moedas e XP','Estilo'],
- ['Leia o preço','A parte de cima do cartão informa o que você recebe. O botão indica o que você paga. Para obter Vandais, qual preço deve procurar?','XP','Vandais'],
- ['Converta XP em Vandais','Escolha um pacote abaixo e toque no preço. Você está usando um saldo de treino.','xp'],
- ['Confira o saldo','O XP disponível diminui, mas seu nível e o avanço no passe permanecem iguais. Qual saldo diminuiu?','XP disponível','XP do passe'],
- ['Troque por moedas','Os outros cartões vendem moedas em troca de Vandais. Teste uma segunda compra com um novo saldo de treino.','coins'],
- ['Ofertas pessoais','Duas contas podem ver skins diferentes no mesmo dia. O relógio da vitrine indica quando os itens mudam.','Ver relógio','Criar nova conta'],
- ['Confira antes de comprar','Comprar uma skin avulsa não libera o personagem. Veja se o Xunk aparece na sua coleção antes de escolher a roupa.','Conferir Xunks','Comprar às cegas'],
- ['Pacotes','Abra Pacotes para comparar os itens restantes de um conjunto. Confira o preço e o símbolo da moeda no botão antes de gastar.','Pacotes','Perfil'],
-
- ['Seu primeiro Xunk','Finn começa desbloqueado. Em Xunks, toque no retrato para ler sobre o ataque e o Super antes de selecionar.','hero',0],
- ['Leia a função','O papel do Xunk ajuda a escolher a distância de combate. Com Hub Hub, aproxime-se para acertar portas de plástico.','hero',9],
- ['Ataque por cima','Com Grol, aponte para onde o inimigo vai estar. O lápis cai depois da mira. Experimente atacar por cima de um obstáculo.','hero',6],
- ['Voe com Kel','Passe sobre os alvos durante o voo para soltar ovos. Planeje onde vai aterrissar quando a imunidade acabar.','hero',10],
- ['Controle de caminho','Use o Super de Wey para deixar um rastro no caminho dos rivais e fechar uma passagem estreita.','hero',17],
- ['Alterne o alcance','Use a tecla de forma com Jone Pikes para trocar de alcance. Aproxime-se quando o rival estiver com pouca vida.','hero',7],
- ['Quatro elementos','Ktrak muda entre água, terra, fogo e ar. Veja a forma atual e a próxima no painel de comandos.','hero',8],
- ['Escolha a hora de correr','Com Laranja Player, preserve a velocidade para perseguir o alvo ou voltar para a cobertura.','hero',11],
- ['Evolução','Entre em Xunks, abra a ficha do personagem e procure Evolução. Compare o custo e o atributo que vai subir antes de confirmar.','Ficha do Xunk','Amigos'],
- ['Vista uma skin','Abra o Vestiário, escolha um Xunk desbloqueado e compare os visuais. Use Equipar em um que você já possui.','Vestiário','Missões'],
-
- ['Elenco clássico','Conheça os Xunks disponíveis em AIRA. Qual menu mostra o elenco?','Xunks','Passe'],
- ['Primeiras escolhas','Toque nos retratos para comparar ataques e Supers.','sn',0],
- ['Funções em equipe','Toque nos retratos para comparar ataques e Supers.','sn',3],
- ['Hora de avançar','Toque nos retratos para comparar ataques e Supers.','sn',6],
- ['Preparação do Super','Toque nos retratos para comparar ataques e Supers.','sn',9],
- ['Vitória em dupla','Toque nos retratos para comparar ataques e Supers.','sn',12],
- ['Escolha o terreno','Toque nos retratos para comparar ataques e Supers.','sn',15],
- ['Controle de área','Toque nos retratos para comparar ataques e Supers.','sn',18],
- ['Alcance dos golpes','Toque nos retratos para comparar ataques e Supers.','sn',21],
- ['Último trio','Veja os poderes de CD, Valdete e Gente Boa.','sn',24],
-
- ['Missões do dia','Procure o objetivo, acompanhe a contagem e resgate o prêmio ao concluir. A bolinha vermelha indica pendências.','Missões','Configurações'],
- ['Mais conquistas','Consulte seu perfil e veja quais metas de longo prazo estão perto da conclusão.','Perfil','Loja'],
- ['Patamares do passe','São 90 patamares de 900 XP. Se você já tem 800 XP no primeiro, quanto falta para liberar o próximo?','100 XP','900 XP'],
- ['Duas trilhas','A trilha grátis pode ser resgatada sem comprar o premium. A compra com Vandais libera a trilha premium da temporada.','Trilha grátis','Somente premium'],
- ['Virada de temporada','O passe dura 30 dias e o relógio é compartilhado por todas as contas. Resgate as recompensas antes da virada.','30 dias','30 partidas'],
- ['Baú RVM','No passe, escolha um patamar liberado e toque no baú. O conteúdo fica em segredo até a abertura.','Patamar liberado','Patamar bloqueado'],
- ['Use o selo','Cada baú recebe um selo. Ele garante um avanço sem risco de abertura. Teste no baú de treino.','seal'],
- ['Arrisque um estágio','Na tentativa normal, o baú pode avançar ou abrir imediatamente. Se quiser garantir o último avanço, guarde o selo até o estágio 9.','Guardar o selo','Usar dois selos'],
- ['Abra o baú','O estágio 10 é o máximo. Abra o exemplo para revelar os prêmios. O treino não adiciona itens à conta.','demo'],
- ['Skin de recompensa','Se surgir uma skin, confira o personagem e a raridade. Procure a peça no Vestiário quando o Xunk estiver disponível.','Vestiário','Ranking'],
-
- ['Sorteio de arena','Quando o mapa aparecer, procure seu número dourado. Compare sua saída com a dos rivais antes do início.','Número dourado','Número vermelho'],
- ['Painel da partida','Observe a barra superior para ver o placar e o tempo. O histórico à esquerda identifica quem eliminou quem.','Placar no alto','Placar na loja'],
- ['Minimapa','O quadro no alto à direita ajuda a encontrar a equipe. Inimigos escondidos podem sumir da sua visão.','Minimapa','Histórico de abates'],
- ['Esquiva com direção','Combine a tecla de movimento e Shift para escapar perpendicularmente à trajetória de um disparo.','Movimento + Shift','Emote'],
- ['Pênalti de ataque','Na cobrança, pressione o botão esquerdo, risque para um canto e solte. O goleiro não vê sua escolha antecipadamente.','Riscar e soltar','Segurar Shift'],
- ['Pênalti de defesa','Como goleiro, risque na direção em que quer saltar. Em Modos, abra Esportes para praticar os pênaltis em 3D.','Escolher o canto','Esperar o traço rival'],
- ['Sobrevivência','Em dupla ou trio, proteja o aliado caído e fique perto dele para reanimá-lo. No solo, priorize cobertura.','Ficar perto','Afastar-se'],
- ['Duelo 1x1','Vença seu rival três vezes ou lidere o placar ao fim dos dois minutos.'],
- ['Convite para jogar','Abra Amigos e use o ID AIRA do jogador. Para entrar numa sala, use o código enviado pelo líder da equipe.','Código da sala','ID do clã'],
- ['Antes de dar Pronto','Escolha seu Xunk no lobby, confira o modo e confirme Pronto. Combine os papéis antes da busca.','Pronto','Sair da equipe']
+  ['Converta XP em Vandais','Abra Loja, depois Trocas. Experimente pagar com XP disponível. Seu nível e o passe ficam intactos.','xp','.nav [data-do="shop"]'],
+  ['Três Heroicos livres','Toque num retrato. Use a tecla de forma para trocar o alcance de Jone, o elemento de Ktrak ou a marcha de Laranja.','trio','.nav [data-do="heroes"]'],
+  ['Desperte uma evolução','Abra o cristal na foto de um Xunk. Cada baú RVM tem 10% de chance de dar um fragmento específico. Quantos fragmentos ativam a evolução?','6 fragmentos','.nav [data-do="heroes"]','3 fragmentos'],
+  ['Abra um baú RVM','Cada vitória válida libera um dos cinco baús diários. A contagem reinicia à meia-noite de Brasília. Este exemplo usa o estágio máximo.','demo','.daily701'],
+  ['Teste antes de escolher','Em Treino livre você pode comparar as formas normal e evoluída. O que acontece com os fragmentos ao treinar?','Ficam na conta','[data-do="arenaLab"]','São consumidos']
  ]
  const more=selectors.length-1
- selectors.splice(more,0,...course.map(([title,description],i)=>[['.nav [data-do="shop"]','.nav [data-do="heroes"]','.nav [data-do="shop"]','[data-do="pass"]','[data-do="modes"]'][Math.floor(i/10)],title,description]))
+ selectors.splice(more,0,...course.map(([title,description,,target])=>[target,title,description]))
  function demo64(i){
   const row=course[i]
   if(!row)return
-  const [, ,kind,value]=row,button=el('next60'),area=document.createElement('section')
+  const [,,kind,,value]=row,button=el('next60'),area=document.createElement('section')
   area.className='lab64';button.closest('footer').before(area)
   const card=root.querySelector('article')
-  card.querySelector('h2').insertAdjacentHTML('beforebegin','<small>'+chapters[Math.floor(i/10)].toUpperCase()+' · '+(i%10+1)+' / 10</small>')
+  card.querySelector('h2').insertAdjacentHTML('beforebegin','<small>'+chapters[i].toUpperCase()+' · '+(i+1)+' / '+course.length+'</small>')
   const finish=msg=>{button.disabled=false;area.querySelector('output').textContent=msg;place()}
   button.disabled=true
   area.innerHTML='<div></div><output aria-live="polite"></output>'
@@ -92,32 +43,29 @@ const academy60=(()=>{
   function add(label,act){
    const b=document.createElement('button');b.type='button';b.innerHTML=label;b.onclick=()=>act(b);wrap.append(b)
   }
-  if(kind==='xp'||kind==='coins'){
+  if(kind==='xp'){
    const xp=kind==='xp',currency=xp?'XP':'Vandais',items=A.offers.filter(([k,,c])=>k.startsWith(xp?'gems:':'coins:')&&c===(xp?'xp':'gems')).sort((a,b)=>a[1]-b[1]).slice(0,2)
    const trial=A.profile(),amount=items.at(-1)[1]
    Object.assign(trial,{xp:xp?amount:0,gems:xp?0:amount,coins:0,spentXP:0})
-   wrap.innerHTML='<small>LOJA › MOEDAS E XP · SIMULAÇÃO</small><b>Saldo de treino • '+amount+' '+currency+'</b>'
+   wrap.innerHTML='<small>LOJA › TROCAS · SIMULAÇÃO</small><b>Saldo de treino • '+amount+' '+currency+'</b>'
    for(const [key,cost] of items)add('Receba '+A.item(key)+'<strong> Pagar '+cost+' '+currency+'</strong>',()=>{
     A.change(trial,'buy',key)
     wrap.querySelectorAll('button').forEach(b=>b.disabled=true)
     wrap.querySelector('b').textContent='Restam '+(xp?A.availableXP(trial):trial.gems)+' '+currency
     finish('Você recebeu '+A.item(key)+' no treino.')
    })
-  }else if(kind==='sn'||kind==='hero'){
+  }else if(kind==='trio'){
    const show=(id,b)=>{
     const h=A.heroes[id]
     wrap.querySelectorAll('button').forEach(v=>v.classList.toggle('chosen',v===b))
     finish((A.isMaintenanceHero(id)?'Em manutenção • ':'')+h.role+' · '+h.attack+' · Alcance '+h.range+'\nSuper • '+h.superName+'\n'+(A.superInfo[id]||h.special||''))
    }
-   const group=kind==='sn'?[value,value+1,value+2]:[value]
-   if(kind==='sn'){
-    // Keep the existing course indices so saved progress can resume in place.
-    const newcomer=[27,32,30,29,28,34,31,33][value/3]
-    if(newcomer!=null)group.push(newcomer)
+   const group=A.trioLivre702
+   for(const id of group){
+    add('<canvas aria-hidden="true" style="width:52px;height:52px;display:block;margin:auto"></canvas>'+esc25(A.heroes[id].name),b=>show(id,b))
+    portrait(wrap.lastChild.querySelector('canvas'),id,0)
    }
-   for(const id of group.filter(i=>A.heroes[i]&&!A.isSecretHero(i)&&!A.isRetiredHero(i)))add('<img src="'+portraitPath63(id,0)+'" alt="">'+esc25(A.heroes[id].name),b=>show(id,b))
-   if(kind==='hero')show(value,wrap.firstChild)
-   else area.querySelector('output').textContent='Escolha um dos Xunks.'
+   area.querySelector('output').textContent='Escolha um dos Xunks.'
   }else if(kind==='seal'||kind==='demo'){
    const mock={stage:kind==='seal'?9:10},trial=A.profile()
    wrap.innerHTML='<b>Baú de treino · Estágio '+mock.stage+'</b>'
@@ -140,6 +88,7 @@ const academy60=(()=>{
  const field=()=>stage>0&&stage<firstTour
  function persist(n){
   if(replay)return
+  profile.academyShort702=true
   profile.academy60=n===total?'done':n
   A.save('profile',profile)
  }
@@ -149,7 +98,8 @@ const academy60=(()=>{
   document.body.classList.add('school60')
   el('home').inert=true;el('modal').inert=true
   root.hidden=false
-  const n=again?0:profile.academy60
+  let n=again?0:profile.academy60
+  if(!profile.academyShort702&&Number.isInteger(n)&&n>=25)n=Math.min(30,25+Math.floor((n-25)/10))
   go(Number.isInteger(n)&&n>0&&n<total?n:0)
  }
  function end(){
@@ -213,14 +163,14 @@ const academy60=(()=>{
   }
   root.innerHTML='<div class="spot60"></div><article aria-live="polite"><div class="bar60"><b>ACADEMIA AIRA</b><span>'+(n?('0'+n).slice(-2)+' / '+(total-1):'TREINO INICIAL')+'</span></div><progress value="'+n+'" max="'+(total-1)+'"></progress>'+
   (lesson?'<kbd>'+esc25(lesson[1])+'</kbd><h2>'+esc25(lesson[0])+'</h2><p>'+esc25(lesson[2])+'</p><strong id="coach60"></strong>':
-   '<h2>'+(a?a[1]:'Seu primeiro treino')+'</h2><p>'+(a?a[2]:'75 etapas • Treine com o Finn, explore a loja e compare os Xunks do elenco. A Academia salva o progresso sem gastar seus itens.')+'</p><footer>'+(n>firstTour?'<button id="back60">Voltar</button>':'')+'<button id="next60">'+(!n?'Entrar na arena':n===total-1?'Concluir treino':'Próximo')+' →</button></footer>')+'</article>'
+   '<h2>'+(a?a[1]:'Seu primeiro treino')+'</h2><p>'+(a?a[2]:'30 etapas • Treine com o Finn, explore a loja e compare os Xunks do elenco. A Academia salva o progresso sem gastar seus itens.')+'</p><footer>'+(n>firstTour?'<button id="back60">Voltar</button>':'')+'<button id="next60">'+(!n?'Entrar na arena':n===total-1?'Concluir treino':'Próximo')+' →</button></footer>')+'</article>'
   if(!lesson){
    el('next60').onclick=()=>go(n+1)
    if(el('back60'))el('back60').onclick=()=>go(n-1)
    demo64(n-firstTour-more)
    if(replay&&!n){
     const menu=document.createElement('div');menu.className='jump64';menu.textContent='Revisar um capítulo'
-    chapters.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(firstTour+more+10*i);menu.append(b)})
+    chapters.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>go(firstTour+more+i);menu.append(b)})
     root.querySelector('article').append(menu)
    }
    if(replay){

@@ -39,8 +39,9 @@ function weyRig(a,body,head,skin){
  return {a,body,head,legs,gun}
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
- const o=classicModel701(parent,id,skin,matchStyle)
- return evolved&&A.evoForms[id]?evolveRig701(o,id):o
+ const low=!!(matchStyle||parent===scene||parent.isGroup)
+ const o=id===A.proteinId?proteinRig702(parent,skin,low):A.trioLivre702.includes(id)?heroico702(parent,id,skin,low,evolved):classicModel701(parent,id,skin,matchStyle)
+ return evolved&&A.evoForms[id]?ascensao702(o,id,skin,low):o
 }
 function classicModel701(parent,id,skin,matchStyle){
  const rig=rawModel60(parent,id,skin)

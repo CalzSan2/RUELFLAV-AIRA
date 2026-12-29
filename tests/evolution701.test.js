@@ -43,7 +43,19 @@ assert(A.dailyUnlocked702(actual,0)&&!A.dailyUnlocked702(actual,1))
 A.finish(actual,winning,winning.players[0]);assert.equal(A.dailyWins702(actual),1)
 console.log('OK • baús bloqueados, vitória real, limite, legado e reset de Brasília')
 assert.throws(()=>A.rollDaily(copy,d.day,1,false,midnight))
+const bonus=A.profile()
+bonus.wild701=2
+assert(A.anoNovo702(bonus))
+assert.equal(bonus.wild701,8)
+A.useWild(bonus,11)
+const savedBonus=JSON.parse(JSON.stringify(bonus))
+assert(!A.anoNovo702(savedBonus))
+assert.equal(savedBonus.wild701,7)
+assert.equal(A.evoCount(savedBonus,11),1)
+assert(A.anoNovo702(A.profile()))
 const t=A.profile()
+// Exercita o caso em que só falta um Xunk na coleção.
+for(const id of A.trioLivre702)for(let i=0;i<6;i++)A.addFragment(t,id)
 assert(!A.rollFragment(t,()=>.10))
 assert.equal(A.rollFragment(t,()=>.099999).hero,0)
 assert.equal(A.evoCount(t,0),1)
@@ -97,6 +109,7 @@ for(const h of A.heroes.filter(h=>A.playableHero(h.id))){
 // Baús do passe e do estoque também premiam a mesma conta apenas na abertura.
 const drop=A.rollFragment
 const account=A.profile()
+for(const id of A.trioLivre702)for(let i=0;i<6;i++)A.addFragment(account,id)
 account.passXP=900
 account.ruinChests=1
 let rolls=0

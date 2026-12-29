@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {WebSocketServer,WebSocket}=require('ws');
 const root=path.join(__dirname,'game'), peers=new Map();
 const {createBattleService}=require('./battle-service');
-const mime={'.mp4':'video/mp4','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
+const mime={'.mp3':'audio/mpeg','.mp4':'video/mp4','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,peers:peers.size,version:require('./package.json').version+'-dedicated',activeMatches:battles.active(),maxMatches}));}
@@ -13,10 +13,10 @@ const server=http.createServer((req,res)=>{
  if(file===root||url.pathname.endsWith('/'))file=path.join(file,'index.html');
  if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
  if(file.endsWith(path.sep))file+='index.html';
- fs.stat(file,(err,st)=>{if(err||!st.isFile()){res.writeHead(404);return res.end('Não encontrado');}if(path.extname(file)==='.mp4'){
+ fs.stat(file,(err,st)=>{if(err||!st.isFile()){res.writeHead(404);return res.end('Não encontrado');}if(['.mp4','.mp3'].includes(path.extname(file))){
  const size=st.size,range=req.headers.range
  let start=0,end=size-1
- const headers={'Content-Type':'video/mp4','Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff'}
+ const headers={'Content-Type':mime[path.extname(file)],'Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff'}
  if(range){
   const m=/^bytes=([0-9]*)-([0-9]*)$/.exec(range)
   if(m){start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));if(m[1]&&m[2])end=Math.min(end,Number(m[2]))}

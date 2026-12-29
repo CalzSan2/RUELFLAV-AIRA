@@ -65,7 +65,7 @@ A.landing=(p,u,s=A)=>{
  return {x:A.clamp(p.x+Math.cos(u.a)*d,-s.W+.1,s.W-.1),z:A.clamp(p.z+Math.sin(u.a)*d,-s.H+.1,s.H-.1)}
 }
 function volley(s,p,count,spread,damage,speed,range,power=false,element=null){
- const ticket=power?null:{}
+ const ticket=power?null:{form702:p.form}
  if(p.skin===8&&!s.ranked&&!power){speed*=1.14;range*=1.05}
  for(let j=0;j<count;j++){
    const a=p.angle+(j-(count-1)/2)*spread
@@ -221,7 +221,8 @@ A.fireBasic=(s,p,u={})=>{
    if(mod65)p.gearReady65=0
    p.fix--;const phase67=2-p.fix
    p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
-   if(p.hero===A.irisId){A.irisCast611(s,p,false,false,mod65?.lens611)}
+   if(p.hero===A.proteinId){A.proteinCast702(s,p,false,false,mod65?.scoop702)}
+   else if(p.hero===A.irisId){A.irisCast611(s,p,false,false,mod65?.lens611)}
    else if(p.hero===A.collectorId){A.collectorCast(s,p,false,u,false);}
    else if(p.hero===A.secretHeroId){A.felixCast(s,p,false,u,false);}
    else if(p.hero===A.tolId){A.tolCast(s,p,false,u,false,mod65);}
@@ -257,7 +258,7 @@ A.fireBasic=(s,p,u={})=>{
      s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:p.hero===20?.78:.62,duration:p.hero===20?.78:.62,ticket:{},numeral:(p.hero===20||p.hero===21)?p.hero-14:0,zone:p.hero===21?2:0,color:(p.hero===20||p.hero===21)?(A.looks(p.hero)[p.skin]?.color||h.color):null,r:p.hero===21?2.1:p.hero===20?2.15:1.68,damage:h.damage*(A.survival(s.mode)?.65:1)})
      A.fx(s,p,'#ffba1e',.65)
    }else if(p.hero===9||p.hero===16||(p.hero===7||p.hero===11)&&p.form===0){
-     const style=A.form(p),f=mod65?{...style,range:style.range+(mod65.reach||0),damage:style.damage*(mod65.damage||1)}:style,ticket={}
+     const style=A.form(p),f=mod65?{...style,range:style.range+(mod65.reach||0),damage:style.damage*(mod65.damage||1)}:style,ticket={form702:p.form}
      if(p.hero===11)A.push(s,p,p.angle,1.3)
      if(s.mode===9&&A.dist(p,s.target)<=f.range&&Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>.47&&A.clear(s,p,s.target))A.droneHit(s,p)
      for(const v of A.targets(s,p)){
@@ -378,6 +379,7 @@ function act(s,p,u,dt){
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
+   if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
    if(id===A.irisId){A.irisCast611(s,p,true,boost);return}
    if(id===A.collectorId){A.collectorCast(s,p,true,u,boost);return;}
    if(id===A.secretHeroId){A.felixCast(s,p,true,u,boost);return;}
@@ -460,7 +462,8 @@ A.aimPlan=(s,p,u={},power=false)=>{
   if(id===18&&p.jeyMonsterUntil>s.t)circle(p.x,p.z,3.5);
   if(id===22&&p.remoteTarget!=null){const v=s.players.find(q=>q.id===p.remoteTarget&&!q.dead&&q.deaths===p.remoteDeath);if(v){shapes.length=0;circle(v.x,v.z,1);}}
  }else{
-  if(id===2)circle(p.x,p.z,p.armed?9:6);
+  if(id===A.proteinId)circle(p.x,p.z,p.armed?7:5);
+   if(id===2)circle(p.x,p.z,p.armed?9:6);
   if(id===32)circle(p.x,p.z,p.armed?11:8);
   if(id===16)sector(p.armed?6.4:4.8,Math.acos(.24));
   if(id===28&&!shapes.length)circle(p.x,p.z,p.armed?6:4.8);
@@ -765,7 +768,7 @@ A.step=(s,inputs,dt)=>{
        if(!v.box&&!v.vault&&!v.dead){effect(s,owner,v,'toxin',owner.angle);if(b.boost)effect(s,owner,v,'water',owner.angle)}
        A.fx(s,v,b.color,.8);continue
      }
-     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(owner.evolved&&v.hp<before)A.evoRicochet701(s,owner,b,v);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
+     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(owner.evolved&&v.hp<before)A.evoRicochet701(s,owner,b,v);if(b.ticket?.dose702&&v.hp<before)A.doseHit702(s,owner,v,b);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
      if(v.shield)A.fx(s,b,'#81eaff',.68)
      return false
    }
@@ -1040,6 +1043,7 @@ const snRandom=p=>{const pool=A.snPowers.filter(h=>h.id!==p.snForm&&h.id!==30&&h
 const snNearest=(s,p,r)=>s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.bag&&!v.flight&&A.canSee(p,v)&&A.dist(p,v)<=r&&!(v.snFlightUntil>s.t)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
 function snBorrow(s,p,id,power,u,boost=false,depth=0){
  id=snSafeCopy(id);
+ if(id===A.proteinId)return A.proteinCast702(s,p,power,boost);
  if(id===A.irisId)return A.irisCast611(s,p,power,boost);
  if(id===A.collectorId)return A.collectorCast(s,p,power,u,boost);
  if(id===A.secretHeroId)return A.felixCast(s,p,power,u,boost);

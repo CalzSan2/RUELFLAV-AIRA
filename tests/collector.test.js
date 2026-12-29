@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),{A}=require('../battle-engine').createEngine(),id=A.collectorId;
 assert.equal(id,37);assert.equal(A.heroes[id].rarity,6);assert.equal(A.heroes[id].price,7000);assert.equal(A.offers.find(o=>o[0]==='hero:37')[2],'coins');
-assert(A.playableHero(id));assert(A.botHero(id));assert.deepEqual(Array.from(A.maintenanceHeroes),[7,8,11]);assert(A.isRetiredHero(35));assert(A.isSecretHero(36));
+assert(A.playableHero(id));assert(A.botHero(id));assert.deepEqual(Array.from(A.maintenanceHeroes),[]);assert(A.isRetiredHero(35));assert(A.isSecretHero(36));
 const owner=A.profile();owner.coins=10000;const gems=owner.gems;A.change(owner,'buy','hero:37');assert.equal(owner.coins,3000);assert.equal(owner.gems,gems);A.change(owner,'select',id);
 for(const look of A.looks(id).slice(1)){owner.coins=10000;A.change(owner,'buy',look.key);A.change(owner,'equip',look.key);assert.equal(owner.skins[id],look.i);}
 function make(target=1){

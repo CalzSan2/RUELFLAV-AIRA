@@ -207,7 +207,8 @@ if(!A.pulsoHero){
 
 // SHV — irmão de VHS. Projéteis e cópias reais, sem recursão.
 A.shvId=34;
-A.maintenanceHeroes=Object.freeze([7,8,11]);
+A.trioLivre702=Object.freeze([11,8,7]);
+A.maintenanceHeroes=Object.freeze([]);
 A.isMaintenanceHero=id=>A.maintenanceHeroes.includes(id);
 // IDs are never reused: TOL remains only as a historical record/rig.
 A.retiredHeroes=Object.freeze([35]);

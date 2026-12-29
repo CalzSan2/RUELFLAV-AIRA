@@ -9,10 +9,11 @@ A.traits701=[
  ['Horizonte de eventos','O vórtice do Super absorve até cinco disparos inimigos. Cada um aumenta o dano da implosão em 160.'],
  ['Bateria solar','Cada par de raios que acerta o mesmo rival armazena um sol. Esquive para converter até três sóis em escudo e cura.'],
  ['Armadilha de grafite','Lápis que caem deixam minas por 3 s. Pisar em uma prende o rival por um instante e bloqueia sua esquiva.'],
- null,null,
+ ['Presa dupla','Alterne entre perto e longe e acerte o mesmo rival em 3 s. Você drena 380 PV e bloqueia a esquiva dele por 1 s.'],
+ ['Convergência','Acerte com três elementos diferentes em até 6 s. A combinação cria uma onda de 520 de dano e dá 650 de armadura a aliados próximos.'],
  ['Porta de emergência','Esquive perto da sua barreira para atravessá-la e abrir uma passagem no centro. Os aliados próximos ganham proteção.'],
  ['Resgate aéreo','Sobrevoe um aliado para apagar fogo e veneno e dar 600 de armadura. Ao pousar, você recupera 1 FIX e repele rivais.'],
- null,
+ ['Vácuo de corrida','Acerte em Cruzeiro e, em até 4 s, use Arrancada no mesmo alvo para afastá-lo, recuperar a esquiva e ganhar velocidade por 2 s.'],
  ['Segunda chance','Uma vez por vida, um golpe fatal rebobina sua posição e recupera até 40% dos PV. Requer 1 s de memória.'],
  ['Curto-circuito','Acertar os dois raios trava a esquiva e o ataque do rival por instantes e reduz em 2 s a recarga do seu acessório.'],
  ['Prisão de espuma','Acerte um rival que já está lento para prendê-lo em uma bolha por 0,7 s. Recarga de 4 s.'],
@@ -39,7 +40,8 @@ A.traits701=[
  null,
  ['Órbita vinculada','O eco do cometa persegue o alvo atingido. Se acertar, restaura 350 PV do aliado mais ferido em até 6 m da explosão.'],
  ['Extração em vida','Três acertos no mesmo rival em até 5 s roubam a essência sem precisar eliminá-lo. Não funciona contra outro Coletor.'],
- ['Ângulo perfeito','Acertar após um ricochete devolve 1 FIX e revela o alvo, mesmo nos arbustos, por 3 s. Uma vez por disparo.']
+ ['Ângulo perfeito','Acertar após um ricochete devolve 1 FIX e revela o alvo, mesmo nos arbustos, por 3 s. Uma vez por disparo.'],
+ ['Revezamento','Ao acertar uma dose reforçada, você recupera 1 FIX e o aliado ferido mais próximo em até 7 m recupera 520 PV.']
 ]
 ;(()=>{
  const live=v=>v&&!v.bench&&!v.dead&&!v.bag&&!v.flight
@@ -147,6 +149,10 @@ A.traits701=[
   const m=kit(p)
   ticket.traitUsed=true
   switch(p.hero){
+  case 39:if(ticket.dose702&&ticket.heavy){
+   const mate=s.players.filter(q=>q!==p&&q.team===p.team&&live(q)&&q.hp<q.max&&A.dist(q,p)<=7).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]
+   fix(p);if(mate)heal(mate,520,p);announce(s,p,mate||p)
+  }break
   case 0:if(m.ready>s.t){m.ready=0;p.dodge=0;fix(p);announce(s,p)}break
   case 1:{
    const q=s.clones.find(c=>c.bitaCannon&&c.owner===p.id&&c.hp>0)
@@ -157,6 +163,33 @@ A.traits701=[
    if(m.forge>s.t)break
    m.count=m.until>s.t?m.count+1:1;m.until=s.t+4
    if(m.count>=3){m.forge=s.t+3;protect(p,3);m.count=0;announce(s,p)}break
+  case 7:case 11:{
+   const form=ticket.form702??p.form
+   const combo=m.target===v.id&&m.life===v.deaths&&m.until>s.t&&form!==m.form
+   if(combo&&(p.hero===7||form===0)){
+    m.until=0
+    if(p.hero===7){
+     if(v.hp>0){lock(v,s.t+1);A.hit(s,v,p,mean(s,380))}
+     heal(p,380,p)
+    }else{
+     if(v.hp>0)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),2.5)
+     p.dodge=0;p.haste=Math.max(p.haste,2)
+    }
+    announce(s,p,v)
+   }else{m.target=v.id;m.life=v.deaths;m.form=form;m.until=s.t+(p.hero===7?3:4)}
+   break
+  }
+  case 8:{
+   if(!(m.until>s.t)){m.elements=0;m.until=s.t+6}
+   m.elements|=1<<(ticket.form702??p.form)
+   m.count=m.elements.toString(2).replace(/0/g,'').length
+   if(m.count===3){
+    m.count=m.until=0
+    for(const ally of allies(s,p,p,5))armor(ally,650,s)
+    pulse(s,p,v,3.15,520)
+   }
+   break
+  }
   case 14:
    if(v.hp>0&&v.slow>0&&!(m.cool>s.t)){v.stun=Math.max(v.stun,.7);m.cool=s.t+4;announce(s,p,v)}break
   case 16:
@@ -323,6 +356,7 @@ A.traits701=[
   if(p.hero===30&&m.stored)return 'Casco • '+Math.round(m.stored)
   if(p.hero===0&&m.ready>s.t)return 'Acerte para esquivar'
   if(p.hero===3&&m.forge>s.t)return 'Forja • '+(m.forge-s.t).toFixed(1)+' s'
+  if(m.until>s.t&&(p.hero===7||p.hero===11&&m.form===1))return (p.hero===11?'Use Arrancada':m.form?'Use Perto':'Use Longe')+' • '+Math.ceil(m.until-s.t)+' s'
   if(m.count&&m.until>s.t)return A.traits701[p.hero][0]+' • '+m.count+'/3'
   if(m.cool>s.t)return A.traits701[p.hero][0]+' • '+Math.ceil(m.cool-s.t)+' s'
   return ''

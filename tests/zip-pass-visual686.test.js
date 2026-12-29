@@ -6,7 +6,7 @@ const canvas={width:960,height:540,getContext:()=>ctx,addEventListener(){}};
 let draws=0;
 const context=vm.createContext({console,performance,atob,btoa,innerWidth:960,innerHeight:540,window:{THREE,addEventListener(){}},document:{createElement:()=>({...canvas}),addEventListener(){}},el:()=>canvas,room:null,myId:0,settings:{quality:'Alta',sfx:0},tone(){},clearInput(){},startGame(s,id){context.activeGame=s;context.myId=id},toast(){},profile:{name:'Teste'},activeGame:null,Math});
 const dir=path.join(__dirname,'../game/js');
-for(const n of ['characters','maps','events','player','enemies','league','legends','sinal','pulso-heroes','pulso-visual','expansion','combat','pulso-modes','missions','battlepass','shop','save','costumes','outfits','studio','render','visuals','atelier','match61','cover66','penalty61'])vm.runInContext(fs.readFileSync(path.join(dir,n+'.js'),'utf8'),context,{filename:n+'.js'});
+for(const n of ['characters','maps','events','player','enemies','league','legends','sinal','pulso-heroes','pulso-visual','expansion','combat','pulso-modes','missions','battlepass','shop','save','costumes','outfits','studio','render','heroico702','ascensao-art702','visuals','atelier','match61','cover66','penalty61'])vm.runInContext(fs.readFileSync(path.join(dir,n+'.js'),'utf8'),context,{filename:n+'.js'});
 const A=context.A;
 context.drawCall=(sc,cam)=>{assert.ok(sc.isScene&&cam.isPerspectiveCamera);sc.updateMatrixWorld(true);draws++};
 vm.runInContext('renderer={shadowMap:{enabled:false},render:drawCall};',context);
