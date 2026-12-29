@@ -1,0 +1,3 @@
+REPARO AIRA 7.0.2 — GitHub Pages
+A publicação tinha traits701.js e evolution-art701.js ausentes, além de arquivos da 7.0.1 ainda na versão anterior. Este patch repõe somente as diferenças identificadas na publicação.
+Extraia na raiz (onde estão game e server.js), substitua os arquivos e envie ao GitHub mantendo os caminhos. Aguarde Pages publicar e pressione Ctrl+F5. Atualize o serviço Render também. Nenhuma alteração de conta ou Supabase.

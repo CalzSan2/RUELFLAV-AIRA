@@ -24,9 +24,9 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
   c.fillStyle=col;c.fillRect(x,y+h*.28,b*Math.min(f,1),h*.72)
  }
  function face(p,x,y,d){
-  const key=p.hero+'-'+(p.skin||0)
+  const key=p.hero+'-'+(p.skin||0)+'-'+!!p.evolved
   let im=badges63.get(key)
-  if(!im){im=new Image();im.src=portraitPath63(p.hero,p.skin);badges63.set(key,im)}
+  if(!im){im=new Image();im.src=portraitPath63(p.hero,p.skin,p.evolved);badges63.set(key,im)}
   c.save();cut(x,y,d,d,d*.2);c.strokeStyle=enemy(p);c.lineWidth=2;c.stroke();c.clip()
   c.fillStyle=grad(y,d,'#7a6553','#19252c');c.fillRect(x,y,d,d)
   if(im.naturalWidth){
@@ -47,7 +47,7 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  c.save();c.translate(narrow?w*.42:w/2,8);c.scale(boardScale,boardScale)
  const duel=!A.survival(s.mode)&&!s.practice,half=duel?215:160
  plate(-half,0,half*2,53,11)
- const mode=s.school60?'ACADEMIA  /  FINN':s.practice?'TREINO':title
+ const mode=s.school60?'ACADEMIA  /  FINN':s.labTraining||s.teamPractice?'TREINO  /  '+(me.evolved?'EVOLUÍDO':'NORMAL'):s.practice?'TREINO':title
  const time=s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'PRORROGAÇÃO  '+clock:clock
  txt(mode,0,15,14,gold,duel?280:306)
  txt(s.practice?A.mode(s.mode,s.day).name:time,0,38,22,ivory,duel?280:306,'center',true)
@@ -85,7 +85,20 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  const yR=H-margin, yL=narrow?yR-cardH*touchScale-gap:yR
  c.save();c.translate(xL,yL);c.scale(touchScale,touchScale)
  plate(0,-cardH,leftW,cardH,10);face(me,8,-105,66)
- txt(hero.name,83,-98,17,ivory,166,'left',true)
+ txt(hero.name,83,-98,17,ivory,me.evolved?116:166,'left',true)
+ if(me.evolved){
+  const level=me.shotIndex%3
+  const status=A.evoStatus701(s,me)
+  if(status&&!me.dead){
+   plate(0,-cardH-29,236,25,7)
+   txt('◆  '+status,9,-cardH-16,13,'#f6c3ff',218,'left')
+  }
+  for(let j=0;j<3;j++){
+   c.save();c.translate(208+14*j,-98);c.rotate(Math.PI/4)
+   c.fillStyle=j<level?'#d484ff':level===2?'#fff1a3':'#493359';c.strokeStyle=level===2?'#fff7d1':'#f3c4ff'
+   c.fillRect(-4,-4,8,8);c.strokeRect(-4,-4,8,8);c.restore()
+  }
+ }
  txt(me.kills+' abates',321,-98,13,gold,68,'right')
  bar(83,-85,238,8,clamp(safe(me.hp)/Math.max(1,safe(me.max))),me.hp<me.max*.3?red:aqua)
  txt(Math.max(0,Math.ceil(me.hp)).toLocaleString('pt-BR')+' / '+safe(me.max).toLocaleString('pt-BR')+' PV',83,-66,13,ivory,122,'left')
@@ -132,8 +145,8 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  c.restore()
 }
 
-function portraitPath63(id,skin=0){
+function portraitPath63(id,skin=0,evolved=false){
  const canvas=document.createElement('canvas')
- portrait(canvas,id,skin)
+ portrait(canvas,id,skin,evolved)
  return canvas.toDataURL('image/webp',.9)
 }

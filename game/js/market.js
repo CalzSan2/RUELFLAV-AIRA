@@ -11,7 +11,8 @@ function refreshCalendar(){
    A.save('profile',profile)
    if(!activeGame)home()
    if(n!==profile.season.period)passPage=0
-   if(page==='chest'&&n!==profile.season.period){chestIndex=0;pass()}
+   if(page==='daily701')showDaily701(0)
+   else if(page==='chest'&&n!==profile.season.period){chestIndex=0;pass()}
    else if(['shop','pass','missions'].includes(page))pages[page]()
  }
  if(el('shopClock54'))el('shopClock54').textContent=clock54()
@@ -39,7 +40,7 @@ function shop(){
   const gift=item('<div class="freeChest611">'+chestArt(6,got)+'</div>',got?'Recebido hoje':'Grátis • Todo dia','Presente diário','75 de ouro, 10 Vandais e 50 XP',got?button('giftReceipt','✓ Ver recibo','view611',!p.giftReceipt):button('gift','Resgatar agora','price611'),'#a3ffe2','gift611')
   const first=(p.day.period+A.storeSeed(p,'kit'))%A.kits.length
   const best=A.kits.map((_,i)=>(first+i)%A.kits.length).find(i=>A.kit(p,i).keys.length)
-  html='<div class="lead611">'+pack(best??first,true)+gift+'</div>'
+  html='<div class="lead611">'+pack(best??first,true)+gift+'</div>'+offer701()
   html+=heading('Skins do dia','30% de desconto • Seleção pessoal')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
    const own=has(l.key),hero=A.heroes[l.id],color=gallery610.tones[l.tier]||l.color
    return item(gallery610.art(l.id,l.i,color),hero.name+' • '+l.tier,l.name,has('hero:'+l.id)?'':'Xunk vendido à parte',own?button('outfit610:'+l.id+':'+l.i,'Ver skin','view611'):buy(l.key,Math.floor(l.price*7/10),'coins','deal',l.price),color,'deal611')

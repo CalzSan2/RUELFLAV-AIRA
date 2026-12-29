@@ -38,7 +38,11 @@ function weyRig(a,body,head,skin){
  if(skin===7)for(let i=0;i<4;i++)shape(head,'cone','#ffcb20',i*.25-.14,1.2,.26,.38,.64,.3)
  return {a,body,head,legs,gun}
 }
-function model(parent,id,skin=0,matchStyle=false){
+function model(parent,id,skin=0,matchStyle=false,evolved=false){
+ const o=classicModel701(parent,id,skin,matchStyle)
+ return evolved&&A.evoForms[id]?evolveRig701(o,id):o
+}
+function classicModel701(parent,id,skin,matchStyle){
  const rig=rawModel60(parent,id,skin)
  const compact=matchStyle||parent===scene||parent.isGroup
  if(id===A.irisId||id===A.collectorId||id===A.secretHeroId||id===5||id===16||id===25||id===26||id===A.tolId||id===A.shvId||A.sinalHero?.(id)||A.pulsoHero?.(id))return atelier88(rig,id,skin,compact)

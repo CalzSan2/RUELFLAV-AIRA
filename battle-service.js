@@ -10,9 +10,9 @@ const isOpen=ws=>ws?.readyState===1;
 
 function member(A,m,verified=false){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk inválido.');
- if(!A.playableHero(m.hero)||A.isSecretHero(m.hero)&&!verified)m={...m,hero:0,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0};
+ if(!A.playableHero(m.hero)||A.isSecretHero(m.hero)&&!verified)m={...m,hero:0,skin:0,level:1,evolved:false,gange:false,hasGear:false,talent:0,gadget:0};
  // Online already uses equalized character levels (see owner.js).
- return {secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
+ return {secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,evolved:m.evolved===true&&!!A.evoForms[m.hero],gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
 }
 function readCup(c){
  if(!c)return null;
@@ -83,7 +83,9 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
      const watch=!!row.watch,slot=row.slot;
      if(!Number.isInteger(slot)||slot<0||slots.has(slot)||(watch?slot<capacity||slot>=capacity+2:slot>=capacity)||(cup?.bracket&&!watch&&slot>=4)||(mode===17&&!watch&&slot>=5)||(mode===12&&!watch&&slot>=3))throw Error('Vaga inválida.');
      if(socket!==ws&&(socket.lobbyHost!==ws.airaId||!socket.lobbyMember||watch!==socket.lobbyWatch))throw Error('Jogador não pertence a esta sala.');
-     const data=member(A,socket===ws?msg.member:socket.lobbyMember,socket.secretEntitlement===true);
+     const source=socket===ws?msg.member:socket.lobbyMember;
+     const data=member(A,source,socket.secretEntitlement===true);
+     if(data.hero===source.hero&&rules.teamPractice)data.evolved=A.trialForm701(rules,{...data,trial701:source.trial701});
      slots.add(slot);participants.set(socket.userId,{uid:socket.userId,peerId:socket.airaId,slot,watch,member:data,ws:socket,last:-1,input:{},pulse:{},lastAt:now(),base:null});
    }
    const players=[...participants.values()].filter(p=>!p.watch);

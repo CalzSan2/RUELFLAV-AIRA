@@ -176,17 +176,17 @@ function scene3(){
 }
 let portraitRenderer
 const portraitCache=new Map()
-function portrait(canvas,id,skin){
+function portrait(canvas,id,skin,evolved=canvas?.hasAttribute('data-evo701')){
  if(!canvas)return
  try{
-   const cacheKey=id+'-'+skin
+   const cacheKey=id+'-'+skin+'-'+!!evolved
    canvas.width=canvas.height=512
    if(portraitCache.has(cacheKey)){canvas.getContext('2d').drawImage(portraitCache.get(cacheKey),0,0);return}
    portraitRenderer??=new T.WebGLRenderer({alpha:true,antialias:true})
    const r=portraitRenderer,sc=scene3(),cam=new T.OrthographicCamera(-1.68,1.68,1.68,-1.68,.1,80)
    r.setSize(512,512,false);cam.position.set(-3,3,9);cam.lookAt(0,1.32,0)
    if(skin>=4||id===10||id>=17){cam.zoom=id>=27?1.04:skin===8?.75:id===10&&skin===6||id>=17?.79:.89;cam.updateProjectionMatrix()}
-   frameHero60(model(sc,id,skin),sc,cam);r.render(sc,cam)
+   frameHero60(model(sc,id,skin,false,evolved),sc,cam);r.render(sc,cam)
    canvas.getContext('2d').drawImage(r.domElement,0,0)
    const copy=document.createElement('canvas');copy.width=copy.height=512;copy.getContext('2d').drawImage(canvas,0,0);if(portraitCache.size>=48)portraitCache.delete(portraitCache.keys().next().value);portraitCache.set(cacheKey,copy)
    sc.traverse(o=>{o.skeleton?.dispose();if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
@@ -270,7 +270,7 @@ function arena(s){
  zone=ring(scene,s.mode===4?3:1,A.survival(s.mode)?'#ff4466':'#ffffaa',1,s.mode===16?.008:.12)
  zone.visible=A.survival(s.mode)&&s.mode!==15
  for(let p of s.players){
-   const obj=model(scene,p.hero,p.skin)
+   const obj=model(scene,p.hero,p.skin,true,p.evolved)
    if(s.mode===17&&p.boss){const b=obj.body;shape(b,'box','#30394b',0,.95,0,1.55,1.15,.95);shape(b,'box','#ff3929',0,1,.52,.68,.34,.12,true);for(const side of [-1,1]){shape(b,'box','#69768b',side*.96,1.1,0,.58,.9,.7);shape(b,'cyl','#252a36',side*.96,.85,.52,.42,.7,.42).rotation.x=Math.PI/2;shape(b,'box','#ff6b23',side*.75,1.65,0,.38,.22,.55,true)}shape(obj.head,'box','#272e3a',0,.15,.1,1.05,.65,.72);shape(obj.head,'box','#ff2929',0,.15,.49,.8,.13,.08,true)}
    const shadow=ring(scene,.78,'#0c1838',.37,.78),circle=ring(scene,.82,'white'),shield=ring(scene,1,'#fff',.82)
    actors[p.id]={...obj,shadow,circle,shield,ultraTop:ultraHeadTop686(obj)}
@@ -451,6 +451,7 @@ function render(s,me,u,overview=false,replay=false){
      }
    }
    animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
+   o.animate701?.(t)
    if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
@@ -803,6 +804,7 @@ function render(s,me,u,overview=false,replay=false){
  scene.userData.updateWalls61(s)
  if(s.mode===18)for(const q of s.vaults){const id='vault'+q.team,col=q.team?'#b73549':'#187ac7';object(id,'box',col,q.x,1,q.z,1).scale.set(2.8,2,2.5);const sign=q.team?-1:1,hit=Math.max(0,1-(s.t-(q.lastHit??-10))/.32);object(id+'door','box','#344359',q.x+sign*1.43,1,q.z,1).scale.set(.15,1.65,2.15);object(id+'lock','orb','#ffd34d',q.x+sign*1.57,1,q.z,.6);if(hit>0&&Math.cos((1-hit)*12)>-.35)object(id+'hit','box','#ff172b',q.x,1,q.z,1,true).scale.set(2.85+hit*.2,2.05+hit*.2,2.55+hit*.2);object(id+'base','box','#e4b64d',q.x,.13,q.z,1).scale.set(3.2,.25,2.9);}
  if(s.mode===2)animateBall(s,object,dt)
+ if(s.evoZones?.length||s.traps701?.length)evoField701(s,object)
  for(const f of s.fx)if(overview||!A.large(s.mode)||inView(f))animateImpact(f,object)
  for(const id in objects)if(!seen.has(id)){const o=objects[id];scene.remove(o);disposeTransientRenderObject(o);delete objects[id]}
  if(renderer){

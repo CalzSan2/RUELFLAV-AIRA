@@ -105,7 +105,7 @@ if(!A.pulsoHero){
  };
  A.pulsoMitigate=(s,p,k,damage)=>{
    if(k&&p.hero===37&&p.collectorEssence?.hero===30){const st=p.collectorEssence.state;if(st.pulsoPlateUntil>s.t&&st.pulsoPlate>0){const take=Math.min(damage*.35*.45,st.pulsoPlate*.45);st.pulsoPlate-=take/.45;damage-=take;}}
-   if(k&&p.hero===30&&p.pulsoPlateUntil>s.t&&p.pulsoPlate>0){const take=Math.min(damage*.35,p.pulsoPlate);p.pulsoPlate-=take;damage-=take;if(p.pulsoPlate<=0)p.pulsoPlateUntil=0;}
+   if(k&&p.hero===30&&p.pulsoPlateUntil>s.t&&p.pulsoPlate>0){const take=Math.min(damage*.35,p.pulsoPlate);p.pulsoPlate-=take;damage-=take;if(p.evolved){const m=p.trait701??={};m.stored=Math.min(810,(m.stored||0)+take)}if(p.pulsoPlate<=0)p.pulsoPlateUntil=0;}
    return damage;
  };
  A.pulsoDashTick=(s,p,dt)=>{
@@ -383,11 +383,11 @@ A.felixCast=(s,p,power,u={},boost=false)=>{
 };
 A.felixOnHit=(s,p,v,b,before,score)=>{
  if(!b.felixComet||v.box||v.vault||v.shvClone||v.pulsoFarol||(v.hp>=before&&p.damage<=score))return;
- s.drops.push({id:++s.seq,owner:p.id,x:v.x,z:v.z,fromX:v.x,fromZ:v.z,r:b.echoRadius,damage:b.echoDamage,life:.55,duration:.55,felixEcho:true,color:b.color,ticket:{},...A.shvSourceFields(b)});
+ s.drops.push({id:++s.seq,owner:p.id,x:v.x,z:v.z,fromX:v.x,fromZ:v.z,r:b.echoRadius,damage:b.echoDamage,life:.55,duration:.55,felixEcho:true,...(p.evolved?{lock701:v.id,life701:v.deaths}:{}),color:b.color,ticket:{},...A.shvSourceFields(b)});
 };
 A.felixEchoImpact=(s,p,b)=>{
- if(!p)return false;
- for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(v,b)<=b.r+(v.vault?1:0)&&A.clear(s,b,v))A.hit(s,v,p,b.damage,b.ticket);
+ if(!p)return false;if(p.evolved)A.evoEcho701(s,p,b)
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(v,b)<=b.r+(v.vault?1:0)&&A.clear(s,b,v)){const hp=v.hp;A.hit(s,v,p,b.damage,b.ticket);if(p.evolved&&v.hp<hp)A.evoEchoHeal701(s,p,b)}
  if(s.mode===9&&A.dist(s.target,b)<=b.r)A.droneHit(s,p);
  A.fx(s,b,b.color,b.r);return false;
 };

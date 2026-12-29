@@ -169,7 +169,7 @@ A.tickWorld=(s,dt)=>{
      }
      while(b.next<=1e-8&&b.ticks<6){b.next+=.5;b.ticks++;for(const v of targets())A.hit(s,v,p,200);}
      if(b.life>1e-8)return true;
-     for(const v of targets()){A.hit(s,v,p,b.boost?1500:1200);if(!v.dead)A.push(s,v,Math.atan2(v.z-b.z,v.x-b.x),2.5);}
+     for(const v of targets()){A.hit(s,v,p,(b.boost?1500:1200)+(b.absorbed701||0)*160);if(!v.dead)A.push(s,v,Math.atan2(v.z-b.z,v.x-b.x),2.5);}
      A.fx(s,b,A.astralColors[b.skin]||A.astralColors[0],b.r);return false;
    }
    if((b.next-=dt)<=0){

@@ -7,29 +7,29 @@ const gallery610=(()=>{
  [1.60,7],[1.72,-9],[2.55,27,5],[1.48,-3],[1.65,-14],[1.47,0],[1.59,-11],[1.37,0],[1.9,-17],
  [1.66,-10],[2.04,-10],[1.54,5],[1.98,-2],[1.37,6],[1.41,-5],[1.62,-9],[1.45,-6],[1.43,0],
  [1.87,-40,8],[1.38,-9,-6],[1.45,0],[1.42,0],[1.54,-9],[1.51,-4],[1.61,-12],[1.66,-10],null,[1.46,-4],[1.48,-4]]
- function art(id,skin=0,tint){
+ function art(id,skin=0,tint,evolved=false){
   const col=tint||A.colors[A.heroes[id].rarity]||tones.Rara
   const [zoom,lift,shift=0]=framing[id]||[1.46,0]
   const alt=esc25(A.heroes[id].name)
-  const view=!skin&&framing[id]&&id!==A.secretHeroId?'<img class="rig610" data-rig="'+id+'" alt="'+alt+'" src="assets/retratos610/'+id+'.webp">':'<canvas data-art="'+id+'" data-skin="'+skin+'" data-illustrated aria-label="'+alt+'"></canvas>'
+  const view=!evolved&&!skin&&framing[id]&&id!==A.secretHeroId?'<img class="rig610" data-rig="'+id+'" alt="'+alt+'" src="assets/retratos610/'+id+'.webp">':'<canvas data-art="'+id+'" data-skin="'+skin+'" data-illustrated '+(evolved?'data-evo701 ':'')+'aria-label="'+alt+'"></canvas>'
   return '<div class="art610" style="--tint:'+col+';--zoom:'+zoom+';--lift:'+lift+'%;--shift:'+shift+'%">'+view+'</div>'
  }
  function draw(c,id,skin=0){
-  const key=id+'/'+skin
+  const evolved=c.hasAttribute('data-evo701'),key=id+'/'+skin+'/'+evolved
   c.width=432;c.height=296
   const ctx=c.getContext('2d'),hit=cache.get(key)
   if(hit){ctx.drawImage(hit,0,0);cache.delete(key);cache.set(key,hit);return}
   const sc=scene3()
   try{
    const r=portraitRenderer??=new T.WebGLRenderer({alpha:true,antialias:true})
-   const o=model(sc,id,skin),angle=(id%2?-.32:.32)
+   const o=model(sc,id,skin,false,evolved),angle=(id%2?-.32:.32)
    o.a.rotation.y=angle;o.a.rotation.z=(id%2?.04:-.04)
    o.head.rotation.y=-angle*.36
    if(o.gun!==o.body)o.gun.rotation.x-=.18
    const bounds=new T.Box3().setFromObject(o.a),face=new T.Box3().setFromObject(o.head)
    const top=bounds.max.y,hh=top-bounds.min.y
-   const size=Math.max(hh*.692,Math.min(hh*.91,(face.max.y-face.min.y)*1.11))
-   const center=top-size*.43,left=face.getCenter(new T.Vector3()).x
+   const size=evolved?hh*.93:Math.max(hh*.692,Math.min(hh*.91,(face.max.y-face.min.y)*1.11))
+   const center=top-size*(evolved?.47:.43),left=face.getCenter(new T.Vector3()).x
    const cam=new T.OrthographicCamera(-size*216/296,size*216/296,size/2,-size/2,.1,80)
    cam.position.set(left,center+.32,10);cam.lookAt(left,center,0)
    const rim=new T.DirectionalLight(0xb9eaff,3.9);rim.position.set(3,4,-3);sc.add(rim)

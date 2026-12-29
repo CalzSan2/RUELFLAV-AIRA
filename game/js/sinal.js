@@ -76,7 +76,7 @@ A.batuqueNoteTick=(s,b,dt)=>{
    for(const v of [...A.targets(s,p),...(s.boxes||[])]){
      const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56)||!A.clear(s,b,v))continue;
      b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,phase?b.returnTicket:b.ticket);
-     if(v.hp<hp&&!v.box&&!v.vault)A.batuqueRhythmHit(s,p,b);
+     if(v.hp<hp&&!v.box&&!v.vault){A.batuqueRhythmHit(s,p,b);if(p.evolved)A.evoBeat701(s,p,b)}
    }
  }
  return b.age<b.duration;
@@ -85,7 +85,7 @@ A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.targets(s,p))if(A
 A.sinalNeedleTick=(s,b,dt)=>{const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;b.life-=dt;
  const n=Math.max(1,Math.ceil(dt*100));for(let i=0;i<n;i++){let speed=20*dt/n;if(b.return){const dist=A.dist(b,p);if(dist<speed+.15)return false;b.vx=(p.x-b.x)/dist*20;b.vz=(p.z-b.z)/dist*20}else{b.remaining-=speed;if(b.remaining<=0)b.return=true}
  const x=b.x+b.vx*dt/n,z=b.z+b.vz*dt/n;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.19)){if(b.return)return false;b.return=true;continue}b.x=x;b.z=z;A.sinalProjectile(s,b);
- for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+(+!!b.return);if(v.dead||v.team===p.team||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+.56)continue;b.hits[key]=true;A.hit(s,v,p,b.damage,b.return?b.returnTicket:b.ticket)}
+ for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+(+!!b.return);if(v.dead||v.team===p.team||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+.56)continue;b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,b.return?b.returnTicket:b.ticket);if(p.evolved&&b.return&&v.hp<hp)A.evoReturn701(s,p,v,b,b.hits[v.id+':0'])}
  }return b.life>0};
 A.sinalProjectile=(s,b)=>{if(!isGarden(s)||Math.abs(b.x)>river)return;for(const [i,v] of (s.sinalBridges||[]).entries()){if(v.until>s.t||Math.abs(b.z-v.z)>bridgeWidth/2||b.sinalBridgeHit?.[i])continue;(b.sinalBridgeHit??={})[i]=true;v.hits++;if(v.hits>=3){v.until=s.t+7;A.fx(s,{x:0,z:v.z},'#a8eaff',3);for(const p of s.players)if(Math.abs(p.x)<river+.5&&Math.abs(p.z-v.z)<bridgeWidth/2+.5){p.x=(p.x<0?-1:1)*(river+1);A.land(s,p)}}}}
 // The current carries Xunks, never the football.

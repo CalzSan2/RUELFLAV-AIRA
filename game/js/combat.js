@@ -47,7 +47,9 @@ A.hit=(s,p,k,damage,ticket)=>{
    if(!k.ultra)k.charge=Math.min(100,k.charge+dealt*.008)
  }
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
- if(p.hp)return
+ if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
+ if(p.hp||p.dead)return
+ if(k&&p.evolved&&A.evoRescue701(s,p))return
  if(p.cubes){s.cubes.push({x:p.x,z:p.z,n:p.cubes,id:++s.seq});p.max-=400*p.cubes;p.cubes=0;}
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
@@ -111,6 +113,7 @@ A.bitaCannonHit=(s,q,k,damage,ticket)=>{
 A.bitaTick=(s,q,dt)=>{
  if(q.hp<=0||q.dead||q.life<=0)return false;
  const owner=s.players.find(p=>p.id===q.owner);if(!owner)return false;
+ if(owner.evolved){A.evoStation701(s,owner,q,dt);return true}
  for(const v of s.players){
   if(v.dead||v.bench||v.bag||v.flight||v.poison||v.hp>=v.max||A.dist(v,q)>q.r||!A.clear(s,q,v))continue;
   const healTeam=A.bitaHealingSide==='enemies'?v.team!==q.team:v.team===q.team;if(!healTeam)continue;
@@ -126,7 +129,7 @@ A.zappContact=(s,p,v,b,before)=>{
  for(const [k,m] of Object.entries(marks))if(m.until<s.t)delete marks[k];
  const key=b.owner+':'+b.zappCast,mark=marks[key]??={hits:0,until:s.t+1.2};
  if(++mark.hits!==2)return;
- delete marks[key];v.slow=Math.max(v.slow||0,.75);A.hit(s,v,p,220,null);
+ delete marks[key];if(p.evolved)A.evoPair701(s,p,v);v.slow=Math.max(v.slow||0,.75);A.hit(s,v,p,220,null);
  const next=A.targets(s,p).filter(q=>q!==v&&A.superVulnerable(q,p)&&A.dist(v,q)<=4.5&&A.clear(s,v,q)).sort((a,c)=>A.dist(v,a)-A.dist(v,c))[0];
  if(next){A.hit(s,next,p,420,null);A.fx(s,next,'#a9faff',.85);Object.assign(s.fx.at(-1),{superLink:true,fromX:v.x,fromZ:v.z,time:.4});}
  A.fx(s,v,'#f8f184',1);
@@ -288,6 +291,7 @@ A.fireBasic=(s,p,u={})=>{
        b.vx*=Math.cos(pitch);b.vz*=Math.cos(pitch)
      }
    }
+   if(p.evolved)A.castEvo(s,p,u)
    if(p.shvActor)A.shvTagBasic(s,p,firstShot65,firstDrop65);
    p.cd=h.delay*(p.ultra?.7:1)/(p.frenzyUntil>s.t?1.25:1)*(mod65?.delay||1)
 };
@@ -311,7 +315,7 @@ function act(s,p,u,dt){
  const tap=u.fire&&!p.trigger
  p.trigger=!!u.fire
  if(p.stun||p.bag||p.flight||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
- if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
+ if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge&&!(p.snNoDodgeUntil>s.t)){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
  if(p.stun||p.bag){p.pulsoDash=null;p.vx=p.vz=0;p.walk=false;return}
  if(A.pulsoDashTick(s,p,dt))return;
  if(A.forms[p.hero]?.[u.form]&&u.form!==p.form&&Number.isInteger(u.form)){
@@ -322,7 +326,7 @@ function act(s,p,u,dt){
  const h=A.heroes[p.hero],len=Math.hypot(u.x||0,u.z||0)||0
  if(u.dodge&&!p.dodge&&!p.flight&&!(p.snNoDodgeUntil>s.t)&&s.ball.owner!==p.id){
    p.dodge=3;p.dash=.18;p.dashAngle=len?Math.atan2(u.z||0,u.x||0):u.a??p.angle
-   p.queued=null;A.fx(s,p,'#90f8ff',1.3)
+   p.queued=null;A.fx(s,p,'#90f8ff',1.3);if(p.evolved)A.evoDodge701(s,p)
  }
  if(p.dash){
    p.walk=true;p.vx=14*Math.cos(p.dashAngle);p.vz=14*Math.sin(p.dashAngle)
@@ -357,7 +361,7 @@ function act(s,p,u,dt){
  if(p.hero===22){
    const target=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);
    if(!target)p.remoteTarget=null;
-   if(target&&(tap||(p.bot&&u.fire&&p.cd<=0))&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
+   if(target&&(tap||(p.bot&&u.fire&&p.cd<=0))&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
    if(!p.bot)u={...u,fire:tap&&!target};else if(target)u={...u,fire:false};
  }
  // Preserve a quick tap made just before the next shot is ready.
@@ -373,6 +377,7 @@ function act(s,p,u,dt){
    if(id===A.shvId&&!A.playableHero(p.shvLast?.hero))return;
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
+   if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
    if(id===A.irisId){A.irisCast611(s,p,true,boost);return}
    if(id===A.collectorId){A.collectorCast(s,p,true,u,boost);return;}
    if(id===A.secretHeroId){A.felixCast(s,p,true,u,boost);return;}
@@ -390,7 +395,7 @@ function act(s,p,u,dt){
      case 20:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:1.05,duration:1.05,ticket:{},numeral:6,color:A.looks(20)[p.skin]?.color||'#21e5ff',r:boost?5:4,damage:boost?3000:2250,shock:true});break;}
      case 21:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.62,ticket:{},numeral:7,color:'#ffae38',r:boost?5:4,damage:900,zone:5,trap:true});break;}
      case 18:{
-       p.jeyMonsterUntil=s.t+(boost?10:7);A.fx(s,p,'#b346ff',3);break
+       if(p.evolved)(p.trait701??={}).feasts=0;p.jeyMonsterUntil=s.t+(boost?10:7);A.fx(s,p,'#b346ff',3);break
      }
      case 17:A.spill(s,p,boost);break
      case 0:volley(s,p,boost?11:7,.119,990,18,18,true,boost?{effect:"fire"}:null);break
@@ -419,14 +424,14 @@ function act(s,p,u,dt){
 A.aimGround=(p,power=false)=>power?[1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero):[6,20,21,24,25,35].includes(p.hero);
 A.superAutoAim=(s,p)=>{
  const id=p.stolen??p.hero,ground=A.aimGround(p,true);
- const ally=id===1&&A.bitaHealingSide!=='enemies';
+ const ally=id===1&&(p.evolved||A.bitaHealingSide!=='enemies');
  const pool=s.players.filter(q=>q.id!==p.id&&!q.dead&&!q.bench&&!q.bag&&!q.flight&&A.canSee(p,q)&&(ally?q.team===p.team&&q.hp<q.max:q.team!==p.team&&!q.shield&&!q.spawnShield)&&(ground||A.clear(s,p,q))).sort((a,b)=>A.dist(p,a)-A.dist(p,b));
  const q=pool[0];
  return q?{a:Math.atan2(q.z-p.z,q.x-p.x),distance:A.dist(p,q)}:{a:p.angle,distance:ally?0:A.heroes[id]?.range||8};
 };
 A.aimPlan=(s,p,u={},power=false)=>{
  const fakeP=JSON.parse(JSON.stringify(p));fakeP.angle=Number.isFinite(u.a)?u.a:p.angle;fakeP.bot=false;fakeP.dead=0;fakeP.bench=false;fakeP.fix=Math.max(1,p.fix||0);fakeP.cd=0;fakeP.queued=null;fakeP.trigger=false;fakeP.stun=fakeP.bag=fakeP.flight=fakeP.dash=0;fakeP.request54=0;
- const fake={...s,seq:s.seq||0,mode:s.mode===9?0:s.mode,players:[fakeP],shots:[],drops:[],storms:[],clones:[],fx:[],boxes:[],cubes:[],doors:(s.doors||[]).map(q=>({...q})),walls:(s.walls||A.maps[s.map].blocks).map(q=>({...q})),score:[...(s.score||[0,0])],ball:{...s.ball,owner:-1},sinalPassages:[],sports:s.sports?{...s.sports}:undefined,vaults:(s.vaults||[]).map(q=>({...q}))};
+ const fake={...s,evoZones:[],traps701:[],seq:s.seq||0,mode:s.mode===9?0:s.mode,players:[fakeP],shots:[],drops:[],storms:[],clones:[],fx:[],boxes:[],cubes:[],doors:(s.doors||[]).map(q=>({...q})),walls:(s.walls||A.maps[s.map].blocks).map(q=>({...q})),score:[...(s.score||[0,0])],ball:{...s.ball,owner:-1},sinalPassages:[],sports:s.sports?{...s.sports}:undefined,vaults:(s.vaults||[]).map(q=>({...q}))};
  const id=power?(p.stolen??p.hero):p.hero,gear=!power&&p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null,shapes=[],a=fakeP.angle;
  const origin={x:p.x,z:p.z},circle=(x,z,r)=>shapes.push({kind:'circle',x,z,r}),sector=(r,half)=>shapes.push({kind:'sector',x:p.x,z:p.z,r,half,a});
  const point=(r,b=a)=>({x:p.x+Math.cos(b)*r,z:p.z+Math.sin(b)*r});
@@ -446,7 +451,7 @@ A.aimPlan=(s,p,u={},power=false)=>{
   for(let i=.13;i<range+.13;i+=.13){const d=Math.min(i,range),q={x:b.x+Math.cos(angle)*d,z:b.z+Math.sin(angle)*d};if(Math.abs(q.x)>s.W||Math.abs(q.z)>s.H||A.solid(s,q.x,q.z,r*.65))break;length=d;}
   shapes.push({kind:'line',x:b.x,z:b.z,a:angle,range:length,r,return:!!b.sinalNeedle});
  }
- for(const q of [...fake.drops,...fake.storms,...fake.clones.filter(q=>q.bitaCannon||q.pulsoFarol||q.cannon)])if(Number.isFinite(q.r)||q.cannon){circle(q.x,q.z,q.r||7);if(q.bitaCannon&&A.dist(q,origin)>.3)shapes.push({kind:'lob',x:p.x,z:p.z,tx:q.x,tz:q.z});if(q.fromX!=null&&A.dist(q,origin)>.3)shapes.push({kind:'lob',x:q.fromX,z:q.fromZ,tx:q.x,tz:q.z});}
+ for(const q of [...fake.drops,...fake.storms,...fake.evoZones,...fake.clones.filter(q=>q.bitaCannon||q.pulsoFarol||q.cannon)])if(Number.isFinite(q.r)||q.cannon){circle(q.x,q.z,q.r||7);if(q.bitaCannon&&A.dist(q,origin)>.3)shapes.push({kind:'lob',x:p.x,z:p.z,tx:q.x,tz:q.z});if(q.fromX!=null&&A.dist(q,origin)>.3)shapes.push({kind:'lob',x:q.fromX,z:q.fromZ,tx:q.x,tz:q.z});}
  for(const q of fake.doors)if(!s.doors?.some(x=>x.id===q.id))shapes.push({kind:'rectangle',x:q.x,z:q.z,w:q.w,h:q.h});
  if(!power){
   const f=A.form(p),r=f.range+(gear?.reach||0);
@@ -477,7 +482,7 @@ function tickFlight(s,p,dt){
    s.drops.push({id:++s.seq,x:p.x,z:p.z,fromX:p.x,fromZ:p.z,owner:p.id,egg:true,life:.32,r:p.eggBoost?2.48:1.72,damage:(A.survival(s.mode)?345:570)*(p.eggBoost?1.35:1)})
  }
  if(!p.flight){
-   A.land(s,p)
+   A.land(s,p);if(p.evolved&&p.hero===10)A.evoLanding701(s,p)
    A.fx(s,p,'#fff1aa',1.4)
  }
 }
@@ -598,6 +603,7 @@ A.step=(s,inputs,dt)=>{
  s.t+=dt
  if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){p.cubes=(p.cubes||0)+q.n;p.max+=400*q.n;p.hp+=400*q.n;q.n=0;A.fx(s,p,'#aaff44',2.4)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)}
  if(s.goalPause>0){
+   s.evoZones=[];s.traps701=[]
    s.goalPause=Math.max(0,s.goalPause-dt);s.fx=s.fx.filter(f=>(f.time-=dt)>0);
    for(const p of s.players){p.flash=Math.max(0,(p.flash||0)-dt);p.walk=false;p.vx=p.vz=0;}
    if(s.goalPause<=2.45&&!s.goalDest){s.goalDest=s.players.map(p=>{const copy={...p};A.spawn(s,copy);return {x:copy.x,z:copy.z,angle:copy.angle}});}
@@ -606,6 +612,7 @@ A.step=(s,inputs,dt)=>{
    return;
  }
  if(s.breakTime>0){
+   s.evoZones=[];s.traps701=[]
    s.breakTime=Math.max(0,s.breakTime-dt)
    if(!s.breakTime){
      s.round=1+s.score[0]+s.score[1]
@@ -614,6 +621,7 @@ A.step=(s,inputs,dt)=>{
    return
  }
  A.sinalTick(s,dt);
+ if(s.traps701?.length)A.trapTick701(s)
  s.doors=s.doors.filter(d=>(d.life-=dt)>1e-8)
  s.droneWait=Math.max(0,(s.droneWait||0)-dt)
  if(s.mode===2&&!s.practice)s.left=Math.max(0,s.left-dt)
@@ -626,11 +634,12 @@ A.step=(s,inputs,dt)=>{
    for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','ultra','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
    A.tickExtra(s,p,dt);snTickPlayer(s,p,dt);A.pulsoPlayerTick(s,p)
    if(p.dead||p.bag)continue
+   if(p.evolved)A.traitTick701(s,p,dt)
    tickFlight(s,p,dt)
    tickStatus(s,p,dt)
    if(p.dead)continue
    if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3&&(p.cd===0||p.hero===19)){
-     p.reload+=dt*(p.talent===0?1.12:1)*(p.ultra?1.65:1)*(s.rapid?1.65:1)/A.fixTime(p)
+     p.reload+=dt*(p.rapid701>s.t?1.45:1)*(p.talent===0?1.12:1)*(p.ultra?1.65:1)*(s.rapid?1.65:1)/A.fixTime(p)
      if(p.reload>=1){p.fix++;p.reload=p.hero===19&&p.fix<3?p.reload-1:0}
    }
    if(!p.rest&&!p.poison)A.heal(p,p.max*.063*dt)
@@ -653,6 +662,7 @@ A.step=(s,inputs,dt)=>{
    A.move(s,p,dx,dz);A.move(s,q,-dx,-dz)
  }
  if(s.story!=null)A.storyTick(s)
+ if(s.evoZones?.length)A.tickEvo(s)
  A.tickRibbons(s)
  A.tickWorld(s,dt)
  s.drops=s.drops.filter(d=>{
@@ -662,6 +672,7 @@ A.step=(s,inputs,dt)=>{
    const p=A.attackActor(s,d);
    if(d.superKind?.startsWith('sn'))return snImpact(s,p,d);
    if(d.collectorBurst)return A.collectorBurstImpact(s,p,d);
+   if(p?.evolved)A.evoImpact701(s,p,d)
    if(d.felixEcho)return A.felixEchoImpact(s,p,d);
    if(d.tolGlue)return A.tolImpact(s,p,d);
    if(d.superKind==='sinalBeat')return A.sinalPulse(s,p,d);
@@ -690,10 +701,11 @@ A.step=(s,inputs,dt)=>{
    return false
  })
  s.shots=s.shots.filter(b=>{
+   if(b.consumed701)return false
    if(b.shvRocket)A.shvSteer(s,b,dt);
    if(b.sinalNeedle)return A.sinalNeedleTick(s,b,dt);
    if(b.batuqueNote)return A.batuqueNoteTick(s,b,dt);
-   if(b.orbit){const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);}}b.life=b.duration-b.age;return b.age<b.duration;}
+   if(b.orbit){const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;const priorHP=v.hp;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);if(p.evolved&&phase&&v.hp<priorHP)A.evoReturn701(s,p,v,b,b.hits[v.id+':0']);}}b.life=b.duration-b.age;return b.age<b.duration;}
 
    let shotDt=dt;if(b.pulsoDelay>0){shotDt-=b.pulsoDelay;b.pulsoDelay=Math.max(0,b.pulsoDelay-dt);if(shotDt<=0)return true;}
    const travel=Math.min(shotDt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz,b.vy||0)*travel/.17))
@@ -708,13 +720,15 @@ A.step=(s,inputs,dt)=>{
      if(b.power&&[0,6].includes(owner.hero))A.breakWalls(s,b,b.r);
      const barrier=s.doors.find(d=>d.snHits>0&&Math.abs(b.x-d.x)<d.w/2+b.r*.65&&Math.abs(b.z-d.z)<d.h/2+b.r*.65);
      if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
-     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
+     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
      const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
      if(clone){if(clone.bitaCannon){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
      if(b.pulsoSpark)A.pulsoSparkHeal(s,b,owner);
+     if(owner.evolved&&owner.hero===32)A.evoCoral701(s,owner,b)
      let v=(s.boxes?[...A.targets(s,owner),...s.boxes]:A.targets(s,owner)).find(p=>!p.dead&&!p.bag&&!p.flight&&!(p.snGhostUntil>s.t&&p.snGhostUntil>0)&&!(p.snFlightUntil>s.t)&&p.team!==owner.team&&!(b.hits&&b.hits[p.id])&&A.shotAtHeight(s,b,p)&&A.dist(b,p)<b.r+(p.vault?1.4:p.boss?1:.56))
      if(!v)continue
+     if(v.evolved&&v.hero===33&&A.evoReflect701(s,owner,b,v))return false;else if(b.evoBolt){if(A.evoBoltHit(s,b,owner,v))continue;return false}
      if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
      if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}
      if(b.sortep==='sticky'){
@@ -751,7 +765,7 @@ A.step=(s,inputs,dt)=>{
        if(!v.box&&!v.vault&&!v.dead){effect(s,owner,v,'toxin',owner.angle);if(b.boost)effect(s,owner,v,'water',owner.angle)}
        A.fx(s,v,b.color,.8);continue
      }
-     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
+     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(owner.evolved&&v.hp<before)A.evoRicochet701(s,owner,b,v);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
      if(v.shield)A.fx(s,b,'#81eaff',.68)
      return false
    }

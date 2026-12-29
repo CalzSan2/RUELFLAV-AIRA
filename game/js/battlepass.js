@@ -79,6 +79,8 @@ A.rollChest=(p,c,seal=false)=>{
  }
  if(c.stage<10&&Math.random()<.78){c.stage++;return}
  const r=c.reward=A.chestReward(c.stage)
+ const fragment=A.rollFragment(p)
+ if(fragment)r.fragment=fragment
  p.coins+=r.coins;p.gems+=r.gems;p.xp+=r.xp;p.passXP+=r.xp
  const pool=A.looksAll.filter(l=>l.i>0&&!l.event611&&!p.items.includes(l.key)&&(!A.heroes[l.id].origin||p.items.includes('hero:'+l.id)))
  if(pool.length&&(c.stage===10||Math.random()<.12+.055*c.stage)){

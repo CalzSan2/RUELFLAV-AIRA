@@ -1,6 +1,6 @@
 'use strict'
 A.spawn=(s,p)=>{
- p.jumpAt=null;p.jumpHeld=false
+ p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}
  p.remoteTarget=null;p.charging=false;p.snCycle=0;p.snLast=null;p.snBlackFire=false;Object.assign(p,{snForm:null,snFormUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snStored:[],snAbsorbHits:0,snAbsorbUntil:0,snAbsorbReady:false,snGhostUntil:0,snFlightUntil:0,snJimmyUntil:0,snSticky:[],snTrapUntil:0,snLavaEscapeUntil:0,snAttackLock:0,snNoDodgeUntil:0,snBlindUntil:0,snLastDmg:0,snGroghReady:false});
  let x=p.team?12.4:-12.4,z=[0,-5.8,5.8][p.id>>1]||0
  if(s.mode===1){x=[-12.5,12.5,-8,8,-8,8][p.id];z=[0,0,7,7,-7,-7][p.id]}
@@ -31,7 +31,7 @@ A.teamFallback=(mode,rows,slot,bans=[])=>{
  const legal=A.teamBotPool(bans).filter(id=>!A.teamHeroTaken(mode,rows,slot,id));
  return legal.find(id=>!A.ownerControls?.blocked?.includes(id))??legal[0];
 };
-A.teamLoan=(h,hero)=>({...h,hero,skin:0,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
+A.teamLoan=(h,hero)=>({...h,hero,skin:0,evolved:false,trial701:null,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
 A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  if(mode===16)map=12
  else if(map===12)map=0
@@ -80,7 +80,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
    if(!h){
      hero=pick(id,hero);assigned[id]={id,hero};current.add(hero)
    }
-   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:practice?100:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)

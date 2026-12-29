@@ -188,7 +188,7 @@ const penalty61=(()=>{
     // The 6.7.1 classic rigs have rigid bodies, not the old humanoid skeleton.
     // Use the exact match-style model, and harmless pivots for missing joints.
     // Existing articulated rigs retain their own arms, knees and elbows.
-    o=penaltyRig671(model(sc,p.hero,p.skin,true));rigs.set(p.id,o)
+    o=penaltyRig671(model(sc,p.hero,p.skin,true,p.evolved));rigs.set(p.id,o)
     const bounds=new T.Box3().setFromObject(o.a)
     o.a.scale.setScalar(1.94/Math.max(1.9,bounds.max.y))
     if(o.gun)o.gun.visible=false
