@@ -91,7 +91,7 @@ A.looksAll=A.heroes.flatMap(h=>A.looks(h.id))
 
 A.astralColors={0:"#bd68ff",1:"#ff9c24",4:"#b8ffff",5:"#668cff",6:"#f34cff",7:"#ffdc78"};
 
-A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-7.1.1')!=='1'}catch{return true}};
+A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-8.0.0')!=='1'}catch{return true}};
 
 // Taxonomia única dos Xunks. Vantagens são táticas, não multiplicadores de dano.
 A.classes=Object.freeze({

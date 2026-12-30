@@ -110,11 +110,13 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  }
  if(p.hp||p.dead)return
  if(k&&p.evolved&&A.evoRescue701(s,p))return
+ const skinSight800=A.skinKOContext800?.(p);
  A.rvmDrop(s,p);
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
  p.armor67=p.armorUntil=p.frenzyUntil=0;p.pickup67=null
  A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
+ A.skinKO800?.(s,s.fx.at(-1),p,k,skinSight800)
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
  if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,vx:0,vz:0})
  p.carrying=false
@@ -637,6 +639,55 @@ function gasRespawn704(s,p){
  const g=A.gasInfo704(s);
  if(g?.visible&&Math.hypot(p.x,p.z)>g.radius-1){const q=A.gasSafeGoal704(s,p,g);if(q){p.x=q.x;p.z=q.z}}
 }
+// The knockout round intermission is authoritative and snapshot-safe. The
+// camera can already see every team's future spawn while the fight is paused.
+function roundEntryPoint800(s,dest,team){
+ for(const dx of [team?-1.2:1.2,0,team?1.2:-1.2])for(const dz of [0,.9,-.9]){
+  const q={x:dest.x+dx,z:dest.z+dz};
+  if(!A.solid(s,q.x,q.z,.52)&&A.clear(s,q,dest,.52))return q;
+ }
+ return {x:dest.x,z:dest.z};
+}
+function roundPath800(s,start,dest){
+ const path=[start];let at=start;
+ for(let i=0;i<30;i++){
+  if(A.clear(s,at,dest,.52)){path.push(dest);return path;}
+  const q=A.route(s,at,dest);
+  if(!q||A.dist(at,q)<.25||path.some(v=>A.dist(v,q)<.20)||!A.clear(s,at,q,.52))break;
+  at={x:q.x,z:q.z};path.push(at);
+ }
+ return null;
+}
+function beginRoundReturn800(s){
+ s.breakTime=3;
+ s.roundReturn800={ready:false,rows:s.players.filter(p=>!p.bench).map(p=>{
+  const copy={...p};A.spawn(s,copy);const dest={x:copy.x,z:copy.z,angle:copy.angle},from={x:p.x,z:p.z};
+  let start=p.dead||A.solid(s,p.x,p.z,.52)?roundEntryPoint800(s,dest,p.team):from;
+  let path=roundPath800(s,start,dest);
+  if(!path){start=roundEntryPoint800(s,dest,p.team);path=[start,dest];}
+  const lengths=path.slice(1).map((q,i)=>A.dist(path[i],q));
+  return {id:p.id,team:p.team,from,dest,start,path,lengths,total:lengths.reduce((a,b)=>a+b,0),revive:!!p.dead};
+ })};
+}
+function tickRoundReturn800(s,dt){
+ const r=s.roundReturn800;if(!r)return;
+ const time=3-s.breakTime;
+ if(time>=.85&&!r.ready){
+  r.ready=true;
+  for(const row of r.rows){const p=s.players.find(q=>q.id===row.id);if(!p)continue;
+   A.spawn(s,p);p.x=row.start.x;p.z=row.start.z;p.walk=false;
+   A.fx(s,p,p.team===0?'#a4f8ff':'#ffb2d8',2);
+  }
+ }
+ if(!r.ready)return;
+ const u=A.clamp((time-.85)/1.80,0,1),v=u*u*(3-2*u);
+ for(const row of r.rows){const p=s.players.find(q=>q.id===row.id);if(!p)continue;
+  let left=row.total*v,x=row.dest.x,z=row.dest.z;
+  for(let i=0;i<row.lengths.length;i++){const len=row.lengths[i];if(left<=len&&len>1e-6){const a=row.path[i],b=row.path[i+1],f=left/len;x=a.x+(b.x-a.x)*f;z=a.z+(b.z-a.z)*f;break;}left-=len;}
+  p.vx=(x-p.x)/Math.max(dt,.001);p.vz=(z-p.z)/Math.max(dt,.001);p.x=x;p.z=z;p.walk=u<1&&Math.hypot(p.vx,p.vz)>.25;
+  p.angle=p.walk?Math.atan2(p.vz,p.vx):row.dest.angle;
+ }
+}
 function objectives(s,dt){
  if(s.practice&&!s.schoolBall)return
  gasDamage704(s,dt);
@@ -662,7 +713,7 @@ function objectives(s,dt){
      let diff=total(teams[0])-total(teams[1])
      const winner=diff===0?-1:diff>0?0:1
      if(winner!==-1&&++s.score[winner]===2)s.winner=winner
-     else {s.breakTime=2.8;s.roundWinner=winner}
+     else {s.roundWinner=winner;beginRoundReturn800(s)}
      s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];if(s.winner===null)s.fx=[]
    }
    return
@@ -703,7 +754,7 @@ function objectives(s,dt){
    if(owner){b.x=owner.x;b.z=owner.z;b.vx=b.vz=0}
    else{
      b.lock=(b.lock||0)-dt
-     A.footballMove(s,b,dt);
+     A.sinalBallSafe800?.(s);A.footballMove(s,b,dt);A.sinalBallSafe800?.(s);
      b.vx*=1-dt*1.26;b.vz*=1-dt*1.26
      if(b.lock<=0)b.owner=alive.find(p=>!p.flight&&!p.bag&&!(s.map===15&&p.sinalFlight)&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1)?.id??-1
    }
@@ -779,16 +830,19 @@ A.step=(s,inputs,dt)=>{
      }
    }
    if(s.goalDest){const u=A.clamp((2.45-s.goalPause)/1.65,0,1),v=u*u*(3-2*u);s.players.forEach((p,i)=>{const dest=s.goalDest[i],from=s.goalFrom[i],x=from.x+(dest.x-from.x)*v,z=from.z+(dest.z-from.z)*v;p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.walk=Math.hypot(p.vx,p.vz)>.25;if(p.walk)p.angle=Math.atan2(p.vz,p.vx);else p.angle=dest.angle;p.x=x;p.z=z;});s.ball.x=s.goalBall.x*(1-v);s.ball.z=s.goalBall.z*(1-v);}
-   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2});for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;s.goalOvertime=false;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
+   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2});A.sinalKickoff800?.(s);for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;s.goalOvertime=false;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
    return;
  }
  if(s.breakTime>0){
    s.evoZones=[];s.traps701=[]
    s.breakTime=Math.max(0,s.breakTime-dt)
+   s.fx=s.fx.filter(f=>(f.time-=dt)>0);
+   if(s.mode===3&&s.roundReturn800){for(const p of s.players){p.walk=false;p.vx=p.vz=0;p.flash=Math.max(0,(p.flash||0)-dt);}tickRoundReturn800(s,dt);}
    if(!s.breakTime){
      s.round=1+s.score[0]+s.score[1]
      if(s.mode===3){s.gasRoundAt=s.t;s.left=gasRules704[3][2]}
-     for(const p of s.players)if(!p.bench){A.spawn(s,p);}
+     if(s.roundReturn800){for(const row of s.roundReturn800.rows){const p=s.players.find(q=>q.id===row.id);if(p){Object.assign(p,row.dest,{vx:0,vz:0,walk:false});A.land(s,p);}}delete s.roundReturn800;}
+     else for(const p of s.players)if(!p.bench){A.spawn(s,p);}
    }
    return
  }
@@ -831,7 +885,7 @@ A.step=(s,inputs,dt)=>{
  }
  // Separate overlapping players.
  for(const p of s.players)for(const q of s.players){
-   if(A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.id>=q.id)continue
+   if(A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.sinalFlight||q.sinalFlight||p.id>=q.id)continue
    const d=A.dist(p,q),min=p.boss||q.boss?1.48:1.04
    if(d>=min)continue
    const ratio=(min-d)*.48/(d||1),dx=(d?p.x-q.x:1)*ratio,dz=(p.z-q.z)*ratio

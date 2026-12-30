@@ -21,12 +21,13 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
  const R=(g,c,x,y,z,w,h=w,d=w,e=false)=>{const o=shape(g,'orb',c,x,y,z,w,h,d,e);o.geometry=gTorus;return o};
  function link(g,c,x1,y1,z1,x2,y2,z2,r,e=false){const v=new T.Vector3(x2-x1,y2-y1,z2-z1);const o=C(g,c,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,r*2,v.length(),r*2,e);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  const eye=(g,s,x,y,z,w=.33,h=.39,col=accent)=>{
-  O(g,shade,x,y,z-.03,w*1.22,h*1.14,.19).rotation.z=-s*.12;
-  O(g,ink,x,y,z,w,h,.17).rotation.z=-s*.12;
-  O(g,col,x-s*.024,y-.025,z+.078,w*.64,h*.66,.072,true);
-  O(g,ink,x-s*.018,y-.018,z+.117,w*.32,h*.49,.036);
-  O(g,white,x-s*.065,y+.079,z+.135,w*.24,h*.22,.024,true);
-  O(g,'#badfee',x+s*.05,y-.11,z+.133,w*.13,h*.11,.02,true);
+  const e=seatEye800(g,x,y,z);
+  O(e,shade,0,0,-.005,w*1.22,h*1.14,.085).rotation.z=-s*.12;
+  O(e,ink,0,0,.022,w,h,.058).rotation.z=-s*.12;
+  O(e,col,-s*.024,-.025,.053,w*.64,h*.66,.026,true);
+  O(e,ink,-s*.018,-.018,.070,w*.32,h*.49,.017);
+  O(e,white,-s*.065,.079,.084,w*.24,h*.22,.012,true);
+  O(e,'#badfee',s*.05,-.11,.081,w*.13,h*.11,.010,true);
  };
  const smile=(g,x,y,z)=>{link(g,ink,x-.13,y+.015,z,x,y-.035,z+.025,.022);link(g,ink,x,y-.035,z+.025,x+.13,y+.015,z,.022);O(g,'#f9988a',x,y-.055,z+.03,.095,.048,.034)};
  // Muscular armor or small round flight suit, short stable boots, articulated gloves.
@@ -366,7 +367,7 @@ A.tolRig=(a,body,head,skin=0)=>{
 // around a dark star visor, with real 3D layered suit and articulated limbs.
 A.felixRig=(a,body,head,skin=0)=>{
  const v=A.clamp(skin|0,0,4),[suit,deep,glow,trim,face,light]=[
- ['#464b99','#25234c','#79eaff','#efbc75','#12172f','#d9ffff'],
+ ['#6723ba','#28124c','#19e2ff','#ffca4a','#100d24','#f0ffff'],
  ['#7750aa','#211633','#e4b6ff','#b7a3ed','#160d24','#f9e7ff'],
  ['#ec8f38','#6e3f44','#ffda74','#fff0ba','#3c2934','#fffbd6'],
  ['#277c83','#204056','#a1f9d9','#e4b1e3','#102c3b','#e2fff3'],
@@ -382,21 +383,71 @@ A.felixRig=(a,body,head,skin=0)=>{
  head.position.y=1.56;
  o(body,deep,0,.65,0,1.0,1.08,.83);o(body,suit,0,.82,.05,1.18,1.16,.95);
  o(body,trim,0,1.27,.02,1.01,.18,.77);o(body,deep,0,.43,.06,.94,.22,.77);
- o(body,face,0,.88,.44,.65,.56,.12);r(body,trim,0,.88,.51,.75,.70,.7);star(body,glow,0,.88,.59,.47);
- o(head,deep,0,.07,-.03,1.45,1.24,1.18);o(head,suit,0,.18,.01,1.52,1.24,1.25);
- o(head,trim,0,.11,.43,1.27,.90,.37);o(head,face,0,.11,.53,1.15,.78,.24);
- for(const side of [-1,1]){
-  o(head,deep,side*.67,.08,.0,.34,.44,.38);o(head,trim,side*.73,.10,.09,.24,.28,.29);
-  o(head,glow,side*.25,.14,.653,.23,.32,.08,true);o(head,light,side*.25-.045,.22,.70,.065,.09,.027,true);
-  o(head,trim,side*.40,-.10,.64,.13,.075,.035,true);
-  const leg=group(a,side*.28,.42,.01);legs.push(leg);o(leg,deep,0,-.11,0,.38,.59,.41);o(leg,suit,0,-.30,.12,.51,.28,.65);o(leg,trim,0,-.405,.145,.53,.10,.66);o(leg,glow,0,-.22,.30,.24,.071,.15,true);
-  const arm=group(body,side*.53,1.08,.015);arms.push(arm);o(arm,deep,side*.085,-.14,0,.40,.51,.39);o(arm,suit,side*.12,-.20,.03,.37,.48,.38).rotation.z=side*.22;o(arm,trim,side*.16,-.36,.06,.33,.10,.34);o(arm,glow,side*.20,-.46,.15,.37,.35,.38);
+ if(v){o(body,face,0,.88,.44,.65,.56,.12);r(body,trim,0,.88,.51,.75,.70,.7);star(body,glow,0,.88,.59,.47);}
+ else{
+  // Tailored violet chest tunic with a wide gold-edged overlapping lapel.
+  o(body,deep,0,.87,.40,.84,.78,.18);o(body,suit,0,.88,.49,.76,.72,.17);
+  for(const side of [-1,1]){const seam=b(body,trim,side*.29,.91,.58,.07,.52,.06);seam.rotation.z=-side*.24;}
+  star(body,trim,0,.90,.61,.26);
  }
- o(head,glow,0,-.12,.667,.23,.06,.042,true);
- // Orbital hood crest, trailing collar and a small hand-held star projector.
- const halo=r(head,trim,0,.70,-.08,.82,.56,.78);halo.rotation.x=Math.PI/2-.23;star(head,glow,0,.99,-.015,.38);
+ if(v===0){
+  // Slouched purple hood shaped like the original illustration, its gold
+  // border frames a DISTINCT inner brow helmet and a separate mouth scarf.
+  o(head,deep,0,.17,-.25,1.52,1.36,1.24);
+  o(head,suit,-.025,.27,-.27,1.56,1.31,1.19);
+  const hoodShape=(inner=false)=>{const q=inner?new T.Path():new T.Shape();
+   if(inner){q.moveTo(0,.70);q.bezierCurveTo(.28,.64,.53,.37,.61,.06);q.bezierCurveTo(.66,-.24,.54,-.50,.26,-.54);q.bezierCurveTo(.06,-.59,-.23,-.58,-.40,-.48);q.bezierCurveTo(-.64,-.34,-.63,-.12,-.55,.15);q.bezierCurveTo(-.47,.43,-.23,.66,0,.70);}
+   else{q.moveTo(0,.79);q.bezierCurveTo(.33,.74,.61,.45,.70,.08);q.bezierCurveTo(.76,-.31,.64,-.57,.29,-.63);q.bezierCurveTo(.04,-.69,-.28,-.67,-.44,-.58);q.bezierCurveTo(-.72,-.43,-.73,-.14,-.64,.19);q.bezierCurveTo(-.54,.48,-.27,.76,0,.79);}q.closePath();return q;};
+  const sculpt=(key,col,g,x,y,z,contour,depth=.07,bevel=.026)=>{let geo=geometries[key];if(!geo){const sh=new T.Shape();contour(sh);sh.closePath();geo=geometries[key]=new T.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,steps:1,curveSegments:16});}const m=shape(g,'box',col,x,y,z,1,1,1);m.geometry=geo;return m;};
+  let geo=geometries.felixHood800Final;if(!geo){const q=hoodShape();q.holes.push(hoodShape(true));geo=new T.ExtrudeGeometry(q,{depth:.085,bevelEnabled:true,bevelSize:.040,bevelThickness:.028,bevelSegments:3,curveSegments:18,steps:1});geometries.felixHood800Final=geo;}
+  const hood=shape(head,'box',trim,0,.07,.375,1,1,1);hood.geometry=geo;
+  let rimGeo=geometries.felixHoodRim800Final;if(!rimGeo){const points=hoodShape(true).getPoints(62).map(p=>new T.Vector3(p.x,p.y,.46));rimGeo=new T.TubeGeometry(new T.CatmullRomCurve3(points,true),62,.058,10,true);geometries.felixHoodRim800Final=rimGeo;}
+  const rim=shape(head,'box',trim,0,.07,.035,1,1,1);rim.geometry=rimGeo;
+  // An actual inset flat black visor: its face lies at z=.623. The eyes
+  // below are printed/emissive 2D inlays on this plane, not separate balls.
+  sculpt('felixVisorPlane800',face,head,0,.055,.535,q=>{q.moveTo(0,.66);q.bezierCurveTo(.32,.57,.54,.32,.59,.035);q.bezierCurveTo(.62,-.26,.48,-.48,.22,-.52);q.bezierCurveTo(-.06,-.57,-.33,-.54,-.47,-.37);q.bezierCurveTo(-.60,-.18,-.61,.11,-.48,.35);q.bezierCurveTo(-.35,.54,-.16,.65,0,.66);},.067,.021);
+  // This M-shaped inner forehead plate carries the star UNDER the hood, not
+  // on its outer fabric. As in the portrait, golden zigzag frames the eyes.
+  const brow=(q)=>{q.moveTo(-.51,.20);q.bezierCurveTo(-.41,.46,-.23,.68,0,.70);q.bezierCurveTo(.25,.68,.44,.48,.52,.21);q.lineTo(.36,.35);q.lineTo(.16,.16);q.lineTo(-.18,.37);q.lineTo(-.38,.27);q.lineTo(-.51,.20);};
+  sculpt('felixBrowGold800',trim,head,0,.06,.565,brow,.075,.026);
+  sculpt('felixBrowInner800',deep,head,0,.095,.605,q=>{q.moveTo(-.47,.20);q.bezierCurveTo(-.36,.47,-.18,.62,0,.64);q.bezierCurveTo(.22,.62,.40,.46,.46,.22);q.lineTo(.35,.36);q.lineTo(.15,.19);q.lineTo(-.18,.39);q.lineTo(-.36,.30);q.lineTo(-.47,.20);},.050,.020);
+  star(head,trim,.075,.555,.705,.24);
+  // A real separate band of purple cloth covers the mouth and wraps the jaw.
+  sculpt('felixMouthScarf800',suit,head,0,.025,.61,q=>{q.moveTo(-.56,-.04);q.bezierCurveTo(-.37,-.14,-.15,-.225,.02,-.235);q.bezierCurveTo(.22,-.22,.43,-.13,.56,-.045);q.bezierCurveTo(.50,-.34,.36,-.49,0,-.51);q.bezierCurveTo(-.33,-.49,-.49,-.34,-.56,-.04);},.086,.036);
+  sculpt('felixScarfEdge800','#8b48d4',head,0,.026,.715,q=>{q.moveTo(-.48,-.095);q.bezierCurveTo(-.24,-.20,-.08,-.25,.02,-.252);q.bezierCurveTo(.22,-.22,.40,-.15,.48,-.08);q.bezierCurveTo(.31,-.22,.14,-.29,.02,-.29);q.bezierCurveTo(-.19,-.28,-.35,-.20,-.48,-.095);},.014,.014);
+  // Fabric crest sweeps backwards like the point in the reference, with
+  // shaped overlapping violet folds, no decorative antenna.
+  const fold=o(head,suit,-.29,.65,-.38,.66,.53,.70);fold.rotation.z=.31;fold.rotation.x=-.42;
+  const outer=o(head,'#7735c9',-.34,.62,-.36,.80,.39,.82);outer.rotation.z=.41;
+  for(const side of [-1,1]){const f=o(head,suit,side*.59,-.24,-.15,.40,.59,.66);f.rotation.z=side*.40;}
+
+ }else{
+  o(head,deep,0,.07,-.03,1.45,1.24,1.18);o(head,suit,0,.18,.01,1.52,1.24,1.25);
+  o(head,trim,0,.11,.43,1.27,.90,.37);o(head,face,0,.11,.53,1.15,.78,.24);
+ }
+ for(const side of [-1,1]){
+  if(v){o(head,deep,side*.67,.08,.0,.34,.44,.38);o(head,trim,side*.73,.10,.09,.24,.28,.29);}
+  if(v===0){
+   let eyeGeo=geometries.felixEyeFlat800;if(!eyeGeo){const q=new T.Shape();q.absellipse(0,0,.5,.5,0,Math.PI*2,false,0);eyeGeo=geometries.felixEyeFlat800=new T.ShapeGeometry(q,36);}
+   const eye=shape(head,'box',glow,side*.25,.12,.626,.235,.33,1,true);eye.geometry=eyeGeo;eye.userData.toonSkip711=true;
+   const catchlight=shape(head,'box',light,side*.25-.035,.205,.629,.072,.10,1,true);catchlight.geometry=eyeGeo;catchlight.userData.toonSkip711=true;
+  }else{o(head,glow,side*.25,.14,.653,.23,.32,.08,true);o(head,light,side*.25-.035,.23,.70,.072,.11,.026,true);}
+  if(v)o(head,trim,side*.40,-.10,.64,.13,.075,.035,true);
+  const leg=group(a,side*.28,.42,.01);legs.push(leg);o(leg,deep,0,-.11,0,.38,.59,.41);o(leg,suit,0,-.30,.12,.51,.28,.65);o(leg,trim,0,-.405,.145,.53,.10,.66);o(leg,glow,0,-.22,.30,.24,.071,.15,true);
+  const arm=group(body,side*.53,1.08,.015);arms.push(arm);o(arm,deep,side*.085,-.14,0,.40,.51,.39);o(arm,suit,side*.12,-.20,.03,.37,.48,.38).rotation.z=side*.22;o(arm,v===0?'#f0e9e1':trim,side*.16,-.36,.06,.38,.20,.37);o(arm,v===0?suit:glow,side*.20,-.48,.15,.37,.35,.38);
+ }
+ if(v){o(head,glow,0,-.12,.667,.23,.06,.042,true);const halo=r(head,trim,0,.70,-.08,.82,.56,.78);halo.rotation.x=Math.PI/2-.23;star(head,glow,0,.99,-.015,.38);}
+ // Wide fabric cloak and raised golden shoulder star, visible in silhouette.
+ if(!v){for(const side of [-1,1]){
+  const flap=o(body,suit,side*.47,.82,-.40,.65,.94,.32);flap.rotation.z=-side*.31;
+  const pauldron=group(body,side*.58,1.11,.015);pauldron.rotation.z=-side*.21;
+  o(pauldron,trim,0,0,0,.73,.43,.67);o(pauldron,suit,0,.035,.04,.65,.36,.63);
+  star(pauldron,trim,0,.035,.34,.25);
+ }o(body,deep,0,.72,-.54,1.09,.94,.35);}
+ // Trailing collar and a small hand-held star projector.
  o(body,deep,0,.80,-.46,.86,.92,.27);r(body,trim,0,.83,-.63,.57,.57,.53);star(body,glow,0,.83,-.73,.31);
- o(gun,deep,0,0,.16,.37,.37,.53);r(gun,trim,0,0,.46,.48,.48,.48);star(gun,glow,0,0,.54,.37);
+ if(!v){o(gun,suit,0,0,.12,.55,.54,.70);o(gun,deep,0,0,.36,.57,.57,.34);r(gun,trim,0,0,.53,.62,.62,.62);o(gun,face,0,0,.55,.51,.51,.09);star(gun,'#ffde55',0,0,.625,.40);}
+ else{o(gun,deep,0,0,.16,.37,.37,.53);r(gun,trim,0,0,.46,.48,.48,.48);star(gun,glow,0,0,.54,.37);}
  if(v===1){ // Eclipse: crescent crown, black mantle and moon crescents.
   const moon=r(head,trim,-.30,.70,.03,.70,.70,.70);moon.rotation.z=.70;o(head,face,-.13,.76,.14,.53,.54,.18);
   o(body,face,0,.60,-.55,1.10,1.20,.18);for(let i=0;i<5;i++)j(body,glow,(i-2)*.18,.33,-.66,.12,.22,.12);
@@ -421,7 +472,7 @@ A.felixRig=(a,body,head,skin=0)=>{
 // Silhueta assimétrica, rosto orgânico, manto talhado e lanterna de almas.
 A.collectorRig=(a,body,head,skin=0)=>{
  const v=A.clamp(skin|0,0,3),[skinTone,shade,cloth,deep,trim,glow,ivory]=[
- ['#8c9b64','#526648','#704332','#352a34','#d89042','#b8ff8c','#fff0c9'],
+ ['#9cc95f','#466a35','#593428','#30252b','#e8a546','#bcff82','#fff1cc'],
  ['#b18b57','#78583c','#66543a','#33291f','#e8b458','#ffdc80','#fff0cd'],
  ['#4c9b9c','#2e687e','#26495e','#1b3043','#bbdfac','#76f5ed','#e7ffff'],
  ['#9883ae','#665075','#522e67','#31223e','#e4b66f','#f2b2ff','#fff0de']
@@ -490,11 +541,12 @@ A.collectorRig=(a,body,head,skin=0)=>{
  o(head,ink,-.055,-.027,.875,.065,.041,.035);
  for(const side of [-1,1]){
    const big=side<0,ex=side*(big?.27:.29),ey=big?.21:.24;
-   o(head,shade,ex,ey,.51,big?.43:.36,big?.37:.32,.20);
-   o(head,ivory,ex,ey,.63,big?.36:.29,big?.31:.25,.085);
-   o(head,glow,ex+.026,ey-.016,.681,big?.19:.15,big?.24:.18,.055,true);
-   o(head,ink,ex+.034,ey-.017,.717,big?.095:.077,big?.16:.12,.046);
-   o(head,ivory,ex-.018,ey+.046,.743,.055,.070,.027,true);
+   const eyePad=seatEye800(head,ex,ey,.52);
+   o(eyePad,shade,0,0,-.007,big?.43:.36,big?.37:.32,.09);
+   o(eyePad,ivory,0,0,.025,big?.36:.29,big?.31:.25,.045);
+   o(eyePad,glow,.026,-.016,.053,big?.19:.15,big?.24:.18,.025,true);
+   o(eyePad,ink,.034,-.017,.070,big?.095:.077,big?.16:.12,.018);
+   o(eyePad,ivory,-.018,.046,.084,.055,.070,.012,true);
    const brow=o(head,shade,ex,ey+.17,.58,big?.44:.38,.12,.15);brow.rotation.z=-side*.18;
  }
  o(head,ink,.05,-.258,.668,.46,.115,.11).rotation.z=-.11;
@@ -504,6 +556,8 @@ A.collectorRig=(a,body,head,skin=0)=>{
  o(head,cloth,-.29,.51,.12,.74,.28,.62).rotation.z=-.18;
  trail(head,trim,[[-.56,.39,.33],[-.35,.55,.40],[-.11,.61,.40],[.18,.54,.36],[.48,.39,.24]],.066);
  if(v===0){
+   const brim=o(head,cloth,-.035,.55,.025,1.48,.20,.96);brim.rotation.z=.13;
+   trail(head,trim,[[-.55,.50,.21],[-.21,.65,.41],[.24,.60,.41],[.59,.41,.24]],.055);
    trail(head,trim,[[-.45,.46,-.06],[-.62,.71,-.09],[-.61,.90,-.11],[-.44,1.01,-.12]],.23);
    trail(head,ivory,[[.39,.43,-.05],[.53,.65,-.07],[.45,.78,-.07]],.16);
  }else if(v===1){

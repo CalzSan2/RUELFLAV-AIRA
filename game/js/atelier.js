@@ -74,11 +74,11 @@ function cast60(node,key,build,small=false){
 }
 function tone60(c,k){return '#'+new T.Color(c).multiplyScalar(k).getHexString()}
 function iris60({oval},x,y,z,r,col){
- oval('#231c22',x,y,z,r*2.18,r*2.19,r*.49)
- oval(col,x,y,z+r*.13,r*1.86,r*1.89,r*.43)
- oval('#110f1c',x,y+.04*r,z+.34*r,r*1.14,r*1.32,r*.27)
- oval('#ffffff',x-.31*r,y+.36*r,z+.46*r,.52*r,.52*r,.18*r)
- oval('#ebfdff',x+.39*r,y-.3*r,z+.42*r,.19*r,.2*r,.16*r)
+ oval('#231c22',x,y,z,r*2.18,r*2.19,r*.25)
+ oval(col,x,y,z+r*.10,r*1.86,r*1.89,r*.18)
+ oval('#110f1c',x,y+.04*r,z+.21*r,r*1.14,r*1.32,r*.13)
+ oval('#ffffff',x-.31*r,y+.36*r,z+.30*r,.52*r,.52*r,.08*r)
+ oval('#ebfdff',x+.39*r,y-.3*r,z+.28*r,.19*r,.2*r,.07*r)
 }
 function fist60(w,s,x,y,z,r,col,trim){
  const {oval,link,small}=w,shadow=tone60(col,.64),high=tone60(col,1.25)

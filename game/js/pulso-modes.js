@@ -18,6 +18,8 @@ for(let sign of [-1,1]){
  g.blocks.push(block(sign*22,sign*5,6,2),block(sign*18,-sign*8,2,8),block(sign*11,sign*9,6,2),block(sign*8,sign*3,3,2),block(sign*4,-sign*3,3,2),block(0,sign*11,2,4))
  for(let j=0;j<4;j++){m.features.push(bush(sign*(13+j),7),bush(sign*(13+j),-7));g.features.push(bush(sign*(10+j),-sign*6),bush(sign*(17+j),sign*11))}
 }
+// Install the final authored maps only after all special arenas are registered.
+A.installArenaLayouts800();
 A.modes[20]={name:'Caça à Coroa',icon:'trophy',goal:16,info:'3 contra 3 • Capitão vale 3 pontos. Os demais valem 1. A coroa passa ao próximo aliado.'}
 A.modes[21]={name:'Revanche',icon:'bolt',goal:14,info:'3 contra 3 • Eliminações valem 1. Derrube quem eliminou você para ganhar mais 2.'}
 const beforeKO=A.onKO
@@ -46,8 +48,10 @@ const safeLand=(s,p)=>{if(safe(s,p.x,p.z))return;const side=p.x<0?-1:1;p.x=side*
 const lightPhase=t=>Math.floor(t/9)%2;
 A.create=(...args)=>{const s=oldCreate(...args);
  if([20,21].includes(s.mode)){s.left=150;s.score=[0,0];if(s.mode===20)for(const team of [0,1])s.players.find(p=>p.team===team).captain683=true}
- if(isStation(s)){s.pulsoBridges=bridgeAt(0).map((z,id)=>({id,z}));for(const p of s.players)safeLand(s,p);for(const q of [...s.spots,...(s.tiles||[])])if(!safe(s,q.x,q.z,.65))q.z=bridges(s).reduce((best,b)=>Math.abs(b.z-q.z)<Math.abs(best-q.z)?b.z:best,bridges(s)[0].z);if(s.mode===2)s.ball.z=s.pulsoBridges[0].z;}
+ if(isStation(s)){s.pulsoBridges=bridgeAt(0).map((z,id)=>({id,z}));for(const p of s.players)safeLand(s,p);for(const q of [...s.spots,...(s.tiles||[]),...(s.forts||[])])if(!safe(s,q.x,q.z,.65))q.z=bridges(s).reduce((best,b)=>Math.abs(b.z-q.z)<Math.abs(best-q.z)?b.z:best,bridges(s)[0].z);if(s.mode===2)s.ball.z=s.pulsoBridges[0].z;}
  if(isForest(s))s.pulsoLight=0;
+ // The Pico ridge already spans the center. Put the opening ball on its open detour.
+ if(s.map===15&&s.mode===2&&A.solid(s,s.ball.x,s.ball.z,.35))s.ball.z=15.6;
  if(s.mode===reactorMode){s.left=150;s.reactor={x:0,z:0,r:5.5,end:27,direction:0,velocity:0,blue:0,red:0,sudden:false};s.walls=A.wallList(s).filter(b=>Math.abs(b.z)>b.h/2+2.1);if(s.map===14){s.reactor.z=-8;s.reactor.r=5.5;}if(s.map===15)s.walls=s.walls.filter(b=>!b.sinalPeak);}
  return s;
 };

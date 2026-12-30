@@ -158,6 +158,13 @@ let lineupUntil=0
 function lineupColor(p){
  return ['#46d9ff','#ff657b','#8af76d','#ffba54','#b78aff','#fc79db'][p.team]||'#fff'
 }
+// Immutable selection artwork is used in team introductions as well;
+// cosmetics/evolution remain visible in the actual match model.
+function lineupPortrait712(id,skin,evolved){
+ const h=A.heroes[id];
+ if(!Number.isInteger(id)||id<0||id>40||id===35||!h)return xunkPortrait(id,skin,evolved);
+ return '<img class="lineupArt712" src="assets/retratos710/'+id+'.webp" alt="'+esc25(h.name)+'" width="384" height="384" decoding="async" fetchpriority="high">';
+}
 function beginLineup(s,id){
  const board=el('lineup')
  board.hidden=true;board.innerHTML=''
@@ -177,7 +184,7 @@ function beginLineup(s,id){
  const decks=sides.map((side,i)=>'<div class="deck side'+i+' count'+side.length+(side.length>3?' dense62':'')+'">'+(versus62&&side.length?'<label style="--accent:'+lineupColor(side[0])+'">'+(side.some(q=>q.id===localPlayer)?'SEU TIME':localPlayer<0?(i?'TIME VERMELHO':'TIME AZUL'):'ADVERSÁRIOS')+'</label>':'')+side.map(p=>{
    const mine=p.id===localPlayer,role=mine?'VOCÊ':p.boss?'CHEFE':p.horde?'FERA':p.bot?'BOT':'ONLINE'
    const color=mine?'#ffe057':event?'#ff6466':lineupColor(p)
-   return '<article class="playerTicket '+(mine?'mine':'')+'" data-player="'+p.id+'" style="--team:'+color+'"><em>'+(++n)+'</em><div>'+xunkPortrait(p.hero,p.skin,p.evolved)+'</div><section><strong>'+cleanName(p.name)+'</strong><small>'+A.heroes[p.hero].name+' • Nv. '+p.level+'</small></section><b>'+role+'</b></article>'
+   return '<article class="playerTicket '+(mine?'mine':'')+'" data-player="'+p.id+'" style="--team:'+color+'"><em>'+(++n)+'</em><div>'+lineupPortrait712(p.hero,p.skin,p.evolved)+'</div><section><strong>'+cleanName(p.name)+'</strong><small>'+A.heroes[p.hero].name+' • Nv. '+p.level+'</small></section><b>'+role+'</b></article>'
  }).join('')+'</div>').join('')
  board.className=event?'royale':'classic'
  board.innerHTML='<header><div><small>'+A.maps[s.map].name+'　•　'+roster.length+' JOGADORES</small><h1>'+m.name+(event?' • Battle Royale':'')+'</h1></div><aside><small>COMEÇA EM</small><b id="seconds">5</b></aside><i id="countBar"></i></header>'+decks+'<footer><span>OBJETIVO</span>'+m.info.replace(String(A.modes[s.mode].goal),s.meta||m.goal)+'</footer>'

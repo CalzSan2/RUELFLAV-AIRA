@@ -166,7 +166,7 @@ function aether62(s,me,c,X,Z,k,w,H){
  }
  let hits=low?9:24
  for(const f of s.fx){
-  if(f.time<=0||f.time>.36||hits<=0)continue
+  if(f.skinKO800!=null||f.time<=0||f.time>.36||hits<=0)continue
   const x=X(f.x,f.z),y=Z(f.z,f.x)-.45*k
   if(!visible(x,y))continue
   hits--

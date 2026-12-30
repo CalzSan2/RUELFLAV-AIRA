@@ -3,7 +3,7 @@ function weyRig(a,body,head,skin){
  const palettes=[['#ff5991','#fff4cc','#80442b'],['#9b68eb','#fff4ed','#952e74'],null,null,['#ef5444','#ffe691','#46755a'],['#3481e8','#72ffff','#172952'],['#82e98e','#fcca62','#5b3879'],['#f5c340','#fff4b3','#9d3860']]
  const [berry,cream,choco]=palettes[skin]||palettes[0],ink='#312038'
  const legs=[],gun=group(body,.66,.85,.38)
- const box=(g,c,x,y,z,w,b,d)=>shape(g,'box',c,x,y,z,w,b,d)
+ const box=(g,c,x,y,z,w,b,d)=>{const m=shape(g,'box',c,x,y,z,w,b,d);if(!skin&&g===head)m.geometry=round61();return m;}
  const orb=(g,c,x,y,z,r)=>shape(g,'orb',c,x,y,z,r,r,r)
  head.position.y=1.4
  // Papel dobrado, três camadas, carinha e um canudo com cotovelo.
@@ -13,8 +13,15 @@ function weyRig(a,body,head,skin){
  for(const side of [-1,1]){
    box(head,side<0?berry:cream,0,.91,side*.22,1.31,.094,.65).rotation.x=side*.76
    box(head,choco,side*.44,.05,.49,.1,.19,.04)
-   orb(head,ink,side*.305,.28,.485,.207)
-   orb(head,'white',side*.305-.027,.323,.578,.077)
+   if(!skin){
+    const eyePad=seatEye800(head,side*.305,.28,.485);
+    shape(eyePad,'orb',ink,0,0,-.005,.30,.31,.07);
+    shape(eyePad,'orb','#fff7dd',0,0,.025,.25,.26,.045);
+    shape(eyePad,'orb','#a44558',0,-.01,.050,.16,.18,.022);
+    shape(eyePad,'orb',ink,0,-.01,.067,.095,.13,.014);
+    shape(eyePad,'orb','#ffffff',-.047,.055,.081,.062,.066,.010,true);
+    const brow=shape(head,'orb','#a83254',side*.305,.485,.52,.28,.085,.055);brow.rotation.z=-side*.14;
+   }else{orb(head,ink,side*.305,.28,.485,.207);orb(head,'white',side*.305-.027,.323,.578,.077);}
    const blush=orb(head,'#ff93a6',side*.432,.109,.486,.132);blush.scale.y=.52
    const leg=group(a,.316*side,.43,0);legs.push(leg)
    box(leg,ink,0,-.065,0,.19,.37,.19)
@@ -24,8 +31,13 @@ function weyRig(a,body,head,skin){
    if(side<0)orb(body,cream,-.77,1,.29,.38)
  }
  box(head,cream,0,1.17,0,1.31,.17,.117)
- box(head,ink,0,.018,.497,.246,.074,.042)
- box(head,ink,.119,.06,.496,.06,.1,.042)
+ if(!skin){
+  const key='weySmile800';let geo=geometries[key];if(!geo){const m=new T.Shape();m.moveTo(-.20,.07);m.quadraticCurveTo(0,.005,.20,.07);m.quadraticCurveTo(.17,-.18,0,-.18);m.quadraticCurveTo(-.17,-.18,-.20,.07);geo=new T.ExtrudeGeometry(m,{depth:.036,bevelEnabled:true,bevelSize:.016,bevelThickness:.012,bevelSegments:2,curveSegments:10});geometries[key]=geo;}
+  const smile=shape(head,'box',ink,0,.03,.51,1,1,1);smile.geometry=geo;shape(head,'orb','#ed7b93',0,-.09,.564,.19,.09,.038);
+  // Fruit ornament and plump mitten aimed at the signature splash launcher.
+  orb(head,'#ec3c4e',.37,.86,.30,.23);
+  shape(head,'orb','#418a46',.43,1.00,.30,.22,.10,.11).rotation.z=.55;
+ }else{box(head,ink,0,.018,.497,.246,.074,.042);box(head,ink,.119,.06,.496,.06,.1,.042);}
  for(let i=0;i<3;i++)orb(head,A.flavors[i],(i-1)*.21,-.5,.49,.225)
  for(let i=0;i<6;i++)box(head,i%2?'#fff':berry,-.395,1.175+i*.091,-.12,.132,.099,.132)
  box(head,berry,-.568,1.644,-.12,.486,.128,.13).rotation.z=-.38
@@ -415,7 +427,11 @@ function polishCostume703(o,id,skin){
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
  const o=modelOriginal711(parent,id,skin,matchStyle,evolved);
- if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup);
+ for(const portrait of [typeof portrait800A!=='undefined'?portrait800A:null,typeof portrait800B!=='undefined'?portrait800B:null,typeof portrait800C!=='undefined'?portrait800C:null,typeof portrait800D!=='undefined'?portrait800D:null])portrait?.apply(o,id,skin,matchStyle,evolved);
+ if(typeof motion800!=='undefined')motion800.prepare(o,id,skin,matchStyle,evolved);
+ if(typeof collector800!=='undefined')collector800.apply(o,id,skin,matchStyle,evolved);
+ if(typeof skin800!=='undefined')skin800.apply(o,id,skin,matchStyle,evolved);
+ if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup,o);
  return o;
 }
 function modelOriginal711(parent,id,skin=0,matchStyle=false,evolved=false){
@@ -690,20 +706,29 @@ function animateEclipse(o,t){
 function jeyRig(a,body,head,skin){
  const palettes={0:['#a855f7','#20152f','#fff5e8'],1:['#f0e8ff','#101225','#34304b'],4:['#e6a34b','#49301c','#c8b48a'],5:['#00ffff','#101b38','#405b83'],6:['#72fca2','#38204f','#b39be0'],7:['#ffd34e','#711b32','#fff1a1'],8:['#ff315e','#13091e','#49304e']};
  const [violet,dark,cream]=palettes[skin]||palettes[0],legs=[],gun=group(body,.76,.85,.38);
- const box=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
+ const box=(g,c,x,y,z,w,h,d,flat=false)=>{const m=shape(g,'box',c,x,y,z,w,h,d,flat);if(!skin&&g===head&&!flat)m.geometry=round61();return m;};
  head.position.y=1.35;
  box(head,cream,0,-.12,0,1.32,1.48,.94);
  box(head,dark,0,-.62,0,1.34,.49,.96);
  box(head,violet,0,.48,0,1.34,.29,.96);
  for(const d of [-1,1]){
    box(head,cream,0,.72,d*.23,1.32,.09,.65).rotation.x=d*.76;
-   box(head,dark,d*.29,.25,.49,.34,.23,.06).rotation.z=d*.24;
-   box(head,violet,d*.29,.25,.53,.22,.09,.04,true);
+   box(head,dark,d*.29,.25,.49,skin?.34:.39,skin?.23:.30,.075).rotation.z=d*.24;
+   box(head,violet,d*.29,.25,.545,skin?.22:.255,skin?.09:.14,.04,true);
+   if(!skin){shape(head,'box','#f7deff',d*.29-.035,.28,.576,.085,.057,.022,true);const brow=box(head,dark,d*.29,.445,.52,.39,.093,.065);brow.rotation.z=d*.24;}
+
    const l=group(a,d*.32,.43,0);legs.push(l);box(l,dark,0,-.12,0,.24,.42,.24);box(l,violet,0,-.3,.12,.48,.2,.58);
    shape(body,'orb',dark,d*.75,.94,0,.39,.75,.4);shape(body,'orb',violet,d*.83,.72,.18,.38,.38,.38,true);
  }
- box(head,cream,0,.96,0,1.32,.13,.12);box(head,dark,-.37,1.04,-.13,.15,.35,.15);box(head,violet,-.48,1.22,-.13,.38,.13,.15).rotation.z=-.35;
- box(head,dark,0,-.06,.49,.35,.09,.05);shape(head,'gem',violet,0,-.57,.51,.36,.36,.08,true);
+ box(head,cream,0,.96,0,1.32,.13,.12);
+ if(!skin){
+   // Oversized black-purple headphones, thick arched headband and lilac cups.
+   let geo=geometries.jeyHeadband800;if(!geo){const pts=[];for(let i=0;i<=30;i++){const t=Math.PI*i/30;pts.push(new T.Vector3(Math.cos(t)*.75,.42+Math.sin(t)*.74,-.05));}geo=new T.TubeGeometry(new T.CatmullRomCurve3(pts),30,.09,8,false);geometries.jeyHeadband800=geo;}
+   const band=shape(head,'box',dark,0,0,0,1,1,1);band.geometry=geo;
+   for(const d of [-1,1]){shape(head,'orb',dark,d*.71,.43,0,.31,.66,.64);shape(head,'orb',violet,d*.81,.43,.03,.27,.56,.54);shape(head,'orb','#d097ff',d*.91,.43,.08,.15,.36,.35);}
+ }else{box(head,dark,-.37,1.04,-.13,.15,.35,.15);box(head,violet,-.48,1.22,-.13,.38,.13,.15).rotation.z=-.35;}
+ if(!skin){const grin=shape(head,'orb',dark,.02,-.06,.53,.39,.13,.065);grin.rotation.z=.13;shape(head,'orb','#fff5e8',.02,-.017,.572,.28,.06,.025);}
+ else box(head,dark,0,-.06,.49,.35,.09,.05);shape(head,'gem',violet,0,-.57,.51,.36,.36,.08,true);
  shape(gun,'orb',violet,0,.12,.3,.45,.45,.45,true);
  // Each costume has its own silhouette and accessories.
  if(skin===1){box(body,dark,0,.98,-.58,1.55,1.65,.16).rotation.x=.2;shape(head,'gem',violet,0,1.12,.25,.48,.62,.32,true);}

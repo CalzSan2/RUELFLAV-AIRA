@@ -23,16 +23,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCal
 function shop(){
  const p=A.roll(profile)
  if(!Number.isInteger(marketPage)||marketPage<0||marketPage>4)marketPage=0
- const cash=(n,c='coins')=>(c==='xp'?icon('star'):icon(c==='gems'?'gem':'coin'))+' '+n.toLocaleString('pt-BR')+(c==='xp'?' XP':'')
+ const cash=(n,c='coins')=>(c==='xp'?icon('star'):icon(c==='gems'?'gem':'coin'))+' '+n.toLocaleString('pt-BR')+(c==='xp'?' XP':c==='gems'?' Vandais':'')
  const tabs=['Destaques','Xunks','Pacotes','Estilo','Trocas'].map((label,i)=>button('market:'+i,icon(['star','heroes','chest','wardrobe','gem'][i])+label,active(i===marketPage,'tab611'))).join('')
  const buy=(key,n,c='coins',action='buy',old=0)=>button('order611:'+action+':'+key,cash(n,c)+(old?' <s>'+old.toLocaleString('pt-BR')+'</s>':''),'price611')
+ const packCash=cost=>Object.entries(cost).filter(([_,n])=>n>0).map(([c,n])=>cash(n,c)).join(' + ')||'0';
  const heading=(title,sub='')=>'<div class="shelfTitle611"><h2>'+title+'</h2><small>'+sub+'</small></div>'
  const shelf=(cards,cl='')=>'<div class="stock611 '+cl+'">'+cards.join('')+'</div>'
  const item=(art,label,name,sub,action,color='#ffdc8f',cls='')=>'<article class="item611 '+cls+'" style="--tone:'+color+'">'+art+'<div class="info611"><small>'+label+'</small><h3>'+esc25(name)+'</h3>'+(sub?'<p>'+esc25(sub)+'</p>':'')+action+'</div></article>'
  const pack=(id,lead=false)=>{
   const kit=A.kit(p,id),full=!kit.keys.length
   const desc=(full?A.kits[id].keys:kit.keys).map(A.item).join(' + ')
-  return item(gallery610.art(kit.hero,kit.skin,'#d68bff'),full?'Pacote completo':(lead?'Oferta do dia　':'Pacote　')+'−25%',kit.name,desc,full?button('wardrobe:'+kit.hero,'Ver coleção','view611'):buy(id,kit.price,'coins','kit',kit.full),'#ffcdf6',lead?'big611':'')
+  return item(gallery610.art(kit.hero,kit.skin,'#d68bff'),full?'Pacote completo':(lead?'Oferta do dia　':'Pacote　')+'−25%',kit.name,desc,full?button('wardrobe:'+kit.hero,'Ver coleção','view611'):button('order611:kit:'+id,packCash(kit.price)+' <s>'+packCash(kit.full)+'</s>','price611'),'#ffcdf6',lead?'big611':'')
  }
  let html=''
  if(marketPage===0){
@@ -43,7 +44,7 @@ function shop(){
   html='<div class="lead611">'+pack(best??first,true)+gift+'</div>'+offer701()
   html+=heading('Skins do dia','30% de desconto • Seleção pessoal')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
    const own=has(l.key),hero=A.heroes[l.id],color=gallery610.tones[l.tier]||l.color
-   return item(gallery610.art(l.id,l.i,color),hero.name+' • '+l.tier,l.name,has('hero:'+l.id)?'':'Xunk vendido à parte',own?button('outfit610:'+l.id+':'+l.i,'Ver skin','view611'):buy(l.key,Math.floor(l.price*7/10),'coins','deal',l.price),color,'deal611')
+   return item(gallery610.art(l.id,l.i,color),hero.name+' • '+l.tier,l.name,has('hero:'+l.id)?'':'Xunk vendido à parte',own?button('outfit610:'+l.id+':'+l.i,'Ver skin','view611'):buy(l.key,Math.floor(l.price*7/10),'gems','deal',l.price),color,'deal611')
   }),'deals611')
  }else if(marketPage===1){
   const catalog=A.rosterHeroes().filter(h=>!h.origin&&!h.event611).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id)))
@@ -93,13 +94,16 @@ function confirm611(value){
  const look=action==='deal'?A.dailyLooks(p.day.period,p).find(l=>l.key===key):null
  const offer=action==='buy'?A.offers.find(x=>x[0]===key):null
  if(!offer&&!look&&!kit)return
- const price=kit?kit.price:look?Math.floor(look.price*7/10):offer[1],c=offer?.[2]||'coins'
- const current=c==='xp'?A.availableXP(p):p[c],unit=c==='xp'?'XP':c==='gems'?'Vandais':'ouro'
+ const cost=kit?kit.price:look?{gems:Math.floor(look.price*7/10)}:{[offer[2]||'coins']:offer[1]};
+ const charges=Object.entries(cost).filter(([_,price])=>price>0).map(([c,price])=>({price,current:c==='xp'?A.availableXP(p):p[c],unit:c==='xp'?'XP':c==='gems'?'Vandais':'ouro'}));
+ const insufficient=charges.some(x=>x.current<x.price);
+ const totals=charges.map(({price,current,unit})=>'<div><span>Preço • '+unit+'</span><b>'+price.toLocaleString('pt-BR')+' '+unit+'</b></div><div><span>'+(current<price?'Faltam':'Saldo após a compra')+'</span><b>'+Math.abs(current-price).toLocaleString('pt-BR')+' '+unit+'</b></div>').join('');
  const label=kit?kit.name:A.item(key)
  const desc=kit?kit.keys.map(A.item).join(' + '):look&&!has('hero:'+look.id)?'Apenas a skin. O Xunk é vendido à parte.':''
  const d=document.createElement('dialog')
  d.className='receipt611'
- d.innerHTML='<small>CONFIRMAR '+(/^(coins|gems):/.test(key)?'TROCA':'COMPRA')+'</small><h2>'+esc25(label)+'</h2><p>'+esc25(desc)+'</p><div><span>Preço</span><b>'+price.toLocaleString('pt-BR')+' '+unit+'</b></div><div><span>'+(current<price?'Faltam':'Saldo após a compra')+'</span><b>'+Math.abs(current-price).toLocaleString('pt-BR')+' '+unit+'</b></div><footer><button type="button">Voltar</button><button type="button" '+(current<price?'disabled':'')+'>'+(current<price?'Saldo insuficiente':'Confirmar')+'</button></footer>'
+ d.innerHTML='<small>CONFIRMAR '+(/^(coins|gems):/.test(key)?'TROCA':'COMPRA')+'</small><h2>'+esc25(label)+'</h2><p>'+esc25(desc)+'</p>'+totals+'<footer><button type="button">Voltar</button><button type="button" '+(insufficient?'disabled':'')+'>'+(insufficient?'Saldo insuficiente':'Confirmar')+'</button></footer>'
+
  document.body.append(d)
  d.addEventListener('close',()=>d.remove(),{once:true})
  d.querySelector('button').onclick=()=>d.close()

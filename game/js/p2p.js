@@ -1,5 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
+const AIRA_PROTOCOL800=80000;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -122,7 +123,7 @@ function bindChannel(s,ch){
    }
  }
  ch.on('close',drop);ch.on('error',drop)
- ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending,rejoin:topoToken()})})
+ ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',protocol800:AIRA_PROTOCOL800,watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending,rejoin:topoToken()})})
  ch.on('data',raw=>{
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
@@ -131,6 +132,7 @@ function bindChannel(s,ch){
      if(s.host){
        if(id===null){
          if(d.type!=='hello')return
+         if(d.protocol800!==AIRA_PROTOCOL800)return rejectPeer(ch,'Versão diferente. Feche e abra o AIRA para atualizar.');
          if(s.ecos){
            const eligible=memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos);
            if(!A.ecosValid(s.ecos,s.mode)||d.watch)return rejectPeer(ch,'Evento incompatível.');
@@ -182,6 +184,7 @@ function bindChannel(s,ch){
      if(d.type==='heroConflict'){if(Number.isInteger(d.rejected)&&profile.hero===d.rejected&&Number.isInteger(d.hero)&&A.canUseHero(profile,d.hero)){profile.hero=d.hero;A.save('profile',profile);home()}toast(String(d.msg||'Xunk já selecionado').slice(0,80));return;}
      if(d.type==='error')return failRoom(s,String(d.msg).slice(0,75))
      if(d.type==='lobby'&&!s.live){
+       if(d.protocol800!==AIRA_PROTOCOL800)return failRoom(s,'Versão diferente. Peça ao anfitrião para atualizar.');
        if(d.ecos&&(!A.ecosValid(d.ecos,d.mode)||s.watch||d.rules?.ranked||d.rules?.rapid||d.rules?.power||d.rules?.noSuper)||!d.party&&!A.ecosSame(s.ecos,d.ecos))return failRoom(s,'Etapa do evento incompatível.');
        const switched=!A.ecosSame(s.ecos,d.ecos);
        if(!s.entered&&d.ecos&&!A.ecosCanJoin(d.ecos,A.ecosEligible(profile,s.code,Date.now(),d.ecos.id)))return failRoom(s,'Você precisa estar na mesma etapa do evento.');
@@ -244,7 +247,7 @@ function validState(s,g){
    Array.isArray(g.score)&&Array.isArray(g.hold)&&pt(g.ball)&&pt(g.target)&&(s.mode!==4||g.tiles.length===24)
 }
 function sendLobby(s,m){
- sendPacket(s.channels.get(m.key),{type:'lobby',party:s.party,automatic:s.automatic,cup:s.cup,ecos:s.ecos,members:s.members.map(({rejoin,...m})=>m),mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,me:m.id})
+ sendPacket(s.channels.get(m.key),{type:'lobby',protocol800:AIRA_PROTOCOL800,party:s.party,automatic:s.automatic,cup:s.cup,ecos:s.ecos,members:s.members.map(({rejoin,...m})=>m),mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,me:m.id})
 }
 function publish(s){
  if(s!==room||s.live||s.matchActive||s.dedicatedPending)return

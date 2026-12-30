@@ -28,11 +28,22 @@ const lanes=[-8,8],bridgeWidth=4.6,river=9.5;
 const riverFree=(s,x,z,r=.48)=>!isGarden(s)||Math.abs(x)>=river+r||lanes.some((l,i)=>Math.abs(z-l)<=bridgeWidth/2-r&&!(s.sinalBridges?.[i]?.until>s.t));
 const oldCreate=A.create,oldSpawn=A.spawn,oldMove=A.move,oldLift=A.lift,oldBlocked=A.blocked,oldBreak=A.breakWalls;
 A.breakWalls=(s,q,r)=>{const protectedWalls=A.wallList(s).filter(b=>b.sinalPeak||b.sinalRail);oldBreak(s,q,r);if(protectedWalls.length)s.walls=A.wallList(s).filter(b=>!protectedWalls.some(v=>v.id===b.id)).concat(protectedWalls)};
-A.create=(...args)=>{const s=oldCreate(...args);s.sinalMatchId=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);if(isGarden(s)){s.sinalBridges=lanes.map((z,id)=>({id,z,hits:0,until:0}));s.ball.z=lanes[0];for(const q of [...s.spots,...(s.tiles||[])])if(!riverFree(s,q.x,q.z,.7))q.z=lanes[q.z>0?1:0];}return s};
+A.create=(...args)=>{const s=oldCreate(...args);s.sinalMatchId=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);if(isGarden(s)){s.sinalBridges=lanes.map((z,id)=>({id,z,hits:0,until:0}));s.ball.z=lanes[0];for(const q of [...s.spots,...(s.tiles||[]),...(s.forts||[])])if(!riverFree(s,q.x,q.z,.7))q.z=lanes[q.z>0?1:0];}if(s.mode===2&&s.map===15)A.sinalKickoff800(s);return s};
 A.spawn=(s,p)=>{if(p.hero===28&&p.batuqueMaxBonus){p.max-=p.batuqueMaxBonus;p.batuqueMaxBonus=0;}oldSpawn(s,p);if(!riverFree(s,p.x,p.z))p.x=(p.x<0?-1:1)*(river+1);p.sinalCombo=0;p.batuqueLevel=0;p.batuqueHits=[];p.sinalFlight=null;p.sinalAirCD=0};
 A.blocked=(map,x,z,r)=>oldBlocked(map,x,z,r)||(map===14&&Math.abs(x)<river+r&&!lanes.some(l=>Math.abs(z-l)<=bridgeWidth/2-r));
 A.move=(s,p,dx,dz,r=.48)=>{if(!isGarden(s))return oldMove(s,p,dx,dz,r);if(riverFree(s,p.x+dx,p.z,r))oldMove(s,p,dx,0,r);if(riverFree(s,p.x,p.z+dz,r))oldMove(s,p,0,dz,r)};
-A.lift=(s,p)=>p?.sinalFlight?4.8*Math.sin(Math.PI*A.clamp((s.t-p.sinalFlight.at)/1.2,0,1)):oldLift(s,p);
+// Pico: the air current first raises the Xunk gently in place, then carries
+// it across in a controlled arc. Other arena trampolines retain their timing.
+const sinalHover800=.62,sinalCross800=2.10,sinalAirDuration800=sinalHover800+sinalCross800;
+const sinalEase800=t=>t*t*(3-2*t);
+function sinalFlightPose800(s,f){
+ const age=Math.max(0,s.t-f.at);
+ if(!f.pico800){const t=A.clamp(age/1.2,0,1);return {t,done:t===1,lift:4.8*Math.sin(Math.PI*t)}}
+ if(age<sinalHover800){const u=A.clamp(age/sinalHover800,0,1);return {t:0,done:false,lift:1.18*sinalEase800(u)}}
+ const u=A.clamp((age-sinalHover800)/sinalCross800,0,1);
+ return {t:sinalEase800(u),done:u===1,lift:1.18*(1-u)+4.2*Math.sin(Math.PI*u)};
+}
+A.lift=(s,p)=>p?.sinalFlight?sinalFlightPose800(s,p.sinalFlight).lift:oldLift(s,p);
 A.sinalBeat=t=>Math.abs((t+.5)%1-.5)<=.15;
 A.sinalCast=(s,p,id,power,u,boost=false)=>{
  const h=A.heroes[id],angle=p.angle,scale=A.survival(s.mode)?.56:1,color=A.looks(id)[p.hero===id?p.skin:0]?.color||h.color;
@@ -88,18 +99,41 @@ A.sinalNeedleTick=(s,b,dt)=>{const p=A.attackActor(s,b,true);if(!p||p.dead||p.de
  for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+(+!!b.return);if(v.dead||v.team===p.team||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+.56)continue;b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,b.return?b.returnTicket:b.ticket);if(p.evolved&&b.return&&v.hp<hp)A.evoReturn701(s,p,v,b,b.hits[v.id+':0'])}
  }return b.life>0};
 A.sinalProjectile=(s,b)=>{if(!isGarden(s)||Math.abs(b.x)>river)return;for(const [i,v] of (s.sinalBridges||[]).entries()){if(v.until>s.t||Math.abs(b.z-v.z)>bridgeWidth/2||b.sinalBridgeHit?.[i])continue;(b.sinalBridgeHit??={})[i]=true;v.hits++;if(v.hits>=3){v.until=s.t+7;A.fx(s,{x:0,z:v.z},'#a8eaff',3);for(const p of s.players)if(Math.abs(p.x)<river+.5&&Math.abs(p.z-v.z)<bridgeWidth/2+.5){p.x=(p.x<0?-1:1)*(river+1);A.land(s,p)}}}}
+// The center of Pico is a solid wall, so the kickoff belongs in one of
+// the two neutral end-of-ridge lanes. Collision recovery is deterministic
+// and cannot award goals or transport an owned ball.
+A.sinalKickoff800=s=>{
+ if(s.mode!==2||s.map!==15)return false;
+ const preferred=(s.score?.reduce((a,b)=>a+b,0)||0)%2?-1:1;
+ for(const side of [preferred,-preferred]){
+  for(let z=13.5;z<=Math.min(s.H-1.25,17.5);z+=.5){
+   if(!A.solid(s,0,side*z,.75)){Object.assign(s.ball,{x:0,z:side*z,vx:0,vz:0,owner:-1,sender:-1,lock:.2});return true;}
+  }
+ }
+ return false;
+};
+A.sinalBallSafe800=s=>{
+ const b=s.ball;if(s.map!==15||s.mode!==2||s.penalties||s.goalPause||b.owner>=0||!A.solid(s,b.x,b.z,.30))return false;
+ if(Math.abs(b.x)<1.1&&Math.abs(b.z)<1.1&&A.sinalKickoff800(s))return true;
+ const free=(x,z)=>Math.abs(x)<s.W-1.1&&Math.abs(z)<s.H-1.1&&!A.solid(s,x,z,.75);
+ for(let r=.5;r<=5;r+=.5)for(let i=0;i<24;i++){const a=i*Math.PI/12,x=b.x+Math.cos(a)*r,z=b.z+Math.sin(a)*r;
+  if(free(x,z)){Object.assign(b,{x,z,vx:0,vz:0,owner:-1,sender:-1,lock:.12});return true;}
+ }
+ return A.sinalKickoff800(s);
+};
 // The current carries Xunks, never the football.
 A.sinalDropFootball=(s,p,x=p.x,z=p.z)=>{
  if(s.mode!==2||s.map!==15||s.ball.owner!==p.id)return false;
  Object.assign(s.ball,{owner:-1,x,z,vx:0,vz:0,sender:-1,lock:.12});return true
 };
-A.sinalAir=(s,p,u)=>{if(p.sinalFlight)return true;if(s.map!==15||A.large(s.mode)||p.dead||p.bag||p.stun||p.sinalAirCD>s.t)return false;
- const sign=p.x<0?-1:1;if(Math.hypot(p.x-sign*13,p.z)>1.65)return false;if(!u.jump&&!p.bot)return false;A.sinalDropFootball(s,p);p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:-sign*13,tz:0};p.sinalAirCD=s.t+3.2;p.walk=false;return true};
+A.sinalAir=(s,p,u)=>{if(p.sinalFlight)return true;if(s.map!==15||A.large(s.mode)||p.dead||p.bench||p.bag||p.stun||p.down||p.dash||p.flight||p.snFlightUntil>s.t||p.sinalAirCD>s.t)return false;
+ const sign=p.x<0?-1:1;if(Math.hypot(p.x-sign*13,p.z)>1.45)return false;const exit=A.deviceExit800(s,-sign*13,0);if(!exit)return false;A.sinalDropFootball(s,p);p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:exit.x,tz:exit.z,pico800:true};p.sinalAirCD=s.t+sinalAirDuration800+1.55;p.walk=false;p.vx=p.vz=0;A.fx(s,p,'#b9eefa',1);return true};
 A.sinalTick=(s,dt)=>{
  if(s.sinalPassages?.length){s.sinalPassages=s.sinalPassages.filter(v=>{if(v.until>s.t)return true;const walls=A.wallList(s);if(v.parts.every(id=>walls.some(b=>b.id===id))){s.walls=walls.filter(b=>!v.parts.includes(b.id)).concat(v.wall);for(const p of s.players)if(!p.dead&&A.solid(s,p.x,p.z,.48))A.land(s,p)}return false})}
  if(s.map===13&&!A.large(s.mode)){const tick=Math.floor(s.t*15);if(s.sinalRailTick!==tick){s.sinalRailTick=tick;const phase=s.t%10,cycle=Math.floor(s.t/10),u=A.clamp((phase-8.5)/1.5,0,1),f=cycle%2?1-u:u;const current=A.wallList(s),z=-9+18*f;if(current.some(b=>b.sinalRail&&Math.abs(b.z-b.sinalRail*z)>.03))s.walls=current.map(b=>b.sinalRail?{...b,z:b.sinalRail*z}:b);for(const p of s.players)if(!p.dead&&A.solid(s,p.x,p.z,.48))A.land(s,p);if(phase>6.5&&phase<8.5&&Math.floor(s.t*2)!==s.sinalWarn){s.sinalWarn=Math.floor(s.t*2);for(const b of s.walls.filter(b=>b.sinalRail))A.fx(s,{x:b.x,z:0},'#ffd573',2)}}}
  if(isGarden(s)){for(const v of s.sinalBridges||[])if(v.until&&v.until<=s.t){v.until=0;v.hits=0;A.fx(s,{x:0,z:v.z},'#a8eaff',1.5)}if(s.mode===2&&s.ball.owner<0&&Math.hypot(s.ball.vx,s.ball.vz)<.8&&!riverFree(s,s.ball.x,s.ball.z,.4)){const b=s.sinalBridges.find(v=>!v.until);if(b)s.ball.z=b.z;else s.ball.x=(s.ball.x<0?-1:1)*(river+1)}}
- for(const p of s.players){const f=p.sinalFlight;if(!f)continue;if(p.dead){p.sinalFlight=null;continue}const u=A.clamp((s.t-f.at)/1.2,0,1);p.x=f.x+(f.tx-f.x)*u;p.z=f.z+(f.tz-f.z)*u;p.walk=false;if(u===1){p.sinalFlight=null;A.land(s,p);A.fx(s,p,'#b9eefa',1)}}
+ A.sinalBallSafe800(s);
+ for(const p of s.players){const f=p.sinalFlight;if(!f)continue;if(p.dead){p.sinalFlight=null;continue}const pose=sinalFlightPose800(s,f),u=pose.t;p.x=f.x+(f.tx-f.x)*u;p.z=f.z+(f.tz-f.z)*u;p.walk=false;if(pose.done){p.sinalFlight=null;A.land(s,p);A.fx(s,p,'#b9eefa',1)}}
 };
 A.sinalRig=(a,body,head,id,skin=0)=>{
  const zip=id===27,variant=Math.max(0,Math.min(zip?5:3,skin|0));
@@ -168,12 +202,13 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
    oval(ear,cream,0,.74,.279,.11,.28,.030);
    // Expressive, bright eyes and a soft cheek ruff on each side.
    oval(head,cream,side*.39,-.18,.44,.53,.39,.34);
-   oval(head,shade,side*.35,.16,.49,.43,.51,.19).rotation.z=-side*.12;
-   oval(head,white,side*.27,.14,.58,.37,.45,.15);
-   oval(head,ink,side*.27,.135,.67,.24,.34,.10);
-   oval(head,accent,side*.26,.111,.724,.14,.19,.067,true);
-   oval(head,ink,side*.255,.135,.755,.08,.15,.055);
-   oval(head,white,side*.27-.055,.229,.783,.071,.081,.035,true);
+   const eyePad=seatEye800(head,side*.27,.14,.55);
+   oval(eyePad,shade,side*.015,.008,-.008,.43,.51,.09).rotation.z=-side*.12;
+   oval(eyePad,white,0,0,.024,.37,.45,.05);
+   oval(eyePad,ink,0,-.005,.051,.24,.34,.024);
+   oval(eyePad,accent,-side*.01,-.029,.066,.14,.19,.020,true);
+   oval(eyePad,ink,-side*.015,-.005,.079,.08,.15,.014);
+   oval(eyePad,white,-.055,.089,.091,.071,.081,.010,true);
    oval(head,'#f2a7b5',side*.43,-.16,.607,.19,.095,.045);
    link(head,deep,side*.12,.40,.55,side*.41,.43,.50,.030);
   }
@@ -254,8 +289,9 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
    oval(head,shade,side*.48,.63,-.13,.40,.42,.37);
    oval(head,fur,side*.48,.66,-.03,.28,.30,.27);
    oval(head,cream,side*.48,.66,.100,.18,.19,.075);
-   oval(head,shade,side*.38,.15,.53,.35,.26,.15);
-   oval(head,ink,side*.37,.16,.622,.18,.22,.12);oval(head,white,side*.4,.215,.686,.058,.061,.029,true);
+   const eyePad=seatEye800(head,side*.37,.16,.56);
+   oval(eyePad,shade,side*.01,-.01,-.005,.35,.26,.075);
+   oval(eyePad,ink,0,0,.035,.18,.22,.045);oval(eyePad,white,side*.03,.055,.066,.058,.061,.010,true);
    link(head,shade,side*.24,.36,.58,side*.49,.39,.49,.042);
    oval(head,cream,side*.48,-.09,.48,.17,.074,.08);
   }
@@ -302,7 +338,9 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
 };
 // Lightweight shared-material map props; no per-frame geometry allocation.
 A.sinalRender=(s,sc)=>{
- if(!sc||A.large(s.mode)||![13,14,15].includes(s.map))return;
+ if(!sc||A.large(s.mode))return;
+ A.deviceRender800(s,sc);
+ if(![13,14,15].includes(s.map))return;
  const make=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
  let cache=sc.userData.sinal;
  if(!cache){
@@ -322,10 +360,21 @@ A.sinalRender=(s,sc)=>{
     for(let j=-4;j<=4;j++)make(b,'#d0ffff',j*2,.18,0,.075,.045,bridgeWidth,true);
     for(let i=0;i<2;i++){const c=group(b,0,.24,0);for(let j=0;j<4;j++)make(c,'#efffff',(i?3:-3)+j*.35,0,(j-1.5)*.48,.09,.045,.86,true).rotation.y=(j%2?.75:-.65);cracks.push(c)}return {b,cracks}})
   }
-  if(s.map===15){cache.pads=[];for(const sign of [-1,1]){const pad=group(g,sign*13,.08,0);shape(pad,'cyl','#244978',0,0,0,3.3,.13,3.3);shape(pad,'cyl','#61dff9',0,.075,0,2.8,.04,2.8,true);for(let j=0;j<3;j++)make(pad,'#e0fbff',0,.12,-.6+j*.6,1.2-j*.22,.04,.11,true).rotation.y=sign*.4;cache.pads.push(pad)}make(g,'#6c6489',0,3.42,0,2.1,.36,25)}
+  if(s.map===15){cache.pads=[];for(const sign of [-1,1]){const pad=group(g,sign*13,.08,0);shape(pad,'cyl','#244978',0,0,0,3.3,.13,3.3);shape(pad,'cyl','#61dff9',0,.075,0,2.8,.04,2.8,true);for(let j=0;j<3;j++)make(pad,'#e0fbff',0,.12,-.6+j*.6,1.2-j*.22,.04,.11,true).rotation.y=sign*.4;const rim=ring(pad,1.45,'#254f78',1,.28);rim.position.y=.24;const fan=group(pad,0,.21,0);shape(fan,'cyl','#244462',0,.02,0,.38,.13,.38);for(let j=0;j<5;j++){const blade=group(fan);blade.rotation.y=j*2*Math.PI/5;make(blade,'#e7faff',0,0,.62,.40,.085,1.05,true).rotation.y=.22;}cache.pads.push({pad,fan})}make(g,'#6c6489',0,3.42,0,2.1,.36,25)}
  }
+ if(s.map===15)for(const {fan} of cache.pads)fan.rotation.y=s.t*13;
  if(s.map===13){for(const {sign,container} of cache.containers){const rail=(s.walls||A.maps[13].blocks).find(b=>b.sinalRail===-sign);container.visible=!!rail;if(rail)container.position.z=rail.z}const phase=s.t%10;for(const w of cache.warning)w.visible=phase>6.5&&phase<8.5&&Math.floor(s.t*4)%2===0;}
  if(s.map===14)cache.bridges.forEach(({b,cracks},i)=>{const v=s.sinalBridges?.[i];b.visible=!(v?.until>s.t);cracks.forEach((c,j)=>c.visible=(v?.hits||0)>j)});
 };
 
 }
+
+// Device models are static mesh groups; only their ring/fan rotation changes.
+A.deviceRender800=(s,sc)=>{if(!sc||A.large(s.mode)||[22,23].includes(s.mode))return;
+ let cache=sc.userData.devices800;if(!cache){cache=sc.userData.devices800=[];for(const q of (A.maps[s.map].features||[]).filter(f=>f.device800)){
+  if(q.type===4&&s.mode===2)continue;const g=group(sc,q.x,.07,q.z),color=q.type===4?'#ffcf56':'#a782ff';
+  shape(g,'cyl','#223149',0,.06,0,2.6,.20,2.6);shape(g,'cyl',color,0,.18,0,2.25,.08,2.25,true);shape(g,'cyl','#283c63',0,.24,0,1.88,.06,1.88);
+  const spin=group(g,0,.31,0);if(q.type===5){for(let j=0;j<8;j++){const a=j*Math.PI/4;shape(spin,'gem',color,Math.cos(a)*.95,.07,Math.sin(a)*.95,.23,.36,.23,true)}shape(g,'cyl','#bfacff',0,.035,0,1.45,.015,1.45,true)}else{for(let j=0;j<4;j++){const blade=group(spin);blade.rotation.y=j*Math.PI/2;shape(blade,'box','#fff9c4',0,0,.52,.39,.075,.78,true)}shape(g,'cyl','#ffaa38',0,.37,0,.42,.16,.42,true)}
+  cache.push({spin,type:q.type});
+ }}for(const {spin,type} of cache){spin.rotation.y=s.t*(type===4?9:1.8);}
+};

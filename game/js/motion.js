@@ -51,7 +51,7 @@ function visualGame(s,me,u,dt){
    if(p!==me||room.watch)return sample(p,'p'+p.id);
    const roll=room.roll63,rollAge=roll?(now-roll.at)/1000:99
    const predicting=rollAge<.18&&(p.dash||room.netAck==null||room.netAck<roll.seq)
-   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.dash&&!predicting&&rollAge>.55||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
+   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.sinalFlight||p.dash&&!predicting&&rollAge>.55||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
      motion.local=null;return sample(p,'p'+p.id);
    }
    let q=motion.local;

@@ -1,20 +1,24 @@
 'use strict'
-// AIRA 7.0.4 • Valor de coleção por raridade. Somente skins vendidas
-// normalmente; recompensas/exclusivas gratuitas e o catálogo secreto
-// de Félix mantêm condições originais. Chaves e inventário não mudam.
-A.skinPrices704=Object.freeze({'Comum':500,'Rara':1200,'Épica':2500,'Mítica':4500,'Lendária':8000,'Secreta':9000});
+// AIRA 8.0.0 • One catalog of skin prices in Vandais. Existing reward-only
+// availability, keys, earned inventory and non-skin prices stay unchanged.
+A.skinPrices800=Object.freeze({'Comum':100,'Rara':250,'Super-rara':400,'Épica':600,'Mítica':850,'Lendária':1100,'Secreta':1500});
+A.skinPrices704=A.skinPrices800;
+A.passExclusiveSkins800=Object.freeze(['exclusive:1','limited:2','limited:3']);
 const originalLooks704=A.looks, skinCatalog704=new Map();
 A.looks=id=>{
  if(!skinCatalog704.has(id)){
   const looks=originalLooks704(id).map(l=>{
-   const price=A.skinPrices704[l.tier];
-   return l.i>0&&l.price>0&&!l.event611&&!A.isSecretHero(l.id)&&!A.isRetiredHero(l.id)&&
-     (l.currency||'coins')==='coins'&&price?{...l,price}:l;
+   const passOnly=A.passExclusiveSkins800.includes(l.key);
+   const tier=passOnly?'Mega Rara':l.tier;
+   const price=A.skinPrices800[tier];
+   const purchasable=l.i>0&&l.price>0&&!l.event611&&!passOnly&&tier!=='Mega Rara'&&!A.isRetiredHero(l.id)&&Number.isSafeInteger(price);
+   return {...l,tier,price:purchasable?price:0,currency:purchasable?'gems':l.currency,passOnly800:passOnly,purchasable800:purchasable};
   });
   skinCatalog704.set(id,looks);
  }
  return skinCatalog704.get(id);
 };
+A.skinPurchasable800=l=>!!(l?.purchasable800&&!l.passOnly800&&!l.event611&&l.tier!=='Mega Rara'&&!A.isRetiredHero(l.id));
 // Shop, daily deals, purchase, preview and owner controls share the same
 // mutable look definitions instead of separately creating stale prices.
 A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
@@ -25,7 +29,7 @@ A.offers=[
  ['effect:2',190],['effect:3',295],['effect:4',325],['effect:5',440],
  ['gems:20',100,'xp'],['gems:100',500,'xp'],['coins:500',35,'gems'],['avatar:skull',100],['emote:bolt',120],['effect:1',45,'gems'],
  ...A.rosterHeroes().filter(h=>h.price&&!h.origin).map(h=>['hero:'+h.id,h.price,h.currency||(h.rarity>=6?'gems':'coins')]),
- ...A.looksAll.filter(l=>l.price).map(l=>[l.key,l.price,l.currency||'coins'])
+ ...A.looksAll.filter(A.skinPurchasable800).map(l=>[l.key,l.price,'gems'])
 ]
 A.impacts=[
  {name:'Padrão',color:'#ffec9b',icon:'star'},
@@ -246,8 +250,17 @@ A.kit=(p,id)=>{
  const kit=A.kits[id]
  if(!kit)return null
  const keys=kit.keys.filter(k=>!p.items.includes(k))
- const full=keys.reduce((n,k)=>n+A.offers.find(o=>o[0]===k)[1],0)
- return {...kit,keys,full,price:Math.floor(full*.75)}
+ // Keep the original non-skin pack prices in gold; only the skin component
+ // switches to Vandais. The discount applies per currency, never converts.
+ const full={coins:0,gems:0}
+ for(const key of keys){
+  const l=A.looksAll.find(v=>v.key===key),offer=A.offers.find(o=>o[0]===key);
+  if(l&&!A.skinPurchasable800(l)||!offer)return null;
+  if(l)full.gems+=l.price;else full.coins+=offer[1];
+ }
+ const price=Object.fromEntries(Object.entries(full).map(([c,n])=>[c,Math.floor(n*.75)]));
+ return {...kit,keys,full,price}
+
 }
 A.collectionHeroes=p=>A.rosterHeroes(p).filter(h=>p.items.includes('hero:'+h.id));
 A.canSeeXunk=(p,id)=>!!A.heroes[id]&&!A.isRetiredHero(id)&&(!A.heroes[id].origin||p.items.includes('hero:'+id));
@@ -264,7 +277,7 @@ A.sortepPack=(p,id)=>{
  return {id,h,skin,currency,price,owned:p.items.includes('hero:'+id)};
 };
 A.dailyLooks=(day,p)=>{
- const pool=A.looksAll.filter(l=>A.playableHero(l.id)&&l.price>0&&l.currency!=='gems'&&!A.heroes[l.id].origin)
+ const pool=A.looksAll.filter(l=>A.playableHero(l.id)&&A.skinPurchasable800(l)&&l.price>0&&!A.heroes[l.id].origin)
  return [0,1,2].map(i=>pool[(A.storeSeed(p,"skin")+day*11+i*(1+A.storeSeed(p,"style")%Math.floor((pool.length-1)/2)))%pool.length])
 }
 A.powerPrice=6000;
@@ -288,7 +301,8 @@ A.change=(p,action,value)=>{
    case 'kit':{
      const kit=A.kit(p,value)
      check(Number.isInteger(value)&&kit?.keys.length)
-     pay(kit.price)
+     check(Object.entries(kit.price).every(([c,n])=>Number.isSafeInteger(n)&&n>=0&&p[c]>=n));
+     for(const [c,n] of Object.entries(kit.price))pay(n,c);
      for(const key of kit.keys)A.give(p,key)
      break
    }
@@ -303,8 +317,8 @@ A.change=(p,action,value)=>{
    }
    case 'deal':{
      const look=A.dailyLooks(p.day.period,p).find(l=>l.key===value)
-     check(look&&!owns(value))
-     pay(Math.floor(look.price*7/10));A.give(p,value);break
+     check(A.skinPurchasable800(look)&&!owns(value))
+     pay(Math.floor(look.price*7/10),'gems');A.give(p,value);break
    }
    case 'seal64':A.openChest(p,value,true);break
    case 'chest':A.openChest(p,value);break
@@ -323,8 +337,8 @@ A.change=(p,action,value)=>{
      if(A.isSecretItem(value)){
        check(A.ownsSecretHero(p)&&value!=='hero:36'&&!owns(value));
        const look=A.findLook(value,p),power=/^(gear|gange):36$/.test(value);
-       check(power||look?.i>0&&look.price>0);
-       pay(power?(value.startsWith('gear:')?A.gearPrice:A.powerPrice):look.price,power?'coins':look.currency);p.items.push(value);break;
+       check(power||A.skinPurchasable800(look));
+       pay(power?(value.startsWith('gear:')?A.gearPrice:A.powerPrice):look.price,power?'coins':'gems');p.items.push(value);break;
      }
      const itemId=Number(String(value).split(':')[1]);if(A.isMaintenanceHero(itemId)&&(/^(hero|gear|gange):/.test(value)||A.looksAll.some(l=>l.key===value&&l.id===itemId)))throw Error('Xunk em manutenção');
      if(typeof value==='string'&&/^(gear|gange):(0|[1-9]\d*)$/.test(value)){
@@ -333,7 +347,7 @@ A.change=(p,action,value)=>{
        pay(value.startsWith('gear:')?A.gearPrice:A.powerPrice);A.give(p,value);break
      }
      const look=A.looksAll.find(l=>l.key===value);
-     if(look&&A.heroes[look.id].origin)check(owns('hero:'+look.id));
+     if(look){check(A.skinPurchasable800(look)&&!owns(value));if(A.heroes[look.id].origin)check(owns('hero:'+look.id));pay(look.price,'gems');A.give(p,value);break;}
      if(/^hero:\d+$/.test(value))check(!A.heroes[+value.split(':')[1]]?.origin);
      let offer=A.offers.find(a=>a[0]===value)
      check(offer&&!owns(value))

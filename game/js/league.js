@@ -128,13 +128,21 @@ A.tickExtra=(s,p,dt)=>{
    if(d>1.19)continue
    switch(q.type){
    case 2:p.slow=Math.max(.16,p.slow);break
-   case 4:if(!p.padCD){
-     p.padCD=1;p.haste=1
-     A.push(s,p,p.walk?Math.atan2(p.vz,p.vx):p.angle,4);A.fx(s,p,'#ffdc49')
+   case 4:if(!p.padCD&&!p.sinalFlight){
+     if(q.device800){
+       // No ball moves with a flight, and the fixed target is checked again
+       // against dynamically placed doors. Football/basketball stay grounded.
+       if(s.mode===2||s.mode===22||s.mode===23||p.stun||p.bag||p.down||p.fantomHostBy!=null)break;
+       const exit=A.deviceExit800(s,q.tx,q.tz);if(!exit)break;
+       p.padCD=3.2;p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:exit.x,tz:exit.z};p.vx=p.vz=0;p.walk=false;A.fx(s,q,'#ffdc49',2);
+     }else{p.padCD=1;p.haste=1;A.push(s,p,p.walk?Math.atan2(p.vz,p.vx):p.angle,4);A.fx(s,p,'#ffdc49')}
    }break
-   case 5:if(!p.portalCD){
-     const other=A.maps[s.map].features.find(o=>o.type===5&&o!==q)
-     if(other){p.portalCD=1.5;p.x=other.x;p.z=other.z;A.fx(s,p,'#cc7aff',1.8)}
+   case 5:if(!p.portalCD&&!p.sinalFlight&&!p.bag&&!p.stun&&!p.down&&p.fantomHostBy==null){
+     if(q.device800){
+       if([22,23].includes(s.mode)||s.mode===2&&s.ball.owner===p.id)break;
+       const exit=A.deviceExit800(s,q.tx,q.tz);if(!exit)break;
+       p.portalCD=2.6;p.x=exit.x;p.z=exit.z;p.vx=p.vz=0;A.fx(s,q,'#cc7aff',1.8);A.fx(s,p,'#cc7aff',1.8);
+     }else{const other=A.maps[s.map].features.find(o=>o.type===5&&o!==q);if(other){p.portalCD=1.5;p.x=other.x;p.z=other.z;A.fx(s,p,'#cc7aff',1.8)}}
    }break
    case 6:if(!p.trapCD){p.trapCD=1.4;A.hit(s,p,null,660);A.fx(s,p,'#ff4361')}break
    }

@@ -44,3 +44,12 @@
 #academy60.intro60{background:linear-gradient(90deg,#04102842,#0410289e),url(assets/characters/finn.png) 10% 44%/auto 88% no-repeat,url(assets/sortep/dojo-ai.png) center/cover}
 #intro .title{top:5%;font-size:min(4.2rem,8.2vh)}
 @media(max-aspect-ratio:1/1){#intro .title{font-size:min(4rem,4.7vh);top:0}#pilot{bottom:0}}
+
+/* 8.0.0: fixed square Xunk illustrations; no stretch or old full-body crop. */
+#lineup .playerTicket div img.lineupArt712{width:100%;height:100%;max-width:100%;margin:0;object-fit:contain;object-position:center;filter:none;display:block;aspect-ratio:1/1}
+#lineup.classic .playerTicket div:has(.lineupArt712){inset:0 0 16%;align-items:center;overflow:hidden}
+#lineup.classic .dense62 .playerTicket div:has(.lineupArt712){inset:0 50% 0 0;align-items:center}
+#lineup.classic .dense62 .playerTicket section{left:50%}
+#lineup.classic .playerTicket:has(.lineupArt712) section{padding:1.2vh .7vw .75vh;background:linear-gradient(transparent,#071224ee 24%);}
+#lineup.classic .dense62 .playerTicket:has(.lineupArt712) section{padding:.2vh .35vw;background:none}
+#lineup.royale .playerTicket div:has(.lineupArt712){height:auto;aspect-ratio:1/1;overflow:hidden}

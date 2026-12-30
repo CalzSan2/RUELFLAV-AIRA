@@ -19,7 +19,7 @@ A.spawn=(s,p)=>{
  if(s.practice){x=p.id?3.5:-3.5;z=0}
  Object.assign(p,{x,z,brain:null,memory:[],retreat:false,retreatGoal:null,retreatUntil:0,dodgeUntil:0,ultra:0,charge:0,stun:0,bag:0,rush:0,haste:0,padCD:0,trapCD:0,portalCD:0,hidden:false,inBush:false,bushEntered:null,bushWitnesses:[],revealUntil:0,jeyBoost:0,jeyMonsterUntil:0,flight:0,eggs:0,carrying:false,passBlock:false,trigger:false,queued:null,angle:x>0?Math.PI:0,hp:p.max,fix:p.hero===26?1:3,reload:0,shotIndex:0,armor67:0,armorUntil:0,frenzyUntil:0,pickup67:null,form:p.form||0,slow:0,poison:0,joneRegen:0,joneRegenDps:0,joneHealerId:null,burn:0,guard:0,vx:0,vz:0,casting:0,dead:0,shield:0,spawnShield:s.practice?0:2,cd:0,rest:0,flash:0,walk:false})
  if(A.large(s.mode)&&!s.practice){
-   const spot=A.ruinSpawns[A.powerMode(s.mode)?Math.floor(p.team*30/(s.mode===1?10:5)+(s.mode===1?0:Math.floor(p.id/5)))%30:(p.id+s.rotation)%30]
+   const spot=A.powerMode(s.mode)?A.survivalSeats800(s.mode)[p.id]:A.ruinSpawns[(p.id+s.rotation)%30]
    p.x=spot.x;p.z=spot.z;p.angle=Math.atan2(-p.z,-p.x)
  }
  A.newSpawn(s,p)
@@ -39,14 +39,13 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  else if(map===12)map=0
  const s={...A.bounds(mode),ribbons:[],mode,rotation:mode===16?Math.floor(Math.random()*30):mode===7?Math.floor(Math.random()*3):0,map,day,practice,t:0,left:practice?999:A.survival(mode)?90:mode===3?55:120,players:[],storms:[],clones:[],shots:[],drops:[],doors:[],round:1,breakTime:0,score:[0,0],hold:[0,0],tileTime:4,ball:{x:0,z:0,vx:0,vz:0,owner:-1},radius:38,fx:[],winner:null,seq:0}
  if(A.large(mode)){s.left=155;s.radius=116}
- if(A.powerMode(mode)&&!practice){s.walls=[];s.bushes=[];s.boxes=[];s.cubes=[];const point=()=>({x:(Math.random()*2-1)*85,z:(Math.random()*2-1)*58});const free=q=>!A.ruinSpawns.some(v=>A.dist(v,q)<5)&&!A.solid(s,q.x,q.z,2);for(let i=0;i<215;i++){const q=point();if(free(q))s.walls=[...s.walls,{...q,w:2+Math.random()*4,h:1.5+Math.random()*3,id:i}];} // invalidate construction cache after mutating walls
- s.walls=s.walls.slice();for(let i=0;i<122;i++){
-   const q=point(),type=i%3===0?2:3
-   for(const [x,z] of [[0,0],[1.86,0],[0,1.86],[1.86,1.86]]){
-     const t={type,x:q.x+x,z:q.z+z}
-     if(free(t)&&!s.bushes.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<1.8))s.bushes.push(t)
-   }
- }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:1000000+(++s.seq),hp:4500,max:4500,team:-1,box:true});}}
+ if(A.powerMode(mode)&&!practice){
+   const plan=A.largeLayout800(s.map,mode);s.walls=plan.walls;s.bushes=plan.bushes;s.boxes=[];s.cubes=[];
+   // RVM boxes remain randomized, and use the actual new spawn positions.
+   const spawns=A.survivalSeats800(mode),point=()=>({x:(Math.random()*2-1)*85,z:(Math.random()*2-1)*58});
+   const free=q=>!spawns.some(v=>A.dist(v,q)<5)&&!A.solid(s,q.x,q.z,2);
+   for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:1000000+(++s.seq),hp:4500,max:4500,team:-1,box:true});}
+ }
 
  const count=practice?2:A.capacity(mode)
  const legal=A.teamBotPool(bans),roster=legal.filter(id=>!A.ownerControls?.blocked?.includes(id))

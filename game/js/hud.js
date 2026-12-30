@@ -39,6 +39,11 @@ function drawHUD(s,me,u,team,overview){
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
    if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
+   // Cosmetic KO finishers use precisely the same bounded particle paths as 3D.
+   let skinKOCount800=0;const skinKOLow800=settings.quality==='Baixa';
+   for(const f of s.fx)if(f.skinKO800!=null&&(overview||!A.large(s.mode)||inView(f))&&skinKOCount800<(skinKOLow800?3:6)&&A.skinKOVisible800?.(f,me,overview||room?.watch||s.spectatorLocal)){
+     if(A.skinKODraw2D800?.(f,c,X,Z,k,skinKOLow800))skinKOCount800++;
+   }
    // Match the same trajectories and silhouettes as the 3D renderer.
    for(const f of s.fx)if(f.style>=12&&f.style<=31&&(overview||!A.large(s.mode)||inView(f))){
      const t=A.clamp(1-f.time/.35,0,1);
