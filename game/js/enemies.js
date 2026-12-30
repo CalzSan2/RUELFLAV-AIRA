@@ -484,6 +484,7 @@ A.think=(s,p)=>{
    if(wounded.length&&p.ult===0){aim=wounded[0]===p?{x:p.x+Math.cos(p.angle),z:p.z+Math.sin(p.angle)}:wounded[0];angle=Math.atan2(aim.z-p.z,aim.x-p.x);}
  }
  else if(superId===28&&A.sinalHero(superId))special=!!e&&d<4.7&&clear;
+ else if(superId===41)special=!!e&&d<9&&clear;
  else if(superId>=27){const r=(superId===28&&!A.sinalHero(superId))?A.snPower(p).superRange:A.snById[superId]?.superRange||12;special=!!e&&d<r-.7&&([27,31,35,37,40,46,47,48,53].includes((superId===28&&!A.sinalHero(superId))?A.snPower(p).id:superId)||clear);}
  if([3,7,13,14,19,23,24].includes(superId)){
    const limits={3:7.5,7:10,13:8.5,14:8,19:7,23:6.5,24:9.5};

@@ -13,10 +13,11 @@ function refreshCalendar(){
    if(n!==profile.season.period)passPage=0
    if(page==='daily701')showDaily701(0)
    else if(page==='chest'&&n!==profile.season.period){chestIndex=0;pass()}
-   else if(['shop','pass','missions'].includes(page))pages[page]()
+   else if(['shop','pass','missions','center'].includes(page))pages[page]()
  }
  if(el('shopClock54'))el('shopClock54').textContent=clock54()
  if(el('seasonClock'))el('seasonClock').textContent=clockText()
+ if(el('rankClock901'))el('rankClock901').textContent=clockText()
 }
 window.addEventListener('airaMenusReady',()=>setInterval(refreshCalendar,1000),{once:true})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()})

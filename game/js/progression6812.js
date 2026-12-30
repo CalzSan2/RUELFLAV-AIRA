@@ -244,7 +244,8 @@
  }
  pages.journeyMaster6812=masterPage;pages.journeyRank6812=rankPage;pages.journeyClan6812=clanPage;
  function appendNav(selector,buttons=nav){const node=document.querySelector(selector);if(node&&!node.querySelector('.journeyNav6812'))node.insertAdjacentHTML('afterbegin',buttons)}
- const origCenter=center;center=function(...a){const r=origCenter(...a);appendNav('#modal .content');return r};pages.center=center;
+ // Ranked-only center intentionally has no unrelated journey navigation.
+ pages.center=center;
  const origAccount=account;account=function(...a){const r=origAccount(...a);appendNav('#modal .page58');return r};pages.profile=account;
  missions=function(){
    const p=A.roll(profile),tasks=A.tasks(p.hero,p.day.period),f=filters58.missions,done=t=>p[t.scope].claims.includes(t.id);

@@ -333,6 +333,7 @@ A.change=(p,action,value)=>{
      break
    }
    case 'buy':{
+     if(/^hero:\d+$/.test(String(value))&&A.isRankHero901(+String(value).split(':')[1]))throw Error('Xunk exclusivo da Ranqueada');
      if(A.isRetiredItem(value))throw Error('Xunk retirado do jogo');
      if(A.isSecretItem(value)){
        check(A.ownsSecretHero(p)&&value!=='hero:36'&&!owns(value));

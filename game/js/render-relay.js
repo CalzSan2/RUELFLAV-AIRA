@@ -20,7 +20,7 @@
      const socket=this.socket=new WebSocket(url);
      socket.onopen=async()=>{
        try{const {data}=await window.airaDB.auth.getSession();if(!data.session)throw Error();if(socket!==this.socket||this.dead)return;
-         socket.send(JSON.stringify({kind:'register',id:this.id,token:data.session.access_token,resume:this.matchId,secretCheck:typeof profile!=='undefined'&&A.ownsSecretHero(profile)}));
+         socket.send(JSON.stringify({kind:'register',id:this.id,token:data.session.access_token,resume:this.matchId,rankCheck901:typeof profile!=='undefined'&&profile.items?.some(k=>/^hero:\d+$/.test(k)&&A.isRankHero901(+k.split(':')[1])),secretCheck:typeof profile!=='undefined'&&A.ownsSecretHero(profile)}));
        }catch{this.emit('error',{type:'network'});socket.close()}
      };
      socket.onmessage=e=>{if(socket===this.socket&&!this.dead)try{this.receive(JSON.parse(e.data))}catch(err){console.error('AIRA packet',err)}};

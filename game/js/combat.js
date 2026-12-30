@@ -140,6 +140,15 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
 }
 const fantomRawHit705=A.hit; // Exact possession penalty, including timeout.
 
+A.dedeStomp901=(s,p,boost,u={})=>{
+ const d=boost?7.5:6,r=boost?4.25:3.6,a=Number.isFinite(u.a)?u.a:p.angle,from={x:p.x,z:p.z};
+ // Move on the ground in substeps, obeying the exact same map/role/wall restrictions as walking.
+ for(let i=0;i<Math.ceil(d/.15);i++){const x=p.x,z=p.z,step=Math.min(.15,d-i*.15);A.move(s,p,Math.cos(a)*step,Math.sin(a)*step);if(Math.hypot(p.x-x,p.z-z)<step*.45)break;}
+ const col='#ffd259';A.fx(s,p,col,r);Object.assign(s.fx.at(-1),{dedeStomp901:true,fromX:from.x,fromZ:from.z,time:.65});
+ for(const v of [...A.targets(s,p),...(s.boxes||[])]){if(!A.superVulnerable(v,p)||A.dist(p,v)>r||!A.attackClear(s,p,v))continue;const old=v.hp;A.hit(s,v,p,(boost?1750:1450)*(A.survival(s.mode)?.56:1));if(!v.box&&!v.vault&&!v.dead&&v.hp<old)v.slow=Math.max(v.slow||0,.8);}
+ A.audioEvent803(s,'land',p,{hero:41,variant:'blast'});
+};
+
 A.landing=(p,u,s=A)=>{
  const d=A.clamp(u.distance??6,0,A.heroes[p.hero].range)
  return {x:A.clamp(p.x+Math.cos(u.a)*d,-s.W+.1,s.W-.1),z:A.clamp(p.z+Math.sin(u.a)*d,-s.H+.1,s.H-.1)}
@@ -349,6 +358,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(p.hero===13){const cast=++s.seq;volley(s,p,2,.17,h.damage,16,h.range);for(const b of s.shots.slice(-2))Object.assign(b,{zappBolt:true,zappCast:cast,color:'#e9ffff'});}
    else if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
    else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
+   else if(p.hero===A.dedeId){const first=s.shots.length;volley(s,p,2,.135,h.damage,21,h.range,false,{color:'#ffd259'});for(const b of s.shots.slice(first)){b.dedePulse901=true;b.r=.30;}}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -405,7 +415,7 @@ A.fireBasic=(s,p,u={})=>{
      const pitch=A.clamp(u.pitch,-.73,1.17)
      for(let i=firstShot65;i<s.shots.length;i++){
        const b=s.shots[i]
-       if(b.owner!==p.id||b.gente||b.orbit||b.power||b.superKind||b.alt!=null)continue
+       if(b.owner!==p.id||b.gente||b.orbit||b.dedePulse901||b.power||b.superKind||b.alt!=null)continue
        const speed=Math.hypot(b.vx,b.vz)
        if(!speed)continue
        b.alt=(p.boss?2.45:1.58)+A.lift(s,p)
@@ -513,6 +523,7 @@ function act(s,p,u,dt){
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    A.audioEvent803(s,'super',p,{hero:id,boost});
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
+   if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
    if(id===A.irisId){A.irisCast611(s,p,true,boost);return}
@@ -575,6 +586,7 @@ A.aimPlan=(s,p,u={},power=false)=>{
   let range=0;for(let i=.13;i<=A.heroes[p.hero].range+.13;i+=.13){const d=Math.min(i,A.heroes[p.hero].range),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.27*.65))break;range=d;}
   return [circle,{kind:'line',x:p.x,z:p.z,a,range,r:.27}];
  }
+ if(p.hero===A.dedeId&&power){const a=Number.isFinite(u.a)?u.a:p.angle,d=p.armed?7.5:6,r=p.armed?4.25:3.6,dest={...p};for(let i=0;i<Math.ceil(d/.15);i++){const x=dest.x,z=dest.z,step=Math.min(.15,d-i*.15);A.move(s,dest,Math.cos(a)*step,Math.sin(a)*step);if(Math.hypot(dest.x-x,dest.z-z)<step*.45)break;}return [{kind:'line',x:p.x,z:p.z,a,range:A.dist(p,dest),r:.35},{kind:'circle',x:dest.x,z:dest.z,r}];}
  const fakeP=JSON.parse(JSON.stringify(p));fakeP.angle=Number.isFinite(u.a)?u.a:p.angle;fakeP.bot=false;fakeP.dead=0;fakeP.bench=false;fakeP.fix=Math.max(1,p.fix||0);fakeP.cd=0;fakeP.queued=null;fakeP.trigger=false;fakeP.stun=fakeP.bag=fakeP.flight=fakeP.dash=0;fakeP.request54=0;
  const fake={...s,audioPreview803:true,evoZones:[],traps701:[],seq:s.seq||0,mode:s.mode===9?0:s.mode,players:[fakeP],shots:[],drops:[],storms:[],clones:[],fx:[],boxes:[],cubes:[],doors:(s.doors||[]).map(q=>({...q})),walls:(s.walls||A.maps[s.map].blocks).map(q=>({...q})),score:[...(s.score||[0,0])],ball:{...s.ball,owner:-1},sinalPassages:[],sports:s.sports?{...s.sports}:undefined,vaults:(s.vaults||[]).map(q=>({...q}))};
  const id=power?(p.stolen??p.hero):p.hero,gear=!power&&p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null,shapes=[],a=fakeP.angle;
@@ -1349,7 +1361,7 @@ function snBorrow(s,p,id,power,u,boost=false,depth=0){
  if(id===A.tolId)return A.tolCast(s,p,power,u,boost);
  if(A.pulsoHero(id))return A.pulsoCast(s,p,id,power,u,boost);
  if(A.sinalHero(id))return A.sinalCast(s,p,id,power,u,boost);
- if(id>=27)return snCast(s,p,id,power,u,boost,depth);
+ if(id>=27&&id!==A.dedeId)return snCast(s,p,id,power,u,boost,depth);
  // Existing AIRA fighters retain their own genuine cast implementation.
  const saved={gearReady65:p.gearReady65,hero:p.hero,skin:p.skin,form:p.form,shotIndex:p.shotIndex,cd:p.cd,ult:p.ult,armed:p.armed,trigger:p.trigger,queued:p.queued,passBlock:p.passBlock,stolen:p.stolen,casting:p.casting};
  try{

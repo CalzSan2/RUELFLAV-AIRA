@@ -34,7 +34,7 @@ A.teamFallback=(mode,rows,slot,bans=[])=>{
  const legal=A.teamBotPool(bans).filter(id=>!A.teamHeroTaken(mode,rows,slot,id));
  return legal.find(id=>!A.ownerControls?.blocked?.includes(id))??legal[0];
 };
-A.teamLoan=(h,hero)=>({...h,hero,skin:0,evolved:false,trial701:null,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
+A.teamLoan=(h,hero)=>({...h,hero,skin:0,evolved:false,trial701:null,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false,rankEntitlement901:false});
 // Balance the generated bot roster once per actual match. Match-only levels
 // and one possible evolution; inventory, training and the human records stay
 // untouched. Existing ranked equalization and scripted/practice rules remain.
@@ -114,7 +114,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=
    if(!h){
      hero=pick(id,hero);assigned[id]={id,hero};current.add(hero)
    }
-   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h||options.botSeats?.includes(id)===true,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h||options.botSeats?.includes(id)===true,rankEntitlement901:A.isRankHero901(hero)&&h?.rankEntitlement901===true,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)

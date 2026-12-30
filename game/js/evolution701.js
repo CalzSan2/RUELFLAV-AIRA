@@ -65,6 +65,15 @@ A.looks=id=>id!==40?fantomLooks705(id):[
 ].map(([name,color,price,tier],i)=>({name,id,i,key:(i?'fantom'+i:'base')+':40',color,price,tier,currency:'coins'}));
 A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
 
+// Dedé • permanent ID 41, ranked season reward. Never sold or auto-granted.
+A.dedeId=41;
+A.heroes.push({id:41,name:'Dedé',rarity:6,role:'Algoz',hp:5100,speed:6.25,damage:520,delay:.62,range:11,count:2,attack:'Toque Duplo',superName:'Pisão Campeão',special:'Avança até 6 m em uma passada explosiva, parando em obstáculos. Ao chegar, causa 1.450 de dano aos rivais em 3,6 m e desacelera por 0,8 s. Atravessamentos não causam dano.',price:0,origin:'ranked901',rankOnly901:true,color:'#ffb775',coat:'#254e80',superColor:'#ffd259',skin:'Original',bio:'Uma mão viva que decidiu caminhar sobre dois dedos. Dedé bate o chão como quem toca uma bateria: a habilidade veio do treino, não da sorte. Um troféu vivo da Ranqueada.'});
+A.basicInfo[41]='Bate os dois dedos e dispara duas ondas rasteiras em leque, cada uma com 520 de dano e alcance de 11 m. Uma carga de FIX por ataque.';A.superInfo[41]=A.heroes[41].special;A.titles[41]='Dois passos à frente';A.collections[41]=[];
+A.wakes[41]=['Passada de Ouro','Pisão Campeão avança 7,5 m; raio 4,25 m e 1.750 de dano.'];
+A.gear56[41]=['Dedos ligeiros','Próximo Toque Duplo tem 1 m a mais de alcance.',()=>{}];A.basicGear65[41]=['Próximo Toque Duplo tem 1 m a mais de alcance.',{range:12/11}];
+const dedeLooks901=A.looks;A.looks=id=>id!==41?dedeLooks901(id):[{name:'Original',id:41,i:0,key:'base:41',price:0,color:'#ffb775',tier:'Original'}];
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
+
 A.evoPrice=2000
 A.evoLimit=6
 A.anoNovo702=p=>{

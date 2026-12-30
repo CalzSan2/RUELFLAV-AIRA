@@ -18,8 +18,12 @@
  function tabs(tab){
   return '<nav class="tabs58 profileTabs704" aria-label="Seções do perfil">'+headings.map(([name,glyph],i)=>button('filter58:profile:'+i,icon(glyph)+name,tab===i?'selected':'').replace('<button','<button aria-pressed="'+(tab===i)+'"')).join('')+'</nav>';
  }
+ function recent901(p){
+  const recent=(p.log||[]).slice(0,10),wins=recent.filter(x=>x.result==='Vitória').length,ko=recent.reduce((n,x)=>n+(+x.kills||0),0);
+  return '<section class="profileRecent901"><header><div><h3>Partidas recentes</h3><p>'+recent.length+(recent.length===1?' partida':' partidas')+' • '+wins+(wins===1?' vitória':' vitórias')+' • '+ko+(ko===1?' abate':' abates')+'</p></div>'+button('filter58:profile:3','Ver histórico','btn')+'</header><div class="profileRecentTrack901">'+(recent.map(x=>'<i class="'+(x.result==='Vitória'?'win':x.result==='Empate'?'draw':'loss')+'" aria-label="'+e(x.result)+'">'+(x.result==='Vitória'?'V':x.result==='Empate'?'E':'D')+'</i>').join('')||'<p>Nenhuma partida registrada.</p>')+'</div></section>';
+ }
  function summary(p){
-  return '<div class="profileTitle704"><div><small>SEU DESEMPENHO</small><h3>Estatísticas do jogador</h3></div></div><div class="profileStats704">'+metrics(p).map(([title,value,glyph,tone])=>'<article style="--stat-tone:'+tone+'"><span class="profileStatIcon704">'+icon(glyph)+'</span><div><small>'+title+'</small><strong>'+value+'</strong></div></article>').join('')+'</div><div class="profileLinks704">'+progressLink65()+button('players57',icon('trophy')+' Ranking de jogadores','btn hot')+'</div>';
+  return '<div class="profileTitle704"><div><small>SEU DESEMPENHO</small><h3>Estatísticas do jogador</h3></div></div><div class="profileStats704">'+metrics(p).map(([title,value,glyph,tone])=>'<article style="--stat-tone:'+tone+'"><span class="profileStatIcon704">'+icon(glyph)+'</span><div><small>'+title+'</small><strong>'+value+'</strong></div></article>').join('')+'</div>'+recent901(p)+'<div class="profileLinks704">'+progressLink65()+button('players57',icon('trophy')+' Ranking de jogadores','btn hot')+button('journeyRank6812',icon('star')+' Classificação por pontos','btn')+'</div>';
  }
  function cosmetics(p){
   const items=[...new Set([...p.items,'effect:0'])];
@@ -49,6 +53,7 @@
   return '<div class="profileTitle704"><div><small>SUAS PARTIDAS</small><h3>Histórico de batalhas</h3></div>'+button('arenaLabReplays','▶ Replays e melhores momentos','btn hot')+'</div><div class="profileHistory704">'+(rows||'<div class="profileEmpty704">'+icon('flag')+'<b>Seu histórico começa na arena.</b><span>Conclua sua primeira partida.</span></div>')+'</div>';
  }
  function showProfile(){
+  rankStyle901();
   const p=profile,tab=Number(filters58.profile)||0;
   const content=[summary,cosmetics,medals,history][Math.max(0,Math.min(3,tab))](p);
   panel('profile','Perfil','<section class="page58 profile704">'+head(p)+tabs(tab)+'<div class="profileBody704">'+content+'</div></section>');

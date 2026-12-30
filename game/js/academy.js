@@ -13,7 +13,7 @@ const academy60=(()=>{
  ['[data-do="pass"]','Passe Aira','Ganhe XP para avançar pelos patamares. Abra os baús RVM e resgate a trilha grátis. A trilha premium exige Vandais. Confira o tempo restante.'],
  ['.feature56','História e eventos','Use as setas para alternar entre História e os eventos disponíveis. Confira a duração e as recompensas de cada desafio.'],
  ['[data-do="team"]','Equipe e amigos','Abra Equipe para criar ou entrar em uma sala com código. Convide em Amigos pelo ID AIRA. Escolha seu Xunk e confirme Pronto antes da partida.'],
- ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Na Caixa de entrada você recebe presentes e pode fazer doações. A Central reúne o ranking e outras atividades.'],
+ ['[data-do="club"]','Comunidade','Crie ou procure um clã pelo ID AIRA-C. Na Caixa de entrada você recebe presentes e pode fazer doações. Na Ranqueada você disputa séries competitivas e resgata recompensas por divisão.'],
  ['[data-do="settings"]','Controles e ajuda','Ajuste gráficos, áudio e teclas. Em Ajuda, você pode repetir este treino. Consulte Notícias para acompanhar novidades.'],
  ['[data-do="modes"]','Modos de jogo','Selecione um modo e leia o objetivo. No Mata-Mata, espere a rodada acabar se cair. Na Ranqueada há sorteio, banimentos e uma série melhor de três.'],
  ['.connection','Onde jogar','Use Offline para treinar com bots ou Online para enfrentar outros jogadores. Em partidas valendo, Esc não abandona a equipe.'],

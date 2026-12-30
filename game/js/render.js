@@ -924,6 +924,7 @@ function render(s,me,u,overview=false,replay=false){
     return
    }
    if(b.iris611!=null){const k='iris611:'+b.id,glow=shotPiece(k,'orb',b.color,b.x,.84,b.z,b.power?.52:.34,true);glow.scale.z*=3.4;glow.rotation.y=Math.atan2(b.vx,b.vz);for(let i=1;i<=5;i++)shotPiece(k+':'+i,'orb',i===1?'#fff9ca':b.color,b.x-b.vx*.014*i,.84,b.z-b.vz*.014*i,.235-i*.031,true);return}
+   if(b.dedePulse901){const k='dedePulse'+b.id,col='#ffe37c',n=Math.hypot(b.vx,b.vz)||1,a=Math.atan2(b.vx,b.vz);const o=shotPiece(k,'orb',col,b.x,.19,b.z,.62,true);o.scale.set(.42,.065,.68);o.rotation.y=a;for(let i=1;i<=3;i++){const q=shotPiece(k+':'+i,'orb',i%2?'#ffb746':'#fff1ab',b.x-b.vx*i*.018,.15,b.z-b.vz*i*.018,.39/i,true);q.scale.y=.09;}return;}
    if(b.fantomBolt){const k='fantomBolt'+b.id,c=b.color||'#b9e7ff',core=shotPiece(k,'orb',c,b.x,.88,b.z,.55,true);core.scale.z*=1.7;core.rotation.y=Math.atan2(b.vx,b.vz);
      shotPiece(k+'eye','gem','#fff4ff',b.x,.88,b.z,.26,true).rotation.y=t*9;
      for(let i=1;i<=4;i++)shotPiece(k+'tail'+i,'orb',i%2?c:'#d6b7ff',b.x-b.vx*.024*i,.83+Math.sin(t*13+i)*.06,b.z-b.vz*.024*i,.27/i,true);return;}
@@ -1074,6 +1075,7 @@ function render(s,me,u,overview=false,replay=false){
        (skinKOSpectator800||aerial671||view66.visible(s,me,f,1.2))&&A.skinKODraw3D800?.(f,object,skinKOLow800))skinKOCount800++;
      continue;
    }
+   if(f.dedeStomp901){const u=1-Math.max(0,f.time)/.65,r=Math.max(.2,f.n*Math.max(.12,u));for(let j=0;j<16;j++){const a=j*Math.PI/8;const v=object('dedeStomp'+f.id+':'+j,'gem',j%2?'#fff5c1':'#ffb946',f.x+r*Math.cos(a),.15+.40*Math.sin(u*Math.PI),f.z+r*Math.sin(a),.25*(1-u*.7),true);v.rotation.y=-a;}for(let j=0;j<5;j++){const k=j/5,x=f.fromX+(f.x-f.fromX)*k,z=f.fromZ+(f.z-f.fromZ)*k,q=object('dedeSteps'+f.id+':'+j,'orb','#f1b66c',x,.07,z,.35*(1-u),true);q.scale.y=.06;}}
    animateImpact(f,object);
  }
  for(const id in objects)if(!seen.has(id)){const o=objects[id];scene.remove(o);if(!recyclePrimitive702(o))disposeTransientRenderObject(o);delete objects[id]}

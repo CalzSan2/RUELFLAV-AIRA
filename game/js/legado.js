@@ -11,6 +11,7 @@ function clock54(){
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function modes54(){
+ rankStyle901();
  const groups={'Sobrevivência':[1,7,8],'Esportes':[2,25,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
  const ids=(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]).filter(A.activeMode)
@@ -21,12 +22,12 @@ function modes54(){
   const info=i===22?'Arremesse mirando na cesta. Use o passe para roubar de perto ou toque para um aliado. A posse dura 12 segundos.':i===23?'Use até 3 toques por equipe. Ataque de perto ou levante para um aliado. Ganhe com 2 de vantagem ou ao chegar a 21.':m.info
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')
- panel('modes','Modos de jogo','<section class="modes59">'+button('rankMode',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Jogar MD3 ›</b>','rank54')+
- '<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id):'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ panel('modes','Modos de jogo','<section class="modes59">'+button('center',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Ver ranqueada ›</b>','rank54')+
+ button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id):'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0
-  for(const card of document.querySelectorAll('.modes59 .tile54, .modes59 .flareCard611, .modes59 .topoModeTile, .modes59 .rank54')){
+  for(const card of document.querySelectorAll('.modes59 .tile54, .modes59 .flareCard611, .modes59 .topoModeTile, .modes59 .rank54, .modes59 .rankEditor901')){
    card.hidden=!norm59(card.innerText||card.textContent).includes(norm59(ev.target.value))
    if(!card.hidden)found++
   }
@@ -99,7 +100,7 @@ function advanceDraft611(d,timeout=false){
   if(net){net.draft611=null;for(const m of net.members){const ch=net.channels.get(m.key);if(ch)ch.slot=m.id}}
   if(net?.renderNet)return requestDedicated(net,bans)
   const g=A.configure(A.create(net?.mode??mode,net?.map??map,slots,false,A.day(),bans),{ranked:true})
-  g.series={score:[0,0],bans}
+  g.series={score:[0,0],bans,rankId901:A.rankId901()}
   if(net){g.code=net.code;startPeer(net,g)}else startGame(g,0)
  },1600)
 }
@@ -162,7 +163,7 @@ function slides88(){
 function carousel56(){
  const deck=slides88();slide56%=deck.length
  const [cmd,tag,title,desc,bg]=deck[slide56]
- return '<aside class="rail56" id="feature56"><div class="feature56" style="--scene:url(assets/sortep/'+bg+'.png)">'+button('slide56:-1','‹','prev56')+button(cmd,'<small>'+tag+'</small><strong>'+title+'</strong><span>'+desc+'</span><i>'+deck.map((_,i)=>i===slide56?'●':'○').join(' ')+'</i>','event56')+button('slide56:1','›','next56')+'</div>'+button('club',icon('crown')+' Comunidade','btn')+button('center',icon('bolt')+' Central','btn')+'</aside>'
+ return '<aside class="rail56" id="feature56"><div class="feature56" style="--scene:url(assets/sortep/'+bg+'.png)">'+button('slide56:-1','‹','prev56')+button(cmd,'<small>'+tag+'</small><strong>'+title+'</strong><span>'+desc+'</span><i>'+deck.map((_,i)=>i===slide56?'●':'○').join(' ')+'</i>','event56')+button('slide56:1','›','next56')+'</div>'+button('club',icon('crown')+' Comunidade','btn')+button('center',icon('trophy')+' Ranqueada','btn')+'</aside>'
 }
 function previewShop56(id){
  const h=A.heroes[id]

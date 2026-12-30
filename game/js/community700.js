@@ -123,7 +123,7 @@
    if(el('clanRefresh700')){el('clanRefresh700').disabled=d.loading;el('clanRefresh700').textContent=d.loading?'Consultando…':'Atualizar troféus'}
  }
  function tabs(hasClan){
-   return '<nav class="clanTabs700">'+(hasClan?[['chat','Chat'],['roster','Membros'],['manage','Gestão'],['cups','Competições']]:[['roster','Meu clã'],['cups','Competições']]).map(([k,n])=>button('s25tab:'+k,n,'soft57 '+(clubTab57===k?'picked':''))).join('')+(hasClan?button('journeyClan6812','Nível e missões','soft57'):'')+button('journeyRank6812','Rankings','soft57')+'</nav>';
+   return '<nav class="clanTabs700">'+(hasClan?[['chat','Chat'],['roster','Membros'],['manage','Gestão'],['cups','Competições']]:[['roster','Meu clã'],['cups','Competições']]).map(([k,n])=>button('s25tab:'+k,n,'soft57 '+(clubTab57===k?'picked':''))).join('')+button('journeyClan6812','Nível e missões','soft57')+button('journeyRank6812','Rankings','soft57')+'</nav>';
  }
  function heading(title,sub){return '<header class="clanSectionHead700"><div><small>COMUNIDADE AIRA</small><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p></div></header>'}
  function noClan(){

@@ -426,7 +426,34 @@ function polishCostume703(o,id,skin){
  return o
 }
 const legacyXunks802=new Set([0,3,5,6,7,8,11]);let legacyAppearance802=false;
+// A living inverted hand: wrist up, palm face, two real finger legs down.
+function dedeRig901(parent){
+ const a=group(parent),body=group(a),head=group(body,0,1.37,0),gun=group(body),legs=[],joints=[];
+ const skin='#f4a96c',light='#ffc58c',shadow='#d58050',nail='#fff0d5',blue='#224b81',gold='#facd58',dark='#25304a';
+ const O=(g,c,x,y,z,w,h,d,lit=false)=>shape(g,'orb',c,x,y,z,w,h,d,lit),C=(g,c,x,y,z,w,h,d)=>shape(g,'cyl',c,x,y,z,w,h,d);
+ // A fleshy palm with distinct heel/thenar and raised knuckles.
+ O(head,skin,0,.1,0,1.48,1.22,.78);O(head,light,0,.14,.205,1.30,.99,.48);O(head,shadow,-.49,.20,-.03,.44,.84,.62);
+ O(head,skin,0,.83,-.03,.78,.76,.62);C(head,blue,0,.75,-.03,.86,.22,.68);C(head,gold,0,.64,-.03,.89,.065,.71);C(head,gold,0,.86,-.03,.89,.065,.71);
+ O(head,light,0,1.03,-.03,.72,.36,.59);O(head,gold,0,.80,.36,.28,.25,.11);shape(head,'gem','#fff0ab',0,.80,.43,.17,.18,.07,true);
+ // Thumb bends toward the lower palm, clearly attached to its own base.
+ const thumb=group(head,-.58,.21,.06);thumb.rotation.z=-.62;O(thumb,skin,0,-.10,.04,.42,.52,.46);const th=group(thumb,0,-.25,.04);th.rotation.x=-.82;O(th,light,0,-.16,.07,.36,.46,.37);O(th,nail,0,-.23,.24,.22,.25,.075);
+ // Ring and pinky folded toward the palm, on the opposite side from thumb.
+ for(const [x,size,angle] of [[.39,.33,-.32],[.67,.28,-.46]]){const fold=group(head,x,-.25,-.01);fold.rotation.z=angle;O(fold,skin,0,-.08,.05,size,.42,.34);const curled=group(fold,0,-.12,.08);curled.rotation.x=1.15;O(curled,skin,0,-.11,.08,size*.95,.39,.32);O(curled,light,0,-.20,.16,size*.90,.25,.27);O(curled,nail,0,-.23,.28,size*.58,.18,.06);}
+ // Middle finger and index are scaled individual phalanges, with three pivots.
+ for(const [side,x,length] of [[-1,-.28,1.03],[1,.12,1.12]]){
+  const hip=group(body,x,1.01,0);hip.name='dede901-finger-'+side;const upper=O(hip,skin,0,-.18,0,.36,.69,.32);
+  const knuckle=group(hip,0,-.37,0);O(knuckle,skin,0,-.11,.01,.32,.52,.30);O(knuckle,shadow,0,-.01,.17,.22,.035,.023);const tip=group(knuckle,0,-.27,0);O(tip,skin,0,-.12,.03,.31,length-.64,.31);O(tip,nail,0,-.13,.18,.20,.25,.055);O(tip,shadow,0,-.27,.03,.27,.12,.28);
+  legs.push(hip);joints.push({hip,knuckle,tip});
+ }
+ // Expressive cartoon face embossed into palm; warm irises and clear eyebrows.
+ const eyes=[];for(const side of [-1,1]){const eye=group(head,side*.255,.30,.411);O(eye,'#fff9e9',0,0,0,.36,.40,.13);O(eye,'#835b36',side*.025,-.015,.067,.19,.25,.075);O(eye,dark,side*.025,-.015,.106,.10,.155,.042);O(eye,'#ffffff',-.02,.055,.13,.052,.07,.022,true);eyes.push(eye);const brow=O(head,dark,side*.25,.54,.453,.36,.093,.065);brow.rotation.z=side*.16;O(head,'#ef9368',side*.42,.02,.365,.21,.10,.07);}
+ O(head,shadow,0,.058,.463,.17,.14,.11);O(head,dark,0,-.105,.432,.33,.22,.10);O(head,'#f58b7f',0,-.159,.485,.19,.082,.034);O(head,'#ffefda',0,-.052,.484,.23,.073,.034);
+ gun.visible=false;
+ const pose=(t,p={})=>{const moving=!!p.walk||p.preview800,casting=p.casting||0,stomping=p.burst>0&&p.cast54?.id===41,swing=moving?.58:.075,phase=t*(moving?10:2);body.rotation.set(0,0,Math.sin(phase)*swing*.085);body.position.y=stomping?.22*Math.sin(Math.PI*Math.max(0,p.burst)/.42):moving?.045*Math.abs(Math.sin(phase)):0;head.rotation.set(0,0,Math.sin(phase*.5)*.025);joints.forEach(({hip,knuckle,tip},i)=>{const f=Math.sin(phase+i*Math.PI),tap=casting>0?Math.sin(Math.min(1,casting/.48)*Math.PI+i*.7):0;hip.rotation.x=f*swing-tap*.30;hip.rotation.z=(i?1:-1)*.045;knuckle.rotation.x=Math.max(0,-f*swing*.65)+tap*.50;tip.rotation.x=-Math.max(0,-f*swing*.33);});const blink=(t%4.6)>4.46?.15:1;for(const eye of eyes)eye.scale.y=blink;thumb.rotation.x=.12*Math.sin(t*3.1);};
+ return {a,body,head,gun,legs,dede901:true,detailMotion800:pose,animate701:t=>pose(t,{preview800:true})};
+}
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
+ if(id===41){const o=dedeRig901(parent);if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle,o);return o;}
  const restore=legacyXunks802.has(id)&&Number(skin)===0;
  const saved=legacyAppearance802;let o;
  try{legacyAppearance802=legacyXunks802.has(id);o=modelOriginal711(parent,id,skin,matchStyle,evolved);}finally{legacyAppearance802=saved;}

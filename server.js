@@ -3,6 +3,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {WebSocketServer,WebSocket}=require('ws');
 const root=path.join(__dirname,'game'), peers=new Map();
 const {createBattleService}=require('./battle-service');
+const rankCatalog=require('./battle-engine').createEngine().A;
+const rankHeroIds=rankCatalog.heroes.filter(h=>rankCatalog.isRankHero901(h.id)).map(h=>h.id);
 const mime={'.mp3':'audio/mpeg','.mp4':'video/mp4','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8'};
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -64,13 +66,13 @@ wss.on('connection',ws=>{
      // The existing authenticated user's own save is the source of truth
      // for event exclusivity; never trust a claimed hero flag from the client.
      // No profile read is needed for normal characters.
-     ws.secretEntitlement=false;
-     if(p.secretCheck===true){
+     ws.secretEntitlement=false;ws.rankedOwned901=[];
+     if(p.secretCheck===true||p.rankCheck901===true){
        try{
          const u=new URL('https://gcmzeaeaznnvjwjwirag.supabase.co/rest/v1/aira_saves');
          u.searchParams.set('select','items:data->items');u.searchParams.set('user_id','eq.'+user.id);u.searchParams.set('slot','eq.profile');u.searchParams.set('limit','1');
          const saved=await fetch(u,{headers:{apikey:'sb_publishable_9dVrvY6liN2d8B0rYI9Sfg_q6mpxW8O',Authorization:'Bearer '+p.token},signal:AbortSignal.timeout(2500)});
-         if(saved.ok){const rows=await saved.json();ws.secretEntitlement=Array.isArray(rows?.[0]?.items)&&rows[0].items.includes('hero:36');}
+         if(saved.ok){const rows=await saved.json();ws.secretEntitlement=Array.isArray(rows?.[0]?.items)&&rows[0].items.includes('hero:36');ws.rankedOwned901=Array.isArray(rows?.[0]?.items)?rankHeroIds.filter(id=>rows[0].items.includes('hero:'+id)):[];}
        }catch{} // fail closed for exclusive selection, allow regular login
      }
      if(ws.readyState!==WebSocket.OPEN)return;
