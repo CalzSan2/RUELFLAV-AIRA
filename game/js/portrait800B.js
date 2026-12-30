@@ -50,16 +50,35 @@ const portrait800B=(()=>{
  function tube(p,c,r,pts){const key=JSON.stringify([r,pts]);let g=tubeCache.get(key);if(!g){g=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(x=>new T.Vector3(...x))),Math.max(8,pts.length*4),r,8,false);tubeCache.set(key,g);}const m=S(p,'box',c,0,0,0,1,1,1);m.geometry=g;return m;}
  function extrude(p,c,points,x,y,z,w,h,d){const key=JSON.stringify(points);let geo=extrudeCache.get(key);if(!geo){const q=new T.Shape();q.moveTo(...points[0]);for(let j=1;j<points.length;j++)q.lineTo(...points[j]);q.closePath();geo=new T.ExtrudeGeometry(q,{depth:1,bevelEnabled:true,bevelSize:.034,bevelThickness:.03,bevelSegments:2,curveSegments:6});extrudeCache.set(key,geo);}const m=S(p,'box',c,x,y,z,w,h,d);m.geometry=geo;return m;}
  function eye(p,x,y,z,w,h,iris,tilt=0){
-  const q=group(p,x,y,z);q.rotation.z=tilt;
+  const q=group(p,x,y,z-.017);q.rotation.z=tilt;q.rotation.y=x<0?-.18:.18;q.scale.z=.48;
   O(q,ink,0,0,0,w*1.10,h*1.06,.143);O(q,white,0,0,.067,w*.91,h*.93,.125);
   O(q,iris,-.013,-.007,.127,w*.49,h*.67,.087);O(q,ink,-.013,-.009,.165,w*.28,h*.46,.052);
   O(q,white,-w*.12,h*.18,.194,w*.18,w*.18,.03,true);O(q,white,w*.08,-h*.10,.19,w*.075,w*.075,.025,true);
   return q;
  }
  function smile(p,x,y,z,w,h,slant=0){
-  const q=group(p,x,y,z);q.rotation.z=slant;O(q,ink,0,0,0,w,h,.09);
+  const q=group(p,x,y,z-.012);q.rotation.z=slant;q.scale.z=.65;O(q,ink,0,0,0,w,h,.09);
   O(q,white,0,h*.19,.045,w*.70,h*.30,.038);
   O(q,'#f97b79',.025,-h*.21,.04,w*.45,h*.22,.038);
+ }
+ // Closed gable below the two roof slopes; the side profile is a real
+ // carton, not two panels suspended from an open seam.
+ function cartonGable(h,c,y,W,D,H){
+  const q=extrude(h,c,[[-.5,0],[.5,0],[0,1]],-W*.49,y,0,D,H,W*.98);q.rotation.y=Math.PI/2;
+ }
+ // Tapered, curved volumetric flames, visible at every angle.
+ function flameLobe(p,c,x,y,z,w,h,d,bend=0){
+  const key='portraitB_flameVolume';let geo=geometries[key];
+  if(!geo){
+   const pos=[],index=[],n=14,rows=12;
+   for(let j=0;j<=rows;j++){const t=j/rows,r=Math.max(.002,Math.sin(Math.PI*(.13+.87*t))*(1-.35*t));
+    for(let k=0;k<n;k++){const a=k*2*Math.PI/n;pos.push(.5*r*Math.cos(a)+.19*t*t,t,.5*r*Math.sin(a));}
+   }
+   for(let j=0;j<rows;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n;index.push(a,a+n,b,b,a+n,b+n);}
+   for(let k=1;k<n-1;k++){index.push(0,k,k+1);index.push(rows*n,rows*n+k+1,rows*n+k);}
+   geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeVertexNormals();geometries[key]=geo;
+  }
+  const l=S(p,'box',c,x,y,z,w,h,d);l.geometry=geo;l.rotation.z=bend;return l;
  }
  function fists(r,skin='#b96c44'){
   if(!r.elbows)return;for(let i=0;i<r.elbows.length;i++){const q=r.elbows[i],s=i?1:-1;
@@ -97,26 +116,26 @@ const portrait800B=(()=>{
    for(const s of side){O(h,tan,s*.58,-.035,.01,.23,.305,.30);O(h,'#8d452f',s*.62,-.04,.103,.12,.20,.09);O(h,gold,s*.64,-.155,.105,.083,.089,.08);}
    // Dense, individual tightly curled afro coils with irregular crown.
    O(h,dark,0,.41,-.07,1.345,.88,1.16);
-   for(let j=0;j<4;j++){const rr=[.54,.49,.37,.19][j],n=[16,16,13,7][j];for(let k=0;k<n;k++){const a=k*2*Math.PI/n+j*.32;O(h,k%4===0?'#302733':dark,Math.sin(a)*rr,.32+j*.135+.017*Math.sin(k*3),Math.cos(a)*rr-.04,.243,.259,.255);}}
+   for(let j=0;j<4;j++){const rr=[.58,.53,.40,.20][j],n=[16,16,13,7][j];for(let k=0;k<n;k++){const a=k*2*Math.PI/n+j*.32;O(h,k%4===0?'#302733':dark,Math.sin(a)*rr,.34+j*.145+.017*Math.sin(k*3),Math.cos(a)*rr-.04,.277,.281,.279);}}
    O(h,'#251d28',0,.78,-.03,.24,.24,.25);
    for(const s of side){
     eye(h,s*.245,.018,.484,.351,.318,'#733b20',s*.12);
     // Thick black square glasses, actual frame four rounded bars.
-    const f=group(h,s*.269,.015,.673);f.rotation.z=s*.075;
+    const f=group(h,s*.269,.015,.590);f.rotation.z=s*.075;
     B(f,ink,0,.206,0,.53,.065,.078);B(f,ink,0,-.206,0,.53,.065,.078);
     B(f,ink,-.243,0,0,.063,.46,.078);B(f,ink,.243,0,0,.063,.46,.078);
-    tube(h,ink,.039,[[s*.50,.15,.67],[s*.61,.13,.40],[s*.62,.08,.04]]);
-    B(h,dark,s*.25,.254,.64,.37,.086,.078,s*.24);
+    tube(h,ink,.039,[[s*.50,.15,.59],[s*.61,.13,.40],[s*.62,.08,.04]]);
+    B(h,dark,s*.25,.254,.551,.37,.086,.078,s*.24);
    }
-   B(h,ink,0,.086,.678,.12,.068,.082);O(h,tan,0,-.113,.565,.19,.20,.17);
+   B(h,ink,0,.086,.595,.12,.068,.082);O(h,tan,0,-.113,.565,.19,.20,.17);
    smile(h,0,-.272,.561,.39,.19,.13);fists(r,tan);
   }else if(id===12){
    const blue='#1757af',deep='#143271',red='#eb3c20';
    const face=(c,z,w,d)=>{const m=cyl(h,c,0,.015,z,w,d,w);m.rotation.x=Math.PI/2;return m;};
-   face('#cc7b0c',-.039,1.67,.31);face(gold,.12,1.61,.18);face(cream,.22,1.34,.12);
+   face('#cc7b0c',-.039,1.67,.31);O(h,'#d48d13',0,.015,-.175,1.43,1.43,.23);face(gold,.12,1.61,.18);face(cream,.22,1.34,.12);O(h,'#a86a10',0,.015,-.287,.28,.28,.077);
    for(let n=0;n<12;n++){const a=n*Math.PI/6;B(h,ink,.56*Math.sin(a),.015+.56*Math.cos(a),.294,.067,n%3===0?.16:.115,.042,-a);}
    for(const s of side){eye(h,s*.236,.09,.315,.333,.365,'#3e557e');B(h,ink,s*.247,.294,.413,.46,.081,.05,s*.4);O(h,deep,s*.545,.676,-.02,.64,.42,.62).rotation.z=-s*.45;O(h,blue,s*.553,.709,.045,.59,.315,.50).rotation.z=-s*.45;O(h,gold,s*.675,.91,.03,.16,.19,.16);for(let j=0;j<4;j++){const a=s*(.25+j*.7);O(h,'#b8780d',.753*Math.sin(a),.015+.753*Math.cos(a),.221,.10,.10,.09);}}
-   B(h,red,0,.257,.425,.057,.52,.076);B(h,red,.148,-.084,.424,.34,.065,.071,-.55);O(h,gold,0,.015,.474,.173,.159,.083);O(h,gold,0,.91,.03,.40,.22,.23);
+   B(h,red,0,.257,.355,.057,.52,.076);B(h,red,.148,-.084,.355,.34,.065,.071,-.55);O(h,gold,0,.015,.405,.173,.159,.083);O(h,gold,0,.91,.03,.40,.22,.23);
    g.clear();O(g,deep,0,0,.05,.49,.48,.41);O(g,blue,0,0,.16,.48,.45,.38);
    const nozzle=S(g,'cone',gold,0,0,.34,.43,.37,.43);nozzle.rotation.x=Math.PI/2;
    const tip=S(g,'cone',red,0,0,.52,.33,.48,.33);tip.rotation.x=Math.PI/2;
@@ -136,7 +155,7 @@ const portrait800B=(()=>{
   }else if(id===14){
    const teal='#18bed7',dark='#1487ac',deep='#7537bb';
    O(h,dark,0,.035,0,1.52,1.44,1.39);O(h,teal,0,.10,.043,1.46,1.38,1.39);
-   for(const s of side){eye(h,s*.254,.025,.617,.396,.43,'#23828b',s*.055);B(h,ink,s*.25,.263,.747,.45,.092,.070,s*.40);O(h,'#ff80b2',s*.42,-.193,.603,.229,.114,.085);}
+   for(const s of side){eye(h,s*.254,.025,.654,.396,.43,'#23828b',s*.055);B(h,ink,s*.25,.263,.704,.45,.092,.070,s*.40);O(h,'#ff80b2',s*.42,-.193,.603,.229,.114,.085);}
    O(h,cream,-.39,.61,-.10,.36,.39,.42);O(h,cream,.28,.69,-.12,.42,.44,.45);O(h,cream,.51,.49,-.14,.28,.31,.36);
    O(h,cyan,-.058,.67,.25,.47,.40,.44);O(h,'#83e6e9',-.39,.40,.45,.42,.172,.15);
    g.clear();O(g,teal,0,-.07,.08,.40,.42,.41);B(g,gold,0,.11,.21,.11,.47,.13);
@@ -160,9 +179,9 @@ const portrait800B=(()=>{
    for(const s of side){O(r.jaws.upper,'#ec4a8f',s*.47,.065,1.042,.33,.16,.13);O(r.jaws.upper,'#fc9bc9',s*.30,.104,1.106,.24,.076,.055);}
   }else if(id===17){
    const berry='#ef4a8a',brown='#82401f',mint='#68d5a0';
-   B(h,brown,0,-.60,0,1.30,.48,.95);B(h,cream,0,-.12,0,1.30,.58,.96);B(h,berry,0,.45,0,1.31,.65,.96);
+   B(h,brown,0,-.60,0,1.30,.48,.95);B(h,cream,0,-.12,0,1.30,.58,.96);B(h,berry,0,.45,0,1.31,.65,.96);cartonGable(h,berry,.71,1.29,.88,.43);
    for(const s of side){B(h,cream,0,.91,s*.221,1.32,.10,.65,s*.0).rotation.x=s*.73;B(h,'#b12958',s*.47,.045,.49,.16,.24,.055);
-    eye(h,s*.29,.275,.495,.266,.286,'#dfa429');O(h,'#ff94b1',s*.412,.09,.52,.137,.20,.065);}
+    eye(h,s*.29,.275,.505,.306,.326,'#dfa429');O(h,'#ff94b1',s*.412,.09,.52,.137,.20,.065);}
    B(h,cream,0,1.18,0,1.31,.13,.113);smile(h,0,-.028,.525,.375,.22);
    // Bent striped straw and cherry with sculpted leaf.
    for(let j=0;j<4;j++)B(h,j%2?berry:cream,-.395,1.20+j*.112,-.10,.143,.12,.14);
@@ -177,7 +196,7 @@ const portrait800B=(()=>{
    const prev=r.detailMotion800;r.detailMotion800=(t,p)=>{prev?.(t,p);spl.scale.setScalar(.93+.06*Math.sin(t*6));spl.rotation.z=.06*Math.sin(t*5);};
   }else if(id===18){
    const dark='#1d182c',violet='#993ced',deep='#6925ae';
-   B(h,cream,0,-.12,0,1.32,1.50,.96);B(h,dark,0,-.62,.006,1.34,.49,.97);B(h,violet,0,.48,.01,1.37,.28,.98);
+   B(h,cream,0,-.12,0,1.32,1.50,.96);cartonGable(h,cream,.56,1.29,.88,.37);B(h,dark,0,-.62,.006,1.34,.49,.97);B(h,violet,0,.48,.01,1.37,.28,.98);
    for(const s of side){
     B(h,cream,0,.71,s*.23,1.32,.10,.65).rotation.x=s*.76;
     B(h,dark,s*.29,.235,.51,.44,.31,.087,s*.20);B(h,violet,s*.29,.235,.565,.255,.19,.05,s*.20);O(h,'#f5d8ff',s*.29-.035,.27,.602,.085,.076,.026,true);B(h,dark,s*.29,.419,.59,.44,.085,.08,s*.19);
@@ -196,17 +215,25 @@ const portrait800B=(()=>{
   }else if(id===19){
    const scarlet='#df4219',red='#fa4a1c',dark='#422017',orange='#f59b28';
    O(h,dark,0,-.045,0,1.11,1.14,.94);O(h,'#74371f',0,.01,-.025,1.06,1.08,.88);
-   const blaze=[[-.58,-.14],[-.72,.22],[-.64,.55],[-.44,.38],[-.47,.74],[-.20,.56],[-.13,.97],[.09,.71],[.33,.57],[.40,.34],[.61,.55],[.64,.14],[.53,-.22]];
-   const flame=group(h,0,.28,-.26);flame.userData.portraitMotionB=true;extrude(flame,orange,blaze,0,0,0,1.15,1.03,.35);extrude(flame,red,blaze,0,.015,.39,.99,.92,.16);
-   for(const s of side){eye(h,s*.245,.035,.42,.335,.38,'#5e327d',s*.04);B(h,ink,s*.246,.257,.565,.43,.10,.071,s*.40);gem(h,gold,s*.422,-.131,.433,.112,.066,.046);O(h,gold,s*.438,.473,.164,.18,.21,.16);}
+   const flame=group(h,0,.24,-.11);flame.userData.portraitMotionB=true;
+   O(flame,red,0,.14,-.02,1.02,.56,.90);
+   flameLobe(flame,orange,-.35,.025,-.04,.59,.83,.65,.43);
+   flameLobe(flame,red,-.20,.025,.04,.69,1.05,.74,.18);
+   flameLobe(flame,orange,.055,.04,-.19,.70,1.20,.78,-.20);
+   flameLobe(flame,red,.29,.01,-.035,.65,.86,.68,-.34);
+   flameLobe(flame,orange,.44,.02,.02,.44,.56,.48,-.50);
+   flameLobe(flame,'#f56b24',-.03,.035,.25,.72,.88,.45,-.17);
+   for(const s of side){eye(h,s*.245,.035,.42,.335,.38,'#5e327d',s*.04);B(h,ink,s*.246,.257,.531,.43,.10,.071,s*.40);gem(h,gold,s*.422,-.131,.433,.112,.066,.046);O(h,gold,s*.438,.473,.164,.18,.21,.16);}
    smile(h,0,-.266,.471,.382,.225,-.08);
    // Matchstick actually held by the hand pivot, with layered animated flame.
    g.clear();O(g,dark,0,0,.02,.405,.41,.44);
    const stick=group(g,0,.03,.13);stick.rotation.z=-.53;
    cyl(stick,'#c77f42',0,.23,0,.14,.73,.14);O(stick,'#b93b23',0,.58,0,.225,.29,.23);
    const torch=group(stick,0,.68,0);
-   const fire=[[-.23,-.18],[-.38,.10],[-.26,.34],[-.10,.48],[-.14,.73],[.09,.54],[.10,.25],[.33,.39],[.37,.10],[.24,-.17]];
-   extrude(torch,red,fire,0,0,-.08,.78,.81,.28);extrude(torch,'#ffd25a',fire,0,-.025,.15,.49,.59,.18);O(torch,'#fff0b4',0,-.07,.23,.17,.32,.11);
+   O(torch,red,0,.08,0,.47,.29,.43);
+   flameLobe(torch,red,-.09,.02,0,.43,.67,.45,.22);
+   flameLobe(torch,orange,.1,.035,0,.38,.57,.41,-.32);
+   flameLobe(torch,'#ffd25a',-.02,.04,.14,.29,.47,.27,-.15);
    const prev=r.detailMotion800;r.detailMotion800=(t,p)=>{prev?.(t,p);flame.rotation.x=.07*Math.sin(t*6);flame.rotation.z=.045*Math.sin(t*8);torch.scale.set(1+.06*Math.sin(t*12),1+.10*Math.sin(t*11),1);torch.rotation.z=.10*Math.sin(t*8);};
   }
   if(id!==16)batchHead(h,id);r.portrait800B=id;return r;

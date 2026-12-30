@@ -1275,8 +1275,11 @@ function dcRig(a,body,head,skin=0){
  const legs=[],arms=[],leaves=[],gun=group(body,0,1.05,.65);head.position.y=1.1;
  shape(head,'orb',outline,0,0,0,1.75,1.85,1.22);shape(head,'orb',c,0,.01,.065,1.66,1.76,1.2);
  for(const d of [-1,1]){
- shape(head,'orb',outline,d*.79,.43,0,.39,1.65,.48).rotation.z=-d*.12;
- shape(head,'orb',c,d*.79,.43,.035,.31,1.55,.44).rotation.z=-d*.12;
+ // These tall side shapes were always DC's actual arms. Articulate these
+ // exact meshes, with their original dimensions. Never add another pair.
+ const arm=group(head,d*.79,-.25,0);arm.name='DC801:original-arm:'+d;arms.push(arm);
+ shape(arm,'orb',outline,0,.68,0,.39,1.65,.48).rotation.z=-d*.12;
+ shape(arm,'orb',c,0,.68,.035,.31,1.55,.44).rotation.z=-d*.12;
  if(!skin){const eyePad=seatEye800(head,d*.34,.437,.58);shape(eyePad,'orb','#67332b',0,0,-.004,.39,.34,.085);shape(eyePad,'orb','#fff9ed',0,0,.026,.33,.29,.047);shape(eyePad,'orb','#9943b7',-.025,0,.053,.21,.25,.024);shape(eyePad,'orb','#34203b',-.025,0,.070,.13,.18,.018);shape(eyePad,'orb','#fff9ee',-.058,.053,.084,.068,.07,.010,true);}
  else{shape(head,'orb','#67332b',d*.34,.43,.59,.32,.23,.12);shape(head,'orb','#fff9ed',d*.34,.44,.65,.27,.18,.08);}
  shape(head,'orb','#ef9a81',d*.49,.23,.58,.25,.12,.08);
@@ -1288,9 +1291,6 @@ function dcRig(a,body,head,skin=0){
   const leafJoint=group(stalk,d*.075,.38,0);leafJoint.rotation.z=-d*.33;
   const leafShape=(g,x,y,z,scale=1)=>{let geo=geometries.dcLeaf800;if(!geo){const v=new T.Shape();v.moveTo(0,-.31);v.bezierCurveTo(-.32,-.09,-.31,.30,-.04,.53);v.bezierCurveTo(.25,.37,.37,.04,0,-.31);geo=new T.ExtrudeGeometry(v,{depth:.10,bevelEnabled:true,bevelSize:.055,bevelThickness:.038,bevelSegments:2,curveSegments:12});geometries.dcLeaf800=geo;}const m=shape(g,'box','#58c778',x,y,z,scale,scale,scale);m.geometry=geo;const rib=shape(g,'orb','#9ce79a',x,y+.05,z+.13,.045*scale,.45*scale,.035);rib.rotation.z=.09;return m;};
   leafShape(leafJoint,0,.06,.03,.86);const outer=group(stalk,d*.20,.18,-.05);outer.rotation.z=-d*.72;leafShape(outer,0,0,0,.58);leaves.push({joint:stalk,rest:stalk.rotation.z,side:d});leaves.push({joint:leafJoint,rest:leafJoint.rotation.z,side:d});leaves.push({joint:outer,rest:outer.rotation.z,side:d});
-  // Distinct arms hang down from the side of the fruit/doll; articulated
-  // shoulder and rounded mitten, while the tall portrait ears remain intact.
-  const arm=group(body,d*.77,.74,.02);arms.push(arm);shape(arm,'orb',outline,d*.06,-.07,0,.34,.40,.37);shape(arm,'orb',c,d*.085,-.25,.025,.29,.47,.32);shape(arm,'orb','#ffd6a0',d*.11,-.44,.10,.37,.28,.34);for(let i=0;i<3;i++)shape(arm,'orb',c,d*.11+(i-1)*.082,-.50,.172,.10,.13,.13);
  }else{const f=shape(head,'orb',leaf,d*.19,.97,-.04,.43,.82,.25);f.rotation.z=-d*.52;}
  }
  if(!skin){
@@ -1309,7 +1309,7 @@ function dcRig(a,body,head,skin=0){
  if(skin===3)for(let i=0;i<9;i++){const t=i*Math.PI*2/9;shape(head,'gem','#e5d6ff',Math.cos(t)*1.15,Math.sin(t)*.8,0,.13,.24,.13,true).rotation.z=t;}
  if(skin===4){shape(head,'box','#a96d24',0,1.12,.1,.95,.19,.65);shape(head,'gem','#f9ffff',0,1.22,.45,.24,.30,.12,true);}
  if(skin===5)for(const d of [-1,1])for(let i=0;i<3;i++)shape(head,'gem','#e8ffff',d*(.73+i*.08),.1+i*.25,-.1,.24,.45,.24,true);
- const detailMotion800=!skin?(t,p)=>{for(let i=0;i<leaves.length;i++){const l=leaves[i];l.joint.rotation.z=l.rest+.105*Math.sin(t*3.4+i*.65);l.joint.rotation.x=.075*Math.cos(t*2.8+i*.52);}for(let i=0;i<arms.length;i++){const arm=arms[i],side=i===0?-1:1,cast=Math.min(1,Math.max(0,p?.casting||0));arm.rotation.z=side*.10+side*.22*cast+.07*Math.sin(t*4.3+i*3.14);arm.rotation.x=(p?.walk?.22:.075)*Math.sin(t*(p?.walk?8:2.7)+i*3.14)-.40*cast;}}:null;
+ const detailMotion800=!skin?(t,p)=>{for(let i=0;i<leaves.length;i++){const l=leaves[i];l.joint.rotation.z=l.rest+.105*Math.sin(t*3.4+i*.65);l.joint.rotation.x=.075*Math.cos(t*2.8+i*.52);}for(let i=0;i<arms.length;i++){const arm=arms[i],side=i===0?-1:1,cast=Math.min(1,Math.max(0,p?.casting||0));arm.rotation.z=side*.06*cast+.025*Math.sin(t*4.3+i*3.14);arm.rotation.x=(p?.walk?.10:.035)*Math.sin(t*(p?.walk?8:2.7)+i*3.14)-.12*cast;}}:null;
  return {a,body,head,legs,gun,arms,detailMotion800};
 }
 

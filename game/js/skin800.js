@@ -97,6 +97,115 @@ const skin800=(()=>{
    default:P(typ==='hex'?'hex':'gem',c,0,0,.31,.25);P('gem',accent,0,0,.16,.15);break;
   }return e;
  }
+ // Fitted headwear uses normalized continuous 3D profiles around the
+ // sculpted cranial volume. Face apertures are actual open geometry.
+ const fitGeos=new Map();
+ function fittedShell(name,rows,square=false){
+  if(fitGeos.has(name))return fitGeos.get(name);
+  const p=[],ix=[],N=32,thick=.045;
+  for(let surface=0;surface<2;surface++)for(const [y,rx,rz,open=0,offset=0,lean=0] of rows)for(let j=0;j<=N;j++){
+   const a=open+(TAU-2*open)*j/N,rr=surface?Math.max(.001,rx-thick):rx,zz=surface?Math.max(.001,rz-thick):rz;
+   const sx=Math.sin(a),cz=Math.cos(a),pow=square?.55:1;p.push(Math.sign(sx)*Math.pow(Math.abs(sx),pow)*rr+lean,y,Math.sign(cz)*Math.pow(Math.abs(cz),pow)*zz+offset);
+  }
+  const stride=N+1,block=rows.length*stride;
+  for(let surf=0;surf<2;surf++)for(let j=0;j<rows.length-1;j++)for(let z=0;z<N;z++){
+   const a=surf*block+j*stride+z,b=a+stride;if(surf)ix.push(a,b,a+1,b,b+1,a+1);else ix.push(a,a+1,b,a+1,b+1,b);
+  }
+  // Seam thickness is visible from profile and back: no hollow paper cut.
+  for(let j=0;j<rows.length-1;j++)for(const z of [0,N]){const a=j*stride+z,b=a+stride;ix.push(a,b,a+block,b,b+block,a+block);}
+  for(const row of [0,rows.length-1])for(let z=0;z<N;z++){const a=row*stride+z;ix.push(a,a+1,a+block,a+1,a+1+block,a+block);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingBox();fitGeos.set(name,geo);return geo;
+ }
+ function fittedBrim(name,start,end,inner,outer,drop=0,square=false){
+  if(fitGeos.has(name))return fitGeos.get(name);const p=[],ix=[],N=30;
+  for(let surface=0;surface<2;surface++)for(let r=0;r<2;r++)for(let j=0;j<=N;j++){
+   const a=start+(end-start)*j/N,v=r?outer:inner;
+   const sx=Math.sin(a),cz=Math.cos(a),pow=square&&!r?.60:1;p.push(Math.sign(sx)*Math.pow(Math.abs(sx),pow)*v,-(r?drop*Math.max(0,cz):0)-(surface?.045:0),Math.sign(cz)*Math.pow(Math.abs(cz),pow)*v);
+  }
+  const stride=N+1,block=2*stride;
+  for(let j=0;j<N;j++){const a=j,b=a+stride,c=a+block,d=b+block;ix.push(a,b,a+1,a+1,b,b+1,c,c+1,d,c+1,d+1,d,a,a+1,c,a+1,c+1,c,b,d,b+1,b+1,d,d+1);}
+  for(const j of [0,N]){const a=j,b=a+stride,c=a+block,d=b+block;ix.push(a,c,b,b,c,d);}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingBox();fitGeos.set(name,geo);return geo;
+ }
+ function fitMesh(p,geo,col,x=0,y=0,z=0,cloth=false){const m=new T.Mesh(geo,material(col,false,cloth));m.position.set(x,y,z);m.userData.skinPart800=true;p.add(m);return m;}
+ const halfArc=(r,from,to,n=24)=>Array.from({length:n+1},(_,i)=>{const t=from+(to-from)*i/n;return [Math.cos(t)*r,Math.sin(t)*r,0];});
+ function arcMesh(p,key,pts,c,r=.033){let geo=fitGeos.get(key);if(!geo){geo=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),Math.max(16,pts.length*2),r,8,false);fitGeos.set(key,geo);}return fitMesh(p,geo,c);}
+ function fittedGear(head,fit,hat,spec,L,id){
+  const {c,a,g:gl,d}=spec,F=g(head,0,fit.y,fit.z);F.name='skin800/fitted '+hat;F.scale.set(fit.rx,fit.ry,fit.rz);
+  const wrap=(rows)=>{
+   if(!fit.square)return rows;
+   // Square TV/carton/plug headwear maintains its enclosure above the upper
+   // corners, then tapers. Smooth round shapes retain their original fit.
+   return rows.map(([y,rx,rz,o=0,z=0,lean=0])=>y>=.32&&y<=1.10?[y,Math.max(rx,1.10),Math.max(rz,1.10),o,z,lean]:[y,rx,rz,o,z,lean]);
+  };
+  const shell=(key,rows,col=c,cloth=true)=>fitMesh(F,fittedShell(key+(fit.square?'-square':''),wrap(rows),fit.square),col,0,0,0,cloth);
+  const brim=(key,from,to,ri,ro,y,col=c,drop=.01)=>fitMesh(F,fittedBrim(key+(fit.square?'-square':''),from,to,ri,ro,drop,fit.square),col,0,y,0,true);
+  const crest=(y=1.01,z=.47)=>part(F,'gem',a,0,y,z,.24,.24,.11,0,L>=5);
+  const full=['hood','pharaoh','monk'].includes(hat),helmet=['helmet','pilot','race','dive','hazmat','visor','goggle','hardhat','samurai','gladiator'].includes(hat);
+  const cap=['cap','engineer','hat','straw','beret','pirate','bathcap','clockHat','wheel','hourglass','wizard','mushroom','jelly'].includes(hat);
+  const jewelry=['crown','crystalCrown','tiara','rune','band','headphones'].includes(hat);
+  if(full){
+   // Side/back fabric reaches the neck and curves over the brow, leaving a
+   // wide continuous front opening from jaw to forehead.
+   const rows=[[-.98,1.05,1.07,1.08,-.06],[-.68,1.15,1.12,1.01,-.06],[-.15,1.15,1.17,1.0,-.03],[.36,1.13,1.11,1.06,-.035],[.82,.87,.90,.73,-.08],[1.14,.58,.63,.32,-.12],[1.36,.13,.19,0,-.18],[1.40,.015,.015,0,-.19]];
+   shell('hood801',rows,c);for(const s of [-1,1]){
+    const pts=rows.map(([y,rx,rz,o,z])=>[s*Math.sin(o)*rx,y,Math.cos(o)*rz+z]);arcMesh(F,'hood801-edge'+s,pts,a,.049);
+    if(hat==='pharaoh')for(let j=0;j<3;j++)arcMesh(F,'pharaoh801'+s+j,[[s*.92,-.65+j*.27,.30],[s*1.10,-.60+j*.27,-.11],[s*.93,-.57+j*.27,-.50]],j%2?a:d,.062);
+   }
+   if(hat!=='monk'&&L>=4)crest(1.04,.56);return true;
+  }
+  if(helmet){
+   const rows=hat==='hardhat'?[ [.32,1.13,1.15,0],[.46,1.12,1.14,0],[.76,.91,.98,0],[1.0,.58,.70,0],[1.17,.02,.02,0] ]:hat==='goggle'?[ [.40,1.025,1.04,0],[.70,.83,.90,0],[1.06,.13,.14,0],[1.09,.01,.01,0] ]:[[-.62,.96,1.00,1.1,-.05],[-.43,1.09,1.07,1.12,-.045],[.03,1.10,1.12,1.06,-.03],[.43,1.11,1.13,.98,-.02],[.70,.96,.98,.57,-.03],[1.04,.51,.54,0,-.035],[1.15,.02,.02,0,-.035]];
+   // Robot, clock, carton and door heads have flatter upper cross-sections.
+   // Expanded fitting dimensions follow their native squarer shape.
+   const fittedRows=fit.square?[...rows.filter(v=>v[0]<.96),[1.08,1.11,1.11,0,-.025],[1.25,.57,.60,0,-.03],[1.33,.015,.015,0,-.03]]:rows;
+   shell('helmet801-'+hat,fittedRows,c,false);
+   if(hat==='hardhat'){brim('hardhat801-brim',-Math.PI,Math.PI,.96,1.27,.34,a,.12);part(F,'box',a,0,.83,.15,.15,.23,.91);}
+   else if(hat!=='goggle'){
+    for(const s of [-1,1]){
+     const pts=wrap(fittedRows).map(([y,rx,rz,o=0,z=0])=>[s*Math.pow(Math.sin(o),fit.square?.55:1)*rx,y,Math.pow(Math.cos(o),fit.square?.55:1)*rz+z]);arcMesh(F,'helmet801-'+hat+s+(fit.square?'-square':''),pts,a,.041);
+     const pad=part(F,'ball',d,s*1.01,-.15,-.10,.26,.59,.52);part(F,'disk',a,s*1.10,-.15,-.10,.40,.12,.40).rotation.z=Math.PI/2;
+    }
+   }
+   if(hat==='dive'||hat==='hazmat'){
+    // A real aperture frame follows the face surface, not a solid dark lid.
+    const pts=Array.from({length:33},(_,j)=>{const t=j*TAU/32;return [.78*Math.sin(t),.05+.72*Math.cos(t),.91+.10*Math.cos(t)];});arcMesh(F,'dive801',pts,a,.060);
+    for(const s of [-1,1])part(F,'box',d,s*.83,-.28,.60,.17,.18,.24);
+   }else if(hat==='pilot'||hat==='race'||hat==='visor'){
+    // Brow shield/goggles are narrow rails above eyes. No second opaque mask.
+    const pts=[[-.70,.48,.73],[-.42,.60,.89],[0,.62,1.01],[.42,.60,.89],[.70,.48,.73]];
+    arcMesh(F,'brow801',pts,a,.075);if(hat==='race')brim('race801-bill',-1.04,1.04,.83,1.34,.64,c,.07);
+   }else if(hat==='samurai'||hat==='gladiator')brim('samurai801-bill',-1.28,1.28,.84,1.32,.52,a,.08);
+   if(hat!=='goggle'&&hat!=='hardhat'&&L>=4)crest(1.02,.53);return true;
+  }
+  if(cap){
+   let rows=[[.36,1.04,1.06,0],[.56,1.06,1.08,0],[.81,.89,.95,0],[1.07,.45,.51,0],[1.13,.02,.02,0]];
+   if(hat==='wizard')rows=[[.43,1.12,1.13,0],[.64,1.07,1.08,0],[1.07,.75,.80,0,-.09],[1.50,.46,.43,0,-.19,.12],[1.89,.17,.19,0,-.29,.24],[2.06,.01,.01,0,-.38,.35]];
+   if(hat==='hat'||hat==='pirate')rows=[[.39,1.06,1.08,0],[.60,1.05,1.06,0],[1.05,.92,.95,0],[1.20,.80,.91,0],[1.24,.42,.58,0],[1.25,.01,.01,0]];
+   if(hat==='beret'||hat==='mushroom'||hat==='jelly')rows=[[.38,1.02,1.03,0],[.52,1.24,1.25,0],[.74,1.26,1.24,0],[1.03,.94,.95,0],[1.14,.08,.10,0]];
+   if(fit.square){
+    if(hat==='wizard')rows=[[.46,1.14,1.14,0],[.75,1.12,1.12,0],[1.10,1.11,1.11,0],[1.31,.72,.74,0,-.09],[1.68,.36,.39,0,-.18,.12],[1.98,.17,.19,0,-.28,.24],[2.10,.01,.01,0,-.38,.35]];
+    else rows=[...rows.filter(v=>v[0]<.96),[1.07,1.10,1.10,0],[1.29,.56,.59,0],[1.35,.01,.01,0]];
+   }
+   shell('cap801-'+hat,rows,c,true);
+   if(hat==='wizard'||hat==='hat'||hat==='pirate'||hat==='straw'){brim('brim801-'+hat,-Math.PI,Math.PI,1.00,hat==='wizard'?1.58:hat==='straw'?1.68:1.43,.43,hat==='straw'?c:d,.05);shell('band801',[ [.49,1.13,1.14,0],[.65,1.09,1.10,0]],a,true);}
+   if(hat==='cap'||hat==='engineer')brim('cap801-bill',-1.03,1.03,.78,1.52,.38,c,.12);
+   if(hat==='beret')part(F,'ball',a,.18,1.14,-.12,.10,.11,.10);
+   if(hat==='mushroom'){for(let j=0;j<5;j++){const q=j*TAU/5;part(F,'ball',a,Math.sin(q)*.78,.94,Math.cos(q)*.74,.22,.07,.23);}}
+   if(hat==='clockHat'||hat==='wheel'||hat==='hourglass')part(F,hat==='hourglass'?'gem':'gear',a,0,.79,1.01,.46,.49,.20);
+   if(hat==='wizard')part(F,'gem',gl,.13,.90,.86,.20,.27,.10,0,L>=5);
+   return true;
+  }
+  if(jewelry){
+   if(hat==='headphones'){
+    arcMesh(F,'phones801',halfArc(1.07,0,Math.PI),d,.098);
+    for(const s of [-1,1]){part(F,'ball',d,s*1.04,-.02,-.03,.33,.67,.66);part(F,'disk',a,s*1.18,-.02,-.03,.47,.14,.47).rotation.z=Math.PI/2;}
+   }else if(hat==='band'){shell('headband801',[[.32,1.04,1.07,0],[.50,1.02,1.04,0]],c);for(const s of [-1,1])part(F,'box',a,s*.16,.09,-1.00,.17,.57,.08,s*.22,false,true);}
+   else{shell('crown801',[[.53,1.015,1.04,0],[.70,.97,1.00,0]],a,false);for(let j=-2;j<=2;j++){const q=j*.34;part(F,'gem',a,Math.sin(q)*.86,.83+(2-Math.abs(j))*.10,Math.cos(q)*.82,.19,.44,.13,0,L>=6);}part(F,'gem',gl,0,.82,1.00,.22,.27,.11,0,L>=5);}
+   return true;
+  }
+  head.remove(F);return false;
+ }
  // Premium skins are true replacement sculpt shells, not ornaments on the
  // standard face. Preserve joint identity and the readable species cues.
  const species=['fox','robot','rabbit','dragon','mage','lion','pencil','human','human','door','bird','human','clock','plug','bubble','tv','plant','carton','carton','matchstick','six','seven','mono','machine','disc','woman','smile','zip','drum','cloud','armadillo','lamp','fish','crystal','tv','carton','star','collector','moth','tub','phantom'];
@@ -108,6 +217,9 @@ const skin800=(()=>{
   // Head joint remains as-is. The original meshes are retired visually, only
   // intrinsically articulated jaws / puppet strings survive as needed.
   const keep=new Set([rig.jaws?.upper,rig.jaws?.lower,rig.puppet705?.jaw]);
+  // DC's two actual upright arms originate from the head. Never retire or
+  // duplicate those articulated groups when changing the skin's face.
+  if(id===23)for(const arm of rig.arms||[]){let node=arm;while(node&&node.parent!==baseH&&node!==baseH)node=node.parent;if(node?.parent===baseH)keep.add(node);}
   for(const old of baseH.children)if(!keep.has(old))old.visible=false;
   if(rig.jaws?.upper&&rig.jaws?.lower){for(const jaw of [rig.jaws.upper,rig.jaws.lower]){for(const old of jaw.children)old.visible=false;}}
   const H=g(baseH);H.name='skin800/new sculpted head';
@@ -117,8 +229,19 @@ const skin800=(()=>{
   const dep=type==='door'?.62:type==='carton'?.83:human?.98:1.0;
   const boxFace=['robot','door','tv','machine','carton','zip','plug','tub','disc'].includes(type),faceted=['ice','frost','crystal','geode','diamond','obsidian','paper','rune','void','chaos','nightstorm','specter','afterlife','jade','ruby'].includes(family),armored=['pilot','racer','race','motocross','astronaut','diver','polar','submarine','cyber','arcade','industrial','sarcophagus','castle','boreal','hologram','satellite','plasma','signal'].includes(family);
   const bodyKind=faceted?'hex':boxFace?'box':'ball';
+  if(id!==36)rig.skinFit800={rx:type==='dragon'?.655:type==='plant'?.65:width*.57,ry:type==='dragon'?.60:high*.54,rz:type==='dragon'?.55:dep*.59,y:.02,z:-.025,square:boxFace||type==='pencil'};
   const B=(kind,col,x,y,z,w,h=w,z0=w,r=0,lit=false)=>part(H,kind,col,x,y,z,w,h,z0,r,lit);
-  const eye=(x,y,z,w=.24,h=.28,iris=ink,slit=false)=>{B('ball',d,x,y,z,w*1.22,h*1.12,.14);B(slit?'box':'ball',ivory,x,y,z+.07,w,h,.11);B(slit?'box':'ball',iris,x,y,z+.125,w*.55,h*.73,.05,0,slit);B('ball',ivory,x-.035,y+.06,z+.153,w*.20,w*.20,.028,0,true);};
+  const eye=(x,y,z,w=.24,h=.28,iris=ink,slit=false)=>{
+   if(id===36){B('ball',d,x,y,z,w*1.22,h*1.12,.14);B(slit?'box':'ball',ivory,x,y,z+.07,w,h,.11);B(slit?'box':'ball',iris,x,y,z+.125,w*.55,h*.73,.05,0,slit);B('ball',ivory,x-.035,y+.06,z+.153,w*.20,w*.20,.028,0,true);return;}
+   H.updateWorldMatrix(true,true);
+   const o=H.localToWorld(new T.Vector3(x,y,3)),v=H.localToWorld(new T.Vector3(x,y,-3)).sub(o).normalize();
+   const cast=new T.Raycaster(o,v);const hit=cast.intersectObjects(H.children.filter(q=>q.isMesh&&q.visible&&!q.userData.skinEye800),false)[0];
+   if(hit){const placed=H.worldToLocal(hit.point.clone()).z; if(Number.isFinite(placed)&&placed>.12&&placed<1.40)z=placed;}
+   const eyePart=(kind,col,xx,yy,zz,ww,hh,dd,lit=false)=>{const m=B(kind,col,xx,yy,zz,ww,hh,dd,0,lit);m.userData.skinEye800=true;return m;};
+   eyePart('ball',d,x,y,z-.010,w*1.18,h*1.12,.095);
+   if(slit&&boxFace){eyePart('box',iris,x,y,z+.037,w*.72,h*.82,.031,true);eyePart('box',ivory,x-w*.16,y+h*.19,z+.059,w*.16,h*.18,.018,true);}
+   else{eyePart('ball',ivory,x,y,z+.030,w,h,.065);eyePart('ball',iris,x,y,z+.065,w*.52,h*.72,.034,slit);eyePart('ball',ink,x,y,z+.080,w*.29,h*.46,.028);eyePart('ball',ivory,x-w*.14,y+h*.20,z+.096,w*.19,w*.19,.018,true);}
+  };
   const eyePair=(y=.08,z=dep*.50,w=.26,h=.29,iris=ink,slit=false)=>side(s=>eye(s*width*.205,y,z,w,h,iris,slit));
   // Original head is substituted by a theme-specific silhouette. Armor masks
   // have face apertures; animal muzzles, numerals and clock dial remain legible.
@@ -134,15 +257,19 @@ const skin800=(()=>{
    B('ball',shade(c,.25),0,-.19,.55,.91,.42,1.02);B('ball',bright(c,.18),0,-.315,.66,.82,.28,.76);
    B('ball',c,0,-.115,.87,.72,.38,.49);side(s=>{B('ball',d,s*.19,-.050,1.07,.12,.085,.06);B('tip',ivory,s*.30,-.295,.93,.125,.23,.13,Math.PI);B('tip',a,s*.58,.0,-.04,.24,.38,.29,-s*1.05);for(let j=0;j<3;j++)B('gem',j===1?gl:a,s*(.52-j*.04),.12-j*.15,.36,.125,.19,.12,s*.34,j===1&&leg);eye(s*.29,.145,.52,.23,.23,gl,true);B('ball',c,s*.29,.30,.48,.41,.19,.23,-s*.30);const horn=B('tip',a,s*.43,.57,-.20,.30,.68,.29,-s*.65);horn.rotation.x=-.68;const hornTip=B('tip',gl,s*.61,.77,-.40,.13,.27,.13,-s*.70,leg);hornTip.rotation.x=-.60;});
    for(let j=0;j<3;j++)B('gem',j%2?gl:a,0,.47+j*.08,-.05-j*.18,.17,.29,.22,0,j%2===1&&leg);
+  }else if(type==='mage'){
+   B('ball',shade(d,.58),0,.015,-.025,1.15,1.07,1.01);
+   for(const s of [-1,1]){B('ball',gl,s*.23,.11,.455,.23,.32,.10,0,true);B('ball',ivory,s*.23-.04,.18,.511,.07,.075,.027,0,true);B('box',a,s*.23,.31,.46,.28,.07,.08,-s*.22);}
+   B('gem',a,0,.39,.47,.17,.23,.09,0,L>=5);
   }else if(type==='woman'){
    // Open expression, sculpted long hair, jewelry and a narrow bodice.
    const sea=family==='seaQueen'||family==='mermaid',hair=sea?'#166878':shade(c,.50);const face='#ca976e';
    B('ball',hair,0,.06,-.10,1.16,1.24,1.06);B('ball',face,0,-.025,.15,.91,.91,.83);eyePair(.04,.59,.215,.28,sea?'#145d69':ink);B('ball',face,0,-.056,.62,.13,.12,.13);B('ball','#9f4f67',0,-.22,.56,.21,.075,.055);B('ball','#e9af8d',0,-.19,.58,.12,.045,.035);side(q=>{B('ball',face,q*.47,-.08,.12,.16,.22,.18);B('ball','#e9b86d',q*.49,-.23,.18,.12,.13,.09);B('gem',gl,q*.49,-.34,.20,.10,.19,.10,0,leg);B('ball',hair,q*.29,.35,.40,.54,.40,.28,q*.55);for(let j=0;j<4;j++){const hs=B('ball',j%2?bright(hair,.14):hair,q*(.46+.055*j),.02-j*.25,-.12-.055*j,.32,.73-j*.04,.37,q*(.20+j*.15));hs.rotation.x=-.16+j*.13;}});
    B('gem',a,0,.32,.60,.12,.18,.08,0,leg);
   }else if(human){
-   const mask=leg&&!['mafia','eclipse','champion','vibe','ocean','imperial','racer'].includes(family)||armored||['monk','samurai','ronin','shadow','soul','void'].includes(family);
+   const mask=['race','motocross','astronaut','diver','submarine','cyber','arcade','industrial','hologram','plasma','signal','hazmat','samurai','ronin'].includes(family);
    B('ball',d,0,.01,-.04,width*1.08,high*1.03,dep*1.02);B('ball',mask?c:skinT,0,-.02,.055,width,high*.92,dep);
-   if(mask){B('plate',d,0,.10,.46,width*.88,.63,.70);B('plate',c,0,.13,.53,width*.77,.56,.62);B('box',ink,0,.12,.62,width*.68,.19,.065);eyePair(.12,.64,.20,.125,gl,true);B('plate',a,0,-.26,.46,.50,.35,.54);B('gem',gl,0,-.25,.56,.15,.17,.10,0,secret);side(s=>{B('gem',a,s*.49,.02,.03,.26,.47,.31,s*.15);});}
+   if(mask){B('ball',skinT,0,.005,.10,width*.96,high*.91,dep*.97);eyePair(.045,.56,.245,.28,ink);B('ball',skinT,0,-.075,.64,.16,.12,.16);B('box',shade(skinT,.34),0,-.24,.58,.21,.045,.04);side(s=>B('box',d,s*.21,.235,.6,.29,.07,.06,s*.17));}
    else{B('ball',shade(c,.48),0,.28,-.10,width*1.13,.79,dep*1.06);eyePair(.025,.53,.245,.29,ink);B('ball',skinT,0,-.074,.578,.16,.12,.16);B('box',shade(skinT,.34),0,-.24,.525,.21,.045,.04);side(s=>{B('ball',skinT,s*.51,-.05,0,.15,.23,.19);B('box',d,s*.21,.22,.58,.29,.07,.06,s*.17)});const hair=id===11&&family==='eclipse'?'#edf0ff':shade(c,.52);for(let j=-2;j<=2;j++)B('ball',hair,j*.17,.42+Math.abs(j)*-.035,-.03,.30,.36,.45,-j*.11);if(type==='woman')side(s=>{for(let j=0;j<3;j++)B('ball',hair,s*(.44+j*.035),.06-j*.19,-.13,.28,.55,.40,s*.20);});}
   }else if(type==='door'||type==='carton'||type==='pencil'||type==='tub'||type==='matchstick'){
    const kind=type==='pencil'?'hex':type==='tub'?'disk':type==='matchstick'?'ball':'box';
@@ -151,8 +278,8 @@ const skin800=(()=>{
    if(type==='pencil'){B('tip',a,0,.83,0,width,.56,dep);B('tip',d,0,1.04,0,.30,.32,.30);B('disk',a,0,-.66,0,width*1.02,.17,dep*1.03);}
    if(type==='tub'){B('disk',a,0,.49,0,width*1.07,.14,dep*1.06);B('disk',d,0,.57,0,width*.91,.12,dep*.94);}
    if(type==='matchstick'){B('tip',c,0,.68,-.06,.66,.73,.63,-.13);B('tip',a,.10,.58,.08,.31,.54,.31,-.37,leg);}
-   if(type==='carton'){side(s=>{B('box',a,0,.69,s*.20,width,.13,.54,0).rotation.x=s*.39});bar(H,a,-.36,.70,-.02,-.36,1.13,-.02,.13);}
-   eyePair(.10,dep*.63,.25,.27,gl,secret);B('box',d,0,-.19,dep*.63,.30,.085,.065);if(type==='door')B('ball',a,width*.34,-.22,dep*.62,.17,.18,.14);
+   if(type==='carton'){side(s=>{B('box',a,0,.69,s*.20,width,.13,.54,0).rotation.x=s*.39});if(!['wizard','hood','hat','straw','pirate'].includes(hat))bar(H,a,-.36,.70,-.02,-.36,1.13,-.02,.13);}
+   eyePair(.10,dep*.63,.25,id===18?.20:.27,gl,secret||id===18);B('box',d,0,-.19,dep*.63,.30,.085,.065);if(type==='door')B('ball',a,width*.34,-.22,dep*.62,.17,.18,.14);
    if(type==='tub'||type==='carton'){emblem(H,mark,a,gl,0,-.42,dep*.59,.81);}
   }else if(type==='clock'||type==='disc'||type==='six'||type==='seven'||type==='mono'||type==='star'||type==='crystal'||type==='lamp'){
    const kind=type==='crystal'?'gem':type==='clock'||type==='disc'?'disk':faceted?'hex':'ball';const base=B(kind,d,0,0,0,width*1.08,high*1.07,dep);if(kind==='disk')base.rotation.x=Math.PI/2;
@@ -162,7 +289,7 @@ const skin800=(()=>{
    else if(type==='mono'){eye(0,.04,.58,.50,.56,gl,true);side(s=>B('gem',a,s*.43,.05,.18,.22,.63,.35,s*.24));}
    else if(type==='crystal'){side(s=>{B('gem',a,s*.48,.10,.04,.37,.77,.45,s*.23);B('gem',gl,s*.48,.22,.20,.17,.55,.14,s*.23,true)});eyePair(.03,.58,.25,.30,gl,true);}
    else{eyePair(.08,.58,.23,.26,gl,secret);B('box',d,0,-.19,.56,.23,.06,.05);if(type==='star'){for(let j=0;j<5;j++){const t=j*TAU/5;B('tip',a,Math.sin(t)*.48,Math.cos(t)*.48,-.04,.30,.43,.27,-t)}}}
-  }else if(boxFace||armored&&['mage','cloud','zip','drum'].includes(type)){
+  }else if(boxFace||armored&&['cloud','zip','drum'].includes(type)){
    const kind=family==='paper'?'hex':faceted?'gem':'box';B(kind,d,0,.015,-.03,width*1.12,high*1.03,dep*1.10);B('plate',c,0,.09,.33,width*1.04,high*.88,.80);B('plate',a,0,.10,.45,width*.87,high*.74,.64);B('plate',d,0,.11,.52,width*.77,high*.62,.50);B('box',ink,0,.11,.63,width*.70,.32,.08);eyePair(.12,.70,.22,.22,gl,true);B('box',gl,0,-.21,.66,.25,.065,.05,0,true);
    side(s=>B('ball',c,s*width*.55,.05,0,.27,.48,.55));if(type==='plug')side(s=>B('box',a,s*.25,.65,-.06,.20,.46,.20));if(type==='zip'){for(let j=-1;j<=1;j++)B('box',a,0,-.34+j*.08,.66,.15,.045,.05);}
   }else if(type==='phantom'){
@@ -172,7 +299,7 @@ const skin800=(()=>{
    // Sculpted species heads: broad face silhouette, new mask material and
    // meaningful anatomy (fox muzzle, rabbit ears, dragon teeth, beak, gills).
    B(faceted?'gem':'ball',d,0,.00,-.07,width*1.10,high*1.10,dep*1.10);B(faceted?'hex':'ball',c,0,.04,.01,width,high,dep);
-   const visor=armored||leg&&['storm','nightstorm','void','chaos','infernal','rune','abyss'].includes(family);
+   const visor=['cyber','arcade','industrial','hologram','plasma','signal','hazmat'].includes(family);
    if(visor){B('plate',a,0,.08,.42,width*.83,high*.61,.68);B('plate',d,0,.10,.50,width*.72,high*.50,.50);eyePair(.125,.61,.23,.16,gl,true);}
    else{B('ball',type==='fox'||type==='lion'?ivory:P,0,-.14,.38,width*.83,high*.58,.51);eyePair(.09,.54,.26,.29,ink,false);}
    if(type==='fox'||type==='lion'||type==='dragon'||type==='armadillo'||type==='rabbit'){
@@ -201,19 +328,20 @@ const skin800=(()=>{
   side(s=>{if(type==='woman')return;part(torso,metal?'gem':'ball',c,s*bw*.52,.25,.0,.40,.44,.50,s*.20,false,!metal);if(leg)part(torso,metal?'plate':'ball',a,s*bw*.54,.27,.12,.32,.34,.60,s*.20);});
   // For legendary replacement armors, change the shape/color of visible limb
   // coverings too, not merely a backpack around the same naked character.
-  for(const arm of rig.arms||[]){if(!arm?.isObject3D)continue;const shell=g(arm,0,-.15,.02);shell.name='skin800/replacement sleeve';part(shell,metal?'plate':'ball',c,0,-.08,.03,.32,.42,.47,0,false,!metal);part(shell,'disk',a,0,-.25,.06,.31,.09,.33);}
+  for(const arm of rig.arms||[]){if(!arm?.isObject3D||id===23)continue;const shell=g(arm,0,-.15,.02);shell.name='skin800/replacement sleeve';part(shell,metal?'plate':'ball',c,0,-.08,.03,.32,.42,.47,0,false,!metal);part(shell,'disk',a,0,-.25,.06,.31,.09,.33);}
   // Legacy direct gun visuals are replaced, while the animated pivot and any
   // attached hand remain alive. The new themed prop is built by outfit().
-  if(rig.gun&&id!==40){for(const q of rig.gun.children)if(q.isMesh)q.visible=false;}
+  if(rig.gun&&id!==40&&id!==36){for(const q of rig.gun.children)q.visible=false;}
+  else if(rig.gun&&id!==40){for(const q of rig.gun.children)if(q.isMesh)q.visible=false;}
   rig.skinReshaped800=true;
  }
  function outfit(rig,spec,L,id,compact){const {c,a,g:gl,d}=spec,cloth=shade(c,.1),metal=bright(a,.15);const [hat,suit,back,weapon,mark]=families[spec.family]||families.aurora;
   // Fixed local envelope from real humanoid/machine/toy anatomy. Face is never
   // blocked: headwear surrounds top/sides/back; jaw and eyes remain readable.
   const heroic=[7,8,11].includes(id),tall=[6,9,12,15,17,18,19,20,21,24,39].includes(id),faceY=rig.head.position.y;
-  const hw=heroic?.55:id===25?.51:id===19?.43:id===6?.60:[1,9,12,15,17,18,24,34,39].includes(id)?.73:.66;
-  const hy=heroic?.59:id===6?.61:id===9?.70:id===17?.77:id===19?.47:id===39?.45:.53;
-  const hz=heroic?.52:id===9?.34:[1,12,15,17,18,24,34,39].includes(id)?.57:.57;
+  const hw=rig.skinFit800?.rx??(heroic?.55:id===25?.51:id===19?.43:id===6?.60:[1,9,12,15,17,18,24,34,39].includes(id)?.73:.66);
+  const hy=rig.skinFit800?rig.skinFit800.y+rig.skinFit800.ry*.70:heroic?.59:id===6?.61:id===9?.70:id===17?.77:id===19?.47:id===39?.45:.53;
+  const hz=rig.skinFit800?.rz??(heroic?.52:id===9?.34:[1,12,15,17,18,24,34,39].includes(id)?.57:.57);
   const cy=heroic?1.44:Math.max(.64,Math.min(1.02,faceY-.60)),bw=heroic?.92:id===39?1.28:[1,5,9,12,14,15,16,17,18,30,34].includes(id)?1.13:.94;
   const front=heroic?.36:[9,12,15,17,18,39].includes(id)?.46:.45;
   const fit=g(rig.body,0,cy,front),top=g(rig.head,0,hy,-.04),rear=g(rig.body,0,cy+.30,-.45);
@@ -224,7 +352,8 @@ const skin800=(()=>{
   // Hat/helmet silhouettes: no geometry crosses the center face below the brow.
   const brow=(col=c,w=hw*1.95)=>{part(top,'disk',d,0,-.035,.04,w+.05,.09,hz*1.9);part(top,'cap',col,0,.06,-.015,w,.48,hz*2.05,0,false,true);part(top,'disk',a,0,.01,.03,w,.075,hz*1.98);};
   const crown=(variant='gold')=>{part(top,'disk',d,0,.025,0,hw*1.83,.12,hz*1.8);part(top,'disk',a,0,.085,0,hw*1.78,.09,hz*1.77);for(let j=-2;j<=2;j++){const x=j*hw*.31,y=.19+(.26-Math.abs(j)*.07);part(top,'gem',secret?gl:a,x,y,hz*.38,.17,.40-Math.abs(j)*.045,.18,0,secret);if(leg&&j%2===0)part(top,'gem',d,x,y-.085,hz*.54,.09,.13,.07)}part(top,'gem',gl,0,.13,hz*.89,.17,.24,.11,0,leg);};
-  switch(hat){
+  const fitted=rig.skinFit800&&fittedGear(rig.head,rig.skinFit800,hat,spec,L,id);
+  if(!fitted)switch(hat){
    case 'dragon':if(id===3){part(top,'gem',gl,0,-.04,.34,.18,.22,.10,0,leg);break;}else{side(q=>part(top,'tip',a,q*.43,.22,-.14,.29,.57,.25,-q*.50));break;}
    case 'foxGoggle':{side(q=>{part(top,'ring',d,q*.27,-.23,.48,.37,.29,.11);part(top,'ball',a,q*.27,-.23,.57,.29,.21,.06);part(top,'box',gl,q*.27,-.18,.61,.16,.035,.022,0,true);});part(top,'box',d,0,-.23,.52,.19,.07,.06);break;}
    case 'seaCrown':{part(top,'disk',a,0,.025,-.04,1.02,.09,.93);for(let j=-2;j<=2;j++){const q=j*.20;part(top,'tip',a,q,.145+(2-Math.abs(j))*.075,.30,.17,.24+(2-Math.abs(j))*.09,.14,-j*.15);part(top,'ball',gl,q,.075,.39,.12,.12,.07,0,true);}part(top,'gem',gl,0,.34,.34,.18,.27,.11,0,true);break;}

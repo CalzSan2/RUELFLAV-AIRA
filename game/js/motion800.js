@@ -52,19 +52,6 @@ const motion800=(()=>{
    for(const node of picked){arm.add(node);node.position.sub(pivot);if(down){node.position.applyQuaternion(down);node.quaternion.premultiply(down);}}
    return arm;
  }
- function dcArms(rig,skin){
-   // DC is a compact, head-dominant cartoon. Tiny paws are integrated along
-   // the lower sides, never an extra weapon or floating add-on.
-   const color=A.looks(23)?.find(l=>l.i===skin)?.color||'#ffca96';
-   const edge=['#d87560','#419d31','#81243d','#49368e','#b77a29','#4da4c8','#29241e'][skin]||'#d87560';
-   return [-1,1].map(side=>{
-     const arm=group(rig.body,side*.56,.66,0);arm.name='motion800:dc-paw';
-     shape(arm,'orb',edge,side*.13,-.097,.035,.28,.36,.29).rotation.z=side*.34;
-     shape(arm,'orb',color,side*.19,-.195,.065,.29,.26,.29);
-     for(let i=0;i<2;i++)shape(arm,'orb',color,side*.19+(i-.5)*.075,-.235,.178,.091,.13,.115);
-     return arm;
-   });
- }
  // Only the lower hand triangles of Jone's existing fused wrist are removed.
  // The geometry clone is cached by the original mesh so shared base/evolution
  // caches, forearms, wrist bands and unrelated Xunks remain unchanged.
@@ -151,7 +138,6 @@ const motion800=(()=>{
      const hand=rig.body.children.find(q=>q.isGroup&&near(q.position.x,-.63)&&near(q.position.y,.93));
      arms=[hand,rig.gun].filter(validNode);kind='bita';
    }
-   if(!arms.length&&id===23){arms=dcArms(rig,skin);kind='legacy';}
    if(!arms.length&&legacy[id]){
      let spec=legacy[id];
      if(id===19&&skin===6)spec={p:[.30,1.25,0],nodes:[[.43,1.03,0],[.62,.79,.05]]};
