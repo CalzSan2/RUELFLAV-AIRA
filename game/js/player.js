@@ -1,5 +1,6 @@
 'use strict'
 A.spawn=(s,p)=>{
+ A.clearWeyTrail805?.(s,p);
  if(p.fantomPossession&&s.players?.[p.id]===p)A.fantomRelease?.(s,p);
  p.footballCharge803=0;p.footballBotCross803=null;p.fantomPhase=p.fantomPossession=p.fantomHostBy=null;p.fantomGraceUntil=0;p.fantomWallSince=null;
  p.doses702=p.doseUntil702=0;p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}

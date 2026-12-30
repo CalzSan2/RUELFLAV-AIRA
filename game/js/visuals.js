@@ -626,7 +626,7 @@ function expansionHUD(s,me,c,X,Z,k,label,rect,w,H){
  }
  if(room?.watch)return
  const trail=s.ribbons.find(q=>q.owner===me.id)
- if(trail)label('Trilha • '+Math.ceil(trail.until-s.t)+' s',w/2,H-102,16,'#ffbfdc')
+ if(trail)label(trail.wey805&&trail.until<=s.t?'Trilha • Ativa':'Trilha • '+Math.max(0,Math.ceil(trail.until-s.t))+' s',w/2,H-102,16,'#ffbfdc')
  if(me.combo>1&&me.chain>s.t)label('COMBO ×'+me.combo,80,43,19,'#ffe15c')
  if(me.streak>=2&&!me.dead)label(me.streak+' SEGUIDOS',80,69,15,'#ffa56d')
  if(s.mode===10)for(const v of s.players)if(!v.dead&&A.canSee(me,v)&&(!renderer||view66.visible(s,me,v)))label('◆ '+v.bounty,X(v.x,v.z),Z(v.z,v.x)+k*1.03,14,'#ffd845')

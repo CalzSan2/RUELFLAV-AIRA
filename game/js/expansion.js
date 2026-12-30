@@ -118,29 +118,37 @@ A.wakePower=(s,p,u)=>{
    p.energy=0;p.armed=true;A.fx(s,p,'#e694ff',1.6)
  }
 }
+// `until` is the finite end of the original ten-second painting window.
+// Persistent paint stays dangerous until its caster is removed or recasts.
+A.clearWeyTrail805=(s,p)=>{if(Array.isArray(s.ribbons))s.ribbons=s.ribbons.filter(q=>q.owner!==p.id||!q.wey805)};
+A.weyTrailAlive805=(s,q)=>{
+ const p=s.players[q.owner];
+ return !!p&&!p.dead&&!p.bench&&(!q.wey805||((p.hero===17||p.stolen===17)&&p.deaths===q.deaths805));
+};
 A.spill=(s,p,boost)=>{
- const q={owner:p.id,id:++s.seq,boost,until:s.t+10,next:s.t,points:[{x:p.x,z:p.z}]}
+ const q={owner:p.id,id:++s.seq,boost,until:s.t+10,next:s.t,points:[{x:p.x,z:p.z}],wey805:true,deaths805:p.deaths}
  s.ribbons=s.ribbons.filter(t=>t.owner!==p.id)
  s.ribbons.push(q)
 }
 A.tickRibbons=s=>{
  if(!s.ribbons.length)return
- s.ribbons=s.ribbons.filter(q=>{
-   if(s.t+1e-7>=q.until)return false
+ // Iterate a stable copy: a ribbon might KO another ribbon's caster.
+ for(const q of s.ribbons.slice()){
+   if(!A.weyTrailAlive805(s,q)||(!q.wey805&&s.t+1e-7>=q.until))continue;
    const p=s.players[q.owner],last=q.points.at(-1)
-   if(!p.dead&&!p.bag&&!p.flight&&!q.ended&&A.dist(p,last)>.38)q.points.push({x:p.x,z:p.z})
-   if(p.dead)q.ended=true
+   if(s.t<q.until&&!p.bag&&!p.flight&&!q.ended&&q.points.length<399&&A.dist(p,last)>.38)q.points.push({x:p.x,z:p.z})
    if(s.t+1e-7>=q.next){
      q.next+=.5
      for(const v of [...s.players,...(s.boxes||[])]){
+       if(!A.weyTrailAlive805(s,q))break;
        if(v.dead||v.team===p.team||v.bag||v.flight||v.shield||v.dash)continue
        if(!q.points.some(b=>A.dist(b,v)<(q.boost?1.68:1.08)))continue
        A.hit(s,v,p,q.boost?360:240)
        if(q.boost&&!v.dead&&!v.box)v.slow=Math.max(v.slow,.85)
      }
    }
-   return true
- })
+ }
+ s.ribbons=s.ribbons.filter(q=>A.weyTrailAlive805(s,q)&&(q.wey805||s.t+1e-7<q.until));
 }
 
 

@@ -2,11 +2,11 @@
 // Separate 11v11 football mode. Authority owns every decision; no new client
 // power, score, foul, position or replay inputs. Bola Explosiva is untouched.
 (()=>{
- const M=25,MAP=22,W=52.5,H=34,MOUTH=3.66,BAR=2.44;
+ const M=25,MAP=22,W=52.5,H=34,MOUTH=3.9,BAR=3.25;
  const clamp=A.clamp,mode=s=>s?.mode===M,alive=p=>p&&!p.dead&&!p.bench&&!p.bag&&!p.flight&&!p.sinalFlight&&p.fantomHostBy==null;
- A.defFootballMode804=M;A.defFootballMap804=MAP;
+ A.defFootballMode804=M;A.defFootballMap804=MAP;A.footballGoal804=Object.freeze({halfWidth:MOUTH,height:BAR});
  A.maps[MAP]={name:'Campo Definitivo',ground:'#3b9a50',edge:'#367e43',base:'#438b48',cap:'#e9f3dc',theme:'football804',blocks:[],features:[]};
- A.modes[M]={name:'Futebol 11 contra 11',icon:'ball',goal:999,info:'11 × 11 • 4-3-3. Dois tempos de 5 minutos; prorrogação 2 × 2:30 e pênaltis. Impedimento, lateral, falta, escanteio. +200 / −200 troféus.'};
+ A.modes[M]={name:'Futebol 11 contra 11',icon:'ball',goal:999,info:'11 × 11 • 4-3-3. Dois tempos de 5 minutos; prorrogação 2 × 2:30 e pênaltis. Bola rebate nas linhas; sem impedimento, lateral ou escanteio. A posse só termina por chute, passe ou eliminação. Eliminação fora das áreas; falta apenas por golpe letal dentro da área. +200 / −200 troféus.'};
  const oldActive=A.activeMode,oldCapacity=A.capacity,oldBounds=A.bounds,oldArena=A.sinalArena,oldMap=A.sportsMap;
  A.activeMode=id=>id===M||oldActive(id);A.capacity=id=>id===M?22:oldCapacity(id);A.bounds=id=>id===M?{W,H}:oldBounds(id);A.sinalArena=id=>id===M?MAP:oldArena(id);A.sportsMap=(id,map)=>id===M?MAP:oldMap(id,map);
  const slots=[[-34,-22],[-36,-8],[-36,8],[-34,22],[-15,-16],[-13,0],[-15,16],[-5,-24],[-3,0],[-5,24],[-49,0]];
@@ -16,21 +16,21 @@
  const statePrivate=new WeakMap(),privateFor=s=>{let q=statePrivate.get(s);if(!q){q={frames:[],lastFrame:-99,steals:new Map(),offside:null,attackSerial:0,attackTickets:new WeakMap(),actions:new WeakMap()};statePrivate.set(s,q);}return q;};
  const clearBall=(s,x=0,z=0)=>{Object.assign(s.ball,{owner:-1,sender:-1,lastTouch804:-1,throws804:null,x,z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});const q=privateFor(s);q.steals.clear();q.offside=null;};
  const clearCombat=s=>{for(const name of ['shots','drops','doors','storms','clones','ribbons','evoZones','traps701'])s[name]=[];A.fantomSync?.(s);};
- const oldSpawn=A.spawn;A.spawn=(s,p)=>{oldSpawn(s,p);if(mode(s)){Object.assign(p,basePos(s,p),{footballRole804:role(p),footballCharge803:0,spawnShield:0});}};
+ const oldSpawn=A.spawn;A.spawn=(s,p)=>{const respawn=mode(s)&&s.defFootball804&&(p.dead!==0||p.hp<=0);oldSpawn(s,p);if(mode(s)){Object.assign(p,basePos(s,p),{footballRole804:role(p),footballCharge803:0,spawnShield:respawn?1.25:0});}};
  const oldCreate=A.create;A.create=(id,map,humans,practice,...args)=>{
   if(id!==M)return oldCreate(id,map,humans,practice,...args);
   const s=oldCreate(id,MAP,humans,practice,...args);s.defFootball804={period:1,side:1,phase:'play',clock:0,restart:null,replay:null,serial:0};s.left=300;s.footballPhase='regular';s.walls=[];s.bushes=[];s.players.forEach(p=>Object.assign(p,basePos(s,p),{footballRole804:role(p),spawnShield:0}));clearBall(s);A.footballRestart804(s,'kickoff',0,0,0,1.0);return s;
  };
  function keeper(s,team){return s.players.find(p=>p.team===team&&p.footballRole804==='GK'&&alive(p))||s.players.find(p=>p.team===team&&alive(p));}
  function touch(s,p){s.ball.lastTouch804=p.id;s.ball.sender=p.id;privateFor(s).steals.clear();}
- function possess(s,p){const b=s.ball;Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});touch(s,p);p.footballCharge803=0;}
+ function possess(s,p){const b=s.ball,prior=s.players.find(v=>v.id===b.sender&&v!==p&&v.team===p.team);if(prior){p.footballLastPasser805=prior.id;p.footballReceived805=s.t;}Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});touch(s,p);p.footballCharge803=0;}
  function nearest(s,team,q,skipGK=false){return s.players.filter(p=>p.team===team&&alive(p)&&(!skipGK||p.footballRole804!=='GK')).sort((a,b)=>A.dist(a,q)-A.dist(b,q)||a.id-b.id)[0];}
  function placePlayers(s,team,x,z,taker,type){
   const d=sign(s,team),q={x,z};
   // Restore formation only on kickoff. Other stoppages keep actual locations,
   // moving the opposing team just outside the legal wall/set-piece distance.
   if(type==='kickoff')for(const p of s.players)Object.assign(p,basePos(s,p),{walk:false,vx:0,vz:0});
-  if(type==='penalty'){const k=keeper(s,1-team);if(k)Object.assign(k,{x:d*(W-.55),z:0,angle:d===1?Math.PI:0});}
+  if(type==='penalty'){const designated=s.players.find(p=>p.team===1-team&&p.footballRole804==='GK');if(designated?.dead)A.spawn(s,designated);const k=keeper(s,1-team);if(k)Object.assign(k,{x:d*(W-.55),z:0,angle:d===1?Math.PI:0});}
   for(const p of s.players){p.footballCharge803=0;p.passBlock=false;p.queued=null;p.walk=false;p.vx=p.vz=0;if(p===taker)continue;
    if(type==='penalty'&&p!==keeper(s,1-team)&&d*p.x>W-18){p.x=d*(W-19);p.z=clamp(p.z,-H+1,H-1);}
    if(p.team!==team&&!(type==='penalty'&&p===keeper(s,1-team))&&A.dist(p,q)<9.15){const a=Math.atan2(p.z-z,p.x-x)||Math.PI;const nx=clamp(x+Math.cos(a)*9.4,-W+.7,W-.7),nz=clamp(z+Math.sin(a)*9.4,-H+.7,H-.7);Object.assign(p,{x:nx,z:nz});}
@@ -38,15 +38,13 @@
  }
  A.footballRestart804=(s,type,team,x,z,delay=.8)=>{
   const f=s.defFootball804;if(!f||s.winner!==null)return false;
-  for(const v of s.players)if(v.fantomPossession)A.fantomRelease(s,v);clearCombat(s);clearBall(s,x,z);let p=type==='goalKick'?keeper(s,team):nearest(s,team,{x,z},true)||nearest(s,team,{x,z});if(!p)return false;
+  for(const v of s.players)if(v.fantomPossession)A.fantomRelease(s,v);clearCombat(s);clearBall(s,x,z);let p=type==='goalKick'?keeper(s,team):nearest(s,team,{x,z},true)||nearest(s,team,{x,z});if(!p){p=s.players.find(v=>v.team===team&&!v.bench);if(!p)return false;A.spawn(s,p);}
   if(type==='kickoff')p=s.players.find(v=>v.team===team&&idx(v)===8&&alive(v))||p;
   placePlayers(s,team,x,z,p,type);Object.assign(p,{x:clamp(x,-W+.52,W-.52),z:clamp(z,-H+.52,H-.52),angle:sign(s,team)>0?0:Math.PI,stun:0,shield:0,passBlock:false,cd:0});
   f.phase='restart';f.restart={type,team,x,z,taker:p.id,until:s.t+delay,id:++f.serial};f.notice=type;f.noticeUntil=s.t+2.5;A.audioEvent803?.(s,'whistle',p,{x,z,variant:type});
   return true;
  };
- function offsideAt(s,p){const d=sign(s,p.team),line=s.players.filter(v=>v.team!==p.team&&alive(v)).map(v=>v.x*d).sort((a,b)=>b-a)[1]??W;
-  return new Set(s.players.filter(v=>v.team===p.team&&v!==p&&alive(v)&&v.x*d>0&&v.x*d>Math.max(line,p.x*d)+.22).map(v=>v.id));}
- A.footballOffside804=offsideAt;
+
  const oldSportsAct=A.sportsAct;A.sportsAct=(s,p,u,dt)=>{
   if(!mode(s))return oldSportsAct(s,p,u,dt);
   const f=s.defFootball804,b=s.ball,q=privateFor(s);if(f.phase!=='play')return true;if(b.owner!==p.id)return false;
@@ -54,10 +52,10 @@
   // is reused for high shots/crosses. No client-controlled power value.
   if(u.footballHold){p.footballCharge803=Math.min(1,(p.footballCharge803||0)+dt/.85);return true;}
   if(!u.fire&&!u.pass){p.footballCharge803=0;return true;}
-  const mate=u.pass?A.passTarget(s,p,p.angle):null;if(u.pass&&!mate){p.footballCharge803=0;return true;}
+  const planned=u.pass&&p.bot?s.players.find(v=>v.id===p.footballPassTarget805&&v.team===p.team&&v!==p&&alive(v)&&A.dist(p,v)<31):null;const mate=u.pass?(planned||A.passTarget(s,p,p.angle)):null;p.footballPassTarget805=null;if(u.pass&&!mate){p.footballCharge803=0;return true;}
   const point=mate&&A.passPoint(s,p,mate),a=point?Math.atan2(point.z-p.z,point.x-p.x):p.angle,charge=p.footballCharge803||0,high=charge>=.38;
   const speed=high?(mate?clamp(A.dist(p,mate)*1.4+7,12,42):34+12*charge):point?clamp(16+A.dist(p,mate)*1.12,20,44):36;
-  const last=f.setPiece;const exempt=last&&last.taker===p.id&&['throwIn','corner','goalKick'].includes(last.type);q.offside=exempt?null:{team:p.team,ids:offsideAt(s,p)};q.steals.clear();f.setPiece=null;b.throws804=last?.type==='throwIn'?p.id:null;
+  q.steals.clear();f.setPiece=null;b.throws804=null;
   Object.assign(b,{owner:-1,sender:p.id,lastTouch804:p.id,x:p.x,z:p.z,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,y:.51,vy:high?9+4*charge:0,air803:high,lock:.15});p.footballCharge803=0;p.cd=.32;p.passBlock=true;A.audioEvent803?.(s,'kick',p,{variant:high?'cross':mate?'pass':'shot'});A.fx(s,p,mate?'#3affbd':'#ffdc46');return true;
  };
  // Only a genuine attack animation/dispatch creates a tackle token. Each
@@ -75,28 +73,33 @@
   if(!mode(s))return true;const f=s.defFootball804;if(!f||f.phase!=='play')return false;
   if(!s.players.includes(v)||!Number.isFinite(damage)||damage<=0)return true;
   const attacker=k&&s.players.find(p=>p.id===k.id&&p.team!==v.team);
-  if(damage>=v.hp){if(attacker){const d=sign(s,v.team),pen=d*v.x>W-16.5&&Math.abs(v.z)<20.16,x=pen?d*(W-11):v.x,z=pen?0:v.z;A.footballRestart804(s,pen?'penalty':'freeKick',v.team,x,z,1.3);f.foul={by:attacker.id,victim:v.id,at:s.t,penalty:pen};v.poison=v.burn=0;}return false;}
-  if(!attacker||s.ball.owner!==v.id||damage<35)return true;
-  const mem=privateFor(s),action=mem.actions.get(attacker),token=ticket&&typeof ticket==='object'?mem.attackTickets.get(ticket):null;
-  const serial=token??(action&&((attacker.shotIndex||0)!==action.shot||(attacker.casts||0)!==action.cast)?action.serial:null);
-  if(!serial)return true;
-  const key=attacker.id+'/'+v.id;let row=mem.steals.get(key);
-  if(!row)row={hits:[],tokens:new Set()},mem.steals.set(key,row);
-  if(row.tokens.has(serial))return true;row.tokens.add(serial);if(row.tokens.size>128)row.tokens.delete(row.tokens.values().next().value);
-  row.hits=row.hits.filter(t=>s.t-t<=3);row.hits.push(s.t);
-  if(row.hits.length>=3){possess(s,attacker);f.steal={by:attacker.id,from:v.id,at:s.t};A.fx(s,attacker,'#fff477',1.7);}
+  if(damage>=v.hp){
+   // Only the two painted penalty areas protect a player from lethal damage.
+   // Everywhere else, the native KO path handles death, stats and 3s respawn.
+   const inside=Math.abs(v.x)>=W-16.5&&Math.abs(v.z)<=20.16;
+   if(!inside)return true;
+   // The victim's attacking direction identifies the offender's own box.
+   // An attacking foul in the opposite box awards a defensive free kick.
+   const d=sign(s,v.team),pen=v.x*d>=W-16.5;
+   if(attacker){const x=pen?d*(W-11):v.x,z=pen?0:v.z;A.footballRestart804(s,pen?'penalty':'freeKick',v.team,x,z,1.3);f.foul={by:attacker.id,victim:v.id,at:s.t,penalty:pen};}
+   // Avoid another immediate stoppage on the identical near-zero HP victim.
+   // Clear the lethal status and protect the recovery after play resumes.
+   v.hp=Math.max(v.hp,Math.ceil(v.max*.60));v.poison=0;v.burn=0;v.burnDps=0;v.poisoner=null;v.burner=null;v.snBlackFire=false;v.rest=0;v.spawnShield=Math.max(v.spawnShield||0,1.8);
+   return false;
+  }
+
   return true;
  };
  // Fantom can keep his visual/power identity but cannot bypass 3-hit ball steals.
  const oldValid=A.fantomValidTarget;A.fantomValidTarget=(s,p,v)=>!(mode(s)&&s.ball.owner===v?.id)&&oldValid(s,p,v);
- const oldHit=A.hit; // status damage without source is capped before its direct KO path
- A.hit=(s,p,k,d,ticket,exact)=>{if(mode(s)&&!k&&s.players.includes(p)&&d>=p.hp)return;return oldHit(s,p,k,d,ticket,exact);};
+ const oldRelease=A.fantomRelease;A.fantomRelease=(s,p,...args)=>{const carrying=mode(s)&&s.ball.owner===p.id&&!p.dead;const value=oldRelease(s,p,...args);if(carrying&&!p.dead)Object.assign(s.ball,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});return value;};
+ A.footballDropOnKO804=(s,p)=>{const b=s.ball;if(!mode(s)||b.owner!==p.id)return;Object.assign(b,{owner:-1,sender:p.id,lastTouch804:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:.10,throws804:null});const mem=privateFor(s);mem.steals.clear();mem.offside=null;};
  function capture(s,force=false){const mem=privateFor(s);if(!force&&s.t-mem.lastFrame<1/12)return;mem.lastFrame=s.t;const n=v=>Math.round((Number(v)||0)*100)/100;
   mem.frames.push({t:n(s.t),ball:{x:n(s.ball.x),y:n(s.ball.y||.51),z:n(s.ball.z)},players:s.players.map(p=>({id:p.id,x:n(p.x),z:n(p.z),angle:n(p.angle),walk:!!p.walk,jumpAt:p.jumpAt==null?null:n(p.jumpAt),hero:p.hero,skin:p.skin,dead:p.dead||0,bag:p.bag||0}))});
   while(mem.frames.length>38||mem.frames.length>1&&s.t-mem.frames[0].t>3.1)mem.frames.shift();
  }
  function goal(s,team,side){const f=s.defFootball804;capture(s,true);const mem=privateFor(s);const last=s.players.find(p=>p.id===s.ball.lastTouch804);s.score[team]++;if(last?.team===team)A.credit611(last);f.replay={id:++f.serial,team,side,startedAt:s.t,until:s.t+3.5,frames:mem.frames.slice()};f.phase='replay';f.until=s.t+3.5;f.notice='goal';f.noticeUntil=f.until;f.kickoff=1-team;clearCombat(s);A.audioEvent803?.(s,'goal',last||keeper(s,team),{x:s.ball.x,z:s.ball.z});}
- function stepBall(s,dt){const f=s.defFootball804,b=s.ball,q=privateFor(s);let owner=s.players.find(p=>p.id===b.owner&&alive(p));
+ function stepBall(s,dt){const f=s.defFootball804,b=s.ball,q=privateFor(s);let owner=s.players.find(p=>p.id===b.owner&&!p.dead&&!p.bench);
   if(owner){Object.assign(b,{x:owner.x,z:owner.z,y:.51,vy:0,vx:0,vz:0,air803:false});return;}
   if(b.owner!==-1){b.owner=-1;q.steals.clear();}b.lock=(b.lock||0)-dt;
   const from={x:b.x,z:b.z,y:b.y||.51};b.x+=b.vx*dt;b.z+=b.vz*dt;
@@ -105,12 +108,12 @@
   // The actual keeper may intercept the airborne ball if in reach, using
   // the same jump timing as a normal Xunk (never a scripted guaranteed save).
   if(b.lock<=0){const candidates=s.players.filter(p=>alive(p)&&!(p.id===b.sender&&b.lock>-.30)&&A.dist(p,b)<(p.footballRole804==='GK'?1.25:1.08)&&b.y<=(p.footballRole804==='GK'?1.30:1.0)+A.lift(s,p)*1.25).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id);
-   const p=candidates[0];if(p){if(q.offside?.team===p.team&&q.offside.ids.has(p.id)){A.footballRestart804(s,'offside',1-p.team,p.x,p.z);return;}q.offside=null;b.throws804=null;possess(s,p);if(p.footballRole804==='GK')f.keeperSave={id:p.id,at:s.t,jump:A.lift(s,p)>0.1};return;}}
+   const p=candidates[0];if(p){q.offside=null;b.throws804=null;possess(s,p);if(p.footballRole804==='GK')f.keeperSave={id:p.id,at:s.t,jump:A.lift(s,p)>0.1};return;}}
   const crossX=Math.abs(b.x)>W+.1,crossZ=Math.abs(b.z)>H+.1,tx=crossX?Math.abs((Math.sign(b.x)*W-from.x)/(b.x-from.x||1)):Infinity,tz=crossZ?Math.abs((Math.sign(b.z)*H-from.z)/(b.z-from.z||1)):Infinity;if(crossX&&tx<=tz){const side=Math.sign(b.x)||1,frac=clamp((side*W-from.x)/(b.x-from.x||1),0,1),z=from.z+(b.z-from.z)*frac,y=from.y+(b.y-from.y)*frac,scoring=sign(s,0)===side?0:1;
-   if(Math.abs(z)+.22<MOUTH&&y+.22<BAR){if(b.throws804!=null){const t=s.players.find(p=>p.id===b.throws804)?.team;A.footballRestart804(s,t===scoring?'goalKick':'corner',t===scoring?1-scoring:scoring,side*(t===scoring?W-5.5:W-.48),t===scoring?0:H-.48);return;}goal(s,scoring,side);return;}
+   if(Math.abs(z)+.22<MOUTH&&y+.22<BAR){goal(s,scoring,side);return;}
    if(Math.abs(Math.abs(z)-MOUTH)<.22&&y<=BAR+.22||Math.abs(y-BAR)<.22&&Math.abs(z)<=MOUTH+.22){b.x=side*(W-.25);b.vx*=-.68;b.vz*=.8;b.vy*=.65;return;}
-   const last=s.players.find(p=>p.id===b.lastTouch804),defender=1-scoring;if(last?.team===defender)A.footballRestart804(s,'corner',scoring,side*(W-.48),Math.sign(z||1)*(H-.48));else A.footballRestart804(s,'goalKick',defender,side*(W-5.5),clamp(z,-7,7));return;}
-  if(Math.abs(b.z)>H+.1){const last=s.players.find(p=>p.id===b.lastTouch804),team=last?1-last.team:0;A.footballRestart804(s,'throwIn',team,clamp(b.x,-W+.6,W-.6),Math.sign(b.z)*(H-.48));return;}
+   b.x=side*(W-.24);b.vx=-b.vx*.72;b.vz*=.94;if(Math.abs(b.z)>H-.24){b.z=Math.sign(b.z)*(H-.24);b.vz=-b.vz*.72;}return;}
+  if(Math.abs(b.z)>H+.1){b.z=Math.sign(b.z)*(H-.24);b.vz=-b.vz*.72;b.vx*=.94;if(Math.abs(b.x)>W-.24){b.x=Math.sign(b.x)*(W-.24);b.vx=-b.vx*.72;}return;}
  }
  function nextPeriod(s){const f=s.defFootball804;if(f.period===2&&s.score[0]!==s.score[1]||f.period===4&&s.score[0]!==s.score[1]){s.winner=+(s.score[1]>s.score[0]);return;}
   if(f.period===4){f.phase='penalties';f.side=1;clearCombat(s);A.startPenalties(s);return;}
@@ -136,18 +139,28 @@
   if(f.phase!=='play')return {};
   const point=(x,z)=>({x:clamp(x,-W+.65,W-.65),z:clamp(z,-H+.65,H-.65)}),threat=q=>Math.min(30,...foes.map(v=>A.dist(v,q))),toward=(g,a,extra={})=>{const dx=g.x-p.x,dz=g.z-p.z,len=Math.hypot(dx,dz);return {x:len>.65?dx/len:0,z:len>.65?dz/len:0,a,...extra};};
   const rush=team.filter(v=>role(v)!=='GK').sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id),rank=rush.indexOf(p),urgent=(s.score[1-p.team]>s.score[p.team]&&s.left<100)||(f.period>=4&&s.score[1-p.team]>s.score[p.team]);
-  if(owner===p){const goal={x:d*(W+.25),z:0},distance=A.dist(p,goal),def=foes.some(v=>A.dist(v,p)<4),mates=team.filter(v=>v!==p&&A.dist(v,p)<25&&(v.x-p.x)*d>-1&&threat(v)>2&&!offsideAt(s,p).has(v.id)),value=v=>(v.x-p.x)*d*.55+threat(v)*.7-A.dist(p,v)*.12;
-   const mate=mates.sort((a,c)=>value(c)-value(a))[0],segment=(q,v)=>{const dx=q.x-p.x,dz=q.z-p.z,l=dx*dx+dz*dz||1,t=clamp(((v.x-p.x)*dx+(v.z-p.z)*dz)/l,0,1);return Math.hypot(v.x-p.x-dx*t,v.z-p.z-dz*t);},spots=[-2.9,-1.9,1.9,2.9].map(z=>({x:goal.x,z})),gap=q=>Math.min(10,...foes.map(v=>segment(q,v))),chosen=spots.sort((a,c)=>gap(c)-gap(a))[0],shoot=distance<24&&Math.abs(p.z)<18&&(gap(chosen)>.8||distance<11),pass=mate&&(def||value(mate)>17&&threat(p)<8||r==='GK'),cross=(mate&&((Math.abs(p.z)>16&&d*p.x>5&&A.dist(p,mate)>8)||r==='GK'&&A.dist(p,mate)>13))||p.footballBotCross804;
-   if(cross&&!shoot){if(!p.footballBotCross804)p.footballBotCross804={a:Math.atan2(mate.z-p.z,mate.x-p.x)};const a=p.footballBotCross804.a;if((p.footballCharge803||0)<.75)return toward(p,a,{footballHold:true});p.footballBotCross804=null;return toward(p,a,{fire:true});}
-   if(shoot){p.footballBotCross803=null;const miss=Math.random()<.16?(Math.random()-.5)*5:(Math.random()-.5)*.7;return toward(p,Math.atan2(chosen.z+miss-p.z,goal.x-p.x),{fire:true});}
-   if(pass)return toward(p,Math.atan2(mate.z-p.z,mate.x-p.x),{pass:true});
+  if(owner===p){
+   const goal={x:d*(W+.25),z:0},distance=A.dist(p,goal),pressure=threat(p),def=pressure<4.5;
+   const segment=(from,q,v)=>{const dx=q.x-from.x,dz=q.z-from.z,l=dx*dx+dz*dz||1,t=clamp(((v.x-from.x)*dx+(v.z-from.z)*dz)/l,0,1);return Math.hypot(v.x-from.x-dx*t,v.z-from.z-dz*t);};
+   const gap=(from,q)=>Math.min(10,...foes.map(v=>segment(from,q,v)));
+   const shotAt=from=>{const spots=[-.76*MOUTH,-.46*MOUTH,.46*MOUTH,.76*MOUTH].map(z=>({x:goal.x,z})),chosen=spots.sort((a,c)=>gap(from,c)-gap(from,a))[0],distance=A.dist(from,goal),opening=gap(from,chosen);return {chosen,distance,opening,value:clamp((27-distance)*.62,-10,15)+clamp(opening,0,6)*1.35-Math.abs(from.z)*.15};};
+   const ownShot=shotAt(p),shoot=distance<24&&Math.abs(p.z)<18&&(ownShot.opening>.95||distance<8),strong=shoot&&ownShot.opening>1.8&&distance<17&&pressure>2.2;
+   const candidates=team.filter(v=>v!==p&&A.dist(v,p)>2.5&&A.dist(v,p)<30&&threat(v)>2.2);
+   const ranked=candidates.map(v=>{const advance=(v.x-p.x)*d,space=threat(v),lane=gap(p,v),next=shotAt(v),gain=next.value-ownShot.value,back=v.id===p.footballLastPasser805&&s.t-(p.footballReceived805||0)<2.6;return {v,advance,space,lane,gain,score:advance*.48+(space-pressure)*.9+clamp(gain,-8,12)*.65+Math.min(lane,5)*.42-A.dist(p,v)*.10-(back?6:0)};}).filter(o=>o.lane>.85&&o.advance>-8).sort((a,c)=>c.score-a.score||a.v.id-c.v.id);
+   const option=ranked[0],mate=option?.v,pass=mate&&(r==='GK'||(!strong&&(option.score>1.7&&(option.advance>2||option.gain>2||option.space-pressure>2.5)||def&&option.score>-.5))||(strong&&option.gain>6&&option.space>5&&option.lane>1.6));
+   const cross=mate&&((Math.abs(p.z)>16&&d*p.x>5&&A.dist(p,mate)>8)||r==='GK'&&A.dist(p,mate)>13);
+   if(p.footballBotCross804){const target=candidates.find(v=>v.id===p.footballBotCross804.target&&gap(p,v)>.7);if(target){const a=Math.atan2(target.z-p.z,target.x-p.x);p.footballPassTarget805=target.id;if((p.footballCharge803||0)<.75)return toward(p,a,{footballHold:true});p.footballBotCross804=null;return toward(p,a,{pass:true});}p.footballBotCross804=null;p.footballCharge803=0;}
+   if(pass||cross&&!strong){const a=Math.atan2(mate.z-p.z,mate.x-p.x);p.footballPassTarget805=mate.id;if(cross){p.footballBotCross804={target:mate.id};return toward(p,a,{footballHold:true});}return toward(p,a,{pass:true});}
+   p.footballPassTarget805=null;
+   if(shoot){const miss=Math.random()<.16?(Math.random()-.5)*5:(Math.random()-.5)*.7;return toward(p,Math.atan2(ownShot.chosen.z+miss-p.z,goal.x-p.x),{fire:true});}
    const wing=(idx(p)===7||idx(p)===9),wide=wing&&d*p.x<30?Math.sign(p.z||base.z)*20:p.z*.76,choices=[wide,p.z,p.z-5,p.z+5].map(z=>point(p.x+d*8,z)),merit=q=>threat(q)*.7-Math.abs(q.z-wide)*.16+(d*q.x)*.1;const g=choices.sort((a,c)=>merit(c)-merit(a))[0];return toward(g,Math.atan2(g.z-p.z,g.x-p.x));}
+
   p.footballBotCross804=null;
   if(r==='GK'){const gx=-d*(W-1.3),z=clamp(b.z*.35,-3.1,3.1),g=point(gx,z),dist=A.dist(p,b),coming=b.owner<0&&d*b.vx<0&&Math.abs(b.x-gx)<14;
    if(coming){const time=clamp((gx-b.x)/(b.vx||1),0,.5);g.z=clamp(b.z+b.vz*time,-3.4,3.4);}
    const jump=coming&&dist<7&&b.y+Math.max(0,b.vy)*.16>1.2;return toward(g,Math.atan2(b.z-p.z,b.x-p.x),{jump});}
   let g=point(base.x+clamp(b.x*.33,-18,18)+(own?d*5:0),base.z*.82+clamp(b.z*.20,-6,6));
-  if(own&&owner){const side=p.z>owner.z?1:-1;if(rank<3&&r!=='DEF')g=point(owner.x+d*(7+rank*3),owner.z+side*(5+rank*3));const line=foes.map(v=>v.x*d).sort((a,c)=>c-a)[1]??W;if(d*g.x>Math.max(owner.x*d,line)-1)g.x=d*(Math.max(owner.x*d,line)-1);}
+  if(own&&owner){const side=p.z>owner.z?1:-1;if(rank<3&&r!=='DEF')g=point(owner.x+d*(7+rank*3),owner.z+side*(5+rank*3));}
   else if(rank>=0&&rank<(urgent?3:2))g=point(b.x+(owner?0:b.vx*.15),b.z+(owner?0:b.vz*.15));
   const target=enemy&&A.canSee(p,owner)&&rank<(urgent?3:2)?owner:foes.filter(v=>A.dist(v,p)<Math.min(A.heroes[p.hero].range,6)&&A.clear(s,p,v)).sort((a,c)=>A.dist(a,p)-A.dist(c,p))[0];
   const dist=target?A.dist(p,target):Infinity,h=A.heroes[p.hero],fire=!!target&&dist<h.range-.3&&A.clear(s,p,target)&&!own&&target.hp>Math.max(100,h.damage||0);return toward(g,target?Math.atan2(target.z-p.z,target.x-p.x):Math.atan2(b.z-p.z,b.x-p.x),{fire,botAimTarget:fire?target.id:null,distance:dist<50?dist:8,special:false});

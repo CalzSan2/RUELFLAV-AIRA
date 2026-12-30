@@ -316,7 +316,7 @@ A.traits701=[
   if(p.hero===17||p.hero===21||p.hero===25){
    if(m.tick>s.t)return
    m.tick=s.t+.2
-   const trail=p.hero===17?s.ribbons.find(q=>q.owner===p.id&&q.until>s.t):null
+   const trail=p.hero===17?s.ribbons.find(q=>q.owner===p.id&&(q.wey805||q.until>s.t)):null
    const pools=p.hero===17?[]:s.storms.filter(q=>q.owner===p.id&&q.life>0&&(p.hero===21?q.numeral===7:q.valPool))
    if(!trail&&!pools.length)return
    for(const v of s.players){

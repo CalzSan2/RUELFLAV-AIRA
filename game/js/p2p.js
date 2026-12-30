@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=80400;
+const AIRA_PROTOCOL800=80500;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -117,7 +117,7 @@ function bindChannel(s,ch){
    if(s.draft611){clearTimeout(s.draft611.timer);s.draft611=null;draftState611=null;s.spinning=false;selection54=null;closePanel()}
    if(s.cup?.bracket&&ch.slot<4&&!s.cup.complete&&(s.live||s.cup.winners.length))return failRoom(s,'Um participante saiu das eliminatórias.')
    if(s.live){
-     if(ch.slot<A.capacity(s.mode)){const p=activeGame.players[ch.slot];p.bot=true;toast(p.name+' saiu. Um bot assumiu.')}
+     if(ch.slot<A.capacity(s.mode)){const p=activeGame.players[ch.slot];A.clearWeyTrail805?.(activeGame,p);p.bot=true;toast(p.name+' saiu. Um bot assumiu.')}
    }else{
      s.members=s.members.filter(m=>m.key!==id)
      for(const m of s.members)m.ready=false

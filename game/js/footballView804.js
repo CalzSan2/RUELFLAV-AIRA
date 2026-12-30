@@ -40,8 +40,25 @@ const footballView804=(()=>{
   for(let j=0;j<820;j++){const x=rand()*w,y=rand()*h;c.fillStyle=j%2?'#e3ffd6':'#197734';c.fillRect(x,y,Math.max(.6,w/1000),Math.max(.6,h/850)*(1+rand()*2));}
   c.globalAlpha=1;markings(c,s.W,s.H,w,h);c.restore();
  }
+ // Continuous rebound boards outside the playing surface. The inside faces
+ // coincide precisely with the authoritative field boundary; the goalmouths
+ // remain open to their regulation post centres. No interior colliders.
+ function reboundBoards(s,box){
+  const W=s.W,H=s.H,Z=A.footballGoal804.halfWidth,thickness=.27,height=.94;
+  const panel=(x,z,w,d)=>{
+   box('#1b564d',x,height/2,z,w,height,d);
+   box('#98dcbc',x,height-.055,z,w,.11,d);
+  };
+  for(const side of [-1,1]){
+   panel(0,side*(H+thickness/2),2*W+2*thickness,thickness);
+   for(const end of [-1,1]){
+    panel(side*(W+thickness/2),end*(H+Z)/2,thickness,H-Z);
+   }
+  }
+ }
  function goals(sc,s,box){
-  const W=s.W,Z=3.66,Y=2.44,depth=2.35;
+  reboundBoards(s,box);
+  const W=s.W,Z=A.footballGoal804.halfWidth,Y=A.footballGoal804.height,depth=2.35;
   for(const side of [-1,1]){
    const x=side*W,back=x+side*depth;
    for(const z of [-Z,Z]){
@@ -92,7 +109,20 @@ const footballView804=(()=>{
  function fallback(c,s,X,Z,k){
   const sx=k,sy=k*tilt,w=2*s.W*sx,h=2*s.H*sy;
   c.save();c.translate(X(-s.W),Z(-s.H));paint(c,s,w,h);c.restore();
-  for(const side of [-1,1]){c.save();c.strokeStyle='#f4fff2';c.lineWidth=2;c.strokeRect(X(side*s.W)-3,Z(-3.66),6,7.32*sy);c.restore();}
+  const W=s.W,H=s.H,mouth=A.footballGoal804.halfWidth;
+  c.save();c.lineCap='butt';
+  const segment=(x1,z1,x2,z2)=>{
+   c.beginPath();c.moveTo(X(x1),Z(z1));c.lineTo(X(x2),Z(z2));
+   c.lineWidth=Math.max(3,k*.27);c.strokeStyle='#1b564d';c.stroke();
+   c.lineWidth=1;c.strokeStyle='#98dcbc';c.stroke();
+  };
+  for(const side of [-1,1]){
+   segment(-W,side*H,W,side*H);
+   segment(side*W,-H,side*W,-mouth);
+   segment(side*W,mouth,side*W,H);
+   c.strokeStyle='#f4fff2';c.lineWidth=2;c.strokeRect(X(side*W)-3,Z(-mouth),6,mouth*2*sy);
+  }
+  c.restore();
  }
  const periods=['','1º TEMPO','2º TEMPO','1º T. EXTRA','2º T. EXTRA'];
  function title(s){const d=s.defFootball804||{};return MODE_NAME.toUpperCase()+' • '+(periods[d.period]||periods[1]);}

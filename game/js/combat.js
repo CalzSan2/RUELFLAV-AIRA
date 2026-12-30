@@ -126,6 +126,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  }
  if(p.hp||p.dead)return
  if(k&&p.evolved&&A.evoRescue701(s,p))return
+ A.clearWeyTrail805?.(s,p);
  const skinSight800=A.skinKOContext800?.(p);
  A.rvmDrop(s,p);
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
@@ -134,7 +135,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
  A.skinKO800?.(s,s.fx.at(-1),p,k,skinSight800)
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
- if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,vx:0,vz:0})
+ if(s.ball.owner===p.id){if(s.mode===25)A.footballDropOnKO804?.(s,p);else Object.assign(s.ball,{owner:-1,vx:0,vz:0})}
  p.carrying=false
 }
 const fantomRawHit705=A.hit; // Exact possession penalty, including timeout.
@@ -507,6 +508,7 @@ function act(s,p,u,dt){
  if(!s.noSuper&&u.special&&p.ult<=0){
    const id=p.stolen??p.hero,boost=p.armed
    if(id===A.shvId&&!A.shvCopyOK(p.shvLast?.hero))return;
+   A.clearWeyTrail805?.(s,p);
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    A.audioEvent803(s,'super',p,{hero:id,boost});

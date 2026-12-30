@@ -128,7 +128,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    const m=matches.get(ws.battleId);delete ws.battleId;if(!m)return;
    const p=m.participants.get(ws.userId);if(!p||p.ws!==ws)return;
    p.ws=null;p.input={};p.pulse={};p.base=null;
-   if(!p.watch&&!m.ended){m.game.players[p.slot].bot=true;delete m.acks[p.slot];}
+   if(!p.watch&&!m.ended){m.engine.A.clearWeyTrail805?.(m.game,m.game.players[p.slot]);m.game.players[p.slot].bot=true;delete m.acks[p.slot];}
    if(![...m.participants.values()].some(p=>!p.watch&&isOpen(p.ws)))m.emptySince=now();
  }
  function lookup(ws,msg){

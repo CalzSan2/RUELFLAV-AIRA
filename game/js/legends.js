@@ -3,7 +3,7 @@ A.heroes.push({
  id:17,name:'Wey',rarity:3,role:'Controle',hp:4700,speed:5.25,damage:450,delay:.54,range:14,count:3,
  attack:'Arco-íris',superName:'Trilha napolitana',price:750,color:'#ff659a',coat:'#753d34',superColor:'#ff73bf',skin:'Milk-shake',
  bio:'Uma caixinha de suco napolitano que sonhava em pintar o céu. Seu canudo mistura morango, baunilha e chocolate.',
- special:'Por 10 s, deixa uma trilha de suco que causa 240 de dano a cada meio segundo. Os trechos somem juntos ao final.'
+ special:'Por 10 s, deixa uma trilha de suco que causa 240 de dano a cada meio segundo. A trilha permanece até Wey ser derrotado ou usar outro Super.'
 })
 A.basicInfo.push('Lança três jatos líquidos em leque, um de cada sabor. Cada jato causa 390 de dano.')
 A.superInfo.push(A.heroes[17].special)
