@@ -51,6 +51,20 @@ A.doseHit702=(s,p,v,b)=>{
   if(p.doses702===2)A.fx(s,p,b.color,1.5)
  }
 }
+// Fantom • permanent ID: 40. Keep all existing saved item IDs.
+A.fantomId=40;
+A.heroes.push({id:40,name:'Fantom',rarity:5,role:'Controle',hp:4200,speed:5.9,damage:300,delay:.95,range:10,count:1,attack:'Rajada e Possessão',superName:'Eco do Além',special:'Liberta um anel espectral de 6 m: 1.200 de dano e lentidão por 2 s nos rivais expostos. Quatro possessões ou sete acertos de rajada carregam o Super (podem ser combinados).',price:4500,currency:'coins',color:'#b9e7ff',coat:'#30245f',superColor:'#c685ff',skin:'Assombração Lunar',bio:'Um antigo boneco de ventríloquo ganhou vida sob uma cruz de marionete, sustentado por fios espectrais. Flutua por paredes e toma emprestado os corpos dos rivais, mas dois golpes expulsam a alma.'});
+A.basicInfo[40]='Atravessa paredes e rivais ao caminhar, mas morre se ficar 4 s seguidos dentro de uma parede. O ataque lança uma rajada de 300 de dano até 10 m, bloqueada por paredes. Ao apertar ataque enquanto estiver passando por um rival, em vez da rajada possui seu corpo sem causar dano. Use o ataque e o Super dele. Dois hits recebidos de inimigos expulsam Fantom (sem recuperar o contador), custando 15% dos seus PV máximos e congelando a vítima por 2 s. A posse dura até 30 s; ao esgotar o tempo, perde os mesmos 15% de PV máximos e congela a vítima por 2 s. Ao sair, ganha escudo de 2 s contra ataques inimigos. Use esquiva para sair antes, com a mesma penalidade.';
+A.superInfo[40]=A.heroes[40].special;A.titles[40]='Voz do Além';A.collections[40]=[];
+A.wakes[40]=['Eco Infinito','Eco do Além tem mais 1,5 m de raio e 50% a mais de lentidão.'];
+A.gear56[40]=['Âncora Fantasma','Próxima possessão em até 8 s pode ser ativada a 1,5 m.',()=>{}];
+A.basicGear65[40]=['Próxima possessão em até 8 s pode ser ativada a 1,5 m.',{fantomReach:.4}];
+const fantomLooks705=A.looks;
+A.looks=id=>id!==40?fantomLooks705(id):[
+ ['Original','#b9e7ff',0,'Original'],['Assombração Lunar','#a9f5ba',1200,'Rara'],['Fogo-Fátuo','#ff9f69',2500,'Épica'],['Espectro Abissal','#f794ff',4500,'Mítica'],['Imperador do Além','#ffe192',8000,'Lendária']
+].map(([name,color,price,tier],i)=>({name,id,i,key:(i?'fantom'+i:'base')+':40',color,price,tier,currency:'coins'}));
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
+
 A.evoPrice=2000
 A.evoLimit=6
 A.anoNovo702=p=>{
@@ -157,7 +171,8 @@ A.evoForms=[
  ['Leão das Estrelas','flame','#ffdc85','fork','sky'],
  ['Arquivo de Almas','horn','#b3a4ff','drain','reset'],
  ['Rainha Boreal','plume','#ff99e7','prism','squad'],
- ['Colosso de Titânio','tower','#70ffe0','slam','refuge']
+ ['Colosso de Titânio','tower','#70ffe0','slam','refuge'],
+ ['Senhor das Almas','halo','#8bffe8','phantom','requiem']
 ]
 A.evoBasics={
  wing:'Dois raios laterais cruzam a mira e ricocheteiam nas paredes.',
@@ -187,7 +202,8 @@ A.evoBasics={
  rhythm:'Uma batida cura 230 PV e acelera os aliados próximos.',
  gust:'Uma rajada perfurante empurra os adversários.',
  shell:'Ganhe proteção por 0,8 s e lance estilhaços ao redor.',
- prism:'Três feixes refletem nas paredes e saem em leque.'
+ prism:'Três feixes refletem nas paredes e saem em leque.',
+ phantom:'Ao possuir um rival, ativa temporariamente a evolução completa do Xunk possuído.'
 }
 A.evoSupers={
  squad:'Duas ondas extras de cinco disparos varrem a direção da mira.',
@@ -209,13 +225,14 @@ A.evoSupers={
  phoenix:'Uma coroa de fogo segue você por quatro pulsos. Cada rival atingido também pega fogo.',
  encore:'Três batidas ao redor de você aceleram e curam aliados e ferem rivais.',
  cyclone:'Três espirais de projéteis empurram os adversários para longe.',
- refraction:'Uma estrela de doze raios ricocheteia pelas paredes.'
+ refraction:'Uma estrela de doze raios ricocheteia pelas paredes.',
+ requiem:'Usa o ataque, o Super, o visual e as habilidades evoluídas do corpo possuído. A vítima recupera sua forma anterior ao sair.'
 }
 
 // O motor local e o servidor executam as mesmas técnicas. Os golpes extras
 // não geram novos créditos de Super ou Gange por projétil adicional.
 A.castEvo=(s,p,u,power=false)=>{
- if(!p.evolved||p.shvActor||p.collectorEcho||(!power&&p.shotIndex%3!==0))return
+ if(p.hero===A.fantomId||!p.evolved||p.shvActor||p.collectorEcho||(!power&&p.shotIndex%3!==0))return
  const form=A.evoForms[p.hero],color=form[2],key=form[power?4:3],a=p.angle
  const scale=A.survival(s.mode)?.56:1
  const at=(distance,angle=a)=>({x:A.clamp(p.x+distance*Math.cos(angle),-s.W+.2,s.W-.2),z:A.clamp(p.z+distance*Math.sin(angle),-s.H+.2,s.H-.2)})

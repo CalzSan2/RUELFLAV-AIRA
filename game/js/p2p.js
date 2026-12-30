@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const peerKey=code=>'ruelflav-p689r1-'+code.toLowerCase().replace('.','-')
+const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
  room=null
@@ -51,7 +51,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
- const s=room={automatic,ecos,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
+ const s=room={automatic,ecos,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules,power:false},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
@@ -182,7 +182,7 @@ function bindChannel(s,ch){
        s.ecos=d.ecos||null;if(s.ecos)selectedEcos702=s.ecos.id;
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
-       s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:!!d.rules?.power,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
+       s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:false,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
        if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
        const ids=new Set()
        const members=d.members.map(m=>{
@@ -225,11 +225,11 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return !!g&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+ return !!g&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
    g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
-     [p.hp,p.max,p.damage,p.healing,p.angle,p.charge,p.gear,p.ultra].every(Number.isFinite)&&
+     [p.hp,p.max,p.damage,p.healing,p.angle,p.charge,p.gear,p.ultra].every(Number.isFinite)&&p.charge===0&&p.ultra===0&&
      (!A.forms[p.hero]||Number.isInteger(p.form)&&A.forms[p.hero][p.form]))&&
    Array.isArray(g.ribbons)&&g.ribbons.length<=A.capacity(s.mode)&&g.ribbons.every(r=>Array.isArray(r.points)&&r.points.length<400&&r.points.every(pt)&&Number.isFinite(r.until))&&
    [g.fx,g.shots,g.drops,g.doors,g.pair,g.bases,g.tiles||[],g.storms,g.clones].every(arr=>Array.isArray(arr)&&arr.length<400&&arr.every(pt))&&

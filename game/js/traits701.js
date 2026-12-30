@@ -41,7 +41,8 @@ A.traits701=[
  ['Órbita vinculada','O eco do cometa persegue o alvo atingido. Se acertar, restaura 350 PV do aliado mais ferido em até 6 m da explosão.'],
  ['Extração em vida','Três acertos no mesmo rival em até 5 s roubam a essência sem precisar eliminá-lo. Não funciona contra outro Coletor.'],
  ['Ângulo perfeito','Acertar após um ricochete devolve 1 FIX e revela o alvo, mesmo nos arbustos, por 3 s. Uma vez por disparo.'],
- ['Revezamento','Ao acertar uma dose reforçada, você recupera 1 FIX e o aliado ferido mais próximo em até 7 m recupera 520 PV.']
+ ['Revezamento','Ao acertar uma dose reforçada, você recupera 1 FIX e o aliado ferido mais próximo em até 7 m recupera 520 PV.'],
+ ['Elo espectral','Contato ampliado para 1,35 m, Eco do Além reforçado. A expulsão continua custando 15% dos PV máximos e congela a vítima por 2 s.']
 ]
 ;(()=>{
  const live=v=>v&&!v.bench&&!v.dead&&!v.bag&&!v.flight

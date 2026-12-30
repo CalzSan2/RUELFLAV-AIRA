@@ -43,31 +43,40 @@ A.rvmHit=(s,q,source,damage)=>{
  A.fx(s,q,'#aaff44',2.2);
 };
 A.fx=(s,p,color,n=1)=>s.fx.push({x:p.x,z:p.z,color,n,id:++s.seq,time:.35})
-A.hit=(s,p,k,damage,ticket)=>{
- if(k?.collectorEcho)damage*=k.collectorScale||.45;
+A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
+ if(!exactFantom&&k?.collectorEcho)damage*=k.collectorScale||.45;
  if(p.shvClone){A.shvCloneHit(s,p,k,damage,ticket);return}
  if(p.pulsoFarol){A.pulsoFarolHit(s,p,k,damage,ticket);return}
  if(p.bitaCannon){A.bitaCannonHit(s,p,k,damage,ticket);return}
  if(p.box){A.rvmHit(s,p,k,damage);return}
  if(p.vault){A.vaultHit(s,p,k,damage,ticket);return}
- if(A.brothers(p,k)||p.dead||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))return
- if(k&&snIncoming(s,p,k,damage))return;
- if(k){
+ if(p.dead||(!exactFantom&&(A.brothers(p,k)||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))))return
+ if(!exactFantom&&k&&snIncoming(s,p,k,damage))return;
+ // Use the raw dispatcher for the exact HP cost, preserving damage/KO credit
+ // without running the enclosing sports damage wrapper twice.
+ if(!exactFantom&&p.fantomPossession&&Number.isFinite(damage)&&damage>0&&(!k||k.team!==p.team)){
+   // Enemy hits are cumulative and never regenerate during a possession.
+   // Environmental hazards still eject immediately to deter stalling.
+   if(!k||(p.fantomPossession.hits=(p.fantomPossession.hits||0)+1)>=2){
+     A.fantomRelease(s,p,true);return hit705(s,p,k,p.max*.15,ticket,true);
+   }
+ }
+ if(exactFantom&&k)A.credit(s,k,ticket);
+ if(k&&!exactFantom){
    damage*=1+.1*(k.cubes||0);
    if(k.hero===23&&k.hp<k.max*.3)damage*=1.25
    if(k.horde)damage*=.26+s.wave*.021
    if(k.storyDamage)damage*=k.storyDamage
    A.credit(s,k,ticket)
-   damage*= (1+.035*(k.level-1))*(k.ultra?1.32:1)*(k.talent===1&&k.hp<k.max*.5?1.18:1)
-   if(p.ultra)damage*=.75
+   damage*= (1+.035*(k.level-1))*(k.talent===1&&k.hp<k.max*.5?1.18:1)
  }
- if(p.jeyMonsterUntil>s.t)damage*=.7
- if(k&&p.guard>0)damage*=.52
- if(k&&(s.mode===7||s.mode===8))damage*=.54
- if(k)damage=A.pulsoMitigate(s,p,k,damage)
+ if(!exactFantom&&p.jeyMonsterUntil>s.t)damage*=.7
+ if(!exactFantom&&k&&p.guard>0)damage*=.52
+ if(!exactFantom&&k&&(s.mode===7||s.mode===8))damage*=.54
+ if(k&&!exactFantom)damage=A.pulsoMitigate(s,p,k,damage)
  if(k){
    let absorbed=0
-   if(p.armor67>0&&p.armorUntil>s.t){
+   if(!exactFantom&&p.armor67>0&&p.armorUntil>s.t){
      absorbed=Math.min(damage,p.armor67)
      damage-=absorbed;p.armor67-=absorbed
    }
@@ -85,22 +94,23 @@ A.hit=(s,p,k,damage,ticket)=>{
    }
    A.onDamage(s,p,k,dealt)
    k.damage+=dealt
-   if(!k.ultra)k.charge=Math.min(100,k.charge+dealt*.008)
  }
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
  if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
  if(p.hp||p.dead)return
+ if(p.fantomPossession)A.fantomRelease(s,p,true);
  if(k&&p.evolved&&A.evoRescue701(s,p))return
  A.rvmDrop(s,p);
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
- if(k&&k.id!==p.id&&k.team!==p.team)A.dropLoot67(s,p)
  p.armor67=p.armorUntil=p.frenzyUntil=0;p.pickup67=null
  A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
  if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,vx:0,vz:0})
  p.carrying=false
 }
+const fantomRawHit705=A.hit; // Exact possession penalty, including timeout.
+
 A.landing=(p,u,s=A)=>{
  const d=A.clamp(u.distance??6,0,A.heroes[p.hero].range)
  return {x:A.clamp(p.x+Math.cos(u.a)*d,-s.W+.1,s.W-.1),z:A.clamp(p.z+Math.sin(u.a)*d,-s.H+.1,s.H-.1)}
@@ -124,7 +134,28 @@ function effect(s,p,v,kind,angle){
  if(kind==='fire'||kind==='foster'){v.snBlackFire=false;v.burn=kind==='foster'?3:2;v.burner=p.id;v.burnDps=(kind==='foster'?200:210)*(p.collectorEcho?p.collectorScale:1)}
  if(kind==='wind')for(let i=0;i<14;i++)A.move(s,v,.2*Math.cos(angle),.2*Math.sin(angle))
 }
+// Jone: toxic attacks against rivals become restorative attacks against allies.
+// Healing uses half the cast's damage, with the same 2s status and refresh (not
+// stacking). The status is separate from poison, so it never hurts teammates.
+A.joneHealAble=(s,source,v)=>v.id!==source.id&&v.team===source.team&&!v.dead&&!v.bench&&!v.bag&&!v.flight&&!v.poison&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&v.hp<v.max-1e-8;
+A.joneHealHit=(s,source,v,damage)=>{
+ if(!A.joneHealAble(s,source,v)||!Number.isFinite(damage)||damage<=0)return false;
+ // Same outgoing damage multipliers as the normal hit; defensive shields,
+ // armour, and mitigation do not penalise a friendly heal.
+ const scale=(1+.1*(source.cubes||0))*(1+.035*((source.level||1)-1))*(source.talent===1&&source.hp<source.max*.5?1.18:1)*(source.storyDamage||1)*(source.horde?.26+s.wave*.021:1)*((s.mode===7||s.mode===8)?.54:1);
+ A.heal(v,damage*.5*scale,source);
+ v.joneRegen=source.collectorEcho?2*source.collectorScale:2;
+ v.joneRegenDps=45*scale*(source.collectorEcho?source.collectorScale:1);
+ v.joneHealerId=source.id;
+ A.fx(s,v,'#53ffad',1.1);
+ return true;
+};
 function tickStatus(s,p,dt){
+ if(p.joneRegen>0){
+   const amount=Math.min(dt,p.joneRegen),source=s.players.find(o=>o.id===p.joneHealerId);
+   p.joneRegen=p.joneRegen<=dt+1e-9?0:p.joneRegen-dt;
+   if(source&&source.team===p.team&&Number.isFinite(p.joneRegenDps))A.heal(p,amount*p.joneRegenDps,source);
+ }
  for(const [status,owner,dps] of [['poison','poisoner',90],['burn','burner',p.burnDps||210]]){
    if(p[status]<=0)continue
    const amount=Math.min(dt,p[status])
@@ -149,7 +180,7 @@ A.bitaDeploy=(s,p,u={},boost=false)=>{
 };
 A.bitaCannonHit=(s,q,k,damage,ticket)=>{
  if(!k||k.team===q.team||q.hp<=0||q.dead)return;
- const dealt=Math.min(q.hp,damage*(1+.035*(k.level-1))*(k.ultra?1.32:1)*(1+.1*(k.cubes||0)));q.hp-=dealt;k.damage+=dealt;A.credit(s,k,ticket);
+ const dealt=Math.min(q.hp,damage*(1+.035*(k.level-1))*(1+.1*(k.cubes||0)));q.hp-=dealt;k.damage+=dealt;A.credit(s,k,ticket);
  if(q.hp<=0){q.hp=0;q.life=0;q.dead=1;A.fx(s,q,'#ffcb67',2);}else A.fx(s,q,'#6cffbe',.55);
 };
 A.bitaTick=(s,q,dt)=>{
@@ -258,6 +289,21 @@ A.tickReworkedField=(s,b,p,dt)=>{
 
 // Shared basic attack dispatcher: living players and SHV copies use the SAME mechanics.
 A.fireBasic=(s,p,u={})=>{
+ if(p.hero===A.fantomId){
+  if(u.fantomContact705!==false&&A.fantomTryContact(s,p))return true;
+  if(p.dead||p.stun||p.bag||(!p.collectorEcho&&p.cd>0)||p.fix<=0||A.solid(s,p.x,p.z,.18))return false;
+  const h=A.heroes[A.fantomId];
+  // Native spectral bolt uses the same collision, ammo, damage scale and
+  // Super credit as other attacks. No shots pass through walls.
+  p.fix--;p.shotIndex++;p.cd=h.delay;p.casting=.42;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;
+  volley(s,p,1,0,h.damage,19,h.range,false,{color:A.looks(A.fantomId)[p.skin]?.color||h.color});
+  const bolt=s.shots.at(-1);Object.assign(bolt,{fantomBolt:true,r:.27});
+  return true;
+ }
+ // Coletor only borrows possession with his own live body, on a contact press.
+ // Distant attacks retain the native projectile; no automatic possession by
+ // held fire, essence proxies, super casts, or invisible copied projectiles.
+ if(p.hero===A.collectorId&&p.collectorEssence?.hero===A.fantomId&&u.fantomContact705!==false&&A.fantomTryContact(s,p,true))return true;
  const h=A.heroes[p.hero];
    const mod65=p.gearReady65>s.t?A.basicGear65[p.hero][1]:null,firstShot65=s.shots.length,firstDrop65=s.drops.length
    if(mod65)p.gearReady65=0
@@ -304,10 +350,12 @@ A.fireBasic=(s,p,u={})=>{
      if(p.hero===11)A.push(s,p,p.angle,1.3)
      if(s.mode===9&&A.dist(p,s.target)<=f.range&&Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>.47&&A.clear(s,p,s.target))A.droneHit(s,p)
      for(const v of A.damageTargets(s,p)){
-       if(v.dead||v.team===p.team||A.dist(v,p)>f.range)continue
+       if(v.dead||v.team===p.team&&p.hero!==7||A.dist(v,p)>f.range)continue
        const angle=Math.atan2(v.z-p.z,v.x-p.x)
        if(Math.cos(angle-p.angle)<.47||!A.clear(s,p,v))continue
-       A.hit(s,v,p,f.damage*(A.survival(s.mode)?.56:1),ticket)
+       const damage=f.damage*(A.survival(s.mode)?.56:1);
+       if(v.team===p.team){if(s.players.includes(v))A.joneHealHit(s,p,v,damage);continue;}
+       A.hit(s,v,p,damage,ticket)
        effect(s,p,v,f.effect,p.angle)
      }
    }else if(p.hero===18&&p.jeyMonsterUntil>s.t){
@@ -322,7 +370,7 @@ A.fireBasic=(s,p,u={})=>{
    if(mod65)A.modifyBasic65(s,p,u,firstShot65,firstDrop65,mod65)
    if(p.hero===A.collectorId&&!p.shvActor&&!p.collectorEcho)A.collectorBorrow(s,p,u,p.collectorBoostUntil>s.t?p.collectorBoostScale:.45);
    // Keep arcing abilities, curved boomerangs and supers on their own paths.
-   if(!p.bot&&Number.isFinite(u.pitch)){
+   if(Number.isFinite(u.pitch)){
      const pitch=A.clamp(u.pitch,-.73,1.17)
      for(let i=firstShot65;i<s.shots.length;i++){
        const b=s.shots[i]
@@ -336,12 +384,14 @@ A.fireBasic=(s,p,u={})=>{
    }
    if(p.evolved)A.castEvo(s,p,u)
    if(p.shvActor)A.shvTagBasic(s,p,firstShot65,firstDrop65);
-   p.cd=h.delay*(p.ultra?.7:1)/(p.frenzyUntil>s.t?1.25:1)*(mod65?.delay||1)
+   p.cd=h.delay/(p.frenzyUntil>s.t?1.25:1)*(mod65?.delay||1)
 };
 
 // The same speed cap applies to player input, AI and network prediction.
-A.walkSpeed610=(s,p)=>{const h=A.heroes[p.hero];return Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:p.ultra?1.14:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1)}
+A.walkSpeed610=(s,p)=>{const h=A.heroes[p.hero];return Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1)}
 function act(s,p,u,dt){
+ if(p.fantomHostBy!=null)return;
+ if(p.fantomPossession&&u.dodge&&!p.dodge&&(!p.bot||!s.players.some(v=>v.team!==p.team&&v.fantomHostBy==null&&!v.dead&&!v.bench)&&s.t-p.fantomPossession.started>4)){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);p.dodge=3;return;}
 
  if(A.sinalAir(s,p,u))return;
  const takeoff=u.jump&&!p.jumpHeld
@@ -349,8 +399,8 @@ function act(s,p,u,dt){
  if(takeoff&&!p.bench&&!p.down&&!p.bag&&!p.stun&&!p.dash&&!p.flight&&!(p.snFlightUntil>s.t)&&!(p.snTrapUntil>s.t)&&(p.jumpAt==null||s.t-p.jumpAt>=1.08))p.jumpAt=s.t
 
  if(p.invertUntil>s.t)u={...u,x:-(u.x||0),z:-(u.z||0),a:Number.isFinite(u.a)?u.a+Math.PI:u.a};
- if((p.stolen??p.hero)===A.shvId&&!A.playableHero(p.shvLast?.hero)&&u.special){u={...u,special:false};p.request54=0;}
- if(!p.bot&&!s.noSuper){
+ if((p.stolen??p.hero)===A.shvId&&!A.shvCopyOK(p.shvLast?.hero)&&u.special){u={...u,special:false};p.request54=0;}
+ if(!s.noSuper){
    if(u.special&&p.ult<=1&&!p.flight&&s.ball.owner!==p.id)p.request54=s.t+.16
    if(p.request54>s.t&&p.ult<=0&&!p.flight&&s.ball.owner!==p.id)u={...u,special:true}
  }
@@ -393,7 +443,7 @@ function act(s,p,u,dt){
      const a=point?Math.atan2(point.z-p.z,point.x-p.x):p.angle
      const speed=point?point.speed:26
      Object.assign(s.ball,{owner:-1,x:p.x,z:p.z,vx:speed*Math.cos(a),vz:speed*Math.sin(a),sender:p.id,lock:.05})
-     p.cd=.32;p.passBlock=!p.bot
+     p.cd=.32;p.passBlock=true
      A.fx(s,p,target?'#3affbd':'#ffdc46')
    }
    return
@@ -404,23 +454,25 @@ function act(s,p,u,dt){
  if(p.hero===22){
    const target=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);
    if(!target)p.remoteTarget=null;
-   if(target&&(tap||(p.bot&&u.fire&&p.cd<=0))&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
-   if(!p.bot)u={...u,fire:tap&&!target};else if(target)u={...u,fire:false};
+   if(target&&tap&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
+   u={...u,fire:tap&&!target};
  }
  // Preserve a quick tap made just before the next shot is ready.
- if(!p.bot&&tap&&!u.special&&(p.cd>0||p.fix===0))p.queued={until:s.t+.13,angle:p.angle,distance:u.distance,pitch:u.pitch}
- if((u.fire||p.queued)&&p.cd<=0&&p.fix>0){
+ if(p.hero!==A.fantomId&&tap&&!u.special&&(p.cd>0||p.fix===0))p.queued={until:s.t+.13,angle:p.angle,distance:u.distance,pitch:u.pitch}
+ if((p.hero===A.fantomId?(p.bot?u.fire:tap):(u.fire||p.queued))&&p.cd<=0&&p.fix>0){
    if(!u.fire){p.angle=p.queued.angle;u={...u,distance:p.queued.distance,pitch:p.queued.pitch}}
    p.queued=null
    if(p.bot){u=A.botAimShot(s,p,u);p.angle=u.a??p.angle;}
-   A.fireBasic(s,p,u);
+   A.fireBasic(s,p,{...u,fantomContact705:p.bot||tap});
+   if(p.fantomPossession?.base.hero===h.id)return;
  }
  if(!s.noSuper&&u.special&&p.ult<=0){
    const id=p.stolen??p.hero,boost=p.armed
-   if(id===A.shvId&&!A.playableHero(p.shvLast?.hero))return;
+   if(id===A.shvId&&!A.shvCopyOK(p.shvLast?.hero))return;
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
+   if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
    if(id===A.irisId){A.irisCast611(s,p,true,boost);return}
    if(id===A.collectorId){A.collectorCast(s,p,true,u,boost);return;}
@@ -470,10 +522,18 @@ A.superAutoAim=(s,p)=>{
  const id=p.stolen??p.hero,ground=A.aimGround(p,true);
  const ally=id===1&&(p.evolved||A.bitaHealingSide!=='enemies');
  const pool=s.players.filter(q=>q.id!==p.id&&!q.dead&&!q.bench&&!q.bag&&!q.flight&&A.canSee(p,q)&&(ally?q.team===p.team&&q.hp<q.max:q.team!==p.team&&!q.shield&&!q.spawnShield)&&(ground||A.clear(s,p,q))).sort((a,b)=>A.dist(p,a)-A.dist(p,b));
- const q=pool[0];
+ const q=id===7?(pool.find(q=>A.dist(p,q)<(p.armed?14:11))||s.players.filter(q=>A.joneHealAble(s,p,q)&&A.dist(p,q)<(p.armed?14:11)&&A.clear(s,p,q)).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]||pool[0]):pool[0];
  return q?{a:Math.atan2(q.z-p.z,q.x-p.x),distance:A.dist(p,q)}:{a:p.angle,distance:ally?0:A.heroes[id]?.range||8};
 };
 A.aimPlan=(s,p,u={},power=false)=>{
+ if(p.hero===A.fantomId){
+  const a=Number.isFinite(u.a)?u.a:p.angle,reach=A.fantomRange(p,p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null);
+  if(power)return [{kind:'circle',x:p.x,z:p.z,r:6+(p.armed?1.5:0)}];
+  const circle={kind:'circle',x:p.x,z:p.z,r:reach};
+  if(s.players.some(v=>A.fantomValidTarget(s,p,v)&&A.dist(p,v)<=reach))return [circle];
+  let range=0;for(let i=.13;i<=A.heroes[p.hero].range+.13;i+=.13){const d=Math.min(i,A.heroes[p.hero].range),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.27*.65))break;range=d;}
+  return [circle,{kind:'line',x:p.x,z:p.z,a,range,r:.27}];
+ }
  const fakeP=JSON.parse(JSON.stringify(p));fakeP.angle=Number.isFinite(u.a)?u.a:p.angle;fakeP.bot=false;fakeP.dead=0;fakeP.bench=false;fakeP.fix=Math.max(1,p.fix||0);fakeP.cd=0;fakeP.queued=null;fakeP.trigger=false;fakeP.stun=fakeP.bag=fakeP.flight=fakeP.dash=0;fakeP.request54=0;
  const fake={...s,evoZones:[],traps701:[],seq:s.seq||0,mode:s.mode===9?0:s.mode,players:[fakeP],shots:[],drops:[],storms:[],clones:[],fx:[],boxes:[],cubes:[],doors:(s.doors||[]).map(q=>({...q})),walls:(s.walls||A.maps[s.map].blocks).map(q=>({...q})),score:[...(s.score||[0,0])],ball:{...s.ball,owner:-1},sinalPassages:[],sports:s.sports?{...s.sports}:undefined,vaults:(s.vaults||[]).map(q=>({...q}))};
  const id=power?(p.stolen??p.hero):p.hero,gear=!power&&p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null,shapes=[],a=fakeP.angle;
@@ -675,14 +735,22 @@ function objectives(s,dt){
  if(s.mode!==2&&!A.survival(s.mode)&&Math.max(...s.score)>=(s.meta||A.modes[s.mode].goal)&&s.score[0]!==s.score[1])s.winner=Number(s.score[1]>s.score[0])
  if(s.mode===2&&!s.practice&&s.left<=0&&s.winner===null&&!s.goalPause){
    if(s.score[0]!==s.score[1])s.winner=+(s.score[1]>s.score[0]);
-   else if(s.footballPhase==='regular'){s.footballPhase='golden';s.left=60;Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1});for(const p of s.players)A.spawn(s,p)}
+   else if(s.footballPhase==='regular'){
+     s.footballPhase='golden';s.left=60;s.goalOvertime=true;s.goalPause=3.6;s.goalWinner=null;s.goalScorer=null;s.goalDest=null;
+     // Release possession before recording original slots and formation.
+     A.fantomSync(s);
+     s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.evoZones=[];s.traps701=[];
+     s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:s.ball.x,z:s.ball.z};
+     Object.assign(s.ball,{owner:-1,vx:0,vz:0});
+   }
    else A.startPenalties(s);
  }
 }
 A.step=(s,inputs,dt)=>{
- if(s.winner!==null)return
- if(s.penalties){A.penaltyStep(s,inputs,dt);return}
+ if(s.winner!==null){A.fantomSync(s);return;}
+ if(s.penalties){A.fantomSync(s);A.penaltyStep(s,inputs,dt);return}
  s.t+=dt
+ A.fantomSync(s);
  for(const q of s.boxes||[])if(!q.dead&&q.rvmBurnUntil>s.t-dt){
    const owner=s.players.find(v=>v.id===q.rvmBurner),step=Math.min(dt,q.rvmBurnUntil-(s.t-dt));
    if(owner&&step>0)A.hit(s,q,owner,step*q.rvmBurnDps);
@@ -692,9 +760,15 @@ A.step=(s,inputs,dt)=>{
    s.evoZones=[];s.traps701=[]
    s.goalPause=Math.max(0,s.goalPause-dt);s.fx=s.fx.filter(f=>(f.time-=dt)>0);
    for(const p of s.players){p.flash=Math.max(0,(p.flash||0)-dt);p.walk=false;p.vx=p.vz=0;}
-   if(s.goalPause<=2.45&&!s.goalDest){s.goalDest=s.players.map(p=>{const copy={...p};A.spawn(s,copy);return {x:copy.x,z:copy.z,angle:copy.angle}});}
+   if(s.goalPause<=2.45&&!s.goalDest){
+     s.goalDest=s.players.map(p=>{const copy={...p};A.spawn(s,copy);return {x:copy.x,z:copy.z,angle:copy.angle}});
+     if(s.goalOvertime)for(const p of s.players){
+       p.dead=0;p.bag=0;p.hp=p.max;p.flash=0;p.stun=0;p.shield=0;p.spawnShield=1.6;
+       A.fx(s,p,p.team===0?'#8bdfff':'#ff809a',1.5);
+     }
+   }
    if(s.goalDest){const u=A.clamp((2.45-s.goalPause)/1.65,0,1),v=u*u*(3-2*u);s.players.forEach((p,i)=>{const dest=s.goalDest[i],from=s.goalFrom[i],x=from.x+(dest.x-from.x)*v,z=from.z+(dest.z-from.z)*v;p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.walk=Math.hypot(p.vx,p.vz)>.25;if(p.walk)p.angle=Math.atan2(p.vz,p.vx);else p.angle=dest.angle;p.x=x;p.z=z;});s.ball.x=s.goalBall.x*(1-v);s.ball.z=s.goalBall.z*(1-v);}
-   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2});for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
+   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2});for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;s.goalOvertime=false;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
    return;
  }
  if(s.breakTime>0){
@@ -714,11 +788,12 @@ A.step=(s,inputs,dt)=>{
  if(s.mode===2&&!s.practice)s.left=Math.max(0,s.left-dt)
  s.fx=s.fx.filter(f=>(f.time-=dt)>0)
  for(let p of s.players){
+   if(p.fantomHostBy!=null)continue;
    if(p.dead){
      if(s.mode!==17&&!(s.mode===12&&p.team===1)&&!A.survival(s.mode)&&(s.mode!==3||s.practice)&&(p.dead-=dt)<=0){A.spawn(s,p);gasRespawn704(s,p);A.fx(s,p,"#75faff",2)}
      continue
    }
-   for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','ultra','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
+   for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
    A.tickExtra(s,p,dt);snTickPlayer(s,p,dt);A.pulsoPlayerTick(s,p)
    if(p.dead||p.bag)continue
    if(p.evolved)A.traitTick701(s,p,dt)
@@ -726,23 +801,26 @@ A.step=(s,inputs,dt)=>{
    tickStatus(s,p,dt)
    if(p.dead)continue
    if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3&&(p.cd===0||p.hero===19)){
-     p.reload+=dt*(p.rapid701>s.t?1.45:1)*(p.talent===0?1.12:1)*(p.ultra?1.65:1)*(s.rapid?1.65:1)/A.fixTime(p)
+     p.reload+=dt*(p.rapid701>s.t?1.45:1)*(p.talent===0?1.12:1)*(s.rapid?1.65:1)/A.fixTime(p)
      if(p.reload>=1){p.fix++;p.reload=p.hero===19&&p.fix<3?p.reload-1:0}
    }
    if(!p.rest&&!p.poison)A.heal(p,p.max*.063*dt)
  }
  // Todos os efeitos do passo anterior terminam antes de qualquer novo ataque.
  for(const p of s.players){
-   if(p.dead)continue
+   if(p.dead||p.fantomHostBy!=null)continue
    if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
      p.brain=A.think(s,p);p.think=s.t+(A.large(s.mode)?.35+(p.id%11)*.017:.12)
    }
-   const aiStart=s.seq;act(s,p,p.bot?p.brain||{}:inputs[p.id]||{},dt);
+   let command=p.bot?p.brain||{}:inputs[p.id]||{};
+   // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
+   if(p.bot&&(p.passBlock&&(command.fire||command.special)||p.hero===22&&p.trigger&&command.fire))command={...command,fire:false,special:false};
+   const aiStart=s.seq;act(s,p,command,dt);
    if(s.seq!==aiStart)A.botStampVolley(s,p,aiStart);
  }
- // Separate players even when several bots converge on the same pickup.
+ // Separate overlapping players.
  for(const p of s.players)for(const q of s.players){
-   if(p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.id>=q.id)continue
+   if(A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.id>=q.id)continue
    const d=A.dist(p,q),min=p.boss||q.boss?1.48:1.04
    if(d>=min)continue
    const ratio=(min-d)*.48/(d||1),dx=(d?p.x-q.x:1)*ratio,dz=(p.z-q.z)*ratio
@@ -813,8 +891,16 @@ A.step=(s,inputs,dt)=>{
      if(clone){if(clone.bitaCannon){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
      if(b.pulsoSpark)A.pulsoSparkHeal(s,b,owner);
      if(owner.evolved&&owner.hero===32)A.evoCoral701(s,owner,b)
-     let v=(s.boxes?[...A.targets(s,owner),...s.boxes]:A.targets(s,owner)).find(p=>!p.dead&&!p.bag&&!p.flight&&!(p.snGhostUntil>s.t&&p.snGhostUntil>0)&&!(p.snFlightUntil>s.t)&&p.team!==owner.team&&!(b.hits&&b.hits[p.id])&&A.shotAtHeight(s,b,p)&&A.dist(b,p)<b.r+(p.vault?1.4:p.boss?1:.56))
+     // Only Jone's venom attacks have friendly collision. Full-health allies
+     // do not block a normal shot; the piercing Super heals each ally once.
+     const joneVenom=owner.hero===7&&(b.effect==='toxin'||b.superKind==='venom'||b.evoBolt==='venom');
+     let v=(s.boxes?[...A.targets(s,owner),...s.boxes]:A.targets(s,owner)).find(p=>!p.dead&&!p.bag&&!p.flight&&!(p.snGhostUntil>s.t&&p.snGhostUntil>0)&&!(p.snFlightUntil>s.t)&&(p.team!==owner.team||joneVenom&&s.players.includes(p)&&A.joneHealAble(s,owner,p))&&!(b.hits&&b.hits[p.id])&&A.shotAtHeight(s,b,p)&&A.dist(b,p)<b.r+(p.vault?1.4:p.boss?1:.56))
      if(!v)continue
+     if(v.team===owner.team){
+       if(!joneVenom||!A.joneHealHit(s,owner,v,b.damage))continue;
+       if(b.superKind==='venom'){b.hits[v.id]=true;continue;}
+       return false;
+     }
      if(v.evolved&&v.hero===33&&A.evoReflect701(s,owner,b,v))return false;else if(b.evoBolt){if(A.evoBoltHit(s,b,owner,v))continue;return false}
      if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
      if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}
@@ -863,9 +949,11 @@ A.step=(s,inputs,dt)=>{
  for(const p of s.players)if(p.hero===26&&!p.dead){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}
  tickCD(s,dt);
  for(const q of s.clones)if(q.genteNode)q.life-=dt; s.clones=s.clones.filter(q=>!q.genteNode||q.life>0&&q.hp>0);
- A.tickLoot67(s)
+ A.tickArmor705(s)
+ A.fantomWallTick705(s,dt);
  A.updateBushVision(s);A.pulsoFarolVision(s);
  objectives(s,dt)
+ A.fantomSync(s);
 }
 
 // Shootout: five kicks per side, then sudden death. The host owns the state.
@@ -1204,74 +1292,114 @@ A.shotAtHeight=(s,b,p)=>{
  return b.alt+b.r>=feet&&b.alt-b.r<=feet+height
 }
 
-'use strict'
-// Pickups belong to the simulation. Only A.step can consume them, including on the dedicated server.
-A.lootTypes67=[
- {title:'Cura',color:'#6bfdaa',info:'+35% de vida'},
- {title:'Armadura',color:'#63cfff',info:'25% de proteção · 12 s'},
- {title:'Ímpeto',color:'#ffbd58',info:'+25% de cadência · 9 s'}
-]
-A.initLoot67=s=>{
- s.loot67=[]
- const big=A.large(s.mode),W=s.W,H=s.H
- const usable=(x,z)=>{
-  const point={x,z}
-  return Math.abs(x)<W-1&&Math.abs(z)<H-1&&!A.solid(s,x,z,.76)&&
-   !s.players.some(v=>!v.bench&&A.dist(v,point)<3)&&
-   !(s.boxes||[]).some(q=>A.dist(q,point)<1.9)&&
-   !(s.bushes||A.maps[s.map].features||[]).some(q=>Math.abs(q.x-x)<1.5&&Math.abs(q.z-z)<1.5)&&
-   !s.loot67.some(q=>A.dist(q,point)<(big?6:3.2))
+// AIRA 7.0.5: arena power-ups and Sobrecarga removed. These zeroed legacy
+// fields keep older snapshot readers safe; no pickup can spawn or be consumed.
+// Character abilities, accessories and evolutions may still confer their own armor.
+A.initLoot67=s=>{s.loot67=[];s.lootRound67=s.round;};
+A.dropLoot67=()=>{};
+A.wantsLoot67=()=>false;
+A.tickArmor705=s=>{
+ if(!s.loot67||s.loot67.length)s.loot67=[];
+ for(const p of s.players){
+   p.ultra=0;p.charge=0;p.pickup67=null;
+   if(p.armor67&&p.armorUntil<=s.t)p.armor67=0;
  }
- const points=[[.24,.43,0],[.55,-.63,1],[.10,-.56,2],[.74,.24,0],[.42,.06,2],[.34,.84,1]]
- if(big)for(let i=0;i<13;i++){
-   const a=i*2.39996,r=.19+.71*(i%5)/4
-   points.push([r*Math.cos(a),r*Math.sin(a),i%3])
+};
+A.tickLoot67=A.tickArmor705;
+
+// FANTOM • a posse troca apenas o corpo de combate do ator, nunca a vaga,
+// equipe, identidade ou os PV da vítima. O mesmo código roda no servidor.
+A.fantomOriginalHero=p=>p.fantomPossession?.base.hero??p.hero;
+A.fantomColor=p=>{const base=p.fantomPossession?.base||p;return A.looks(A.fantomId)[base.hero===A.collectorId?base.collectorEssence?.skin||0:base.skin]?.color||'#b9e7ff';};
+A.fantomRange=(p,mod)=>1.1+(mod?.fantomReach||0);
+A.fantomValidTarget=(s,p,v)=>!!v&&v!==p&&v.team!==p.team&&v.hero!==A.fantomId&&!v.fantomPossession&&v.fantomHostBy==null&&!v.dead&&!v.bench&&!v.boss&&!v.horde&&!v.down&&!v.bag&&!v.flight&&!v.shield&&!v.spawnShield&&!v.dash&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&!(v.fantomGraceUntil>s.t)&&A.playableHero(v.hero);
+A.fantomFX=(s,p,color,size=1)=>{A.fx(s,p,color,size);Object.assign(s.fx.at(-1),{fantom:true,time:.48});};
+A.fantomTryContact=(s,p,collector=false)=>{
+ if(collector?(p.hero!==A.collectorId||p.collectorEssence?.hero!==A.fantomId):p.hero!==A.fantomId)return false;
+ if(p.shvActor||p.collectorEcho||p.fantomPossession||p.dead||p.stun||p.bag||p.cd>0||p.fix<=0)return false;
+ const mod=!collector&&p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null;
+ const range=collector?1.1:A.fantomRange(p,mod);
+ const v=s.players.filter(v=>A.fantomValidTarget(s,p,v)&&A.dist(p,v)<=range).sort((a,b)=>A.dist(p,a)-A.dist(p,b)||a.id-b.id)[0];
+ if(!v)return false;
+ if(mod)p.gearReady65=0;
+ p.fix--;p.shotIndex++;p.cd=A.heroes[p.hero].delay;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;
+ return A.fantomPossess(s,p,v,collector);
+};
+A.fantomPossess=(s,p,v,collector=false)=>{
+ if((collector?(p.hero!==A.collectorId||p.collectorEssence?.hero!==A.fantomId):p.hero!==A.fantomId)||!A.fantomValidTarget(s,p,v)||p.fantomPossession)return false;
+ // Only Fantom has a Super built around four possessions; his copied kit
+ // never generates additional charge for Coletor's native Super.
+ if(!collector){A.credit(s,p,{});A.credit(s,p,{});}
+ const base=JSON.parse(JSON.stringify(p));
+ base.brain=null;base.memory=[];base.queued=null;
+ const preserve={x:v.x,z:v.z,angle:v.angle};
+ p.fantomPossession={target:v.id,targetBot:v.bot,base,started:s.t,hits:0};
+ // Borrow the victim's native kit, not account items/levels or permanent stats.
+ Object.assign(p,{...preserve,hero:v.hero,skin:v.skin,evolved:!collector&&base.evolved===true&&!!A.evoForms[v.hero],form:v.form||0,shield:0,spawnShield:0,fix:v.hero===26?1:3,reload:0,cd:0,shotIndex:0,ult:0,armed:false,energy:0,wake:0,gearReady65:0,gange:false,hasGear:false,request54:0,queued:null,trigger:false,stolen:null,remoteTarget:null,hidden:false,brain:null,think:0,memory:[],remember:0,trait701:{},fantomPhase:null,flight:0,bag:0,stun:0,dash:0,rush:0,snFlightUntil:0,snGhostUntil:0,snForm:v.snForm??null,snFormUntil:v.snFormUntil||0,snCycle:v.snCycle||0,snStored:[],snAbsorbHits:0,snAbsorbReady:false,snAbsorbUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snJimmyUntil:0,snTrapUntil:0,snNoDodgeUntil:0,snAttackLock:0,collectorEssence:v.collectorEssence?{...v.collectorEssence}:null,shvLast:v.shvLast?{...v.shvLast}:null,batuqueLevel:v.batuqueLevel||0,pulsoDash:null,pulsoArmHits:0,pulsoPlateUntil:0,doses702:0,doseUntil702:0,jeyMonsterUntil:0,passBlock:false});
+ // Drop any carried ball before hiding the original body (no forced score).
+ if(s.ball.owner===v.id)Object.assign(s.ball,{owner:-1,x:v.x,z:v.z,vx:0,vz:0,lock:.25,sender:v.id});
+ v.fantomHostBy=p.id;v.bag=1;v.eatenBy=p.id;v.hidden=false;v.vx=v.vz=0;v.walk=false;v.queued=null;
+ A.fantomFX(s,p,A.fantomColor(p),2.6);
+ return true;
+};
+A.fantomCleanupBorrowed=(s,p)=>{
+ // Do not leave a borrowed turret, field, trap, projectile or wall acting with
+ // the wrong kit after the host is released; retain other players' entities.
+ for(const k of ['shots','drops','storms','clones','doors','ribbons','evoZones','traps701','shvPending']){
+  if(Array.isArray(s[k]))s[k]=s[k].filter(q=>q.owner!==p.id);
  }
- for(const [u,v,kind] of points){
-  for(let i=0;i<110;i++){
-   const a=i*2.39996,r=(big?1.1:.68)*Math.sqrt(i)
-   const x=Math.round((W*u+r*Math.cos(a))*10)/10,z=Math.round((H*v+r*Math.sin(a))*10)/10
-   if(Math.hypot(x,z)<3||!usable(x,z)||!usable(-x,-z))continue
-   for(const sign of [1,-1])s.loot67.push({x:x*sign,z:z*sign,id:s.loot67.length,kind,ready:0})
-   break
+};
+A.fantomRelease=(s,p,hit=false)=>{
+ const q=p?.fantomPossession;if(!q)return false;
+ const v=s.players[q.target],base=q.base;
+ const x=p.x,z=p.z,a=p.angle,keep={x,z,angle:a,max:p.max,hp:p.hp,kills:p.kills,deaths:p.deaths,damage:p.damage,healing:p.healing,casts:p.casts,charge:p.charge,cubes:p.cubes,dead:p.dead,down:p.down,revive:p.revive,bot:p.bot,objective611:p.objective611,streak:p.streak,combo:p.combo,chain:p.chain,bounty:p.bounty};
+ A.fantomCleanupBorrowed(s,p);
+ if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,x,z,vx:0,vz:0,lock:.25,sender:p.id});
+ for(const k of Object.keys(p))if(!Object.hasOwn(base,k))delete p[k];
+ Object.assign(p,base,keep,{fantomPossession:null,fantomPhase:null,fantomWallSince:null,brain:null,think:0,queued:null,trigger:false,walk:false,vx:0,vz:0,spawnShield:0,shield:2,flight:0,bag:0,dash:0,rush:0,stun:0,hidden:false,cd:.55,rest:Math.max(3.5,base.rest||0)});
+ // Eject to a free spot, avoiding a re-possession lock or a wall softlock.
+ p.x=A.clamp(x-Math.cos(a)*1.45,-s.W+.5,s.W-.5);
+ p.z=A.clamp(z-Math.sin(a)*1.45,-s.H+.5,s.H-.5);A.land(s,p);
+ if(v?.fantomHostBy===p.id){
+  Object.assign(v,{x,z,angle:a,bag:0,eatenBy:null,fantomHostBy:null,fantomGraceUntil:s.t+3,stun:Math.max(v.stun||0,2),hidden:false,vx:0,vz:0,walk:false,queued:null,brain:null,think:0});A.land(s,v);
+  A.fantomFX(s,v,'#a8f2ff',1.6);
+ }
+ A.fantomFX(s,p,A.fantomColor(p),2);
+ return true;
+};
+A.fantomSuper=(s,p,boost=false)=>{
+ const r=6+(boost?1.5:0),damage=1200,slow=2+(boost?1:0);
+ A.fantomFX(s,p,A.fantomColor(p),r);
+ for(const v of A.damageTargets(s,p)){
+  if(!A.superVulnerable(v,p)||A.dist(p,v)>r||!A.clear(s,p,v))continue;
+  A.hit(s,v,p,damage*(A.survival(s.mode)?.56:1));
+  if(!v.dead&&!v.box&&!v.vault)v.slow=Math.max(v.slow||0,slow);
+ }
+};
+A.fantomSync=(s)=>{
+ for(const p of s.players){
+  const q=p.fantomPossession;if(!q)continue;
+  const v=s.players[q.target];
+  if(!v||v.fantomHostBy!==p.id||v.dead||p.dead||p.bot!==q.base.bot||v.bot!==q.targetBot||s.winner!==null||s.goalPause>0||s.breakTime>0||s.penalties){A.fantomRelease(s,p);continue;}
+  if(s.t-(q.started??s.t)>=30){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);continue;}
+  v.x=p.x;v.z=p.z;v.bag=1;
+ }
+};
+
+// Prevent a spectral actor from camping inside solid geometry. Same shared
+// authoritative simulation for human players, bots and the dedicated server.
+A.fantomWallTick705=(s,dt=0)=>{
+ for(const p of s.players){
+  if(p.dead||p.bench||p.bag||!A.fantomCanPhase(p)||!A.solid(s,p.x,p.z,.24)){
+   p.fantomWallSince=null;continue;
+  }
+  if(!Number.isFinite(p.fantomWallSince))p.fantomWallSince=s.t;
+  if(s.t-p.fantomWallSince>=4-1e-7){
+   p.fantomWallSince=null;
+   // Environmental elimination, bypassing temporary shields and applying
+   // ordinary death bookkeeping, including the RVM drop and respawn rules.
+   A.fantomFX(s,p,'#ff596f',2.3);
+   fantomRawHit705(s,p,null,p.hp+1,undefined,true);
   }
  }
- s.lootRound67=s.round
-}
-A.dropLoot67=(s,p)=>{
- if(!s.loot67||s.school60||p.horde||p.boss||p.bench||A.solid(s,p.x,p.z,.25))return
- if(s.loot67.length>=64||s.loot67.some(q=>q.ready<=s.t&&A.dist(p,q)<1.4))return
- s.loot67.push({id:100+(s.lootSeq67=(s.lootSeq67||0)+1),x:p.x,z:p.z,kind:(p.hero+p.deaths)%3,ready:s.t+.24,expire:s.t+14})
-}
-A.wantsLoot67=(p,kind,t)=>{
- if(kind===0)return p.hp<p.max-1&&!(p.poison>0)
- if(kind===1)return p.armorUntil<=t||!p.armor67
- return !(p.frenzyUntil>t)
-}
-A.tickLoot67=s=>{
- if(s.school60)return
- if(!s.loot67||s.lootRound67!==s.round)A.initLoot67(s)
- for(const p of s.players)if(p.armor67&&p.armorUntil<=s.t)p.armor67=0
- const items=s.loot67
- for(let i=items.length-1;i>=0;i--){
-  const q=items[i]
-  if(q.expire&&q.expire<=s.t){items.splice(i,1);continue}
-  if(q.ready>s.t)continue
-  let best=1.22,chosen=null
-  for(const p of s.players){
-    if(Math.abs(q.x-p.x)>best||Math.abs(q.z-p.z)>best||p.dead||p.bench||p.down||p.bag||p.boss||p.horde||p.flight||p.snFlightUntil>s.t)continue
-    const distance=A.dist(p,q)
-    if(distance>=best||A.lift(s,p)>.93||!A.wantsLoot67(p,q.kind,s.t)||!A.clear(s,p,q,.08)||A.solid(s,q.x,q.z,.1))continue
-    best=distance;chosen=p
-  }
-  if(!chosen)continue
-  const p=chosen
-  if(q.kind===0)A.heal(p,Math.ceil(p.max*.35))
-  if(q.kind===1){p.armor67=Math.round(p.max*.25);p.armorUntil=s.t+12}
-  if(q.kind===2)p.frenzyUntil=s.t+9
-  p.pickup67={kind:q.kind,at:s.t}
-  if(!p.hidden)A.fx(s,q,A.lootTypes67[q.kind].color,1.12)
-  if(q.expire)items.splice(i,1)
-  else q.ready=s.t+(s.practice?7:20)
- }
-}
+};

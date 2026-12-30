@@ -15,7 +15,7 @@ function training(){
  const content='<div class="label57"><h3>'+h.name+'</h3><b>'+(max?'Nível máximo':'Nível '+a.level+' → '+(a.level+1))+'</b></div><div class="levels57">'+Array.from({length:11},(_,i)=>'<i class="'+(i<a.level?'lit':'')+'">'+(i+1)+'</i>').join('')+'</div><div class="stats57">'+stat('Vida',h.hp)+stat('Dano base',h.damage)+'<div class="stat57"><small>Bônus atual</small><b>+'+bonus+'%</b></div></div>'+
  '<section class="master57"><b>Maestria • '+a.mastery.toLocaleString('pt-BR')+' / '+masterGoal.toLocaleString('pt-BR')+'</b>'+progress(Math.min(a.mastery,masterGoal),masterGoal)+'<small>'+(A.masterFinal702?.(profile,h.id)?'Avatar e título conquistados':'Prêmio final')+' • '+A.titles[h.id]+'</small></section>'+
  '<h3>Passiva equipada</h3><div class="traits57">'+button('talent:0','<b>Recarga</b><small>+12% de FIX</small>',active(!a.talent,'trait57'))+button('talent:1','<b>Fúria</b><small>+18% de dano com menos de 50% de vida</small>',active(!!a.talent,'trait57'))+'</div>'+
- gearCard651(h.id)+'<div class="move"><b>'+settings.keys.ultra+' • Sobrecarga</b><p>Durante 7 s você corre e atira mais rápido, causa 32% de dano extra e recebe 25% a menos.</p></div>'
+ gearCard651(h.id)
  studio57('training',h.id,profile.skins[h.id]||0,evoLink701(h.id)+content,button('upgrade',max?'Nível máximo':profile.coins<cost?'Faltam '+(cost-profile.coins)+' moedas':icon('coin')+' Evoluir • '+cost,'btn hot',!own||max||profile.coins<cost))
 }
 function identity(){
@@ -58,7 +58,7 @@ function extraAction(k,v){
  if(k==='skip')return chooseSong(songIndex+n)
  if(k==='shuffle'){settings.score702=false;settings.song=songIndex;shuffle=!shuffle;settings.radioShuffle703=shuffle;A.save('options',settings);return jukebox()}
  if(k==='musicPause'){playing=!playing;if(playing){blocked702=false;error703=false}stepScore702(radioMuted703());return jukebox()}
- if(k==='rule'){rules[v]=!rules[v];return networkMenu()}
+ if(k==='rule'){if(['rapid','noSuper'].includes(v))rules[v]=!rules[v];return networkMenu()}
  return networkAction(k,v)
 }
 

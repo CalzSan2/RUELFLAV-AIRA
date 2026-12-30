@@ -172,7 +172,7 @@ if(!A.pulsoHero){
  };
  A.pulsoFarolHit=(s,q,p,damage,ticket)=>{
    if(!p||p.team===q.team||q.life<=0||q.dead||!(damage>0))return;
-   const d=Math.min(q.hp,damage*(1+.035*(p.level-1))*(p.ultra?1.32:1)*(1+.1*(p.cubes||0)));
+   const d=Math.min(q.hp,damage*(1+.035*(p.level-1))*(1+.1*(p.cubes||0)));
    q.hp-=d;p.damage+=d;A.credit(s,p,ticket);
    impact(s,q,q.color,.8);
    if(q.hp<=0){q.hp=0;q.dead=1;q.life=0;impact(s,q,'#ffe4a6',2,{dcPhase:3,time:.42});}
@@ -231,7 +231,7 @@ A.isRetiredItem=key=>{
 };
 A.playableHero=id=>Number.isInteger(id)&&!!A.heroes[id]&&!A.isMaintenanceHero(id)&&!A.isRetiredHero(id);
 for(const id of A.maintenanceHeroes)A.heroes[id].maintenance=true;
-A.heroes.push({id:34,name:'SHV',rarity:4,role:'Controle',hp:4800,speed:5.85,damage:820,delay:.86,range:7,count:1,attack:'Sinal Cruzado',superName:'Espelho de Frequência',special:'Cria duas cópias do último Xunk atingido, cada uma com 1 PV, que lutam ao seu lado por 8 segundos. É preciso acertar um Xunk primeiro.',price:3500,color:'#55e9f7',coat:'#24365b',superColor:'#d9fca1',skin:'Vaporwave',bio:'O irmão de VHS sintoniza as frequências dos adversários, copiando sua silhueta e lançando foguetes de sinal.'});
+A.heroes.push({id:34,name:'SHV',rarity:4,role:'Controle',hp:4800,speed:5.85,damage:820,delay:.86,range:7,count:1,attack:'Sinal Cruzado',superName:'Espelho de Frequência',special:'Cria duas cópias do último Xunk atingido, cada uma com 1 PV, que lutam ao seu lado por 8 segundos. É preciso acertar um Xunk primeiro. Não copia Fantom (posse corporal).',price:3500,color:'#55e9f7',coat:'#24365b',superColor:'#d9fca1',skin:'Vaporwave',bio:'O irmão de VHS sintoniza as frequências dos adversários, copiando sua silhueta e lançando foguetes de sinal.'});
 A.basicInfo[34]='Dispara um sinal frontal de 820 de dano até 7 m, que deixa o Xunk atingido lento por 1,7 s. Ao acertar, lança dois foguetes laterais teleguiados, cada um com 410 de dano e alcance total de 7 m, sem repetir seu efeito.';
 A.superInfo[34]=A.heroes[34].special;A.titles[34]='Sinal Espelhado';A.collections[34]=[];A.wakes[34]=['Frequência Máxima','As duas cópias permanecem por 11 segundos; cada uma continua com 1 PV.'];
 A.gear56[34]=['Reinício','Recupera 600 PV e reforça o próximo sinal.',a=>a.heal(a.p,600)];A.basicGear65[34]=['Sinal 15% mais forte.',{damage:1.15}];
@@ -242,6 +242,8 @@ A.looks=id=>id!==34?shvOldLooks(id):[
 A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
 const shvSpawn=A.spawn;A.spawn=(s,p)=>{shvSpawn(s,p);p.shvLast=null;};
 const shvClean=(s,p,v)=>v&&!v.dead&&!v.bag&&!v.flight&&!v.bench&&v.team!==p.team&&!(v.shield>0)&&!(v.spawnShield>0)&&!v.dash&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t);
+// A local 1-PV clone cannot take control of another player's body.
+A.shvCopyOK=id=>A.playableHero(id)&&id!==A.fantomId;
 const shvColor=p=>A.looks(34)[p.hero===34?p.skin:0]?.color||'#55e9f7';
 const shvScaled=(s,p,n)=>n*(p.boss?1.5:A.survival(s.mode)?.56:1);
 A.shvCast=(s,p,power,u={},boost=false)=>{
@@ -251,7 +253,7 @@ A.shvCast=(s,p,power,u={},boost=false)=>{
    s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,vx:Math.cos(p.angle)*speed,vz:Math.sin(p.angle)*speed,r:.27,damage:shvScaled(s,p,h.damage),life:h.range/speed,color,shvMain:true,ticket:{}});
    return true;
  }
- if(!A.playableHero(p.shvLast?.hero))return false;
+ if(!A.shvCopyOK(p.shvLast?.hero))return false;
  const last=p.shvLast,hero=last.hero,skin=A.looks(hero).some(l=>l.i===last.skin)?last.skin:0;
  s.clones=s.clones.filter(c=>!c.shvClone||c.owner!==p.id);
  for(const side of [-1,1]){
@@ -263,7 +265,7 @@ A.shvCast=(s,p,power,u={},boost=false)=>{
 A.shvOnHit=(s,p,v,b,before,damageBefore)=>{
  if(!b.shvMain||v.box||v.vault||v.shvClone||v.pulsoFarol||!s.players.includes(v)||(v.hp>=before&&p.damage<=damageBefore))return;
  if(!v.dead)v.slow=Math.max(v.slow||0,b.shvRocketBoost?2.2:1.7);
- if(A.playableHero(v.hero))p.shvLast={hero:v.hero,skin:v.skin||0,form:v.form||0};
+ if(A.shvCopyOK(v.hero))p.shvLast={hero:v.hero,skin:v.skin||0,form:v.form||0};
  // Each successful main signal produces exactly two delayed secondary rockets.
  // Spawn at the shooter's shoulders, not inside the victim, and account for 7 m travel.
  const a=Math.atan2(v.z-p.z,v.x-p.x),speed=19,color=shvColor(p);
@@ -407,7 +409,7 @@ A.felixFieldTick=(s,b,dt)=>{
 // own state and have a separate source identity for connected structures.
 A.collectorId=37;
 A.heroes.push({id:37,name:'Coletor',rarity:6,role:'Controle',hp:5300,speed:5.85,damage:820,delay:.88,range:12,count:1,attack:'Essência Roubada',superName:'Núcleo de Fusão',special:'Lança uma explosão de 1350 de dano em um raio de 3,8 m a até 10 m. Se possui essência, dispara também um ataque do Xunk coletado e fortalece as cópias por 5 s.',price:7000,currency:'coins',color:'#adff9a',coat:'#332e6a',superColor:'#f6ce69',skin:'Relicário',bio:'Um colecionador de essências perdidas. Elimine um Xunk rival para fundir a habilidade básica dele com o seu disparo.'});
-A.basicInfo[37]='Disparo de 820 de dano. Ao eliminar de fato um Xunk inimigo, absorve seu ataque básico real: o próximo ataque combina os dois poderes, com a essência causando 45% do dano original. Guarda apenas a última essência até morrer. Não coleta outro Coletor, clones, caixas ou chefes.';
+A.basicInfo[37]='Disparo de 820 de dano. Ao eliminar de fato um Xunk inimigo, absorve seu ataque básico real: o próximo ataque combina os dois poderes, com a essência causando 45% do dano original. Guarda apenas a última essência até morrer. Não coleta outro Coletor, clones, caixas ou chefes. A essência de Fantom permite atravessar paredes (máximo de 4 s consecutivos no interior, senão morre) e possuir um rival ao tocá-lo e pressionar o ataque; a expulsão custa 15% dos PV máximos e concede escudo de 2 s.';
 A.superInfo[37]=A.heroes[37].special;A.titles[37]='Mestre das Essências';A.collections[37]=[];A.wakes[37]=['Fusão Ascendente','A explosão causa 1700 de dano num raio de 5 m e a essência fica com 80% de dano durante 7 s (Super normal: 65% por 5 s).'];
 const collectorLooks=A.looks;
 A.looks=id=>id!==37?collectorLooks(id):[['Original','#adff9a',0,'Original'],['Relicário','#efca8b',450,'Rara'],['Sentinela Abissal','#65dfff',950,'Épica'],['Arquivista Supremo','#f4afff',2100,'Lendária']].map(([name,color,price,tier],i)=>({id,i,key:(i?'collector'+i:'base')+':37',name,color,price,tier,currency:'coins'}));
@@ -419,8 +421,10 @@ A.collectorCapture=(s,v,k)=>{
  if(!k||!s.players.includes(v)||v.boss||v.horde||v.bench||v.box||v.vault||v.shvClone||v.pulsoFarol)return false;
  const p=s.players.find(q=>q.id===k.id);
  if(!p||p.hero!==37||p.dead||k.shvActor||v.id===p.id||v.team===p.team||!collectorCopyOK(v.hero))return false;
+ const wasFantom=p.collectorEssence?.hero===A.fantomId;
  const generation=(p.collectorGeneration||0)+1;p.collectorGeneration=generation;
  p.collectorEssence={hero:v.hero,skin:v.skin||0,form:v.form||0,generation,state:{fix:3,shotIndex:0,cd:0,remoteTarget:null,pulsoJetHits:null,pulsoMark:null}};
+ if(wasFantom&&v.hero!==A.fantomId)A.land(s,p);
  A.fx(s,p,A.heroes[v.hero].color,2.2);return true;
 };
 // Only credit counters flow back into the actual killer, not borrowed
@@ -454,6 +458,9 @@ A.attackActor=(s,b,live=false)=>{
 };
 A.collectorBorrow=(s,p,u,scale)=>{
  const info=p.collectorEssence;if(!info||!collectorCopyOK(info.hero)||p.shvActor||p.collectorEcho)return false;
+ // Fantom contact is handled on the real Coletor basic-attack path. A Super
+ // continues to produce its native explosion without remotely possessing.
+ 
  const actor=A.collectorActor(s,p,info,scale,true);if(!actor)return false;
  const state=info.state;
  // Keep FIX-dependent mechanics (DC/Valdete) and marked follow-up KITAA.
@@ -461,7 +468,7 @@ A.collectorBorrow=(s,p,u,scale)=>{
  if(info.hero===22&&state.remoteTarget!=null){const v=s.players.find(q=>q.id===state.remoteTarget&&!q.dead&&q.deaths===state.remoteDeath&&q.team!==p.team);state.remoteTarget=null;
    if(v){A.hit(s,v,actor,A.ownerControls?.kitaa?.remote??1500,{});A.fx(s,v,A.heroes[22].color,2);return true;}}
  const seq=s.seq;
- const ready={...u,a:p.angle,distance:Number.isFinite(u.distance)?u.distance:A.form(actor).range};
+ const ready={...u,a:p.angle,distance:Number.isFinite(u.distance)?u.distance:A.form(actor).range,fantomContact705:false};
  A.fireBasic(s,actor,ready);
  const fields={collectorHero:info.hero,collectorSkin:info.skin,collectorForm:info.form,collectorGen:info.generation,collectorScale:scale,collectorDeath:p.deaths};
  for(const list of [s.shots,s.drops,s.storms,s.clones])for(const b of list)if(b.owner===p.id&&b.id>seq&&!b.collectorGen)Object.assign(b,fields);

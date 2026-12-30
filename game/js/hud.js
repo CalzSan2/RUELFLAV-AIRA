@@ -27,9 +27,13 @@ function drawHUD(s,me,u,team,overview){
    for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
      oval(p.x,p.z,.89,team(p));
      oval(p.x,p.z,.7,p.flash>0&&Math.cos((.38-p.flash)*20)>-.3?'#ff202b':A.heroes[p.hero].color)
-     oval(p.x+Math.cos(p.angle)*.69,p.z+Math.sin(p.angle)*.69,.23,'#172453')
+     if(p.hero===A.fantomId){
+       const x=X(p.x),y=Z(p.z),col=A.fantomColor(p);c.save();c.strokeStyle=col;c.lineWidth=Math.max(1,k*.025);
+       c.beginPath();c.moveTo(x-k*.74,y-k*1.3);c.lineTo(x+k*.74,y-k*1.3);c.moveTo(x,y-k*1.35);c.lineTo(x,y-k*.92);c.moveTo(x-k*.72,y-k*1.3);c.lineTo(x-k*.58,y);c.moveTo(x+k*.72,y-k*1.3);c.lineTo(x+k*.58,y);c.stroke();
+       c.fillStyle=col;c.beginPath();c.ellipse(x,y-k*.25,k*.49,k*.58,0,0,Math.PI*2);c.fill();c.fillStyle='#30245f';for(const side of [-1,1]){c.beginPath();c.ellipse(x+side*k*.17,y-k*.30,k*.092,k*.13,0,0,Math.PI*2);c.fill();}c.fillRect(x-k*.15,y+.035*k,k*.30,k*.06);c.restore();
+     }else oval(p.x+Math.cos(p.angle)*.69,p.z+Math.sin(p.angle)*.69,.23,'#172453')
    }
-   s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep?b.color:'#ff0575'))
+   s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
    if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
    // Match the same trajectories and silhouettes as the 3D renderer.
@@ -183,6 +187,7 @@ function drawHUD(s,me,u,team,overview){
      const effect=p.poison?'Veneno':p.burn?(p.snBlackFire?'Fogo negro '+Math.ceil(p.burn)+'s':'Fogo'):p.guard?'Armadura':'Lento'
      label(effect,x,y+19,13,p.poison?'#e18aff':p.slow?'#95faff':'#ffd06e')
    }
+   if(p.joneRegen>0&&!p.poison)label('Antídoto '+Math.ceil(p.joneRegen)+'s',x,y+(p.burn>0||p.guard>0||p.slow>0?33:19),13,'#63ffad');
    if(p.snForm!=null&&(p.hero===51||p.snFormUntil>s.t))label('FORMA: '+A.heroes[p.snForm].name,x,y+33,12,'#d9b5ff');
    if(p.snGhostUntil>s.t||p.snFlightUntil>s.t||p.snAbsorbUntil>s.t&&p.snAbsorbHits||p.snAbsorbBubbleUntil>s.t||p.snRepelUntil>s.t)targetRing(p,1.2,'#a9f0ff');
    if(p.flash)label('✦',x,y+22,29,'#ffea49')
@@ -204,6 +209,7 @@ function drawHUD(s,me,u,team,overview){
  else if(s.mode===18)title+=' • PROTEJA SEU COFRE'
  else if(A.sportsMode?.(s.mode))title+=' • '+(s.sports?.overtime?'PRORROGAÇÃO':'META '+mode.goal);
  else if(s.mode===19&&s.reactor)title+=' • '+(s.reactor.sudden?'MORTE SÚBITA':'ESCOLTA')
+ else if(s.mode===2&&s.footballPhase==='golden')title+=' • GOL ÚNICO';
  else if(s.mode!==2&&!A.survival(s.mode))title+='  •  META '+(s.meta||mode.goal)
  let msg=s.t<4&&!s.practice?(s.story!=null?'Fase '+(s.story+1)+' • '+A.story[s.story][0]:mode.info):''
  if(Math.max(...s.hold)>0)msg=(s.hold[me.team]?'Aliados':'Rivais')+' fecham o circuito em '+(2-Math.max(...s.hold)).toFixed(1)+' s'
@@ -216,7 +222,7 @@ function drawHUD(s,me,u,team,overview){
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
  if(me.hero===A.tolId&&!me.dead){const n=s.storms.filter(q=>q.tolGlue&&q.owner===me.id&&q.shvCloneId==null).length;msg='TOL • '+n+' poça'+(n===1?'':'s')+' de cola';}
- if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}
+ if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?.hero===A.fantomId?'COLETOR • Essência de Fantom • Atravesse paredes; pressione atacar em contato para possuir':me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}
  if(me.hero===A.shvId&&!me.dead){const n=s.clones.filter(q=>q.shvClone&&q.owner===me.id&&q.hp>0&&q.life>0).length;msg=me.shvLast?'SHV • Cópia de '+A.heroes[me.shvLast.hero].name+' • '+n+'/2 cópias vivas':'SHV • Acerte um Xunk para preparar o Espelho de Frequência';}
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'
@@ -234,6 +240,10 @@ function drawHUD(s,me,u,team,overview){
  }
  if(me.stun)msg='Preso na bolha • '+me.stun.toFixed(1)+' s'
  if(me.bag)msg='Engolido • '+me.bag.toFixed(1)+' s'
+ if(me.hero===A.fantomId&&!me.dead)msg='FANTOM • Rajada a distância • Ataque em contato para possuir';
+ if(me.fantomPossession)msg='POSSESSÃO • '+A.heroes[me.hero].name+' • '+Math.max(0,Math.ceil(30-(s.t-me.fantomPossession.started)))+'s • Hits '+(me.fantomPossession.hits||0)+'/2 • Saída: −15% PV';
+ if(me.fantomHostBy!=null)msg='POSSUÍDO POR FANTOM • Aguarde a expulsão';
+ if(Number.isFinite(me.fantomWallSince)&&!me.dead)msg='⚠ SUFOCAMENTO • SAIA DA PAREDE: '+Math.max(0,4-(s.t-me.fantomWallSince)).toFixed(1).replace('.',',')+' s';
  if(A.sportsMode?.(s.mode)&&s.sports){
    const sp=s.sports,owner=s.players[s.ball.owner],pass=settings.keys.pass
    if(sp.pointUntil>s.t)msg=sp.pointText
@@ -272,14 +282,14 @@ function drawHUD(s,me,u,team,overview){
    // Movement and aim instructions remain in the tutorial/settings; keep the arena clear.
  }
  if(s.goalPause>0){
-   const time=3.6-s.goalPause,celebrate=s.goalPause>2.45,ready=s.goalPause<=.8,col=s.lastGoal===0?'#39cfff':'#ff526b';
+   const overtime=!!s.goalOvertime,time=3.6-s.goalPause,celebrate=s.goalPause>2.45,ready=s.goalPause<=.8,col=overtime?'#ffc857':s.lastGoal===0?'#39cfff':'#ff526b';
    const fade=Math.min(1,time/.18,s.goalPause/.18),wide=Math.min(w*.85,490),y=H*.27;
    c.save();c.globalAlpha=fade;c.translate(w/2,y);const pop=celebrate?1+.12*Math.sin(Math.min(1,time/.45)*Math.PI):1;c.scale(pop,pop);
    const g=c.createLinearGradient(-wide/2,0,wide/2,0);g.addColorStop(0,'#171918');g.addColorStop(.5,'#4b3d2b');g.addColorStop(1,'#131b21');
    rect(-wide/2,-57,wide,114,g);rect(-wide/2,-57,wide,5,col);rect(-wide/2,52,wide*Math.max(0,s.goalPause/3.6),5,col);
-   label(celebrate?'GOOOOL!':ready?'VAMOS JOGAR!':'VOLTANDO AO CAMPO',0,-21,celebrate?Math.min(48,wide/8):Math.min(27,wide/12),celebrate?'#ffe36b':'#ffffff');
+   label(celebrate?(overtime?'PRORROGAÇÃO':'GOOOOL!'):ready?(overtime?'GOL ÚNICO!':'VAMOS JOGAR!'):'VOLTANDO AO CAMPO',0,-21,celebrate?Math.min(overtime?36:48,wide/(overtime?13:8)):Math.min(27,wide/12),celebrate?'#ffe36b':'#ffffff');
    const name59=cleanName(s.players[s.goalScorer]?.name||'')
-   const line59=(name59?'Gol de '+name59+'    •    ':'')+s.score[0]+' × '+s.score[1]
+   const line59=(overtime?'DE GOL ÚNICO • 1 MINUTO  •  ':name59?'Gol de '+name59+'    •    ':'')+s.score[0]+' × '+s.score[1]
    label(line59,0,22,Math.min(25,wide*1.4/line59.length),'#ffffff');
    if(celebrate){for(let i=0;i<32;i++){const a=i*2.399,dist=45+time*150;c.fillStyle=i%2?col:'#ffe36b';c.save();c.translate(Math.cos(a)*dist,Math.sin(a)*dist*.48);c.rotate(a+time*4);c.fillRect(-3,-3,6,10);c.restore();}}
    c.restore();

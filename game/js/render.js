@@ -33,6 +33,7 @@ function pencil(parent){
  return pen
 }
 function baseModel(parent,id,skin){
+ if(id===A.fantomId)return fantomRig705(parent,skin,false);
  const a=group(parent),body=group(a),head=group(body,0,1.34,0),h=A.heroes[id]
  if(id===A.irisId)return irisRig611(a,body,head,skin);
  if(id===A.collectorId)return A.collectorRig(a,body,head,skin);
@@ -344,7 +345,7 @@ function arena(s){
    const obj=model(scene,p.hero,p.skin,true,p.evolved)
    if(s.mode===17&&p.boss){const b=obj.body;shape(b,'box','#30394b',0,.95,0,1.55,1.15,.95);shape(b,'box','#ff3929',0,1,.52,.68,.34,.12,true);for(const side of [-1,1]){shape(b,'box','#69768b',side*.96,1.1,0,.58,.9,.7);shape(b,'cyl','#252a36',side*.96,.85,.52,.42,.7,.42).rotation.x=Math.PI/2;shape(b,'box','#ff6b23',side*.75,1.65,0,.38,.22,.55,true)}shape(obj.head,'box','#272e3a',0,.15,.1,1.05,.65,.72);shape(obj.head,'box','#ff2929',0,.15,.49,.8,.13,.08,true)}
    const shadow=ring(scene,.78,'#0c1838',.37,.78),circle=ring(scene,.82,'white'),shield=ring(scene,1,'#fff',.82)
-   actors[p.id]={...obj,shadow,circle,shield,ultraTop:ultraHeadTop686(obj)}
+   actors[p.id]={...obj,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved}
  }
  resize()
 }
@@ -409,7 +410,12 @@ function render(s,me,u,overview=false,replay=false){
  }for(const q of s.cubes||[])if(overview||inView(q)){const o=object("rvmCube"+q.id,"gem","#aaff44",q.x,.6+.18*Math.sin(t*5),q.z,.65);o.rotation.y=t*2;}
  if(s.mode===17&&s.robotWarning){const q=s.robotWarning;const r=object("robotWarning","cyl","#ff4929",q.x,.045,q.z,9,true);r.scale.y=.008;}
  for(const p of s.players){
-   const o=actors[p.id],scale=p.boss?(s.mode===17?2.65:1.82):.98
+   let o=actors[p.id];
+   if(o.renderHero705!=null&&(o.renderHero705!==p.hero||o.renderSkin705!==p.skin||o.renderEvolved705!==p.evolved)){
+     const {shadow,circle,shield}=o;scene.remove(o.a);disposeTransientRenderObject(o.a);
+     const rig=model(scene,p.hero,p.skin,true,p.evolved);o=actors[p.id]={...rig,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved};
+   }
+   const scale=p.boss?(s.mode===17?2.65:1.82):.98
    o.a.visible=o.shadow.visible=o.circle.visible=(overview||!large||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
    o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
    // Hidden/dead actors need no animation, material updates or skill VFX.
@@ -420,6 +426,9 @@ function render(s,me,u,overview=false,replay=false){
    o.circle.material.color.set(palette610[accent610]?.hex||team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
+   if(p.fantomPossession&&o.a.visible){
+     const key='fantomPossessed'+p.id,col=A.fantomColor(p);for(let j=0;j<3;j++){const angle=t*2+j*2.094;object(key+j,'gem',col,p.x+.61*Math.cos(angle),2.73+.14*Math.sin(t*4+j),p.z+.61*Math.sin(angle),.19,true).rotation.y=t;}
+   }
    if(p.hero===A.collectorId&&p.collectorEssence&&o.a.visible){
      const col=A.heroes[p.collectorEssence.hero]?.color||'#adff9a',key='collectorAura'+p.id;
      const orb=object(key,'gem',col,p.x,3.0+.12*Math.sin(t*4),p.z,.42,true);orb.rotation.y=t*2;
@@ -439,7 +448,7 @@ function render(s,me,u,overview=false,replay=false){
    if(o.snMorphId!==morph){
      if(o.snMorph){o.snMorph.a.traverse(m=>{m.skeleton?.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose();}m.userData.ghostMaterial?.dispose();m.userData.damageMaterial?.dispose();});o.a.remove(o.snMorph.a);o.snMorph=null;}
      o.snMorphId=morph;
-     if(morph!==null){o.snMorph=model(o.a,morph,0);o.snMorph.ultraTop=ultraHeadTop686(o.snMorph);}
+     if(morph!==null){o.snMorph=model(o.a,morph,0);}
      o.body.visible=morph===null;for(const leg of o.legs)leg.visible=morph===null;
      o.ghost=null;
    }
@@ -556,8 +565,8 @@ function render(s,me,u,overview=false,replay=false){
        object('slash'+p.id+'a'+i,'gem',f.color,p.x+Math.cos(angle)*r,.91,p.z+Math.sin(angle)*r,.38,true)
      }
    }
-   if(p.poison||p.burn||p.guard||p.slow){
-     const c=p.poison?'#d45aff':p.burn?(p.snBlackFire?'#6c32bb':'#ff6815'):p.guard?'#ffd277':'#2be9ff'
+   if(p.poison||p.burn||p.guard||p.slow||p.joneRegen>0){
+     const c=p.poison?'#d45aff':p.burn?(p.snBlackFire?'#6c32bb':'#ff6815'):p.guard?'#ffd277':p.joneRegen>0?'#53ffad':'#2be9ff'
      for(let i=0;i<6;i++){
        const q=object('aura'+p.id+'-'+i+c,'gem',c,p.x+.78*Math.cos(t*4+i),.3+((t+i*.27)%1)*1.9,p.z+.78*Math.sin(t*4+i),.21,true)
        q.rotation.y=t
@@ -571,7 +580,7 @@ function render(s,me,u,overview=false,replay=false){
      }
    }
    animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
-   o.trio702?.(t,p);o.animate701?.(t)
+   o.trio702?.(t,p);o.animate701?.(t);if(o.puppet705)animateFantom705(o,t,p)
    if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
@@ -588,13 +597,7 @@ function render(s,me,u,overview=false,replay=false){
      o.jaws.upper.rotation.x=-.82*open;o.jaws.lower.rotation.x=.94*open;
    }
    if(!overview&&p.cast54&&inView(p))signature88.fight(o,p,s,scene,seen,objects,settings.quality==='Baixa')
-   // Only visible, active characters receive the compact local indicator.
-   // A separate scene child avoids damage-flash/ghost material changes on the orb.
-   if(p.ultra>0&&o.a.visible){
-     const key='ultraHalo686:'+p.id;seen.add(key);
-     const fx=objects[key]??=createUltraHalo686(scene);
-     poseUltraHalo686(fx,o,t,settings.quality==='Baixa');
-   }
+
  }
  // Draw the swallowed rival travelling into the mouth, using its actual model.
  for(const p of s.players){
@@ -791,6 +794,9 @@ function render(s,me,u,overview=false,replay=false){
     return
    }
    if(b.iris611!=null){const k='iris611:'+b.id,glow=shotPiece(k,'orb',b.color,b.x,.84,b.z,b.power?.52:.34,true);glow.scale.z*=3.4;glow.rotation.y=Math.atan2(b.vx,b.vz);for(let i=1;i<=5;i++)shotPiece(k+':'+i,'orb',i===1?'#fff9ca':b.color,b.x-b.vx*.014*i,.84,b.z-b.vz*.014*i,.235-i*.031,true);return}
+   if(b.fantomBolt){const k='fantomBolt'+b.id,c=b.color||'#b9e7ff',core=shotPiece(k,'orb',c,b.x,.88,b.z,.55,true);core.scale.z*=1.7;core.rotation.y=Math.atan2(b.vx,b.vz);
+     shotPiece(k+'eye','gem','#fff4ff',b.x,.88,b.z,.26,true).rotation.y=t*9;
+     for(let i=1;i<=4;i++)shotPiece(k+'tail'+i,'orb',i%2?c:'#d6b7ff',b.x-b.vx*.024*i,.83+Math.sin(t*13+i)*.06,b.z-b.vz*.024*i,.27/i,true);return;}
    if(b.collectorBolt){const k='collectorBolt'+b.id,core=shotPiece(k,'gem',b.color,b.x,.85,b.z,.70,true);core.rotation.y=t*8;
      for(let i=1;i<=4;i++)shotPiece(k+i,'orb',i%2?b.color:'#fff1ba',b.x-b.vx*.025*i,.83,b.z-b.vz*.025*i,.29/i,true);return;}
    if(b.felixComet){
@@ -935,7 +941,6 @@ function render(s,me,u,overview=false,replay=false){
  if(renderer){
    const fps=!overview&&!replay&&!aerial671
    meadow66.frame(scene,s,me,fps)
-   supply67.world(scene,s,me,fps)
    scene.fog=fps?scene.userData.fog66:null
    if(fps){
      arenaSkyFPS(scene,chase3.lens)
@@ -1643,52 +1648,6 @@ function valdeteRig686(a,body,head,skin=0){
   B(gun,cream,0,.22,.16,.58,.50,.075);J(gun,deep,0,.22,.21,.30,.33,.06)
  }
  return {a,body,head,legs,arms,gun,classicRemodel:'valdete'}
-}
-
-// Sobrecarga: compact floating violet-white orb and five orbiting sparks.
-// All geometries/materials are shared, the effect is independent of model scale
-// and is transiently removed by render's normal objects/seen lifecycle.
-function ultraHeadTop686(obj){
- const h=obj.head;
- if(!h)return 2.7;
- h.updateWorldMatrix(true,true);
- const box=new T.Box3().setFromObject(h);
- const inv=new T.Matrix4().copy(obj.a.matrixWorld).invert(),top=box.clone().applyMatrix4(inv).max.y;
- return Number.isFinite(top)?Math.max(1.8,Math.min(5,top)):2.7;
-}
-function createUltraHalo686(parent){
- const fx=group(parent);fx.name='Sobrecarga orb';
- fx.userData.core=shape(fx,'orb','#ffe7ff',0,0,0,.31,.31,.31,true);
- const shell=shape(fx,'orb','#e451ff',0,0,0,.46,.46,.46,true);
- shell.material=materials.ultraGlow686??=new T.MeshBasicMaterial({color:'#e451ff',transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending});
- fx.userData.shell=shell;
- const halo=shape(fx,'orb','#fe9aff',0,0,0,1,1,1,true);
- halo.geometry=geometries.ultraTorus686??=new T.TorusGeometry(.30,.016,6,28);
- halo.rotation.x=Math.PI/2;
- fx.userData.halo=halo;
- fx.userData.sparks=Array.from({length:5},(_,i)=>shape(fx,i%2?'orb':'gem',i%2?'#ffe7ff':'#e977ff',0,0,0,.10,.10,.10,true));
- return fx;
-}
-function poseUltraHalo686(fx,o,t,low=false){
- const rig=o.snMorph||o,top=rig.ultraTop??o.ultraTop??2.7;
- const h=rig.head;
- // Height uses the model's cached unscaled head bound; no per-frame Box3.
- // The orb remains the same size for all Xunks, including large transformations.
- const center=h?h.getWorldPosition(fx.userData.headWorld??=new T.Vector3()):o.a.position;
- const up=Math.max(.25,(top-(h?.position.y||1.3)) * o.a.scale.y);
- fx.position.set(center.x,center.y+up+.31+.05*Math.sin(t*4.8),center.z);
- const pulse=1+.12*Math.sin(t*7);
- fx.userData.core.scale.setScalar(.31*pulse);
- fx.userData.shell.scale.setScalar(.46*pulse);
- fx.userData.halo.scale.setScalar(1+.05*Math.sin(t*7));
- fx.userData.halo.rotation.z=t*1.7;
- for(const [i,s] of fx.userData.sparks.entries()){
-   const q=t*3.1+i*Math.PI*2/5;
-   s.visible=!low||i<3;
-   s.position.set(Math.cos(q)*.42,Math.sin(q*2+i)*.09,Math.sin(q)*.42);
-   s.scale.setScalar(.085+.032*(1+Math.sin(t*6+i))/2);
-   s.rotation.y=q;
- }
 }
 
 // Abre Alas: a golden zipper runs across the actual gap. Split rows of

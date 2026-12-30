@@ -46,7 +46,7 @@ function volleyReassign(s,team){const b=s.ball,sp=s.sports;Object.assign(b,{owne
 A.sportServe=(s,team,reassign=false)=>{const b=s.ball,sp=s.sports,server=s.players.filter(p=>p.team===team&&isAlive(p)).sort((a,b)=>a.id-b.id)[0];if(!server){volleyReassign(s,team);return false;}
  const side=team?1:-1;if(!reassign){server.x=side*17;server.z=0;}delete sp.servePending;Object.assign(b,{owner:server.id,x:server.x,z:server.z,y:1.6,vx:0,vz:0,vy:0,lock:0,sender:-1,kind:'serve'});sp.serveTeam=team;sp.serveUntil=s.t+4;sp.lastTeam=-1;sp.touches=0;sp.heldAt=s.t;sp.shot=false;return true;
 };
-A.volleyReach=(s,p)=>s.mode===VOLLEY&&!p.tolFall&&s.sports.servePending==null&&s.sports.pointUntil<=s.t&&s.ball.owner<0&&s.ball.lock<=0&&A.dist(p,s.ball)<(p.bot?1.85:2.1)&&s.ball.y<(p.bot?3.9:4.25)&&s.ball.y>.12;
+A.volleyReach=(s,p)=>s.mode===VOLLEY&&!p.tolFall&&s.sports.servePending==null&&s.sports.pointUntil<=s.t&&s.ball.owner<0&&s.ball.lock<=0&&A.dist(p,s.ball)<2.1&&s.ball.y<4.25&&s.ball.y>.12;
 function point(s,team,n=1){const sp=s.sports;s.score[team]+=n;const finisher=s.players[s.ball.sender];sp.scorer=finisher&&finisher.team===team?finisher.id:-1;if(sp.scorer>=0)A.credit611(finisher,n);
  sp.pointText=(team?'VERMELHO':'AZUL')+' +'+n+(sp.scorer>=0?' • '+(finisher.name||A.heroes[finisher.hero].name):'');sp.pointUntil=s.t+1.5;sp.shot=false;A.fx(s,s.ball,'#ffe69a',3);Object.assign(s.ball,{owner:-1,vx:0,vz:0,vy:0,y:.48});if(s.mode===VOLLEY)sp.nextServe=team;else Object.assign(s.ball,{x:team===0?11:-11,z:0,lock:.2,sender:-1,kind:'reset',noPickup:-1,noPickupUntil:0});
  if(s.mode===BASKET&&(s.score[team]>=21||sp.overtime))s.winner=team;
@@ -125,7 +125,7 @@ A.objectiveRole=(s,p)=>{
  if(role<0)return null;
  const rank=(q)=>team.slice().sort((a,b)=>A.dist(a,q)-A.dist(b,q)||a.id-b.id);
  const coord=(x,z)=>({x:clamp(x,-s.W+1,s.W-1),z:clamp(z,-s.H+1,s.H-1)});
- const foes=s.players.filter(q=>q.team!==p.team&&isAlive(q));
+ const foes=s.players.filter(q=>q.team!==p.team&&isAlive(q)&&A.canSee(p,q));
  const assignment=(points)=>{const used=new Set();for(const v of team){const sorted=points.slice().sort((a,b)=>A.dist(v,a)-A.dist(v,b));const best=sorted.find(q=>!used.has(q))||sorted[0];used.add(best);if(v===p)return best}return null};
  if(s.mode===0&&s.target){if(p.carrying)return s.target;const carrier=team.find(v=>v.carrying);if(carrier&&role===team.length-1)return coord(carrier.x+side*2,carrier.z+3);return s.bases[p.team];}
  if(s.mode===2){const b=s.ball,owner=s.players[b.owner];if(owner===p)return null;const order=rank(b),r=order.indexOf(p);if(owner?.team===p.team)return coord(owner.x+side*(r===0?4:6),owner.z+(r===0?-5:5));if(r===0)return b;return coord(b.x-side*(r===1?6:10),b.z+(r===1?-4:4));}
@@ -144,7 +144,7 @@ A.objectiveRole=(s,p)=>{
  return null;
 };
 A.objectiveBot=(s,p,base)=>{
- if(!base||base.dodge||p.retreat||p.flight||p.boss||p.horde||p.bench)return base;
+ if(s.mode===2||!base||base.dodge||p.retreat||p.flight||p.boss||p.horde||p.bench)return base;
  const goal=A.objectiveRole(s,p);if(!goal||!Number.isFinite(goal.x)||!Number.isFinite(goal.z))return base;
  const distance=A.dist(p,goal);if(distance<1.4)return base;
  const step=A.route(s,p,goal),dx=step.x-p.x,dz=step.z-p.z,len=Math.hypot(dx,dz)||1;
@@ -157,7 +157,7 @@ A.think=(s,p)=>{
  const b=s.ball,sp=s.sports,side=p.team?1:-1,h=hoop(s,p.team);
  let x=b.x,z=b.z,fire=false,pass=false,jump=false,a=Math.atan2(h.z-p.z,h.x-p.x),distance=18,base=null;
  if(s.mode===BASKET){
-  base=oldThink(s,p);const ally=s.players.filter(q=>q.team===p.team&&q.id!==p.id&&isAlive(q)),foes=s.players.filter(q=>q.team!==p.team&&isAlive(q)),owner=s.players[b.owner],pressure=q=>Math.min(30,...foes.map(v=>A.dist(v,q)));
+  base=oldThink(s,p);const ally=s.players.filter(q=>q.team===p.team&&q.id!==p.id&&isAlive(q)),foes=s.players.filter(q=>q.team!==p.team&&isAlive(q)&&A.canSee(p,q)),owner=s.players[b.owner],pressure=q=>Math.min(30,...foes.map(v=>A.dist(v,q)));
   const rank=ally.concat(p).sort((a,b)=>A.dist(a,s.ball)-A.dist(b,s.ball)||a.id-b.id),role=rank.indexOf(p);
   if(owner===p){
    x=h.x+side*9;z=clamp(((p.id>>1)-1)*4,-8,8);

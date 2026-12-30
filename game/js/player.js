@@ -1,5 +1,7 @@
 'use strict'
 A.spawn=(s,p)=>{
+ if(p.fantomPossession&&s.players?.[p.id]===p)A.fantomRelease?.(s,p);
+ p.fantomPhase=p.fantomPossession=p.fantomHostBy=null;p.fantomGraceUntil=0;p.fantomWallSince=null;
  p.doses702=p.doseUntil702=0;p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}
  p.remoteTarget=null;p.charging=false;p.snCycle=0;p.snLast=null;p.snBlackFire=false;Object.assign(p,{snForm:null,snFormUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snStored:[],snAbsorbHits:0,snAbsorbUntil:0,snAbsorbReady:false,snGhostUntil:0,snFlightUntil:0,snJimmyUntil:0,snSticky:[],snTrapUntil:0,snLavaEscapeUntil:0,snAttackLock:0,snNoDodgeUntil:0,snBlindUntil:0,snLastDmg:0,snGroghReady:false});
  let x=p.team?12.4:-12.4,z=[0,-5.8,5.8][p.id>>1]||0
@@ -15,7 +17,7 @@ A.spawn=(s,p)=>{
    x*=s.mode===2?1.72:1.36*A.scaleX;z*=1.34*A.scaleZ
  }
  if(s.practice){x=p.id?3.5:-3.5;z=0}
- Object.assign(p,{x,z,brain:null,memory:[],retreat:false,retreatGoal:null,retreatUntil:0,dodgeUntil:0,ultra:0,stun:0,bag:0,rush:0,haste:0,padCD:0,trapCD:0,portalCD:0,hidden:false,inBush:false,bushEntered:null,bushWitnesses:[],revealUntil:0,jeyBoost:0,jeyMonsterUntil:0,flight:0,eggs:0,carrying:false,passBlock:false,trigger:false,queued:null,angle:x>0?Math.PI:0,hp:p.max,fix:p.hero===26?1:3,reload:0,shotIndex:0,armor67:0,armorUntil:0,frenzyUntil:0,pickup67:null,form:p.form||0,slow:0,poison:0,burn:0,guard:0,vx:0,vz:0,casting:0,dead:0,shield:0,spawnShield:s.practice?0:2,cd:0,rest:0,flash:0,walk:false})
+ Object.assign(p,{x,z,brain:null,memory:[],retreat:false,retreatGoal:null,retreatUntil:0,dodgeUntil:0,ultra:0,charge:0,stun:0,bag:0,rush:0,haste:0,padCD:0,trapCD:0,portalCD:0,hidden:false,inBush:false,bushEntered:null,bushWitnesses:[],revealUntil:0,jeyBoost:0,jeyMonsterUntil:0,flight:0,eggs:0,carrying:false,passBlock:false,trigger:false,queued:null,angle:x>0?Math.PI:0,hp:p.max,fix:p.hero===26?1:3,reload:0,shotIndex:0,armor67:0,armorUntil:0,frenzyUntil:0,pickup67:null,form:p.form||0,slow:0,poison:0,joneRegen:0,joneRegenDps:0,joneHealerId:null,burn:0,guard:0,vx:0,vz:0,casting:0,dead:0,shield:0,spawnShield:s.practice?0:2,cd:0,rest:0,flash:0,walk:false})
  if(A.large(s.mode)&&!s.practice){
    const spot=A.ruinSpawns[A.powerMode(s.mode)?Math.floor(p.team*30/(s.mode===1?10:5)+(s.mode===1?0:Math.floor(p.id/5)))%30:(p.id+s.rotation)%30]
    p.x=spot.x;p.z=spot.z;p.angle=Math.atan2(-p.z,-p.x)
@@ -24,8 +26,8 @@ A.spawn=(s,p)=>{
  A.land(s,p)
 }
 // Each team's selected Xunks are unique; opposing teams need not differ.
-A.teamHeroTaken=(mode,rows,slot,hero)=>rows.some((q,i)=>q&&Number.isInteger(q.hero)&&q.hero===hero&&(q.id??i)!==slot&&(q.id??i)<A.capacity(mode)&&A.team(mode,q.id??i)===A.team(mode,slot));
-A.teamHeroConflicts=(mode,rows)=>rows.filter((q,i)=>q&&(q.id??i)<A.capacity(mode)&&A.teamHeroTaken(mode,rows,q.id??i,q.hero));
+A.teamHeroTaken=(mode,rows,slot,hero)=>rows.some((q,i)=>q&&Number.isInteger(q.hero)&&(q.fantomPossession?.base.hero??q.hero)===hero&&(q.id??i)!==slot&&(q.id??i)<A.capacity(mode)&&A.team(mode,q.id??i)===A.team(mode,slot));
+A.teamHeroConflicts=(mode,rows)=>rows.filter((q,i)=>q&&(q.id??i)<A.capacity(mode)&&A.teamHeroTaken(mode,rows,q.id??i,q.fantomPossession?.base.hero??q.hero));
 A.teamBotPool=(bans=[])=>A.heroes.map(h=>h.id).filter(id=>A.botHero(id)&&!bans.includes(id));
 A.teamFallback=(mode,rows,slot,bans=[])=>{
  const legal=A.teamBotPool(bans).filter(id=>!A.teamHeroTaken(mode,rows,slot,id));
@@ -82,7 +84,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
    }
    let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
-   Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:practice?100:0,damage:0,healing:0})
+   Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)
  }
  if(!practice)A.previousBotHeroes=current
@@ -90,11 +92,12 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
  A.initLoot67(s)
  return s
 }
+A.fantomCanPhase=p=>p.hero===A.fantomId||p.hero===A.collectorId&&p.collectorEssence?.hero===A.fantomId&&!p.fantomPossession;
 A.move=(s,p,dx,dz,r=.48)=>{
  if(p.vault||p.box||p.pulsoFarol)return;
  let x=A.clamp(p.x+dx,-s.W+r,s.W-r),z=A.clamp(p.z+dz,-s.H+r,s.H-r)
- if(p.flight||!A.solid(s,x,p.z,r))p.x=x
- if(p.flight||!A.solid(s,p.x,z,r))p.z=z
+ if(A.fantomCanPhase(p)||p.flight||!A.solid(s,x,p.z,r))p.x=x
+ if(A.fantomCanPhase(p)||p.flight||!A.solid(s,p.x,z,r))p.z=z
 }
 A.prepareMode=s=>{
  const point=(x,z)=>{
@@ -154,6 +157,7 @@ A.droneHit=(s,p)=>{
 }
 
 A.land=(s,p)=>{
+ if(A.fantomCanPhase(p))return;
  if(!A.solid(s,p.x,p.z,.48))return
  for(let d=.16;d<12;d+=.16)for(let i=0;i<32;i++){
    const x=p.x+d*Math.cos(i*Math.PI/16),z=p.z+d*Math.sin(i*Math.PI/16)

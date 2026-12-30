@@ -46,8 +46,8 @@ A.award=(p,s,v)=>{
 }
 A.configure=(s,r={})=>{
  s.ranked=!!r.ranked;s.rapid=!s.ranked&&!!r.rapid;s.noSuper=!s.ranked&&!!r.noSuper
- s.power=!s.ranked&&!!r.power
- if(s.power)for(const v of s.players)v.charge=100
+ s.power=false
+ for(const v of s.players){v.charge=0;v.ultra=0}
  if(s.ranked)for(const p of s.players){
    if(p.boss||p.horde)continue
    p.level=11;p.hp=p.max=Math.round(A.heroes[p.hero].hp*1.35)
@@ -98,13 +98,10 @@ A.actionPower=(s,p,u)=>{
    p.gear=16;p.gearReady65=s.t+8
    A.useGear56(s,p)
  }
- if(u.ultra&&p.charge>=100&&!p.ultra){
-   p.charge=0;p.ultra=7;p.fix=3;p.cd=0
-   A.fx(s,p,'#ff58db',3)
- }
+
 }
 A.tickExtra=(s,p,dt)=>{
- if(!p.ultra)p.charge=Math.min(100,p.charge+dt*2.6)
+ p.charge=p.ultra=0
  if((p.hero===12||p.stolen===12)&&(!p.memory.length||s.t>=p.remember)){
    p.remember=s.t+.099
    p.memory.push({x:p.x,z:p.z,hp:p.hp,fix:p.fix,t:s.t})
@@ -226,7 +223,7 @@ A.gear56=[
  ['Sétimo selo','Desacelera rivais em 7 m por 1,7 s.',a=>a.foes(7,v=>a.slow(v,1.7))],
  ['Controle','Revela o rival mais próximo em 12 m e causa 480 de dano.',a=>a.near(12,v=>{v.revealUntil=a.s.t+4;a.hit(v,480)})],
  ['Caos','Abaixo de 50% da vida cura 1200 PV. Acima, acelera os tiros por 3 s.',a=>a.p.hp<a.p.max/2?a.heal(a.p,1200):a.boostShot(2)],
- ['Recarga','Alimenta o circuito com 22% de Sobrecarga.',a=>a.power(22)],
+ ['Recarga','Prepara o próximo ataque.',()=>{}],
  ['Ressaca','Recua 2 m e empurra inimigos em 4 m antes de sair.',a=>{a.foes(4,v=>a.push(v,2));a.dash(-2)}],
  ['Satélite','Causa 400 de dano e lentidão por 1 s em 4,5 m.',a=>a.foes(4.5,v=>{a.slow(v,1);a.hit(v,400)})],
  ['Corte duplo','Duas lâminas atingem o rival mais próximo em 5 m por 410 cada.',a=>a.near(5,v=>{a.hit(v,410);a.hit(v,410)})],
@@ -239,7 +236,7 @@ A.gear56=[
  ['Rugido','Desacelera rivais em 5 m por 2 s e acelera por 1,5 s.',a=>{a.foes(5,v=>a.slow(v,2));a.speed(1.5)}],
  ['Corrosão','Aplica 300 de dano e bloqueia cura por 1,5 s em 4 m.',a=>a.foes(4,v=>{v.poison=1.5;v.poisoner=a.p.id;a.hit(v,300)})],
  ['Rebote','Empurra inimigos em 4 m e limpa efeitos dos aliados próximos.',a=>{a.foes(4,v=>a.push(v,2));a.team(4,a.clean)}],
- ['Bateria','Acelera os tiros por 1,5 s e dá 12% de Sobrecarga.',a=>{a.boostShot(1);a.power(12)}],
+ ['Bateria','Acelera os tiros por 1,5 s.',a=>a.boostShot(1)],
  ['Geada','Congela o rival mais próximo em 6 m por 0,7 s.',a=>a.near(6,v=>a.stun(v,.7))],
  ['Cortina','Recua 3 m e desacelera o perseguidor em 5 m por 1,8 s.',a=>{a.near(5,v=>a.slow(v,1.8));a.dash(-3)}],
  ['Lua nova','Limpa efeitos negativos e cura 880 PV.',a=>{a.clean(a.p);a.heal(a.p,880)}],
@@ -253,7 +250,7 @@ A.gear56=[
  ['Marreta','Atordoa em 2,8 m por 0,4 s e causa 490 de dano.',a=>a.foes(2.8,v=>{a.stun(v,.4);a.hit(v,490)})],
  ['Sangria','Drena até 720 PV do inimigo mais próximo em 6 m.',a=>a.near(6,v=>a.drain(v,720))],
  ['Salto quântico','Avança 2,5 m e limpa efeitos dos aliados em 3 m na chegada.',a=>{a.dash(2.5);a.team(3,a.clean)}],
- ['Máscara','Acelera por 2,7 s e ganha 10% de Sobrecarga.',a=>{a.speed(2.7);a.power(10)}],
+ ['Máscara','Acelera por 2,7 s.',a=>a.speed(2.7)],
  ['Reflexo','Acelera os disparos por 3 s ao detectar um rival em até 8 m.',a=>a.near(8,v=>a.boostShot(2))],
  ['Direto','Avança 1,5 m e empurra o alvo mais próximo em 3 m com 650 de dano.',a=>{a.dash(1.5);a.near(3,v=>{a.push(v,2);a.hit(v,650)})}]
 ]
@@ -263,7 +260,7 @@ A.useGear56=(s,p)=>{
  const targets=r=>s.players.filter(v=>!v.bench&&A.superVulnerable(v,p)&&A.dist(p,v)<=r&&A.clear(s,p,v))
  const hit=(v,n)=>A.hit(s,v,p,n),heal=(v,n)=>A.heal(v,n,p)
  const act={p,s,buff,hit,heal,clean:v=>{v.poison=v.burn=v.slow=0},guard:t=>buff(p,'guard',t),shield:t=>buff(p,'shield',t),speed:t=>buff(p,'haste',t),slow:(v,t)=>buff(v,'slow',t),stun:(v,t)=>buff(v,'stun',t),
-   boostShot:n=>{p.cd=0;p.frenzyUntil=Math.max(p.frenzyUntil||0,s.t+n*1.5)},power:n=>p.charge=Math.min(100,p.charge+n),
+   boostShot:n=>{p.cd=0;p.frenzyUntil=Math.max(p.frenzyUntil||0,s.t+n*1.5)},
    dash:d=>A.push(s,p,p.angle+(d<0?Math.PI:0),Math.abs(d)),
    push:(v,d)=>{if(!v.boss)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x)+(d<0?Math.PI:0),d<0?Math.max(0,Math.min(-d,A.dist(p,v)-1)):d)},
    drain:(v,n)=>{const hp=v.hp;hit(v,n);heal(p,Math.min(n,Math.max(0,hp-v.hp)))},

@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-7.0.4','1')}catch{}
+ try{localStorage.setItem('aira-news-7.0.6','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 7.0.4','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Classes e Névoa</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 7.0.6','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
@@ -131,7 +131,7 @@ function roomDetails(s){
 
  const who=el('audience')?.value,recipient=el('audience')?.selectedOptions[0]?.dataset.pid
  const before=el('chatbox')?.value||'',focused=document.activeElement?.id==='chatbox'
- const rulesText=s.rules.teamPractice?'Treino em equipe • Sem recompensas':s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.power?'Sobrecarga cheia':''),(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
+ const rulesText=s.rules.teamPractice?'Treino em equipe • Sem recompensas':s.ecos?'Ecos do Núcleo • Etapa '+(s.ecos.stage+1):s.rules.ranked?'Ranqueada':[(s.rules.rapid?'Disparos acelerados':''),(s.rules.noSuper?'Sem Super':'')].filter(Boolean).join(' • ')||'Clássico'
  roomPanel610(s,mine,players,ready,rulesText)
  const dest=[...el('audience').options].find(o=>recipient?o.dataset.pid===recipient:o.value===who)
  if(dest)el('audience').value=dest.value

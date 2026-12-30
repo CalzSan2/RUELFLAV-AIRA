@@ -43,7 +43,8 @@ const signature88=(()=>{
  ['stars',5,'#c6beff','M16 3L20 12 29 13 22 20 24 29 16 24 8 29 10 20 3 13 12 12Z'],
  ['vortex',6,'#adff9a','M16 2L23 9 18 15 25 20 16 30 7 20 14 15 9 9Z M16 7V12 M5 16L11 18 M27 16L21 18'],
  ['wing',7,'#ffe478','M16 16Q6 0 2 6L4 16L12 20L6 26L12 28L16 19L20 28L26 26L20 20L28 16L30 6Q26 0 16 16Z'],
- ['pulse',6,'#70ffde','M2 14V18M6 9V23M10 6V26M10 16H22M22 6V26M26 9V23M30 14V18']
+ ['pulse',6,'#70ffde','M2 14V18M6 9V23M10 6V26M10 16H22M22 6V26M26 9V23M30 14V18'],
+ ['spectral',7,'#b9e7ff','M5 3H27M16 3V9M6 3L8 19M26 3L24 19M8 22Q8 11 16 11Q24 11 24 22L24 28 20 25 16 29 12 25 8 28Z M13 17V19 M19 17V19']
  ]
  const stampCache=new Map(),bands=new Map(),geos=new Map()
  function stamp(id){
@@ -138,6 +139,8 @@ const signature88=(()=>{
       x=q*r;z=id===25?v*3.91:sin(a+v*3.1)*r;y=.26+Math.abs(sin(5.8*v+j*.24))*1.55
       if(id===32)x=cos(a+v*3.1)*r
       break
+     case 'spectral':
+      x=cos(a+v*.42)*(.35+5.6*ease);z=sin(a+v*.42)*(.35+5.6*ease);y=.3+sin(PI*v)*(.8+.45*sin(4*a));break
      case 'beat':case 'disc':case 'clock':case 'vortex':
       side=a+(id===12?-1:1)*v*(id===28?10.5:7.1)
       x=cos(side)*r;z=sin(side)*r;y=.57+step*1.51+.38*sin(side*2);break

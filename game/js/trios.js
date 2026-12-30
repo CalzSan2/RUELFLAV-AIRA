@@ -14,11 +14,11 @@ A.trios=Object.freeze([
  {key:'mares',name:'Corrente das Marés',theme:'Água, bolhas e recifes',color:'#54c7f7',members:[14,25,32],next:[]},
  {key:'ventos',name:'Mensageiros do Vento',theme:'Pilotos, voo e ilhas suspensas',color:'#b7edff',members:[10,29],next:['Um viajante do céu ou piloto das ilhas']},
  {key:'brinquedos',name:'Encanto dos Brinquedos',theme:'Objetos animados e companheiros alegres',color:'#ffd197',members:[9,26],next:['Um brinquedo que ganhou vida']},
- {key:'essencias',name:'Relíquias das Essências',theme:'Artefatos, última luz e memórias preservadas',color:'#adff9a',members:[37,38],next:['Um viajante das memórias']},
+ {key:'essencias',name:'Relíquias das Essências',theme:'Artefatos, última luz e memórias preservadas',color:'#adff9a',members:[37,38,40],next:[]},
  {key:'musica',name:'Ritmo da Arena',theme:'Música, instrumentos e batidas',color:'#ee81bc',members:[28],next:['Um Xunk de cordas','Um Xunk de sopro ou teclado']}
 ].map(t=>Object.freeze({...t,members:Object.freeze(t.members),next:Object.freeze(t.next)})));
 A.trioOf=id=>A.trios.find(t=>t.members.includes(id))||null;
-A.trioLinks={6:'Parceiro de Zíper no ateliê; traça rotas e mapas.',27:'Parceira de Grol; une caminhos com agulha e linha.',20:'Irmão de Seven.',21:'Irmão de Six.',23:'Irmão de CD.',24:'Irmão de DC.',13:'Saiu da oficina de Bita.',1:'Mecânica da oficina de Órion, de onde Zapp saiu.',37:'Aliado de Íris na preservação das essências das ilhas.',38:'Aliada de Coletor na preservação das lembranças.',17:'Irmão de Jey e Protein.',18:'Irmão de Wey e Protein.',39:'Irmão de Jey e Wey.',15:'Irmão de SHV, do trio Frequência Invertida.',34:'Irmão de VHS, que pertence ao Trio Clássico.'};
+A.trioLinks={6:'Parceiro de Zíper no ateliê; traça rotas e mapas.',27:'Parceira de Grol; une caminhos com agulha e linha.',20:'Irmão de Seven.',21:'Irmão de Six.',23:'Irmão de CD.',24:'Irmão de DC.',13:'Saiu da oficina de Bita.',1:'Mecânica da oficina de Órion, de onde Zapp saiu.',37:'Aliado de Íris na preservação das essências das ilhas.',38:'Aliada de Coletor na preservação das lembranças.',40:'Um espírito acolhido por Coletor e Íris para preservar as almas perdidas.',17:'Irmão de Jey e Protein.',18:'Irmão de Wey e Protein.',39:'Irmão de Jey e Wey.',15:'Irmão de SHV, do trio Frequência Invertida.',34:'Irmão de VHS, que pertence ao Trio Clássico.'};
 A.trioSummary=()=>({groups:A.trios.length,complete:A.trios.filter(t=>t.members.filter(id=>A.heroes[id]).length===3).length,missing:A.trios.reduce((n,t)=>n+3-t.members.filter(id=>A.heroes[id]).length,0),members:A.trios.flatMap(t=>t.members).filter(id=>A.heroes[id]).length});
 function triosMenu(){
  const stats=A.trioSummary(),profileState=typeof profile==='undefined'?null:profile;

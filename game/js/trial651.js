@@ -40,7 +40,7 @@ function playTrial651(id,skin,arenaId,level,talent,showEvolution,reactive=false)
  if(talent===0||talent===1)loan.talent=talent
  const trial=A.create(3,A.maps[arenaId]&&arenaId!==12?arenaId:0,[loan],true);trial.reactive701=reactive;arenaLab6812.setupTraining(trial)
  if(party){if(!beginPrivateTrial651(party))return;trial.privateSoloTrial=true;}
- Object.assign(trial.players[0],{ult:0,energy:12,charge:100})
+ Object.assign(trial.players[0],{ult:0,energy:12,charge:0})
  startGame(trial,0)
  toast('Treino '+(loan.evolved?'evoluído':'normal')+(party?' • equipe mantida':'')+' • Esc para trocar de forma')
 }
@@ -71,7 +71,7 @@ function trialMenu651(me,arenaId=activeGame?.map??map){
   el('variant701').textContent=evolved?form[0]:'Forma clássica'
   el('specialty701').textContent=evolved?trait[0]:h.attack
   el('lesson701').textContent=evolved?trait[1]:A.basicInfo[id]
-  el('testPower651').textContent=keys.gear+' • '+A.gear56[id][0]+'　 '+keys.wake+' • '+A.wakes[id][0]+'　 '+keys.special+' • '+h.superName+'　 '+keys.ultra+' • Sobrecarga'
+  el('testPower651').textContent=keys.gear+' • '+A.gear56[id][0]+'　 '+keys.wake+' • '+A.wakes[id][0]+'　 '+keys.special+' • '+h.superName
   canvas.id='testModel651';el(canvas.id).replaceWith(canvas)
   turntable(canvas,id,+skin.value,null,evolved)
  }

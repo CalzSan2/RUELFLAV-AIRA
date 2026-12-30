@@ -126,10 +126,9 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  const gangeState=!me.gange?'BLOQUEADA':s.noSuper?'DESATIVADA':me.armed?'ARMADA':safe(me.energy)>=12?'PRONTA':safe(me.energy)+'/12'
  const powers=[
  {title:'SUPER',key:keyLabel('special'),value:s.noSuper?'DESATIVADO':ball?'COM A BOLA':ready?'PRONTO':(7-safe(me.ult))+'/7',fill:s.noSuper||ball?0:clamp((7-safe(me.ult))/7),color:gold,detail:A.heroes[me.stolen??me.hero]?.superName||'Super',segments:7},
- {title:'GANGE',key:keyLabel('wake'),value:gangeState,fill:!me.gange||s.noSuper?0:me.armed?1:clamp(safe(me.energy)/12),color:'#c18cff',detail:me.armed?'No próximo Super':'12 acertos',segments:12},
- {title:'SOBRECARGA',key:keyLabel('ultra'),value:me.ultra?secs(me.ultra):safe(me.charge)>=100?'PRONTA':Math.floor(safe(me.charge))+'%',fill:me.ultra?clamp(safe(me.ultra)/7):clamp(safe(me.charge)/100),color:'#ff9edf',detail:me.ultra?'Ativa':'Carga de energia',segments:0}
+ {title:'GANGE',key:keyLabel('wake'),value:gangeState,fill:!me.gange||s.noSuper?0:me.armed?1:clamp(safe(me.energy)/12),color:'#c18cff',detail:me.armed?'No próximo Super':'12 acertos',segments:12}
  ]
- const cw=rightW/3
+ const cw=rightW/powers.length
  for(let i=0;i<powers.length;i++){
    const q=powers[i],x=i*cw;
    if(i){c.fillStyle='#d3c4a24a';c.fillRect(x,-104,1,94)}

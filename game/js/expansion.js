@@ -152,7 +152,7 @@ A.initVaults=s=>{
 A.targets=(s,p)=>s.mode===18&&s.vaults?[...s.players,s.vaults[1-p.team]]:s.players;
 A.vaultHit=(s,q,p,damage,ticket)=>{
  if(s.winner!==null||!p||p.team===q.team||q.hp<=0||!Number.isFinite(damage)||damage<=0)return;
- const dealt=Math.min(q.hp,damage*(1+.035*(p.level-1))*(p.ultra?1.32:1));q.hp-=dealt;p.damage+=dealt;A.credit(s,p,ticket);A.credit611(p,dealt);s.score[p.team]=100000-q.hp;q.lastHit=s.t;A.fx(s,q,"#ffb34d",1.8);Object.assign(s.fx.at(-1),{damage:Math.round(dealt),target:q.id,source:p.id});
+ const dealt=Math.min(q.hp,damage*(1+.035*(p.level-1)));q.hp-=dealt;p.damage+=dealt;A.credit(s,p,ticket);A.credit611(p,dealt);s.score[p.team]=100000-q.hp;q.lastHit=s.t;A.fx(s,q,"#ffb34d",1.8);Object.assign(s.fx.at(-1),{damage:Math.round(dealt),target:q.id,source:p.id});
  if(q.hp<=0){q.dead=1;s.winner=p.team;A.fx(s,q,'#ffca43',5)}
 };
 A.vaultGoals=s=>{if(s.winner!==null)return;for(const q of s.vaults)if(q.hp<=0)s.winner=1-q.team;};

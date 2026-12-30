@@ -414,6 +414,32 @@ function polishCostume703(o,id,skin){
  return o
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
+ if(id===A.fantomId){
+  const original=fantomRig705(parent,skin,false);
+  // Same evolution art direction as every modern Xunk: sculpted ceremonial
+  // armor, violet eyes and animated halo, plus a puppet-specific controller.
+  if(evolved&&A.evoForms[id]){
+   const low=!!(matchStyle||parent.isGroup||(typeof scene!=='undefined'&&parent===scene));
+   const evo=ascensao702(original,id,skin,low),control=evo.puppet705.controller;
+   const crown=group(control,0,.09,0);
+   for(const side of [-1,1]){
+    const tip=group(crown,side*.77,.09,0);
+    shape(tip,'gem','#58348c',0,.06,0,.36,.4,.28);
+    shape(tip,'gem','#cc85ff',0,.19,0,.19,.36,.18,true);
+    shape(tip,'orb','#fff1ff',0,.12,.19,.11,.14,.07,true);
+   }
+   shape(crown,'gem','#e8cdff',0,.28,0,.38,.52,.35);
+   shape(crown,'gem','#8bffe8',0,.31,.15,.22,.36,.16,true);
+   const front=group(evo.body,0,.87,.5);
+   for(const side of [-1,1]){
+     const plate=shape(front,'gem','#58348c',side*.38,.12,0,.28,.64,.15);plate.rotation.z=-side*.2;
+     shape(front,'gem','#c794ff',side*.38,.14,.085,.14,.44,.08,true).rotation.z=-side*.2;
+   }
+   evo.fantomAscensao705=true;
+   return evo;
+  }
+  return original;
+ }
  const low=!!(matchStyle||parent===scene||parent.isGroup)
  if(id===0||id===3||id===6){const original=classicProtein704(parent,id,skin,matchStyle);return evolved&&A.evoForms[id]?ascensaoProtein704(original,id,skin,low):original}
  const o=id===A.proteinId?proteinRig702(parent,skin,low):A.trioLivre702.includes(id)?heroico702(parent,id,skin,low,evolved):classicModel701(parent,id,skin,matchStyle)
@@ -603,7 +629,7 @@ const matchPresentation={
   if(!reduced&&card.animate)card.animate([{transform:'translateY(20px) scale(.84)',opacity:0},{transform:'translateY(0) scale(1.025)',opacity:1,offset:.24},{transform:'scale(1)',opacity:1,offset:.8},{opacity:0,transform:'scale(1.04)'}],{duration:ms,easing:'ease-out',fill:'both'});
   this.timer=setTimeout(()=>{if(this.node!==node)return;node.remove();this.node=null;this.timer=null;done?.();},ms);
  },
- tick(s){if(A.overtimeTransition(this,s))this.show('PRORROGAÇÃO','GOL DECISIVO • MAIS 1 MINUTO',{duration:1750})}
+ tick(s){if(A.overtimeTransition(this,s)&&!s.goalOvertime)this.show('PRORROGAÇÃO','DE GOL ÚNICO • MAIS 1 MINUTO',{duration:1750})}
 };
 function finishScene(s,p,done){
  if(matchPresentation.finished.has(s))return;
@@ -1274,4 +1300,114 @@ function animateSortep3D(o,p,t){
  o.snLeft.rotation.y=id===27?.65*cast:0
  o.snTail.rotation.x=.04+Math.abs(stride)*.23+cast*.23+wave
  o.snTail.rotation.z=.085*stride+wave
+}
+
+// Fantom • hand-sculpted spectral ventriloquist dummy. Its marionette strings
+// visibly connect the articulated limbs to the hovering controller.
+function fantomRig705(parent,skin=0,evolved=false){
+ const a=group(parent),body=group(a,0,.18,0),head=group(body,0,1.66,0),legs=[],arms=[];
+ const palettes=[
+  ['#d2f0ff','#36265f','#372b52','#94dcff','#96f7e4','#a38bba'],
+  ['#e1ffe8','#26534d','#2b443a','#a9f5ba','#d4ffe7','#d0cf93'],
+  ['#ffd8b8','#603226','#592a3f','#ff9f69','#ffe5a0','#e59c69'],
+  ['#e9c7ff','#34224e','#402843','#f794ff','#b7d8ff','#bc73dc'],
+  ['#fff2bd','#5b2846','#352a52','#ffe192','#fff8d3','#d8a74d']
+ ];
+ let [porcelain,cloth,ink,glow,light,metal]=palettes[skin]||palettes[0];
+ if(evolved){porcelain='#e6fff7';cloth='#223866';glow='#8bffe8';light='#cefff4';metal='#e8c97b'}
+ const orb=(g,c,x,y,z,w,h=w,d=w,flat=false)=>shape(g,'orb',c,x,y,z,w,h,d,flat),box=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
+ const rod=(g,c,x,y,z,w,h,d=w)=>shape(g,'cyl',c,x,y,z,w,h,d);
+ const gun=group(body,.64,.9,.35); // invisible hand reference; no weapon.
+ // Tailcoat & wooden articulated ribcage.
+ orb(body,ink,0,.77,0,1.0,1.30,.74);
+ orb(body,cloth,0,.90,.015,1.15,1.10,.79);
+ orb(body,porcelain,0,.91,.406,.50,.69,.11);
+ for(const side of [-1,1]){
+  const lapel=box(body,metal,.27*side,1.03,.405,.14,.70,.075);lapel.rotation.z=side*.35;
+  const tail=shape(body,'cone',cloth,side*.25,.34,-.20,.42,.7,.45);tail.rotation.z=side*.16;tail.rotation.x=Math.PI-.25;
+ }
+ for(let i=0;i<3;i++)orb(body,metal,0,.97-i*.19,.483,.092,.092,.055);
+ for(const side of [-1,1]){
+  const tie=orb(body,glow,side*.155,1.30,.46,.31,.21,.1);tie.rotation.z=side*.22;
+ }
+ orb(body,metal,0,1.3,.51,.13,.15,.085);
+ rod(body,metal,0,1.39,0,.19,.34,.19);
+ // Sculpted oversized porcelain face and hinged jaw with cheek dimples.
+ orb(head,metal,0,.025,-.025,1.20,1.30,.96);
+ orb(head,porcelain,0,.055,.045,1.19,1.23,1.00);
+ orb(head,porcelain,0,.13,.19,1.18,1.05,.84);
+ for(const side of [-1,1]){
+  const x=side*.26;
+  orb(head,ink,x,.22,.475,.365,.42,.17);
+  orb(head,glow,x,.22,.555,.22,.28,.105,true);
+  orb(head,ink,x+.035,.22,.612,.075,.16,.035);
+  orb(head,'#ffffff',x-.045,.31,.606,.065,.080,.03,true);
+  const brow=box(head,cloth,x,.46,.49,.34,.07,.07);brow.rotation.z=side*.22;
+  orb(head,skin===2?'#f36a4f':skin===4?'#e9aa5a':'#db95b9',side*.385,-.065,.464,.185,.115,.075);
+  box(head,ink,side*.385,-.24,.461,.039,.25,.055).rotation.z=-side*.20;
+  orb(head,metal,side*.60,-.06,.03,.16,.16,.18);
+ }
+ orb(head,porcelain,0,-.025,.58,.18,.16,.22);
+ box(head,ink,0,-.25,.495,.49,.105,.085);
+ const jaw=group(head,0,-.31,.035);orb(jaw,porcelain,0,-.09,.10,.76,.42,.7);
+ box(jaw,metal,0,.027,.424,.41,.071,.046);
+ for(let i=-1;i<=1;i++)box(jaw,ink,i*.125,.01,.453,.025,.092,.023);
+ // Tiny antique top hat, evolved into a crown of spirit filaments.
+ const hat=group(head,.025,.635,0);hat.rotation.z=-.13;
+ rod(hat,cloth,0,0,0,.97,.09,.97);
+ rod(hat,ink,0,.20,0,.66,.37,.66);
+ rod(hat,metal,0,.075,0,.68,.11,.68);
+ if(evolved||skin===4){for(let i=0;i<5;i++){const ang=i*Math.PI*2/5;shape(hat,'gem',i%2?metal:glow,Math.cos(ang)*.34,.31,Math.sin(ang)*.34,.14,.31,.14,true)}}
+ else if(skin===2||skin===3){const ornament=shape(hat,'gem',glow,0,.33,0,.34,.42,.32,true);ornament.rotation.z=.32}
+ else {orb(hat,glow,.24,.16,.30,.13,.15,.08,true)}
+ const ends=[];
+ for(const side of [-1,1]){
+  const arm=group(body,side*.61,1.08,0),elbow=group(arm,side*.18,-.31,0),hand=group(elbow,side*.10,-.35,.04);
+  arms.push({arm,elbow,hand,side});
+  orb(arm,metal,0,0,0,.28);orb(arm,cloth,side*.12,-.15,0,.30,.46,.29);
+  orb(elbow,metal,0,0,0,.22);orb(elbow,porcelain,side*.045,-.17,.015,.21,.37,.21);
+  rod(hand,cloth,0,.05,0,.25,.13);orb(hand,porcelain,0,-.055,.03,.32,.35,.27);
+  for(let i=0;i<3;i++)box(hand,ink,(i-1)*.067,-.118,.154,.024,.12,.025);
+  ends.push(hand);
+  const leg=group(body,side*.26,.49,0),knee=group(leg,0,-.24,0),foot=group(knee,0,-.28,.09);
+  legs.push(leg);orb(leg,metal,0,0,0,.23);orb(leg,cloth,0,-.10,0,.25,.34,.27);
+  orb(knee,metal,0,0,0,.19);orb(knee,porcelain,0,-.12,.01,.18,.30,.18);
+  orb(foot,cloth,0,-.04,.05,.29,.21,.51);rod(foot,metal,0,.045,0,.21,.09);
+  ends.push(foot);
+ }
+ // Floating ethereal wake threaded through the articulated feet.
+ const mist=group(body,0,-.11,0);
+ for(let i=0;i<5;i++){const angle=i*2.4;const q=orb(mist,i%2?glow:cloth,Math.cos(angle)*(.26+i*.025),.14+i*.07,Math.sin(angle)*(.19+i*.023),.15,.40,.18,true);q.rotation.z=Math.sin(angle)*.33}
+ const controller=group(body,0,3.13,0);
+ box(controller,metal,0,0,0,1.65,.075,.13);
+ box(controller,metal,0,.015,0,.14,.09,1.06);
+ orb(controller,ink,0,.057,0,.28,.23,.28);
+ shape(controller,'gem',glow,0,.19,0,.21,.32,.21,true);
+ for(const x of [-.8,.8])orb(controller,glow,x,0,0,.14,.17,.14,true);
+ for(const z of [-.51,.51])orb(controller,glow,0,0,z,.14,.17,.14,true);
+ const startPoints=[group(controller,-.76,0,0),group(controller,0,0,-.46),group(controller,.76,0,0),group(controller,0,0,.46),group(controller,0,0,0)];
+ ends.push(hat);
+ const strings=startPoints.map(()=>rod(body,light,0,0,0,.022,1,.022));
+ const rig={a,body,head,legs,gun,puppet705:{arms,jaw,controller,strings,startPoints,ends,mist}};
+ animateFantom705(rig,.5,null);
+ return rig;
+}
+function animateFantom705(o,t,p){
+ const q=o.puppet705;if(!q)return;
+ const pace=p?.walk?1:.42,casting=Math.max(0,p?.casting||0);
+ o.body.position.y=.20+.12*Math.sin(t*3.6)+(p?.walk?.065*Math.sin(t*7):0);
+ o.body.rotation.z=.035*Math.sin(t*2.7)+.10*casting;
+ o.head.rotation.x=-.11+.07*Math.sin(t*4.1);
+ o.head.rotation.z=.07*Math.sin(t*3.3+.6);
+ q.jaw.rotation.x=.04+.21*casting+Math.max(0,Math.sin(t*2.8))*.065;
+ q.arms.forEach(({arm,elbow,side},i)=>{arm.rotation.z=side*(.14+.14*Math.sin(t*4+i*2)*pace+.38*casting);arm.rotation.x=.16*Math.sin(t*5+i);elbow.rotation.z=-side*(.12+.17*Math.sin(t*3+i));});
+ o.legs.forEach((leg,i)=>{leg.rotation.x=.20*Math.sin(t*4.1+i*Math.PI)*pace;leg.rotation.z=.07*Math.sin(t*3.6+i);leg.position.y=.49;});
+ q.controller.rotation.y=.22*Math.sin(t*2.1);q.controller.rotation.z=.13*Math.sin(t*3.2);q.controller.position.y=3.13+.06*Math.sin(t*2);
+ q.mist.rotation.y=t*.83;
+ o.a.updateMatrixWorld(true);
+ const up=new T.Vector3(0,1,0);
+ for(let i=0;i<q.strings.length;i++){
+  const from=o.body.worldToLocal(q.startPoints[i].getWorldPosition(new T.Vector3())),to=o.body.worldToLocal(q.ends[i].getWorldPosition(new T.Vector3())),d=to.clone().sub(from),m=q.strings[i];
+  m.position.copy(from.clone().add(to).multiplyScalar(.5));m.scale.y=d.length();m.quaternion.setFromUnitVectors(up,d.normalize());
+ }
 }

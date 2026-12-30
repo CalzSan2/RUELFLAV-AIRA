@@ -81,11 +81,6 @@ function radar(s,me,c,w){
    c.beginPath();c.arc(0,0,s.radius,0,Math.PI*2);c.strokeStyle='#ff6688';c.stroke()
  }
  if(s.floor)for(const q of s.floor)if(q.fall<=s.t){c.fillStyle='#951f4e';c.fillRect(q.x-s.W/7,q.z-s.H/5,s.W*2/7,s.H*2/5)}
- if(!s.school60)for(const q of s.loot67||[]){
-   if(q.ready>s.t)continue
-   const r=A.large(s.mode)?1.34:.75
-   c.fillStyle=A.lootTypes67[q.kind].color;c.fillRect(q.x-r,q.z-r,r*2,r*2)
- }
  const friendly=p=>p.team===me.team?'#48dfff':'#ff556e'
  for(const p of s.players){
    if(p.dead||p.bag||p.id===me.id)continue

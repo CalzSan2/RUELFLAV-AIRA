@@ -133,7 +133,7 @@ const academy60=(()=>{
   ['Carregue o Super','7 acertos','Acerte mais tiros. Só ataques básicos que acertam um inimigo carregam o Super.'],
   [A.heroes[0].superName,k.special,'Aponte para a Bita e use o Super de Finn. Cada Xunk tem um Super diferente.'],
   [A.gear56[0][0],k.gear,'No treino, todos os acessórios são grátis. Use o do Finn. Nas partidas, compre o de cada Xunk em Xunks → Habilidades por 6.000 moedas.'],
-  ['Ative a Sobrecarga',k.ultra,'A barra roxa está cheia. Ative a Sobrecarga para aumentar o dano e acelerar os disparos.'],
+  ['Recupere seus FIX','Aguarde','A munição se recupera naturalmente. Recarregue as três barras de FIX antes de enfrentar o próximo rival.'],
   ['Prepare a Gange','12 acertos','Continue acertando a Bita. A Gange melhora o próximo Super. Você recebeu uma emprestada para o treino.'],
   ['Arme a Gange',k.wake,'Barra cheia! Ative a Gange antes de usar o próximo Super.'],
   ['Super melhorado',k.special,'Agora lance o Super com a Gange ativa. Nos Xunks com formas de luta, use '+k.form+' para alternar. Use '+k.mood+' para um emote.'],
@@ -152,7 +152,7 @@ const academy60=(()=>{
    if(n===3){p.x=-3.5;p.z=0;p.dash=0;p.angle=0;follow(p)}
    if(n===4&&p.energy<1){p.energy=1;p.ult=6}
    if(n===5)p.ult=0
-   if(n===7)p.charge=100
+   if(n===7){p.fix=1;p.reload=0;p.cd=0}
    if(n===8){p.energy=Math.max(7,p.energy);p.ult=Math.min(5,p.ult)}
    if(n===9){p.energy=12;p.ult=0}
    if(n===10){p.armed=true;p.ult=0}
@@ -197,7 +197,7 @@ const academy60=(()=>{
   if(!s.school60)return u
   const n=stage,walk=n<=2
   return {jump:walk&&u.jump,a:u.a,distance:u.distance,x:walk?u.x:0,z:walk?u.z:0,dodge:n===2&&u.dodge,
-   fire:[3,4,8,12].includes(n)&&u.fire,gear:n===6&&u.gear,ultra:n===7&&u.ultra,
+   fire:[3,4,8,12].includes(n)&&u.fire,gear:n===6&&u.gear,
    wake:n===9&&u.wake,special:(n===5||n===10)&&u.special,pass:n===11&&u.pass}
  }
  function tick(s,dt){
@@ -211,7 +211,7 @@ const academy60=(()=>{
    if(b.owner<0&&shotAt<0)shotAt=s.t
    if(shotAt>=0&&s.t-shotAt>1.35&&!s.goalPause){Object.assign(b,{x:p.x,z:0,vx:0,vz:0,owner:0,sender:-1});shotAt=-1}
   }
-  const complete=[false,progress>=2,p.dodge>0,p.energy>0,p.ult===0,p.ult>0,p.gear>0,p.ultra>0,p.energy>=12,p.armed,!p.armed,b.owner===q.id,s.score[0]>0][n]
+  const complete=[false,progress>=2,p.dodge>0,p.energy>0,p.ult===0,p.ult>0,p.gear>0,p.fix>=3,p.energy>=12,p.armed,!p.armed,b.owner===q.id,s.score[0]>0][n]
   if(complete&&!resetAt)resetAt=s.t+([2,5,10,11].includes(n)?.58:n===12?1.8:.22)
   const msg=resetAt?'✓  '+(n===12?'Gol do Finn!':'Concluído'):n===1?Math.min(100,Math.round(progress*50))+'%':n===4?(7-p.ult)+' / 7  •  Super':n===8?p.energy+' / 12  •  Gange':clock>7&&n===3?'Dica • clique com o botão direito':n===12&&shotAt>=0?'Bola em jogo…':''
   const label=el('coach60');if(label&&label.textContent!==msg)label.textContent=msg

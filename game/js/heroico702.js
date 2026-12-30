@@ -130,6 +130,21 @@ const heroico702=(()=>{
    const neck=1-.155*below
    return [q*.539*rad*neck,y,-.022+f*(f<0?.531:.558)*rad*neck,hair,(lp?.67:.94)+.15*sin(u*132)*sin(v*53)]
   })
+  // Jone keeps the same short cut, face and receded temples. A thin scalp
+  // layer follows the actual head (instead of the recessed fade radius)
+  // so a little more black hair is visible at his hairline and nape.
+  if(jp){
+   const linePatch=patch(head,faceKey+'hairline706',compact?40:72,compact?13:26,(u,v)=>{
+    const t=(u-.5)*2*PI,f=cos(t),q=sin(t);
+    const entry=.066*Math.exp(-(((abs(q)-.61)/.19)**2));
+    const line=f>.45?.257+.032*f+entry:f>=0?-.082+(.355*f/.45):-.082-.057*f*f;
+    const y=line+(.677-line)*sin(v*PI/2),[w,r,z]=profile(y),x=w*q;
+    // The new coverage is no wider than the existing close-cropped crown.
+    const shell=.014*(1-.55*v),front=f>=0?depth(x,y):z+r*f;
+    return [x+q*shell,y,front+f*shell,'#201a24',.88+.10*sin(u*135)*sin(v*46)];
+   });
+   linePatch.name='JoneHairline706';
+  }
   if(lp||jp)cast60(head,faceKey+'hair',({oval,seam})=>{
    if(lp){
     const count=compact?48:141

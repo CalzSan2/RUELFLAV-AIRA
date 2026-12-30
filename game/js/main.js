@@ -34,14 +34,14 @@ function input(){
  const contextPass=quickTap&&((activeGame.mode===2||activeGame.mode===22)&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
-   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&A.clear(activeGame,me,p)))||candidates59[0];
+   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
    if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
  }
  if(autoSuper){const q=A.superAutoAim(activeGame,me);target=q.a;distance=q.distance;}
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
  const action=quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
  const aimAngle=action?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
- return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),ultra:ultraTap||down("ultra"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
+ return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
 function clearInput(){superPressTime=null;superTap=false;keys.clear();view66.clear();pointer.jumpUntil=0;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false}
 window.addEventListener('blur',()=>{clearInput();if(activeGame?.practice&&!paused)pauseGame()})
@@ -84,7 +84,7 @@ window.addEventListener('keydown',e=>{
  if(!page&&activeGame){keys.add(key);if(!e.repeat&&key==='SHIFT')dodgeTap=true;if(!e.repeat&&key===settings.keys.wake)wakeTap=true;if(!e.repeat&&key===settings.keys.special){superPressTime=performance.now();superTap=false;e.preventDefault();}if(key===settings.keys.pass)passClick=true;if(!e.repeat&&key===settings.keys.gear){
      if(activeGame.players[myId]?.hasGear)gearTap=true
      else toast('Acessório bloqueado • Xunks → Habilidades')
-   }if(key===settings.keys.ultra)ultraTap=true}
+   }}
 })
 window.addEventListener('keyup',e=>{const key=e.key.toUpperCase();keys.delete(key);if(key===settings.keys.special&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(activeGame&&!page&&!paused)cast=true;}})
 function aim(e){pointer.x=e.clientX;pointer.y=e.clientY}

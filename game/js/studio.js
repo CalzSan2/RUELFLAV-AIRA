@@ -246,7 +246,7 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
      if(victory===null){if(auto)angle=lobby||canvas.id==='spin'||canvas.id==='stage57'?Math.sin((t-began*.001)*.72)*(o.mesh?.20:.44)-.05:angle+.012;o.a.rotation.y=angle;o.body.position.y=.037*Math.sin(t*3)}
      else if(victory){o.a.rotation.y=Math.sin(t*2)*.48;o.body.rotation.z=Math.sin(t*6)*.078;o.a.position.y=.335*Math.abs(Math.sin(t*4));o.gun.rotation.x=-1.1+.45*Math.sin(t*6)}
      else{o.head.rotation.x=.38+.16*Math.sin(t*3);o.body.rotation.x=.21;o.a.rotation.y=-.44+.18*Math.sin(t*2);o.gun.rotation.x=.74}
-     animate88?.(t);o.trio702?.(t);o.animate701?.(t)
+     animate88?.(t);o.trio702?.(t);o.animate701?.(t);if(o.puppet705)animateFantom705(o,t,{walk:victory===true,casting:0})
      if(o.eclipse)animateEclipse(o,t);animateBurnedFoster(o,t);animateSortep3D(o,{walk:victory===true,casting:victory===true?.24*(1+Math.sin(t*4)):0},t)
      if(o.secret)o.secret.rotation.y=.55*Math.sin(t*4)
      if(victory===true){

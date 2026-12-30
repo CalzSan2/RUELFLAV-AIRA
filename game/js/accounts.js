@@ -17,17 +17,8 @@
      localStorage.setItem('aira-'+key,JSON.stringify(copy));Object.assign(value,copy);
    }else localStorage.setItem('aira-'+key,JSON.stringify(value));
  }
- async function localClaim(code,p){
-   if(code!=='123321')throw Error('Código inválido.');
-   const apply=()=>{
-     if(p[localPromo]===true)return {applied:false};
-     const already=localRead()?.[localPromo]===true;
-     const copy={...p};promoReward(copy);copy[localPromo]=true;
-     localStorage.setItem('aira-profile',JSON.stringify(copy));Object.assign(p,copy);
-     return {applied:!already};
-   };
-   return navigator.locks?.request?navigator.locks.request('aira-local-promo123321',apply):apply();
- }
+ // Compatibility entry point for older wrappers. The promotion is closed.
+ async function retiredPromo(){throw Error('Este código promocional foi encerrado.');}
  async function loadGame(local){
    const files=window.airaScripts.map(src=>src.startsWith('js/realtime.js')?'vendor/peerjs.min.js':src)
    // Fetch ahead without allowing a later script to execute out of order.
@@ -44,7 +35,7 @@
    if(localStarting||window.onlineStarting)return
    localStarting=true;window.localAira=true
    try{
-     window.airaCloud={data:new Proxy({},{get:(_,key)=>JSON.parse(localStorage.getItem('aira-'+key)||'null')}),save:localSave,claimLobbyPromo:localClaim}
+     window.airaCloud={data:new Proxy({},{get:(_,key)=>JSON.parse(localStorage.getItem('aira-'+key)||'null')}),save:localSave,claimLobbyPromo:retiredPromo}
      $('accountLogout').onclick=()=>location.reload()
      $('cloudStatus').textContent='Neste PC'
      await loadGame(true)
@@ -53,7 +44,7 @@
  if(!window.supabase){msg.textContent='Não foi possível carregar o serviço de contas. Recarregue a página.';return;}
  const db=supabase.createClient('https://gcmzeaeaznnvjwjwirag.supabase.co','sb_publishable_9dVrvY6liN2d8B0rYI9Sfg_q6mpxW8O');
  window.airaDB=db;
- let signup=false, starting=false, user, pending={}, running=false, failed=false,ownerSyncBusy=false,ownerSyncMissing=false,promoBusy=false;
+ let signup=false, starting=false, user, pending={}, running=false, failed=false,ownerSyncBusy=false,ownerSyncMissing=false;
  // Owner operations are stamped by the database trigger. Never replace the
  // active profile with a possibly stale full snapshot: merge only controlled
  // resource deltas, newly granted Xunks and the server revision.
@@ -102,7 +93,7 @@
  }
  const cloud=window.airaCloud={data:{},authenticated:false,save(key,value){
    const copy=JSON.parse(JSON.stringify(value));cloud.data[key]=copy;pending[key]=copy;flush();
- },syncOwner,claimLobbyPromo:claimPromo};
+ },syncOwner,claimLobbyPromo:retiredPromo};
  async function promoStatus(){
    const {data,error}=await db.rpc('aira_promo123321_status_v1');
    if(error||!data?.claimed||typeof data.receipt!=='string'||!data.receipt)
@@ -119,29 +110,8 @@
      p[cloudPromo]=result.receipt;
    }
  }
- async function claimPromo(code){
-   if(code!=='123321'||!user||!cloud.authenticated)throw Error('Entre na sua conta para resgatar.');
-   if(promoBusy)throw Error('Resgate em andamento.');
-   const deadline=Date.now()+10000;
-   while(running||ownerSyncBusy||promoBusy){
-     if(Date.now()>deadline)throw Error('Aguarde o salvamento e tente novamente.');
-     await new Promise(ok=>setTimeout(ok,100));
-   }
-   if(Object.keys(pending).length)await flush();
-   if(running||ownerSyncBusy||failed||Object.keys(pending).length)throw Error('Aguarde o salvamento e tente novamente.');
-   promoBusy=true;
-   try{
-     const {data,error}=await db.rpc('aira_promo123321_claim_v1',{p_code:code});
-     if(error){
-       if(['PGRST202','42883'].includes(error.code)||/could not find.*function/i.test(error.message||''))throw Error('Código ainda indisponível online.');
-       throw Error('Não foi possível confirmar o resgate. Tente novamente.');
-     }
-     mergePromo(data);
-     return data
-   }finally{promoBusy=false;if(Object.keys(pending).length)flush()}
- }
  async function flush(){
-   if(running||ownerSyncBusy||promoBusy||!user)return;
+   if(running||ownerSyncBusy||!user)return;
    running=true;failed=false;$('cloudStatus').textContent='Salvando…';let changed=false,inFlight=null;
    try{
      while(Object.keys(pending).length){
@@ -165,7 +135,7 @@
  async function syncOwner(force=false){
    // Serialize with profile writes. A new save during this request is queued
    // and rebased over these changes before it is sent.
-   if(!user||!cloud.authenticated||running||ownerSyncBusy||promoBusy||(!force&&ownerSyncMissing))return;
+   if(!user||!cloud.authenticated||running||ownerSyncBusy||(!force&&ownerSyncMissing))return;
    ownerSyncBusy=true;let changed=false;
    try{
      for(let i=0;i<100;i++){
@@ -182,10 +152,10 @@
    }catch{}finally{ownerSyncBusy=false;if(changed)ownerRefresh();if(Object.keys(pending).length)flush()}
  }
  setInterval(()=>{if(Object.keys(pending).length)flush();else syncOwner()},7000);
- window.addEventListener('beforeunload',e=>{if(running||promoBusy||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('beforeunload',e=>{if(running||Object.keys(pending).length){e.preventDefault();e.returnValue='';}});
  async function start(session){if(localStarting||starting||!session)return;window.onlineStarting=starting=true;try{user=session.user;const {data,error}=await db.from('aira_saves').select('slot,data').eq('user_id',user.id);if(error)throw error;cloud.data=Object.fromEntries(data.map(r=>[r.slot,r.data]));if(!cloud.data.profile){try{const old=JSON.parse(localStorage.getItem('aira-owner-profile')||'null');if(old?.items&&confirm('Importar progresso local antigo para esta conta?')){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('aira-owner-')){try{cloud.save(k.slice(11),JSON.parse(localStorage.getItem(k)))}catch{}}}}}catch{}}if(!cloud.data.profile)cloud.data.profile={name:user.user_metadata?.name||'Jogador'};await loadGame(false);cloud.authenticated=true;cloud.save('profile',typeof profile!=='undefined'?profile:cloud.data.profile);window.airaPresenceStart703?.();if(typeof socialStart25==='function'&&!academy60.required())socialStart25();$('accountGate').hidden=true;$('accountStatus').hidden=false;}catch(e){msg.textContent='Não foi possível iniciar: '+e.message+' — confira a configuração e recarregue.';window.onlineStarting=starting=false;}}
  $('accountToggle').onclick=()=>{signup=!signup;$('accountName').hidden=!signup;$('accountName').required=signup;$('accountSubmit').textContent=signup?'Cadastrar':'Entrar';$('accountToggle').textContent=signup?'Já tenho conta':'Criar conta';};
  $('accountForm').onsubmit=async e=>{e.preventDefault();$('accountSubmit').disabled=true;msg.textContent='Conectando…';try{const email=$('accountEmail').value.trim(),password=$('accountPassword').value;const {data,error}=signup?await db.auth.signUp({email,password,options:{data:{name:$('accountName').value.trim()},emailRedirectTo:location.href.split('#')[0]}}):await db.auth.signInWithPassword({email,password});if(error)throw error;if(data.session)await start(data.session);else msg.textContent='Confirme o cadastro pelo e-mail e depois entre na conta.';}catch(e){msg.textContent=e.message;}finally{$('accountSubmit').disabled=false;}};
- $('accountLogout').onclick=async()=>{if(running||ownerSyncBusy||promoBusy||Object.keys(pending).length){await flush();if(running||ownerSyncBusy||promoBusy||failed||Object.keys(pending).length){alert('Aguarde o salvamento antes de sair.');return;}}const {error}=await db.auth.signOut();if(error){alert(error.message);return;}location.reload();};
+ $('accountLogout').onclick=async()=>{if(running||ownerSyncBusy||Object.keys(pending).length){await flush();if(running||ownerSyncBusy||failed||Object.keys(pending).length){alert('Aguarde o salvamento antes de sair.');return;}}const {error}=await db.auth.signOut();if(error){alert(error.message);return;}location.reload();};
  db.auth.getSession().then(({data,error})=>{if(error)msg.textContent=error.message;else if(data.session)start(data.session);});
 })();

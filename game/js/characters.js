@@ -10,7 +10,7 @@ globalThis.A = {
     ['Orbe','Mago astral de chapéu e cajado que aprendeu a dobrar distâncias entre dois mundos.',3400,5.6,1050,.66,20,1,'Pulso astral','Portal de 3 s: atrai rivais em 5 m, reduz velocidade em 60%, causa 400 de dano por segundo e explode por 1.200 de dano.',950,'#7742ed','#321d78','Solar'],
     ['Zênite','A leoa coroada das dunas guarda um sol pulsante entre as patas.',5100,5.3,530,.44,15,2,'Raios gêmeos','Tempestade circular',1250,'#ffc629','#e35c1c','Eclipse'],
     ['Grol','Um lápis que ganhou vida no caderno de um cartógrafo. Ataca por cima dos muros e desenha rotas de fuga para a equipe.',4100,5.35,1350,.86,11,1,'Chuva de grafite','Três lápis em leque',560,'#ffbf22','#214ac4','Aquarela'],
-    ['Jone Pikes','Nas ilhas suspensas, Jone Pikes aprendeu a condensar veneno nas mãos. De perto, desfere golpes pesados. De longe, ataca antes que o rival se aproxime.',4700,6.1,1320,.52,3.8,1,'Toque tóxico','Envenena e causa 1.600 de dano aos inimigos em até 5,5 m.',1900,'#bd66ff','#31184c','Corvo'],
+    ['Jone Pikes','Nas ilhas suspensas, Jone Pikes aprendeu a condensar veneno nas mãos. Seu veneno fere rivais e vira um antídoto restaurador para os aliados.',4700,6.1,1320,.52,3.8,1,'Toque tóxico','Projétil perfurante: 1.600 de dano aos rivais e 800 de cura aos aliados, com efeito contínuo por 2 s.',1900,'#bd66ff','#31184c','Corvo'],
     ['Ktrak Calzsan','Guardião do boné branco. Domina quatro elementos e combina suas forças para proteger as ilhas de Aira.',4950,5.9,760,.48,15,1,'Quatro elementos','Dispara um círculo de 16 projéteis que alternam os quatro efeitos elementais.',1900,'#ff5e28','#cb1829','Ronin'],
     ['Hub Hub','A porta de uma fábrica de brinquedos ganhou pernas. Agora protege quem estiver atrás dela.',7900,4.85,1450,.68,3.7,1,'Portada','Ergue três portas à frente. Elas bloqueiam movimento e tiros por 5 segundos.',880,'#f89922','#2370cd','Cofre'],
     ['Kel','O carteiro de penas das Ilhas do Vento largou a mochila para defender seu ninho. Onde ele passa, chove ovo!',4100,6,810,.53,14,1,'Ovada','Voa por 5 segundos sem receber dano. Solta um ovo a cada meio segundo, totalizando 10 impactos de 570 em área.',1250,'#ffcd30','#139eab','Tucano'],
@@ -34,8 +34,8 @@ A.forms={
  {name:'Cruzeiro',color:'#ffdb4c',range:16,damage:670,speed:24,effect:'speed',info:'Dispara uma onda veloz e ganha 10% de velocidade ao correr.'}
  ],
  7:[
-  {name:'Perto',color:'#e572ff',range:3.8,damage:1320,speed:22,effect:'toxin',info:'Golpe em arco. Envenena e impede a cura por 2 s.'},
-  {name:'Longe',color:'#9d54ff',range:17,damage:760,speed:18,effect:'toxin',info:'Projétil venenoso. Impede a cura por 2 s.'}
+  {name:'Perto',color:'#e572ff',range:3.8,damage:1320,speed:22,effect:'toxin',info:'Golpe em arco: 1.320 de dano e veneno nos rivais; 660 de cura e regeneração nos aliados por 2 s.'},
+  {name:'Longe',color:'#9d54ff',range:17,damage:760,speed:18,effect:'toxin',info:'Projétil venenoso: 760 de dano nos rivais; 380 de cura e regeneração nos aliados por 2 s.'}
  ],
  8:[
   {name:'Água',color:'#28e6ff',range:15,damage:760,speed:18,effect:'water',info:'Reduz a velocidade do alvo em 48% por 1,7 s.'},
@@ -56,7 +56,7 @@ A.superInfo=[
  'Lança três lápis em direções diferentes. Cada um causa 1.940 de dano.'
 ]
 A.superInfo.push(A.heroes[7].special,A.heroes[8].special,A.heroes[9].special,A.heroes[10].special,...A.heroes.slice(11).map(h=>h.special))
-A.basicInfo=['Um tiro rápido e preciso.','Três disparos em leque.','Sementes de disparo rápido.','Quatro chamas a curta distância.','Pulso de longo alcance.','Dois raios paralelos.','O lápis cai na mira depois de 0,62 s e passa por cima de paredes.','Os dois modos aplicam veneno por 2 s.','Cada elemento muda o efeito dos seus ataques.','Acerta todos os inimigos no arco à frente com uma porta de plástico.','Lança um ovo na direção da mira. Ao voar, substitui os disparos pela chuva de ovos.']
+A.basicInfo=['Um tiro rápido e preciso.','Três disparos em leque.','Sementes de disparo rápido.','Quatro chamas a curta distância.','Pulso de longo alcance.','Dois raios paralelos.','O lápis cai na mira depois de 0,62 s e passa por cima de paredes.','Os dois modos envenenam rivais e curam aliados com metade do dano. O antídoto regenera por 2 s; veneno inimigo impede cura.','Cada elemento muda o efeito dos seus ataques.','Acerta todos os inimigos no arco à frente com uma porta de plástico.','Lança um ovo na direção da mira. Ao voar, substitui os disparos pela chuva de ovos.']
 A.basicInfo.push('Um avanço curto ou uma onda de velocidade.','Lança um ponteiro preciso.','Dispara duas faíscas em leque.','Dispara uma bolha que desacelera o alvo.','Envia uma linha de interferência.','Morde os inimigos num arco à frente.')
 A.skinTypes=['base','skin','exclusive','limited','sail','mecha','witch','royal']
 A.skinTiers=['Original','Rara','Lendária','Mítica','Comum','Épica','Mítica','Lendária']
@@ -91,7 +91,7 @@ A.looksAll=A.heroes.flatMap(h=>A.looks(h.id))
 
 A.astralColors={0:"#bd68ff",1:"#ff9c24",4:"#b8ffff",5:"#668cff",6:"#f34cff",7:"#ffdc78"};
 
-A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-7.0.4')!=='1'}catch{return true}};
+A.balanceUnread=()=>{try{return localStorage.getItem('aira-news-7.0.6')!=='1'}catch{return true}};
 
 // Taxonomia única dos Xunks. Vantagens são táticas, não multiplicadores de dano.
 A.classes=Object.freeze({

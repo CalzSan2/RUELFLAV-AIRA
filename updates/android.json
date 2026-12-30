@@ -1,7 +1,7 @@
 {
-  "versionCode": 70501,
-  "versionName": "7.0.5-teste",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/aira7.0.5_updater_teste/AIRA-7.0.5-Android-Atualizador-TESTE.apk",
-  "sha256": "848438c5e46160eaebfa6344663fa9c21a553957ca7b228eaf4f16ff2fc44222",
+  "versionCode": 70600,
+  "versionName": "7.0.6",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-7.0.6-Android-Atualizador.apk",
+  "sha256": "dc0f2df358bf21abfaaf3cfa8f783cc18c7500cfbb400350e8b5ba6baa520854",
   "mandatory": true
 }

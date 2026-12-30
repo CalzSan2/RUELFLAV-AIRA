@@ -5,13 +5,13 @@ const ascensao702=(()=>{
  [.224,1.74,.088],[.206,1.74,.115],[.216,1.74,.088],[.214,1.756,.09],[.232,1.58,.116],[.255,1.71,.13],[.191,1.59,.13],null,null,[.2,1.59,.122],
  [.238,1.75,.12],null,[.177,1.77,.09],[.238,1.73,.123],[.203,1.76,.086],[.206,1.78,.099],[.413,2.353,.145],[.303,1.67,.088],[.31,1.61,.119],[.21,2.16,.106],
  [.226,1.833,.102],[.15,2.11,.077],[0,1.834,.18],[.35,1.534,.108],[.374,1.81,.115],[.255,1.72,.136],[.262,1.68,.14],[.257,1.62,.103],[.38,1.667,.115],[.253,1.623,.139],
- [.235,1.613,.139],[.228,1.58,.137],[.256,1.77,.122],[.263,1.71,.129],[.254,1.73,.13],null,[.254,1.72,.142],[.284,1.7,.106],[.275,1.57,.167],[.245,1.644,.11]]
+ [.235,1.613,.139],[.228,1.58,.137],[.256,1.77,.122],[.263,1.71,.129],[.254,1.73,.13],null,[.254,1.72,.142],[.284,1.7,.106],[.275,1.57,.167],[.245,1.644,.11],[.26,2.10,.13]]
  const schemes=[
  '14356a f4cf8c','155066 d2f7ff','3d2863 ffb7ce','601236 ffab50','210f52 f2bd64','8d3b1b ffe497','2c2447 ffac6c','33104c c3ff91','103876 f3faf8','123270 fabd55',
  '852442 fff0a8','66162b ffbe84','19547b fccf69','38237a e7e7ff','126475 b8ffed','363483 ff9a89','204442 afed68','653578 b5faff','330f38 ff6ea4','8f181a ffd465',
  '20245a 8ec6ff','541c29 ffe080','62276e f9a1cf','741838 fde8b6','112d59 ffc271','084774 b9faff','642857 ffe36e','4f2858 ffd7c2','5d211d ffd567','343873 eaf4ff',
- '39216b f4ba91','4d286b fbffaf','603979 ffad83','14526a 99ffdf','103f40 a7ffbf','000000 000000','46368c ffd978','363059 eaf4ba','4c277c a6f3ff','19335a ffc16b']
- const variants='pilot mech rose dragon mage sun nib cobra monk fort firebird speed clock dynamo pearl broadcast jaw snow devil fire orbit king cannon rift music ocean sun needle beat pilot fort rose coral nib mech none fire cobra butterfly titan'.split(' ')
+ '39216b f4ba91','4d286b fbffaf','603979 ffad83','14526a 99ffdf','103f40 a7ffbf','000000 000000','46368c ffd978','363059 eaf4ba','4c277c a6f3ff','19335a ffc16b','39216b f4d8ff']
+ const variants='pilot mech rose dragon mage sun nib cobra monk fort firebird speed clock dynamo pearl broadcast jaw snow devil fire orbit king cannon rift music ocean sun needle beat pilot fort rose coral nib mech none fire cobra butterfly titan mage'.split(' ')
  const eyePos=new Map(),matMap=new WeakMap(),geoMap=new WeakMap()
  function cached(map,ref,id,build){
   let cache=map.get(ref)
