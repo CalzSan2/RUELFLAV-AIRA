@@ -1,10 +1,10 @@
 {
-  "versionCode": 70800,
-  "versionName": "7.0.8",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-7.0.8-PC-Game.zip",
-  "sha256": "e3dea9ee2fc0adbd30b637e784829a98e2e7be05b657587cab7c370228cf9753",
+  "versionCode": 70900,
+  "versionName": "7.0.9",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-7.0.9-PC-Game.zip",
+  "sha256": "42525ebfce47ed40170bffd6e22357eaa82e51c8cbd613e270e2795445c04a13",
   "mandatory": true,
-  "patchBaseVersionCode": 70700,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-7.0.8-PC-Patch.zip",
-  "patchSha256": "03cc55ec6547ba051c19a23a78b864ba2d9586b7596dc1cb056776c2c81e9e81"
+  "patchBaseVersionCode": 70800,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-7.0.9-PC-Patch.zip",
+  "patchSha256": "363bd3792d3ba74a4c4169df72e8b2a5791b9c9bc02246ef9a2ac330bd8aded8"
 }

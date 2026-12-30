@@ -102,3 +102,24 @@
 #home button.play .launch62{filter:none;background:none;box-shadow:none;border:0}
 #home .money.vandais:after{font:700 1.32vh Nunito;letter-spacing:.15em;color:#a5eeeb;text-shadow:0 1px 3px #02131b}
 #home .pick button.prev .emblem62{rotate:0deg}
+
+/* AIRA 7.0.9 — world of the Xunks. Visual-only lobby skin. */
+:root{--room62:url(assets/real62/sky.png?v=709-xunks);--gold62:#ffe7a3;--metal62:1px solid #8bd7ff99;--panel62:rgba(15,35,72,.94)}
+#sky{background:linear-gradient(180deg,#123b78b8 0%,#13365118 27%,transparent 58%,#1a356da8 100%),linear-gradient(90deg,#142d64a6,transparent 24% 74%,#142d649e),var(--room62) center/cover no-repeat!important}
+#intro{background:linear-gradient(90deg,#15375b33,#16346ee6 62%,#13274cf5),var(--room62) center/cover!important}
+#accountGate{background:linear-gradient(#10437752,#15274db8),var(--room62) center/cover!important}
+#home{background:linear-gradient(0deg,#142746e8 0%,#14274638 24%,transparent 36%)}
+#home :is(.rim,.square,.small,.nav .tile,.mode,.connection,.rail56 .btn){border:1px solid #9be5ff8c;background:linear-gradient(155deg,#326bb8f5,#173e7ae8);box-shadow:inset 0 2px #d1f8ff36,0 .3rem #10244fac,0 .55rem 1.1rem #10204042;border-radius:.8rem;letter-spacing:.015em;color:#f7fbff;text-shadow:0 1px 2px #071f4e}
+#home .nav .tile{border:1px solid #6cc4ff99;border-left:.3rem solid #4ae7d1;background:linear-gradient(105deg,#215eaaee,#22417edb);border-radius:.7rem;box-shadow:inset 0 2px #b4eaff32,0 .25rem #142a58aa}
+#home .nav .tile:hover,#home .rail56 .btn:hover,#home .social button:hover .square{background:linear-gradient(135deg,#318ad2,#3c5bb1);border-color:#b6f1ff;color:#fff}
+#home .feature56{border:2px solid #ffd66a;border-radius:.9rem;box-shadow:inset 0 2px #fff1c855,0 .35rem #193b77ad,0 .9rem 1rem #0d235950;background:linear-gradient(#152e5c3b,#12264ae8),var(--scene) center/cover}
+#home .profile.rim{border:1px solid #b7f0ff99;border-radius:1.1rem;background:linear-gradient(90deg,#2154a1f5,#203b7bd1);box-shadow:inset 0 2px #b8f1ff44,0 .3rem #10295777}
+#home .avatar{border:2px solid #ffe08b;box-shadow:0 3px 10px #081b53a6}
+#home .profile .rank{background:linear-gradient(#ffd775,#e9a52c);color:#362109;border:1px solid #fff0b8;box-shadow:0 2px #9e5b14}
+#home .title b,#intro .title b{color:#ffe9a1;text-shadow:0 3px #143e7f,0 5px 10px #152b68bd}
+#home button.play{border:2px solid #ffeb98;border-radius:1rem;background:linear-gradient(175deg,#fff193 0%,#ffd35a 48%,#f6a52d);color:#472b11;box-shadow:inset 0 3px #fffbd140,0 .35rem #9a5a20,0 .72rem 1.5rem #16295169;text-shadow:0 1px #ffe8a3;letter-spacing:.04em;font-family:Nunito,system-ui,sans-serif;font-weight:900}
+#home .hero canvas{filter:saturate(1.05) drop-shadow(0 .4vh .5vh #143c6a80)}
+#modal .panel>header,.un-panel .un-hero{border-bottom:2px solid #6ccfff72;background:linear-gradient(105deg,#1e54a1f7,#193d7ed9),var(--room62) center 30%/cover;color:#fff1b8}
+#modal .panel .content{background:linear-gradient(120deg,#142e5eec,#142d53f0 64%,#221f54ef),var(--room62) center/cover}
+#modal .panel :is(.shop59>header,.modes59 .rank54,.banner58,.matchHero){background:linear-gradient(90deg,#214f93ed,#203a82b8),var(--room62) center 39%/cover;border-radius:.9rem}
+@media(max-aspect-ratio:1/1){#sky{background-position:50% 50%!important}#home :is(.nav .tile,.rail56 .btn,.mode,.connection){border-radius:.6rem}}
