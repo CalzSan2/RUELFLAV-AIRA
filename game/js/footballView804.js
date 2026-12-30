@@ -130,7 +130,7 @@ const footballView804=(()=>{
  const teamName=t=>t===0?'AZUL':'VERMELHO';
  function message(s,me,hint,defaultText=''){
   const d=s.defFootball804||{},r=d.restart;
-  if(s.penalties)return 'DISPUTA DE PÊNALTIS • 5 COBRANÇAS + ALTERNADAS';
+  if(s.penalties)return s.penalties.single804?'PÊNALTI NA PARTIDA • COBRANÇA ÚNICA':'DISPUTA DE PÊNALTIS • 5 COBRANÇAS + ALTERNADAS';
   if(d.phase==='interval'){
    const sec=finite(d.until)&&finite(s.t)?Math.max(0,Math.ceil(d.until-s.t)):null;
    const next=d.period===2?'INTERVALO • TROCA DE LADO':d.period===3?'PRORROGAÇÃO • 2 × 2:30':d.period===4?'INTERVALO DA PRORROGAÇÃO':'INTERVALO';

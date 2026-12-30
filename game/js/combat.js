@@ -1062,33 +1062,43 @@ A.step=(s,inputs,dt)=>{
 // Received shots live off the replicated game until the reveal is complete.
 const penPrivate61=new WeakMap()
 A.startPenalties=s=>{
- s.penalties={score:[0,0],taken:[0,0],team:0,turn:0,history:[[],[]]}
+ s.penalties={score:[0,0],taken:[0,0],team:0,turn:s.mode===25?(s.defFootball804?.penaltyTurn804||0):0,history:[[],[]]}
  A.setupPenalty(s)
 }
 A.setupPenalty=s=>{
- const q=s.penalties,side=q.team===0?1:-1
- const roster=team=>s.players.filter(p=>p.team===team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot)||a.id-b.id)
- const order=roster(q.team),shooter=order[s.penaltyPractice?0:q.taken[q.team]%order.length],keeper=roster(1-q.team)[0]
- for(const p of s.players){A.spawn(s,p);p.x=-side*8;p.z=(p.id-2.5)*3;p.hidden=false;p.walk=false}
- Object.assign(shooter,{x:side*(s.W-8),z:0,angle:side===1?0:Math.PI})
- order.filter(p=>p!==shooter).forEach((p,i)=>Object.assign(p,{x:side*(s.W-10.67),z:side*(i?2.96:-2.65),angle:shooter.angle}))
- Object.assign(keeper,{x:side*(s.W-.45),z:0,angle:side===1?Math.PI:0})
- Object.assign(q,{turn:q.turn+1,shooter:shooter.id,keeper:keeper.id,elapsed:0,limit:12,phase:'pick',ready:[false,false],result:'',delay:0,flight:0,flying:false,shot:null,dive:null})
- penPrivate61.set(q,[null,null])
- Object.assign(s.ball,{x:shooter.x,z:0,owner:-1,vx:0,vz:0,sender:-1,y:.51,vy:0,air803:false})
- for(const k of ['shots','drops','doors','storms','clones','ribbons','fx'])s[k]=[]
-}
+ const q=s.penalties,side=q.side804??(q.team===0?1:-1),mode25=s.mode===25,one=mode25&&q.single804;
+ const roster=team=>s.players.filter(p=>p.team===team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot)||a.id-b.id);
+ const all=roster(q.team),others=roster(1-q.team),order=mode25?all.filter(p=>p.footballRole804!=='GK'):all;
+ const chosen=one?order.find(p=>p.id===q.taker804&&!p.dead&&!p.bag):null;
+ const shooter=(one?(chosen||order.find(p=>!p.dead&&!p.bag&&!p.flight)):order[s.penaltyPractice?0:q.taken[q.team]%order.length])||order[0]||all[0];
+ const keeper=mode25?(others.find(p=>p.footballRole804==='GK')||others[0]):(s.penaltyPractice?others[0]:others[q.taken[q.team]%others.length]);
+ // A real single penalty suspends the match without healing or replacing the
+ // outfield roster. In a shootout all participants start the challenge fresh.
+ for(const p of s.players){if(!one||(p===keeper||p===shooter)&&p.dead)A.spawn(s,p);p.x=-side*8;p.z=(p.id-2.5)*3;p.hidden=false;p.walk=false;p.vx=p.vz=0;}
+ const dist=mode25?11:8;
+ Object.assign(shooter,{x:side*(s.W-dist),z:0,angle:side===1?0:Math.PI});
+ if(!mode25)order.filter(p=>p!==shooter).forEach((p,i)=>Object.assign(p,{x:side*(s.W-10.67),z:side*(i?2.96:-2.65),angle:shooter.angle}));
+ else for(const p of s.players)if(p!==shooter&&p!==keeper)Object.assign(p,{x:-side*5,z:A.clamp((p.id-10.5)*2,-s.H+1,s.H-1)});
+ Object.assign(keeper,{x:side*(s.W-.45),z:0,angle:side===1?Math.PI:0});
+ Object.assign(q,{turn:q.turn+1,shooter:shooter.id,keeper:keeper.id,elapsed:0,limit:12,phase:'pick',ready:[false,false],result:'',delay:0,flight:0,flying:false,shot:null,dive:null});
+ if(mode25&&s.defFootball804)s.defFootball804.penaltyTurn804=q.turn;
+ penPrivate61.set(q,[null,null]);
+ Object.assign(s.ball,{x:shooter.x,z:0,owner:-1,vx:0,vz:0,sender:-1,y:.51,vy:0,air803:false});
+ for(const k of ['shots','drops','doors','storms','clones','ribbons','fx'])s[k]=[];
+};
 A.penaltyStep=(s,inputs,dt)=>{
- const q=s.penalties,team=q.team,side=team?-1:1,ball=s.ball
+ const q=s.penalties,team=q.team,side=q.side804??(team?-1:1),ball=s.ball
  s.t+=dt;q.elapsed+=dt
  function finish(goal,note){
   q.taken[team]++;if(goal){q.score[team]++;A.credit611(s.players[q.shooter])}else if(/defe/i.test(note)){const keeper=s.players[q.keeper];keeper.penSaved611=(keeper.penSaved611||0)+1}
-  q.history[team].push(goal);q.result=note;q.phase='result';q.delay=2.1;q.flying=false
+  q.history[team].push(goal);q.result=note;q.phase='result';q.delay=2.1;q.flying=false;
+  if(q.single804){q.goal804=!!goal;A.footballPenaltyScore900?.(s,q);}
   ball.vx=ball.vz=0;penPrivate61.delete(q)
  }
  if(q.phase==='result'){
   q.delay-=dt
   if(q.delay>0)return
+  if(q.single804){A.footballPenaltyResume900?.(s,q);return;}
   const [a,b]=q.score,[x,y]=q.taken
   if(!s.penaltyPractice&&((Math.min(x,y)<5&&(a>b+5-y||b>a+5-x))||(x===y&&x>=5&&a!==b))){
    s.winner=Number(b>a);return
@@ -1133,7 +1143,7 @@ A.penaltyStep=(s,inputs,dt)=>{
  if(!q.flying){const striker=s.players[q.shooter];if(striker)A.audioEvent803(s,'kick',striker,{x:ball.x,z:ball.z,variant:'penalty'});}
  q.phase='flight';q.flying=true
  const t=Math.min(1,(q.flight-.62)/.67)
- ball.x=side*(s.W-8+t*8);ball.z=side*q.shot.x*2.8*t
+ const dist=s.mode===25?11:8;ball.x=side*(s.W-dist+t*dist);ball.z=side*q.shot.x*2.8*t;if(s.mode===25)ball.y=.51+(1.57+q.shot.y*1.29-.51)*t
  s.players[q.keeper].z=side*q.dive.x*2.8*Math.min(1,t*1.1)
  if(t>=1){
   if(!A.penaltyOnTarget(q.shot)){finish(false,'FORA!');return}

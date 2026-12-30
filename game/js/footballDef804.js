@@ -39,6 +39,7 @@
  A.footballRestart804=(s,type,team,x,z,delay=.8)=>{
   const f=s.defFootball804;if(!f||s.winner!==null)return false;
   for(const v of s.players)if(v.fantomPossession)A.fantomRelease(s,v);clearCombat(s);clearBall(s,x,z);let p=type==='goalKick'?keeper(s,team):nearest(s,team,{x,z},true)||nearest(s,team,{x,z});if(!p){p=s.players.find(v=>v.team===team&&!v.bench);if(!p)return false;A.spawn(s,p);}
+  if(type==='penalty'){const eligible=s.players.find(v=>v.id===f.foulTaker900&&v.team===team&&v.footballRole804!=='GK'&&alive(v));if(eligible)p=eligible;}
   if(type==='kickoff')p=s.players.find(v=>v.team===team&&idx(v)===8&&alive(v))||p;
   placePlayers(s,team,x,z,p,type);Object.assign(p,{x:clamp(x,-W+.52,W-.52),z:clamp(z,-H+.52,H-.52),angle:sign(s,team)>0?0:Math.PI,stun:0,shield:0,passBlock:false,cd:0});
   f.phase='restart';f.restart={type,team,x,z,taker:p.id,until:s.t+delay,id:++f.serial};f.notice=type;f.noticeUntil=s.t+2.5;A.audioEvent803?.(s,'whistle',p,{x,z,variant:type});
@@ -81,7 +82,7 @@
    // The victim's attacking direction identifies the offender's own box.
    // An attacking foul in the opposite box awards a defensive free kick.
    const d=sign(s,v.team),pen=v.x*d>=W-16.5;
-   if(attacker){const x=pen?d*(W-11):v.x,z=pen?0:v.z;A.footballRestart804(s,pen?'penalty':'freeKick',v.team,x,z,1.3);f.foul={by:attacker.id,victim:v.id,at:s.t,penalty:pen};}
+   if(attacker){const x=pen?d*(W-11):v.x,z=pen?0:v.z;if(pen)f.foulTaker900=v.id;A.footballRestart804(s,pen?'penalty':'freeKick',v.team,x,z,1.3);f.foul={by:attacker.id,victim:v.id,at:s.t,penalty:pen};}
    // Avoid another immediate stoppage on the identical near-zero HP victim.
    // Clear the lethal status and protect the recovery after play resumes.
    v.hp=Math.max(v.hp,Math.ceil(v.max*.60));v.poison=0;v.burn=0;v.burnDps=0;v.poisoner=null;v.burner=null;v.snBlackFire=false;v.rest=0;v.spawnShield=Math.max(v.spawnShield||0,1.8);
@@ -126,12 +127,31 @@
    s.t+=dt;s.fx=s.fx.filter(q=>(q.time-=dt)>0);if(s.audio803?.length)s.audio803=s.audio803.filter(q=>s.t-q.t<.85);
    if(f.phase==='replay'&&s.t>=f.until){f.replay=null;privateFor(s).frames=[];if(s.left<=1e-7&&!s.practice)nextPeriod(s);else A.footballRestart804(s,'kickoff',f.kickoff,0,0);}
    else if(f.phase==='interval'&&s.t>=f.until)A.footballRestart804(s,'kickoff',(f.period-1)%2,0,0);
-   else if(f.phase==='restart'&&s.t>=f.restart.until){clearCombat(s);const p=s.players.find(p=>p.id===f.restart.taker);f.phase='play';f.setPiece=f.restart;f.restart=null;if(p)possess(s,p);}
+   else if(f.phase==='restart'&&s.t>=f.restart.until){clearCombat(s);if(f.restart.type==='penalty'){A.footballSinglePenalty900(s,f.restart);return;}const p=s.players.find(p=>p.id===f.restart.taker);f.phase='play';f.setPiece=f.restart;f.restart=null;if(p)possess(s,p);}
    return;
   }
   if(!s.practice){s.left=Math.max(0,s.left-dt);f.clock+=dt;}const result=oldStep(s,inputs,dt);if(s.practice&&f.phase==='play'){capture(s);stepBall(s,dt);}return result;
  };
- const oldSetup=A.setupPenalty;A.setupPenalty=s=>{oldSetup(s);if(!mode(s))return;const q=s.penalties,d=q.team?-1:1,k=keeper(s,1-q.team),p=s.players[q.shooter];if(k){q.keeper=k.id;Object.assign(k,{x:d*(W-.45),z:0,angle:d===1?Math.PI:0});}for(const v of s.players)if(v!==p&&v!==k)Object.assign(v,{x:-d*5,z:clamp((v.id-10.5)*2,-H+1,H-1)});};
+ // A defensive lethal foul enters the actual existing 3D manual penalty
+ // challenge for exactly one kick, preserving the ordinary match clock.
+ const singlePenalty900=new WeakMap();
+ A.footballSinglePenalty900=(s,restart)=>{
+  const f=s.defFootball804,team=restart.team;
+  singlePenalty900.set(s,{rows:s.players.map(p=>({id:p.id,x:p.x,z:p.z,angle:p.angle}))});
+  f.phase='penalties';f.restart=null;f.setPiece=null;f.notice='penalty';f.noticeUntil=s.t+2.5;
+  s.penalties={single804:true,side804:sign(s,team),taker804:restart.taker,score:[0,0],taken:[0,0],team,turn:f.penaltyTurn804||0,history:[[],[]]};A.setupPenalty(s);
+ };
+ A.footballPenaltyScore900=(s,q)=>{if(!mode(s)||!q.single804||q.scored900)return;q.scored900=true;if(q.goal804){s.score[q.team]++;const p=s.players[q.shooter];A.audioEvent803?.(s,'goal',p,{x:s.ball.x,z:s.ball.z});}};
+ A.footballPenaltyResume900=(s,q)=>{
+  if(!mode(s)||!q.single804)return;const f=s.defFootball804,prior=singlePenalty900.get(s);singlePenalty900.delete(s);s.penalties=null;f.foulTaker900=null;f.phase='play';
+  for(const row of prior?.rows||[]){const p=s.players[row.id];if(p)Object.assign(p,row,{walk:false,vx:0,vz:0});}
+  privateFor(s).frames=[];clearCombat(s);clearBall(s);
+  if(q.goal804){A.footballRestart804(s,'kickoff',1-q.team,0,0,.8);return;}
+  // A save or wide shot gives the defending keeper a normal live ball. No
+  // shootout tally, extra period or extra whistle is created by this penalty.
+  const k=s.players[q.keeper]||keeper(s,1-q.team);if(k){if(k.dead)A.spawn(s,k);Object.assign(k,basePos(s,k),{z:0,shield:0});possess(s,k);}f.notice='play';f.noticeUntil=s.t;
+ };
+
  // Role-based 4-3-3. A limited pressing group approaches the current ball;
  // others maintain passing width, protect centre and keep a defensive line.
  const oldThink=A.think;A.think=(s,p)=>{

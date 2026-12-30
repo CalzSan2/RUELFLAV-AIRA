@@ -477,6 +477,7 @@ function rvmCrate703(parent){
  return o;
 }
 function render(s,me,u,overview=false,replay=false){
+ if(!s.penalties&&!overview&&!replay)penalty61.leave();
  if(s.mode===25&&!overview&&!replay&&!s.penalties){
    const play=footballView804.snapshot(s);
    if(play){

@@ -3,7 +3,7 @@
 const penalty61=(()=>{
  let turn=0,stroke=null,choice=null,stage=null,lastPhase='',lastTime=0,flight=0
  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
- const role=q=>room?.watch||room?.bench?-1:q.shooter===myId?0:q.keeper===myId?1:-1
+ const role=q=>room?.watch||room?.bench||activeGame?.spectatorLocal?-1:q.shooter===myId?0:q.keeper===myId?1:-1
  function sync(q){
   if(turn===q.turn)return
   turn=q.turn;choice=stroke=null;flight=0;lastPhase='';clearInput()
@@ -18,6 +18,13 @@ const penalty61=(()=>{
    stage=null
   }
   turn=0;stroke=choice=null;lastTime=flight=0;lastPhase=''
+ }
+ // In-match penalties can occur repeatedly, unlike a final shootout.
+ // Dispose the special stage and erase private input before the normal arena
+ // resumes, even if the next single penalty starts with the same turn index.
+ function leave(){
+  if(!stage&&!turn&&!stroke&&!choice)return;
+  reset();clearInput();
  }
  function command(s){
   const q=s.penalties;sync(q)
@@ -86,7 +93,7 @@ const penalty61=(()=>{
    c.translate(w*.5,12*48);c.scale(48,48);c.lineWidth=.082;c.strokeStyle='#e3fff4dc'
    c.strokeRect(-7.5,0,15,10.4);c.strokeRect(-4.68,0,9.36,3.53)
    c.beginPath();c.arc(0,8,4.15,.62,Math.PI-.62);c.stroke()
-   c.beginPath();c.arc(0,8,.175,0,Math.PI*2);c.fillStyle='#fff';c.fill()
+   c.beginPath();c.arc(0,definitive?11:8,.175,0,Math.PI*2);c.fillStyle='#fff';c.fill()
    c.fillRect(-15,-.035,30,.07)
   })
   surface(32,32,new T.MeshStandardMaterial({map:grass,roughness:.96,color:'#c9dbd0'}),0,0,4,-Math.PI/2).receiveShadow=true
@@ -182,7 +189,9 @@ const penalty61=(()=>{
   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.clearRect(0,0,w,h)
   if(!stage)stage=stadium(s.mode===25)
   const {sc,cam,net,ball,shadows,rigs}=stage
-  const shooter=s.players[q.shooter],goalie=s.players[q.keeper]
+  const single=!!q.single804,definitive=s.mode===25,spot=definitive?11:8,offset=spot-8;
+  const shooter=s.players.find(p=>p.id===q.shooter),goalie=s.players.find(p=>p.id===q.keeper)
+  if(!shooter||!goalie)return; // guard against partial spectator snapshots
   for(const rig of rigs.values())rig.a.visible=false
   function actor(p){
    let o=rigs.get(p.id)
@@ -210,15 +219,16 @@ const penalty61=(()=>{
   const end=q.result==='TEMPO ESGOTADO'
   const dive=q.dive||{x:0,y:0},shot=q.shot||{x:0,y:0}
   const leap=1-(1-clamp((t-.045)*1.16))**1.35,dx=2.8*dive.x,reach=clamp((Math.abs(dx)-.18)/1.9)
-  const mates=s.players.filter(v=>v.team===q.team&&v.id!==q.shooter&&!v.bench).slice(0,2)
+  const mates=definitive?[]:s.players.filter(v=>v.team===q.team&&v.id!==q.shooter&&!v.bench).slice(0,2)
+  shadows[3].visible=!!mates[0];shadows[4].visible=!!mates[1];
   for(let i=0;i<mates.length;i++){
    const o=actor(mates[i]),x=i?2.96:-2.65
    const cheer=q.result==='GOL!'?Math.abs(Math.sin(after*6))*.34:0
-   o.a.position.set(x,cheer,10.67);o.a.rotation.set(.015,Math.PI+(i?.27:-.27),.021*Math.sin(i+s.t*2.7))
+   o.a.position.set(x,cheer,10.67+offset);o.a.rotation.set(.015,Math.PI+(i?.27:-.27),.021*Math.sin(i+s.t*2.7))
    o.body.position.y=.026*Math.sin(s.t*3+i*2);o.head.rotation.y=(i?.12:-.12)+.087*Math.sin(s.t*1.5)
-   shadows[i+3].position.set(x,.012,10.67)
+   shadows[i+3].position.set(x,.012,10.67+offset)
   }
-  kick.a.position.set(-.62+.36*step,.008,9.54-step*1.18)
+  kick.a.position.set(-.62+.36*step,.008,9.54+offset-step*1.18)
   kick.a.rotation.set(-.13*step,Math.PI-.06,.04)
   for(let i=0;i<kick.legs.length;i++)kick.legs[i].rotation.x=(i%2?-1:1)*Math.sin(step*6.28)*.58+(i===0?-1.22*Math.sin(Math.PI*clamp((flight-.49)/.34)):0)
   kick.body.position.y=.019*Math.sin(s.t*3)+Math.sin(step*Math.PI)*.064
@@ -308,19 +318,19 @@ const penalty61=(()=>{
      o.knees[j].rotation.x=.06+.22*cheer*Math.abs(Math.cos(after*6))
     }
   })
-  ball.position.set(shot.x*2.8*t+(deflect?after*1.34:0),Math.max(.229,.229+(1.338+shot.y*1.29)*t+.63*Math.sin(t*Math.PI)-after*after*4),8-7.86*t+(end?0:deflect?Math.min(4,after*4):-Math.min(1.35,after*5)))
+  ball.position.set(shot.x*2.8*t+(deflect?after*1.34:0),Math.max(.229,.229+(1.338+shot.y*1.29)*t+.63*Math.sin(t*Math.PI)-after*after*4),spot-(spot-.14)*t+(end?0:deflect?Math.min(4,after*4):-Math.min(1.35,after*5)))
   ball.rotation.set(-t*22,t*11,0)
   ball.children[0].castShadow=true
   for(const [i,o] of [kick.a,save.a,ball].entries())shadows[i].position.set(o.position.x,.012,o.position.z)
   net.visible=!keeper
   cam.aspect=w/h;cam.fov=keeper?Math.max(51,2*Math.atan(3.88/(4.8*cam.aspect))*180/Math.PI):Math.max(42,2*Math.atan(4.65/(6.22*cam.aspect))*180/Math.PI)
   if(keeper){cam.position.set(-.68,2.37,-4.8);cam.lookAt(.16,1.08,4.8)}
-  else{cam.position.set(.86,3.18,16.95-1.85*t);cam.lookAt(.13,.29,2.8-t*.8)}
+  else{cam.position.set(.86,3.18,16.95+offset-1.85*t);cam.lookAt(.13,.29,2.8-t*.8+offset*.28)}
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const project=(x,y,z)=>{const p=new T.Vector3(x,y,z).project(cam);return [(p.x+1)*w/2,(1-p.y)*h/2]}
   if(renderer)renderer.render(sc,cam)
   else{
-   ctx.fillStyle='#132849';ctx.fillRect(0,0,w,h);ctx.fillStyle='#257351';ctx.fillRect(0,h*.42,w,h)
+   ctx.fillStyle=definitive?'#7ecdf1':'#132849';ctx.fillRect(0,0,w,h);ctx.fillStyle=definitive?'#3eaf51':'#257351';ctx.fillRect(0,h*.42,w,h)
    ctx.strokeStyle='white';ctx.lineWidth=5;ctx.beginPath()
    for(const [x,y] of [[-3.14,0],[-3.14,3.18],[3.14,3.18],[3.14,0]])ctx.lineTo(...project(x,y,0))
    ctx.stroke()
@@ -329,12 +339,12 @@ const penalty61=(()=>{
     ctx.fillStyle=['#ff8548','#42c7ff','white'][idx];ctx.fill()
    }
   }
-  drawUI(ctx,w,h,q,shooter,goalie,seat,project,mates)
+  drawUI(ctx,w,h,q,shooter,goalie,seat,project,mates,s.score,offset)
  }
 
- function drawUI(c,w,h,q,p,k,seat,project,mates){
+ function drawUI(c,w,h,q,p,k,seat,project,mates,matchScore,offset=0){
   const mx=w/2,scale=Math.max(.57,Math.min(1.14,w/1080,h/685)),dark='#07162bed',gold='#ffda63',mint='#69ffdf'
-  const viewer=seat<0,select=q.phase==='pick',ready=q.ready[seat]||choice,def=seat===1
+  const viewer=seat<0,select=q.phase==='pick',ready=q.ready[seat]||choice,def=seat===1,single=!!q.single804
   const name=v=>String(v.name||'Xunk').slice(0,17)
   function tab(x,y,W,H,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,W,H,r);c.fill()}
   function text(str,x,y,px,color='#fff',width=550,title=false){
@@ -348,6 +358,7 @@ const penalty61=(()=>{
   for(const i of [0,1]){
    const player=i===q.team?p:k,x=i?156:-156,col=i?'#ff8192':'#61d7ff'
    text(name(player),x,24,18,col,168)
+   if(single){text(i===q.team?'COBRADOR':'GOLEIRO',x,54,12,'#d7e8fb',168);continue;}
    const past=q.history[i],offset=Math.max(0,Math.floor(Math.min(...q.taken)/5)*5)
    for(let j=0;j<5;j++){
     const done=past[offset+j],px=x+(j-2)*24
@@ -356,12 +367,12 @@ const penalty61=(()=>{
     if(done===undefined&&i===q.team&&q.taken[i]===offset+j&&select)tab(px-3,51,6,6,3,gold)
    }
   }
-  text('PÊNALTIS',0,19,14,gold,120,true)
-  text(q.score.join('  ×  '),0,49,30,'white',122,true)
+  text(single?'PÊNALTI NA PARTIDA':'PÊNALTIS',0,19,single?12:14,gold,130,true)
+  text((single?matchScore:q.score).join('  ×  '),0,49,30,'white',122,true)
   if(select)tab(-222,78,444*clamp(1-q.elapsed/q.limit),4,2,q.elapsed>9?'#ff6888':mint)
   c.restore()
   if(!def&&select)mates.forEach((mate,i)=>{
-   const [x,y]=project(i?2.96:-2.65,2.18,10.67)
+   const [x,y]=project(i?2.96:-2.65,2.18,10.67+offset)
    c.save();c.translate(x,y);c.scale(scale,scale)
    tab(-75,-14,150,28,12,dark);text(name(mate),0,0,14,q.team?'#ffa5ab':'#97eaff',132);c.restore()
   })
@@ -384,7 +395,7 @@ const penalty61=(()=>{
   }
   c.save();c.translate(mx,h-20*scale);c.scale(scale,scale)
   const result=q.phase==='result',caption=result?q.result:viewer?'ASSISTINDO':def?'VOCÊ DEFENDE':'VOCÊ CHUTA'
-  const sub=result?(q.result==='GOL!'?'Gol de '+name(p):q.result==='DEFESA!'?'Defesa de '+name(k):q.result==='FORA!'?'Chute para fora • ajuste a direção e a força da mira.':'A cobrança não foi feita'):viewer?name(p)+'  ×  '+name(k):!select?'':ready?'Escolha confirmada  •  Aguarde o lance':def?'Mire a defesa e solte o mouse.':'Arraste com precisão. A mira vermelha indica chute para fora.'
+  const sub=result?(q.result==='GOL!'?'Gol de '+name(p):q.result==='DEFESA!'?'Defesa de '+name(k):q.result==='FORA!'?'Chute para fora • ajuste a direção e a força da mira.':'A cobrança não foi feita'):viewer?name(p)+'  ×  '+name(k):!select?(single?'Cobrança em andamento':''):ready?'Escolha confirmada  •  Aguarde o lance':def?'Mire a defesa e solte o mouse.':'Arraste com precisão. A mira vermelha indica chute para fora.'
   if(sub){
    tab(-332,-81,664,81,19,dark)
    text(caption,0,-55,23,result?gold:def?mint:gold,394,true)
@@ -393,5 +404,5 @@ const penalty61=(()=>{
   }
   c.restore();c.restore()
  }
- return {command,practice,reset,draw}
+ return {command,practice,reset,leave,draw}
 })()
