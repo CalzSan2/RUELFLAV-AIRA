@@ -57,7 +57,7 @@ function trialMenu651(me,arenaId=activeGame?.map??map){
  const start=button('test651',inGame?'Testar seleção':'Iniciar treino','btn hot')+button('close',inGame?'Continuar':'Cancelar')
  const react='<label class="react701"><input type="checkbox" id="react701" '+(activeGame?.reactive701?'checked':'')+'> Alvos ativos • 2 rivais e 1 aliado ferido</label>'
  panel(inGame?'pause':'previewTrial701','Treino livre','<div class="test651 lab701" data-arena="'+arenaId+'"><div class="trialArt651"><canvas id="testModel651"></canvas><h2 id="testName651"></h2><b id="variant701"></b></div><div><small>TESTE GRÁTIS　 •　 SEM GASTAR FRAGMENTOS</small>'+forms+'<div class="picks651">'+picks+'</div><section id="info701"><b id="specialty701"></b><p id="lesson701"></p></section><p id="testPower651"></p>'+react+'<div class="row651">'+start+'</div>'+(more?'<div class="row651 mini701">'+more+'</div>':'')+'</div></div>')
- const hero=el('testHero651'),skin=el('testSkin651'),keys=settings.keys
+ const hero=el('testHero651'),skin=el('testSkin651'),keys=Object.fromEntries(Object.entries(settings.keys).map(([a,v])=>[a,typeof keyLabel709==='function'?keyLabel709(v):v]))
  let evolved=me.evolved===true
  function preview(){
   const id=+hero.value,h=A.heroes[id],form=A.evoForms[id],trait=A.traits701[id],canvas=document.createElement('canvas')

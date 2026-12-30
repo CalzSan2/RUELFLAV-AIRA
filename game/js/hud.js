@@ -31,6 +31,9 @@ function drawHUD(s,me,u,team,overview){
        const x=X(p.x),y=Z(p.z),col=A.fantomColor(p);c.save();c.strokeStyle=col;c.lineWidth=Math.max(1,k*.025);
        c.beginPath();c.moveTo(x-k*.74,y-k*1.3);c.lineTo(x+k*.74,y-k*1.3);c.moveTo(x,y-k*1.35);c.lineTo(x,y-k*.92);c.moveTo(x-k*.72,y-k*1.3);c.lineTo(x-k*.58,y);c.moveTo(x+k*.72,y-k*1.3);c.lineTo(x+k*.58,y);c.stroke();
        c.fillStyle=col;c.beginPath();c.ellipse(x,y-k*.25,k*.49,k*.58,0,0,Math.PI*2);c.fill();c.fillStyle='#30245f';for(const side of [-1,1]){c.beginPath();c.ellipse(x+side*k*.17,y-k*.30,k*.092,k*.13,0,0,Math.PI*2);c.fill();}c.fillRect(x-k*.15,y+.035*k,k*.30,k*.06);c.restore();
+      }else if(p.hero===30&&(p.pulsoDash?.kind===30||p.tatuiRollUntil>s.t)&&!p.stun){
+       const x=X(p.x),y=Z(p.z);c.save();c.translate(x,y);c.rotate((p.tatuiRollDistance||0)/.68);c.strokeStyle='#e9d7ff';c.lineWidth=Math.max(1,k*.06);
+       for(let dx of [-.31,0,.31]){c.beginPath();c.ellipse(dx*k,0,.12*k,.61*k*tilt,0,0,Math.PI*2);c.stroke();}c.restore();
      }else oval(p.x+Math.cos(p.angle)*.69,p.z+Math.sin(p.angle)*.69,.23,'#172453')
    }
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
@@ -226,7 +229,8 @@ function drawHUD(s,me,u,team,overview){
  if(me.hero===A.shvId&&!me.dead){const n=s.clones.filter(q=>q.shvClone&&q.owner===me.id&&q.hp>0&&q.life>0).length;msg=me.shvLast?'SHV • Cópia de '+A.heroes[me.shvLast.hero].name+' • '+n+'/2 cópias vivas':'SHV • Acerte um Xunk para preparar o Espelho de Frequência';}
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'
- if(s.mode===2&&s.ball.owner===me.id)msg='Com a bola   •   Esquerdo para chutar   •   Direito ou '+settings.keys.pass+' para tocar'
+ const touch709=document.body?.classList?.contains('aira-mobile'),hint709=(cmd,other)=>touch709?other:typeof keyLabel709==='function'?keyLabel709(settings.keys[cmd]):settings.keys[cmd]||other;
+ if(s.mode===2&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca'
  if(me.dead&&s.mode===17)msg='Eliminado • aguarde sua equipe';
  else if(me.dead)msg=me.down>0?'Aguarde um aliado • '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
  if(s.mode===3&&!s.practice){
@@ -241,18 +245,18 @@ function drawHUD(s,me,u,team,overview){
  if(me.stun)msg='Preso na bolha • '+me.stun.toFixed(1)+' s'
  if(me.bag)msg='Engolido • '+me.bag.toFixed(1)+' s'
  if(me.hero===A.fantomId&&!me.dead)msg='FANTOM • Rajada a distância • Ataque em contato para possuir';
- if(me.fantomPossession)msg='POSSESSÃO • '+A.heroes[me.hero].name+' • '+Math.max(0,Math.ceil(30-(s.t-me.fantomPossession.started)))+'s • Hits '+(me.fantomPossession.hits||0)+'/2 • Saída: −15% PV';
- if(me.fantomHostBy!=null)msg='POSSUÍDO POR FANTOM • Aguarde a expulsão';
+ if(me.fantomPossession)msg='POSSESSÃO • '+A.heroes[me.hero].name+' • '+Math.max(0,Math.ceil((A.fantomDuration||15)-(s.t-me.fantomPossession.started)))+'s • PV do corpo: '+Math.ceil(me.hp)+' • '+hint709('dodge','ESQUIVA')+' sai (−15% PV próprios)';
+ if(me.fantomHostBy!=null){const q=s.players[me.fantomHostBy]?.fantomPossession;msg='POSSUÍDO • '+(q?Math.max(0,Math.ceil((A.fantomDuration||15)-(s.t-q.started)))+'s • ':'')+'Seus PV: '+Math.ceil(me.hp);}
  if(Number.isFinite(me.fantomWallSince)&&!me.dead)msg='⚠ SUFOCAMENTO • SAIA DA PAREDE: '+Math.max(0,4-(s.t-me.fantomWallSince)).toFixed(1).replace('.',',')+' s';
  if(A.sportsMode?.(s.mode)&&s.sports){
-   const sp=s.sports,owner=s.players[s.ball.owner],pass=settings.keys.pass
+   const sp=s.sports,owner=s.players[s.ball.owner],pass=hint709('pass','PASSE')
    if(sp.pointUntil>s.t)msg=sp.pointText
    else if(s.mode===22){
      const rest=Math.max(0,Math.ceil(12-(s.t-sp.heldAt)))
-     msg=sp.buzzer?'ÚLTIMO ARREMESSO':owner?.id===me.id?'POSSE '+rest+' s • ESQUERDO ARREMESSA • DIREITO OU '+pass+' PASSA':owner?(owner.name||A.heroes[owner.hero].name)+' • '+rest+' s'+(owner.team===me.team?' • ABRA ESPAÇO':' • '+pass+' ROUBA DE PERTO'):sp.shot&&s.ball.kind==='basket'?'ARREMESSO DE '+sp.shotPoints+' PONTOS':'BOLA LIVRE'
+     msg=sp.buzzer?'ÚLTIMO ARREMESSO':owner?.id===me.id?'POSSE '+rest+' s • '+hint709('aimAttack','ATAQUE')+' ARREMESSA • '+hint709('quickAttack','PASSE')+' OU '+pass+' PASSA':owner?(owner.name||A.heroes[owner.hero].name)+' • '+rest+' s'+(owner.team===me.team?' • ABRA ESPAÇO':' • '+pass+' ROUBA DE PERTO'):sp.shot&&s.ball.kind==='basket'?'ARREMESSO DE '+sp.shotPoints+' PONTOS':'BOLA LIVRE'
    }else{
      const n=sp.lastTeam===me.team?sp.touches:0
-     msg=sp.servePending!=null?'REORGANIZANDO SAQUE':owner?(owner.id===me.id?'CLIQUE PARA SACAR':'SAQUE • '+(owner.name||A.heroes[owner.hero].name))+' • '+Math.max(0,Math.ceil(sp.serveUntil-s.t))+' s':A.volleyReach(s,me)?(n===2?'ÚLTIMO TOQUE • ENVIE PARA O OUTRO LADO':'ESQUERDO ATACA • DIREITO OU '+pass+' LEVANTA'):'SUA EQUIPE • '+n+'/3 TOQUES'
+     msg=sp.servePending!=null?'REORGANIZANDO SAQUE':owner?(owner.id===me.id?'CLIQUE PARA SACAR':'SAQUE • '+(owner.name||A.heroes[owner.hero].name))+' • '+Math.max(0,Math.ceil(sp.serveUntil-s.t))+' s':A.volleyReach(s,me)?(n===2?'ÚLTIMO TOQUE • ENVIE PARA O OUTRO LADO':hint709('aimAttack','ATAQUE')+' ATACA • '+hint709('quickAttack','PASSE')+' OU '+pass+' LEVANTA'):'SUA EQUIPE • '+n+'/3 TOQUES'
    }
  }
  if(room?.bench)msg='ASSISTINDO • '+me.name+' • Torneio'

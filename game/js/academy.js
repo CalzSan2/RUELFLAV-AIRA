@@ -125,11 +125,11 @@ const academy60=(()=>{
   chase3.reset(me);resetMotion();arena(s);resize();follow(me)
  }
  function lessons(){
-  const k=settings.keys
+  const k=Object.fromEntries(Object.entries(settings.keys).map(([action,v])=>[action,typeof keyLabel709==='function'?keyLabel709(v):v]));
   return [null,
-  ['Mova o Finn',[k.up,k.left,k.down,k.right].join('  '),'Use as teclas para andar. Espaço pula. A câmera clássica acompanha seu Xunk.'],
-  ['Esquive','Shift','Aponte com o mouse ou escolha uma direção e aperte Shift. A esquiva leva 3 segundos para recarregar.'],
-  ['Acerte a Bita','Mouse','Segure o botão esquerdo para mirar e solte para atacar. O botão direito faz um ataque rápido. As barras FIX recarregam sozinhas.'],
+  ['Mova o Finn',[k.up,k.left,k.down,k.right].join('  '),'Use os controles para andar. A câmera clássica acompanha seu Xunk.'],
+  ['Esquive',k.dodge||'Shift','Aponte com o mouse ou escolha uma direção e use a esquiva ('+(k.dodge||'Shift')+'). A esquiva leva 3 segundos para recarregar.'],
+  ['Acerte a Bita',k.aimAttack||'M1','Segure '+(k.aimAttack||'M1')+' para mirar e solte para atacar. '+(k.quickAttack||'M2')+' faz um ataque rápido. As barras FIX recarregam sozinhas.'],
   ['Carregue o Super','7 acertos','Acerte mais tiros. Só ataques básicos que acertam um inimigo carregam o Super.'],
   [A.heroes[0].superName,k.special,'Aponte para a Bita e use o Super de Finn. Cada Xunk tem um Super diferente.'],
   [A.gear56[0][0],k.gear,'No treino, todos os acessórios são grátis. Use o do Finn. Nas partidas, compre o de cada Xunk em Xunks → Habilidades por 6.000 moedas.'],
@@ -137,8 +137,8 @@ const academy60=(()=>{
   ['Prepare a Gange','12 acertos','Continue acertando a Bita. A Gange melhora o próximo Super. Você recebeu uma emprestada para o treino.'],
   ['Arme a Gange',k.wake,'Barra cheia! Ative a Gange antes de usar o próximo Super.'],
   ['Super melhorado',k.special,'Agora lance o Super com a Gange ativa. Nos Xunks com formas de luta, use '+k.form+' para alternar. Use '+k.mood+' para um emote.'],
-  ['Passe a bola',k.pass,'Na Bola Explosiva, com a bola você só passa ou chuta. Passe para a Bita, sua aliada azul. Você também pode usar o botão direito.'],
-  ['Marque um gol','Mouse','Mire no meio do gol adversário, segure o botão esquerdo e solte. Se errar, a bola volta para você.']]
+  ['Passe a bola',k.pass,'Na Bola Explosiva, com a bola você só passa ou chuta. Passe para a Bita, sua aliada azul. Você também pode usar '+(k.quickAttack||'M2')+'.'],
+  ['Marque um gol',k.aimAttack||'M1','Mire no meio do gol adversário, segure '+(k.aimAttack||'M1')+' e solte. Se errar, a bola volta para você.']]
  }
  function go(n){
   if(n===total)return end()
@@ -213,7 +213,7 @@ const academy60=(()=>{
   }
   const complete=[false,progress>=2,p.dodge>0,p.energy>0,p.ult===0,p.ult>0,p.gear>0,p.fix>=3,p.energy>=12,p.armed,!p.armed,b.owner===q.id,s.score[0]>0][n]
   if(complete&&!resetAt)resetAt=s.t+([2,5,10,11].includes(n)?.58:n===12?1.8:.22)
-  const msg=resetAt?'✓  '+(n===12?'Gol do Finn!':'Concluído'):n===1?Math.min(100,Math.round(progress*50))+'%':n===4?(7-p.ult)+' / 7  •  Super':n===8?p.energy+' / 12  •  Gange':clock>7&&n===3?'Dica • clique com o botão direito':n===12&&shotAt>=0?'Bola em jogo…':''
+  const msg=resetAt?'✓  '+(n===12?'Gol do Finn!':'Concluído'):n===1?Math.min(100,Math.round(progress*50))+'%':n===4?(7-p.ult)+' / 7  •  Super':n===8?p.energy+' / 12  •  Gange':clock>7&&n===3?'Dica • use o ataque rápido':n===12&&shotAt>=0?'Bola em jogo…':''
   const label=el('coach60');if(label&&label.textContent!==msg)label.textContent=msg
   if(resetAt&&s.t>=resetAt)go(n+1)
  }

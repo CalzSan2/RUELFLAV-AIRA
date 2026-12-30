@@ -161,7 +161,23 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
     for(const s of [-1,1]){K(head,gold,s*.34,.71,-.08,.32,.48,.28,true).rotation.z=-s*.34;K(body,accent,s*.75,1.34,-.08,.28,.46,.25,true).rotation.z=-s*.33}
     R(shield,accent,0,0,.28,.69,.80,.55,true);for(let j=0;j<6;j++){const q=j*Math.PI/3;J(shield,gold,Math.cos(q)*.27,Math.sin(q)*.32,.30,.17,.22,.14)}
    }
-   return {a,body,head,legs,arms,gun,pulsoShell:shell};
+   // The rolled form is the same skin and shell colors, wrapped into an
+   // armored sphere with visible segmented bands; normal rig folds away.
+   const roll=group(a,0,.73,0);roll.visible=false;
+   O(roll,deep,0,0,0,1.40,1.40,1.40);
+   for(let j=0;j<7;j++){
+     const y=-.55+j*.183,width=1.43*Math.sqrt(Math.max(.05,1-(y/.73)**2));
+     const plate=O(roll,coat,0,y,0,width,.22,width);
+     plate.rotation.y=j*.31;
+     for(let n=0;n<6;n++){
+       const a=n*Math.PI/3+j*.44,r=width*.48;
+       O(roll,accent,Math.sin(a)*r,y+.04,Math.cos(a)*r,.13,.10,.13,true);
+     }
+   }
+   O(roll,gold,0,.58,0,.31,.20,.31);
+   O(roll,cream,0,-.59,0,.22,.16,.22);
+   if(v===1||v===3)for(let i=0;i<5;i++){const t=i*Math.PI*2/5,g=J(roll,accent,Math.cos(t)*.71,.02,Math.sin(t)*.71,.19,.25,.19);g.rotation.y=t;}
+   return {a,body,head,legs,arms,gun,pulsoShell:shell,pulsoRoll:roll};
  }else{
    // Moth explorer: sweeping bangs, enormous amber eyes, four sculpted wing lobes.
    O(head,shade,0,.02,-.04,1.18,1.01,1.04);
@@ -216,6 +232,16 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
  }
 };
 A.pulsoPose=(o,p,s,t)=>{
+ if(o.pulsoRoll){
+   const rolling=!p.dead&&!p.bag&&!p.stun&&(p.pulsoDash?.kind===30||p.tatuiRollUntil>s.t);
+   o.pulsoRoll.visible=rolling;o.body.visible=!rolling;for(const leg of o.legs)leg.visible=!rolling;
+   if(rolling){
+     o.pulsoRoll.rotation.x=(p.tatuiRollDistance||0)/.68;
+     o.pulsoRoll.position.y=.73;o.pulsoRoll.scale.setScalar(1);
+     o.a.rotation.y=Math.PI/2-(p.pulsoDash?.angle??p.angle);
+   }
+ }
+
  if(o.pulsoRotor)o.pulsoRotor.rotation.z=t*(p.casting?20:7);
  if(o.pulsoWings)for(let i=0;i<o.pulsoWings.length;i++)o.pulsoWings[i].rotation.y=(i?1:-1)*(.17+.24*Math.sin(t*(p.walk?9:4)));
  if(o.pulsoAntenna)for(let i=0;i<2;i++)o.pulsoAntenna[i].rotation.z=(i?-.25:.25)+.07*Math.sin(t*6+i);

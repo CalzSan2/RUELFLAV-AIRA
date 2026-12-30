@@ -65,3 +65,6 @@
 .passHint684{color:#c1d7f7;font-size:.75rem;text-align:center}
 @media(max-width:800px),(max-aspect-ratio:4/3){.passHero684{grid-template-columns:1fr}.passActions684{grid-template-columns:1fr 1fr}.passActions684 b{grid-column:1/-1}.passLegend684,.passRow684{grid-template-columns:2.9rem repeat(2,minmax(0,1fr)) minmax(5rem,.78fr);gap:.28rem}.passReward684{flex-direction:column;text-align:center;min-height:4rem}.passReward684 .btn{min-width:0;max-width:none;width:100%}.passChest684{flex-direction:column;text-align:center}.passChest684 span{text-align:center}.passChest684 svg,.passChest684 img{width:2.8rem;height:2.2rem}}
 #modal .panel .passRanges684 .tab.active{background:linear-gradient(#fbda78,#c49437);color:#17223b;border-color:#ffdd91}
+
+/* Control rows may show a full mouse-button label or a remapping prompt. */
+.keys58 button{flex-wrap:wrap;text-align:left;min-width:0;overflow-wrap:anywhere}.keys58 kbd{white-space:normal;max-width:100%}.keys58 button.selected{background:#2062bc;color:white;box-shadow:inset 0 -.2rem #61e3ff}

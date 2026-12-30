@@ -96,21 +96,6 @@
    panel('ownerLocalSwitchNotice','OWNER LOCAL','<div class="ownerbox"><h2>Atalho reconhecido</h2><p>O Owner antigo funciona no perfil deste dispositivo, separado da sua conta online. Nenhuma mudança foi feita na sua conta ou no Supabase.</p><button type="button" id="ownerLocalSwitch" class="btn hot">Sair da conta e voltar à entrada</button><p>Na entrada, escolha Jogar neste PC e digite o atalho novamente.</p></div>');
    el('ownerLocalSwitch').onclick=requestLocalSwitch
  }
- const ownerOriginalOptions=options;
- options=function(...args){
-   const result=ownerOriginalOptions.apply(this,args),box=document.querySelector('#modal .page58');
-   if(box){
-     const wrap=document.createElement('div');wrap.className='ownerbox';
-     if(localSession()){
-       wrap.innerHTML='<h3>Owner local</h3><p>Use a senha antiga ou o atalho de teclado no lobby. As edições são apenas neste dispositivo.</p><button type="button" id="ownerLocalOpen" class="btn hot">Abrir Owner</button>';
-       box.append(wrap);el('ownerLocalOpen').onclick=localOwnerLogin
-     }else if(window.airaCloud?.authenticated===true){
-       wrap.innerHTML='<h3>Owner local</h3><p>O painel Owner não usa Supabase. Para abrir o painel antigo, saia da conta online e escolha Jogar neste PC na tela inicial. A sua conta online continuará disponível ao entrar novamente.</p><button type="button" id="ownerLocalSwitch" class="btn">Sair da conta e voltar à entrada</button>';
-       box.append(wrap);el('ownerLocalSwitch').onclick=requestLocalSwitch
-     }
-   }
-   return result
- };pages.settings=options;
  const originalHome=home;home=function(...args){applyLocal(localSession()&&!online);const result=originalHome.apply(this,args);applyLayout();return result};applyLayout();
  const originalMember=A.member;A.member=(p,...args)=>{const m=originalMember(p,...args);if(online){m.level=1;m.talent=0;m.gadget=0;}return m};
  const originalNetwork=showNetwork;showNetwork=function(...args){applyLocal(false);return originalNetwork.apply(this,args)};

@@ -82,8 +82,8 @@ function flarePage611(skin=0,win){
   return button('claim611:'+j,'<small>VOL. 0'+(j+1)+'</small>'+icon(r.skin?'crown':r.coins?'coin':r.gems?'gem':r.chests?'chest':'bolt')+'<b>'+prize611(r)+'</b><span>'+status+'</span>', 'prize611 '+(taken?'claimed611':i===j?'current611':''),!ready||i!==j)
  }).join('')
  const left=Math.max(A.light611.end-Date.now(),0)
- const info=complete?'Íris e Aurora Imperial já estão na sua coleção.':locked?'Volte para o próximo capítulo. Os anteriores continuam disponíveis até o fim do evento.':'Cada vitória dá 2 pontos de luz. Empates e derrotas dão 1. Jogue qualquer modo casual ou ranqueado. Treino e história ficam fora.'
- const action=ready?button('claim611:'+i,'Resgatar capítulo '+(i+1),'btn hot'):complete?button('wardrobe:38','Ver no vestiário','btn hot'):open&&!locked?button('modes','Escolher modo','btn hot'):''
+ const info=complete?'Íris e Aurora Imperial já estão na sua coleção. '+(open?'Jogue novamente ou ajude amigos sem receber outra recompensa do evento.':''):locked?'Volte para o próximo capítulo. Os anteriores continuam disponíveis até o fim do evento.':'Cada vitória dá 2 pontos de luz. Empates e derrotas dão 1. Jogue qualquer modo casual ou ranqueado. Treino e história ficam fora.'
+ const action=ready?button('claim611:'+i,'Resgatar capítulo '+(i+1),'btn hot'):complete?button('wardrobe:38','Ver no vestiário','btn')+(open?button('flareReplay710','Jogar novamente','btn hot')+button('flareInvite710','Convidar amigo','btn'):''):open&&!locked?button('modes','Escolher modo','btn hot'):''
  panel('flare611','Guardiões da Luz','<article class="festival611"><section><div class="illustration611"><b>'+(preview?'MEGA RARA':'XUNK LENDÁRIA')+'</b><canvas id="iris611"></canvas>'+button('show611:'+(1-preview),preview?'‹ Ver Íris':'Ver Aurora Imperial ›','swap611')+'</div><div class="story611"><small>ESPECIAL DE HQ　/　'+(open?Math.floor(left/86400000)+'d '+Math.floor(left/3600000%24)+'h '+Math.floor(left/60000%60)+'min restantes':'ENCERRADO')+'</small><h2>'+(preview?'Aurora Imperial':'Íris')+'</h2><p>'+(preview?'Coroa de cristais, halo dourado e raios rosados. Skin Mega Rara exclusiva do capítulo 7.':'Uma mariposa protege o último farol do céu. Seus raios ricocheteiam nas paredes e o Super abre um leque de luz.')+'</p><div class="progress611"><b>'+dayname+'</b>'+(complete||locked?'':' <span>'+state.energy+' / 3 de luz</span>')+'</div><p>'+info+'</p>'+action+'</div></section><div class="chapters611">'+cards+'</div><small>Um capítulo novo por dia às 16h30 de Brasília. Resgate na ordem. Cada prêmio tem uma chance de liberar Íris. No último, ela e a skin são garantidas.</small>'+(win?'<div class="won611" role="status">★　'+prize611(win)+(win.hero?'　+　Íris desbloqueada!':'　•　Recebido!')+'</div>':'')+'</article>')
  turntable(el('iris611'),38,preview,win?true:null)
 }
@@ -92,3 +92,21 @@ setInterval(()=>{
  const shouldShow=flareVisible611()
  if(shouldShow!==railLight611)el('feature56').outerHTML=carousel56()
 },30000)
+
+// Guardiões da Luz usa qualquer modo casual; acompanhantes concluídos não
+// ganham novas luzes, enquanto o progresso dos demais permanece independente.
+function flareReplayMenu710(invite=false){
+ if(!A.open611()||A.next611(profile)<7)return flarePage611();
+ const choices=A.modes.map((m,id)=>({m,id})).filter(({id})=>A.activeMode(id)&&(!invite||A.teamMode(id)));
+ panel('flare611','Guardiões da Luz • '+(invite?'Convidar amigo':'Jogar novamente'),'<div class="ecoActions88">'+choices.map(({m,id})=>button((invite?'flareInviteMode710':'flareReplayMode710')+':'+id,m.name,'btn hot')).join('')+'</div>'+button('flare611','Voltar'));
+}
+function flareReplayPlay710(id,invite){
+ if(!A.open611()||A.next611(profile)<7||!A.activeMode(id)||invite&&!A.teamMode(id))return toast('Evento indisponível.');
+ if(invite&&room?.party&&room.host&&!room.live&&!room.spinning&&!room.resultOpen&&!room.matchActive&&!room.dedicatedPending&&!room.privateTrial){
+  if(room.ecos&&!leaveEcosSelection(room))return;ranked=false;topoMode=false;mode=id;map=0;syncPartyMode();if(room.mode===id)friendsMenu();else toast('Escolha um modo compatível com sua equipe.');return;
+ }
+ if(room||activeGame||queueRun||soloRankSpin)return toast('Saia da partida ou equipe antes de continuar.');
+ ranked=false;topoMode=false;mode=id;map=0;
+ if(invite){if(window.localAira)return toast('Entre na conta online para convidar amigos.');openRoom(true,makeCode());if(room)room.eventInviteOnOpen=true;return}
+ online=false;launchOffline();
+}

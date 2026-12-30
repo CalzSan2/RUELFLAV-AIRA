@@ -5,11 +5,11 @@ if(!A.pulsoHero){
  A.pulsoHero=id=>ids.includes(id);
  const data=[
   {id:29,name:'Nimbo',rarity:3,role:'Algoz',hp:4400,speed:6.75,damage:720,delay:.64,range:12.5,count:2,attack:'Rajada Cruzada',superName:'Corredor de Vento',special:'Avança rapidamente e deixa uma corrente de vento por 4 s. Aliados na corrente recebem velocidade extra.',price:1900,color:'#70d9ff',coat:'#2474ac',superColor:'#8aefff',skin:'Tempestade',bio:'Piloto das nuvens, Nimbo costura o campo com jatos de vento e abre atalhos para a equipe.'},
-  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Rola até 8 m, empurra o primeiro rival e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
+  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Enrola-se em uma bola e rola até 8 m; empurra o primeiro rival até 6 m para longe, sem atravessar paredes, e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
   {id:31,name:'Lúmina',rarity:5,role:'Suporte',hp:4600,speed:5.9,damage:980,delay:.69,range:13,count:1,attack:'Faísca Guiada',superName:'Farol Vivo',special:'Instala um farol destrutível com 2100 PV por 5 s. Cura aliados próximos e ilumina rivais visíveis, nunca através de muros.',price:4500,color:'#ffdd8a',coat:'#8762b8',superColor:'#ffe38d',skin:'Nebulosa',bio:'Lúmina leva a luz da floresta para as arenas. Sua lanterna ajuda companheiros e afasta rivais.'}
  ];
  data.push({id:32,name:'Coral',rarity:3,role:'Suporte',hp:4900,speed:5.95,damage:590,delay:.77,range:11,count:3,attack:'Leque de Maré',superName:'Onda Viva',special:'Restaura 1700 PV de aliados e de Coral num raio de 8 metros.',price:1900,color:'#ff8176',coat:'#188e9e',superColor:'#63ffdb',skin:'Abissal',bio:'Guardiã dos recifes de Âmbar. Sua voz acalma as marés.'},
- {id:33,name:'Prisma',rarity:4,role:'Detonador',hp:4450,speed:6.35,damage:1140,delay:.64,range:14,count:1,attack:'Facho Polar',superName:'Refração',special:'Libera 14 raios de 900 de dano em círculo, atravessando até 10 metros.',price:2600,color:'#a685ff',coat:'#292970',superColor:'#99ecff',skin:'Aurora',bio:'Um cristal do Jardim de Vidro que aprendeu a dobrar a luz.'});
+ {id:33,name:'Prisma',rarity:4,role:'Tiro Preciso',hp:4450,speed:6.35,damage:1140,delay:.64,range:14,count:1,attack:'Facho Polar',superName:'Refração',special:'Libera 14 raios de 900 de dano em círculo, atravessando até 10 metros.',price:2600,color:'#a685ff',coat:'#292970',superColor:'#99ecff',skin:'Aurora',bio:'Um cristal do Jardim de Vidro que aprendeu a dobrar a luz.'});
  A.heroes.push(...data);
  A.basicInfo[32]='Três gotas em leque. Cada uma causa 590 de dano.';
  A.basicInfo[33]='Feixe preciso de 1140 de dano a longa distância.';
@@ -38,7 +38,7 @@ if(!A.pulsoHero){
  A.looks=id=>!A.pulsoHero(id)?oldLooks(id):skinData[id].map(([name,color],i)=>({id,i,key:(i?'pulso'+i:'base')+':'+id,name,color,tier:['Original','Rara','Épica','Mítica','Épica','Lendária'][i],price:[0,350,750,1500,750,2900][i],currency:'coins'}));
  A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
  const prevSpawn=A.spawn;
- A.spawn=(s,p)=>{prevSpawn(s,p);Object.assign(p,{pulsoDash:null,pulsoArmHits:0,pulsoPlate:0,pulsoPlateUntil:0,pulsoMark:null,pulsoMarkUntil:0,pulsoJetHits:null,pulsoGangeUntil:0});};
+ A.spawn=(s,p)=>{prevSpawn(s,p);Object.assign(p,{pulsoDash:null,tatuiRollUntil:0,tatuiRollDistance:0,pulsoArmHits:0,pulsoPlate:0,pulsoPlateUntil:0,pulsoMark:null,pulsoMarkUntil:0,pulsoJetHits:null,pulsoGangeUntil:0});};
  const scaled=(s,p,damage)=>damage*(p.boss?1.5:A.survival(s.mode)?.56:1);
  const alive=v=>!v.dead&&!v.bag&&!v.flight&&!v.bench&&!(v.snFlightUntil>0)&&!(v.snGhostUntil>0);
  const rival=(s,p,v)=>alive(v)&&v.team!==p.team&&!(v.shield>0)&&!(v.spawnShield>0)&&!v.dash&&!A.brothers(v,p);
@@ -70,6 +70,7 @@ if(!A.pulsoHero){
      if(id===29||id===30){
        const len=A.clamp(Number.isFinite(u.distance)?u.distance:id===29?9:8,2,id===29?9:8);
        p.pulsoDash={kind:id,angle,len,remaining:len,speed:id===29?24:19,color,boost,fromX:p.x,fromZ:p.z,points:[{x:p.x,z:p.z}],death:p.deaths};
+       if(id===30){p.tatuiRollUntil=0;p.tatuiRollDistance=0;}
        return;
      }
      const q=point(s,p,angle,A.clamp(Number.isFinite(u.distance)?u.distance:5,1.4,9));
@@ -108,18 +109,31 @@ if(!A.pulsoHero){
    if(k&&p.hero===30&&p.pulsoPlateUntil>s.t&&p.pulsoPlate>0){const take=Math.min(damage*.35,p.pulsoPlate);p.pulsoPlate-=take;damage-=take;if(p.evolved){const m=p.trait701??={};m.stored=Math.min(810,(m.stored||0)+take)}if(p.pulsoPlate<=0)p.pulsoPlateUntil=0;}
    return damage;
  };
+ A.tatuiKnockback710=(s,v,angle,reach=6)=>{
+   const dx=Math.cos(angle),dz=Math.sin(angle),radius=.48;
+   for(let remaining=reach;remaining>1e-6;){
+     const step=Math.min(.12,remaining),nx=A.clamp(v.x+dx*step,-s.W+radius,s.W-radius),nz=A.clamp(v.z+dz*step,-s.H+radius,s.H-radius);
+     if(Math.hypot(nx-v.x,nz-v.z)<step*.98||A.solid(s,nx,nz,radius))break;
+     v.x=nx;v.z=nz;remaining-=step;
+   }
+ };
  A.pulsoDashTick=(s,p,dt)=>{
    const q=p.pulsoDash;if(!q)return false;
-   if(p.dead||p.bag||p.stun||p.deaths!==q.death){p.pulsoDash=null;return false;}
+   if(p.dead||p.bag||p.stun||p.deaths!==q.death){p.pulsoDash=null;if(q.kind===30)p.tatuiRollUntil=0;return false;}
    const dist=Math.min(q.remaining,q.speed*dt),dx=Math.cos(q.angle),dz=Math.sin(q.angle);
    const steps=Math.max(1,Math.ceil(dist/.18));let stop=false;
    p.walk=true;p.angle=q.angle;p.vx=dx*q.speed;p.vz=dz*q.speed;
    for(let i=0;i<steps;i++){
-     const before={x:p.x,z:p.z};A.move(s,p,dx*dist/steps,dz*dist/steps);
-     if(A.dist(p,before)<dist/steps*.6){stop=true;break;}
+     const before={x:p.x,z:p.z},step=dist/steps;
      if(q.kind===30){
-       const v=s.players.filter(v=>rival(s,p,v)&&A.dist(v,p)<1.18&&arc(p,v,q.angle,0)&&A.clear(s,p,v,.05)).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
-       if(v){A.push(s,v,q.angle,2.5);impact(s,v,'#dab6ff',1.2);stop=true;break;}
+       const nx=A.clamp(p.x+dx*step,-s.W+.48,s.W-.48),nz=A.clamp(p.z+dz*step,-s.H+.48,s.H-.48);
+       if(Math.hypot(nx-p.x,nz-p.z)<step*.98||A.solid(s,nx,nz,.48)){stop=true;break;}
+       p.x=nx;p.z=nz;p.tatuiRollDistance=(p.tatuiRollDistance||0)+step;
+     }else A.move(s,p,dx*step,dz*step);
+     if(A.dist(p,before)<step*.6){stop=true;break;}
+     if(q.kind===30){
+       const v=s.players.filter(v=>rival(s,p,v)&&A.dist(v,p)<1.18&&arc(p,v,q.angle,0)&&A.clear(s,p,v,.05)).sort((a,b)=>A.dist(a,p)-A.dist(b,p)||a.id-b.id)[0];
+       if(v){A.tatuiKnockback710(s,v,q.angle,6);impact(s,v,'#dab6ff',1.2);stop=true;break;}
      }
    }
    q.remaining=Math.max(0,q.remaining-dist);
@@ -137,6 +151,7 @@ if(!A.pulsoHero){
      s.doors.push(wall);
      for(const v of [...s.players,...(s.mode===2?[s.ball]:[])])if(!v.dead&&A.solid(s,v.x,v.z,.48))A.land(s,v);
      impact(s,wall,q.color,1.5);
+     p.tatuiRollUntil=s.t+.15;
    }
    p.pulsoDash=null;p.vx=p.vz=0;p.walk=false;
    return true;

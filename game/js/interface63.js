@@ -43,7 +43,7 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  const safe=n=>Number.isFinite(+n)?+n:0,clamp=n=>Math.max(0,Math.min(1,safe(n)))
  const secs=n=>safe(n).toFixed(1).replace('.',',')+' s'
  const cap=(text,x,y,b=32)=>{if(touch||!text)return;cut(x,y,b,19,5);c.fillStyle='#e9d4a6';c.fill();txt(text,x+b/2,y+9.5,11,'#162535',b-4)}
- const keyLabel=(cmd,fallback)=>touch?'':(fallback||keys[cmd]||'')
+ const keyLabel=(cmd,fallback)=>touch?'':(typeof keyLabel709==='function'?keyLabel709(keys[cmd]||fallback):keys[cmd]||fallback||'')
  c.save();c.translate(narrow?w*.42:w/2,8);c.scale(boardScale,boardScale)
  const duel=!A.survival(s.mode)&&!s.practice,half=duel?215:160
  plate(-half,0,half*2,53,11)
@@ -115,10 +115,10 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
   bar(x+7,-10,width-14,3,clamp(fill),color)
  }
  chip(8,180,'ACESSÓRIO',gearValue,gearReady||gearActive,aqua,keyLabel('gear'),!me.hasGear?0:gearReady?1:1-safe(me.gear)/16)
- chip(195,127,'ESQUIVA',dodgeValue,dodgeReady,gold,keyLabel(null,'SHIFT'),dodgeReady?1:1-safe(me.dodge)/3)
+ chip(195,127,'ESQUIVA',dodgeValue,dodgeReady,gold,keyLabel('dodge','SHIFT'),dodgeReady?1:1-safe(me.dodge)/3)
  if(form){
   // Extra form indicator is tucked against the upper edge of the local card.
-  cut(9,-139,Math.min(217,leftW-18),22,6);c.fillStyle='#182837e8';c.fill();txt((touch?'':(keys.form||'Q')+' • ')+form,17,-128,12,aqua,200,'left')
+  cut(9,-139,Math.min(217,leftW-18),22,6);c.fillStyle='#182837e8';c.fill();txt((touch?'':keyLabel('form','Q')+' • ')+form,17,-128,12,aqua,200,'left')
  }
  c.restore()
  c.save();c.translate(xR,yR);c.scale(touchScale,touchScale)

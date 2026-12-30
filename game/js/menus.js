@@ -1,23 +1,39 @@
 'use strict'
 const el=id=>document.getElementById(id)
-const defaults={music:19,sfx:52,quality:'Alta',res:1920,sensitivity:1,keys:{up:'W',left:'A',down:'S',right:'D',special:'E',mood:'F',form:'Q'},lang:'pt-BR'}
-let settings=A.load('options',defaults),local=A.roll(A.load('profile',A.profile())),profile=local,online=false,mode=2,map=0,page='',focusId=profile.hero,activeGame=null,myId=0,paused=false,toastTimer
-// Profiles that already played before 6.0 can revisit the school from Help.
-if(local.academy60==null)local.academy60=(local.log?.length||local.trophies||local.xp)?'done':0
-A.ensureIdentity(local);A.save('profile',local)
-if(!settings.keys.wake)settings.keys.wake=[...'BVNMLKJH'].find(v=>!Object.values(settings.keys).includes(v))
-delete settings.keys.ultra
-for(const [cmd,key] of [['gear','G']])if(!settings.keys[cmd])settings.keys[cmd]=[...key+'VXCGHTZY'].find(v=>!Object.values(settings.keys).includes(v))
-if(!settings.keys.pass)settings.keys.pass=[...'RTYUIOPG'].find(k=>!Object.values(settings.keys).includes(k))
-if(!settings.keys.form){
- const collision=Object.keys(settings.keys).find(k=>settings.keys[k]==='Q')
- if(collision)settings.keys[collision]=[...'EFRTYUIOPG'].find(k=>!Object.values(settings.keys).includes(k))
- settings.keys.form='Q'
+// Controls have one unique binding per action, with a migration for old saves.
+// Mouse tokens are also accepted by the synthetic mobile action events.
+const controlDefaults709=Object.freeze({up:'W',left:'A',down:'S',right:'D',aimAttack:'MOUSE1',quickAttack:'MOUSE2',dodge:'SHIFT',special:'E',wake:'B',gear:'G',pass:'R',form:'Q',mood:'F'});
+const controlLabels709=Object.freeze({up:'Cima',left:'Esquerda',down:'Baixo',right:'Direita',aimAttack:'Mirar / atacar (soltar)',quickAttack:'Ataque rápido',dodge:'Esquiva / sair da possessão',special:'Super',wake:'Gange',gear:'Acessório',pass:'Passe',form:'Modo de luta',mood:'Emote'});
+function keyToken709(key){
+ if(key===' ')return 'SPACE';
+ const t=typeof key==='string'?key.toUpperCase():'';
+ if(t==='SPACEBAR')return 'SPACE';
+ return /^(?:[A-Z0-9]|SHIFT|SPACE|MOUSE[1-5])$/.test(t)?t:'';
 }
-// Reserve T even for older custom key maps.
-for(const action of Object.keys(settings.keys))if(settings.keys[action]==='T'){
- settings.keys[action]=[...'RYUIOPLKNM1234567890'].find(k=>!Object.values(settings.keys).includes(k))||'0'
+function mouseToken709(button){return ['MOUSE1','MOUSE3','MOUSE2','MOUSE4','MOUSE5'][button]||'';}
+function keyLabel709(key,long=false){
+ const k=keyToken709(key);
+ return ({MOUSE1:long?'Mouse esquerdo (M1)':'M1',MOUSE2:long?'Mouse direito (M2)':'M2',MOUSE3:long?'Mouse central (M3)':'M3',MOUSE4:long?'Mouse lateral (M4)':'M4',MOUSE5:long?'Mouse lateral (M5)':'M5',SHIFT:'Shift',SPACE:'Espaço'})[k]||k;
 }
+function normalizeKeys709(raw){
+ const map={},used=new Set(),actions=Object.keys(controlDefaults709);
+ // Preserve all distinct valid existing custom bindings before filling gaps.
+ for(const a of actions){const k=keyToken709(raw?.[a]);if(k&&!used.has(k)){map[a]=k;used.add(k);}}
+ const reserve=[...Object.values(controlDefaults709),...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','SHIFT','SPACE','MOUSE1','MOUSE2','MOUSE3','MOUSE4','MOUSE5'];
+ for(const a of actions)if(!map[a]){const k=!used.has(controlDefaults709[a])?controlDefaults709[a]:reserve.find(k=>!used.has(k));map[a]=k;used.add(k);}
+ return Object.fromEntries(actions.map(a=>[a,map[a]]));
+}
+function swapControl709(map,action,key){
+ const k=keyToken709(key);if(!Object.hasOwn(controlDefaults709,action)||!k)return null;
+ const next=normalizeKeys709(map),other=Object.keys(next).find(a=>a!==action&&next[a]===k);
+ if(other)next[other]=next[action];next[action]=k;
+ return {keys:next,other};
+}
+const defaults={music:19,sfx:52,quality:'Alta',res:1920,sensitivity:1,keys:{...controlDefaults709},lang:'pt-BR'};
+let settings=A.load('options',defaults),local=A.roll(A.load('profile',A.profile())),profile=local,online=false,mode=2,map=0,page='',focusId=profile.hero,activeGame=null,myId=0,paused=false,toastTimer;
+if(local.academy60==null)local.academy60=(local.log?.length||local.trophies||local.xp)?'done':0;
+A.ensureIdentity(local);A.save('profile',local);
+settings.keys=normalizeKeys709(settings.keys);
 const has=key=>profile.items.includes(key)
 function toast(msg){clearTimeout(toastTimer);el('toast').textContent=msg;el('toast').className='visible';toastTimer=setTimeout(()=>el('toast').className='',3300)}
 function button(action,label,cls='btn',disabled=false){return '<button data-do="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
@@ -101,7 +117,7 @@ function panel(id,title,html,close=true,footer=""){
    try{vault63(!!document.querySelector('.vault .prize'))}catch(err){console.warn(err);document.querySelector('.vault .bigChest').innerHTML=chestArt(+document.querySelector('.vault').dataset.level,!!document.querySelector('.vault .prize'))}
  }
 }
-function closePanel(){el('toast').className='';page='';el('modal').hidden=true;el('modal').innerHTML=''}
+function closePanel(){binding='';el('toast').className='';page='';el('modal').hidden=true;el('modal').innerHTML=''}
 const grid=a=>'<div class="grid">'+a.join('')+'</div>'
 const active=(ok,c='card')=>c+(ok?' active':'')
 const progress=(n,max)=>'<progress value="'+(n||0)+'" max="'+max+'"></progress>'
@@ -109,11 +125,24 @@ function xunkPortrait(id,skin,evolved=false){
  return gallery610.art(id,skin,null,evolved)
 }
 let xunkClass="",infoMode57=false;
+const xunkSortOptions710=Object.freeze({original:'Ordem original',trophies:'Mais troféus',rarity:'Maior raridade',level:'Maior nível de poder',evolution:'Evoluções primeiro'});
+const xunkSortKey710='aira-xunk-sort-710';
+function loadXunkSort710(){try{const key=localStorage.getItem(xunkSortKey710);return Object.hasOwn(xunkSortOptions710,key)?key:'original'}catch{return 'original'}}
+let xunkSort710=loadXunkSort710();
+function saveXunkSort710(key){if(!Object.hasOwn(xunkSortOptions710,key))return false;xunkSort710=key;try{localStorage.setItem(xunkSortKey710,key)}catch{}return true}
+const xunkLevel710=(p,id)=>Math.min(11,Math.max(1,Math.floor(Number(p?.training?.[id]?.level)||1)));
+const xunkTrophies710=(p,id)=>A.masterClass704(p,id).trophies;
+const xunkEvolution710=(p,id)=>A.evolved(p,id)?2:(A.evoEligible(p,id)&&A.evoCount(p,id)===6?1:0);
+A.orderXunks710=(heroes,p,sort='original')=>{
+ const values={trophies:h=>xunkTrophies710(p,h.id),rarity:h=>h.rarity,level:h=>xunkLevel710(p,h.id),evolution:h=>xunkEvolution710(p,h.id)};
+ const value=Object.hasOwn(values,sort)?values[sort]:()=>0;
+ return heroes.map((h,i)=>({h,i,value:value(h)})).sort((a,b)=>b.value-a.value||a.i-b.i).map(({h})=>h);
+};
 function gearCard651(id){
  const [title,description]=A.gear56[id],owned=has('gear:'+id),missing=A.gearPrice-profile.coins
  const price=A.gearPrice.toLocaleString('pt-BR')
  const label=owned?'✓ Acessório adquirido':'Comprar acessório • '+price+' moedas'
- return '<div class="gear56 gear651"><b>'+settings.keys.gear+' • '+title+' / 16 s</b><p>'+description+'</p>'+
+ return '<div class="gear56 gear651"><b>'+keyLabel709(settings.keys.gear)+' • '+title+' / 16 s</b><p>'+description+'</p>'+
  button('buy:gear:'+id,label,owned?'btn':'btn hot',owned||!has('hero:'+id)||missing>0)+
  (!owned?'<small>'+(missing>0?'Faltam '+missing.toLocaleString('pt-BR')+' moedas. ':'')+'Uso grátis no treino.</small>':'')+'</div>'
 }
@@ -125,18 +154,21 @@ function heroes(){
  const own=has('hero:'+h.id),equipped=p.hero===h.id
  const total=A.rosterHeroes(p).length,collected=visible.length
  const classFilters='<div class="xunkClassFilters">'+button('xunkClass:','Todos',active(!xunkClass,'classFilter'))+[...new Set(visible.map(c=>c.role))].map(c=>button('xunkClass:'+c,c,active(xunkClass===c,'classFilter'))).join('')+'</div>'
- const lineup=visible.map(h=>h.id).filter(id=>!xunkClass||A.heroes[id].role===xunkClass).map(id=>{
+ const lineup=A.orderXunks710(visible.filter(c=>!xunkClass||c.role===xunkClass),p,xunkSort710).map(c=>c.id).map(id=>{
    const c=A.heroes[id],unlocked=has('hero:'+id)
-   return button('focus:'+id,portrait701(id,p.skins[id])+'<h3>'+c.name+'</h3><small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard pic610'+(A.evolved(p,id)?' evolved701':''))).replace('<button ','<button aria-pressed="'+(id===h.id)+'" title="'+esc25(c.name+' • '+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':''))+'" aria-label="'+esc25(c.name+' • '+A.rarities[c.rarity]+' • '+A.evoCount(p,id)+' de 6 fragmentos')+'" ')
+   return button('focus:'+id,portrait701(id,p.skins[id])+'<small style="color:'+A.colors[c.rarity]+'">'+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':'')+'</small>'+(p.hero===id?'<span class="wearing">✓</span>':''),active(id===h.id,'xunkCard pic610'+(A.evolved(p,id)?' evolved701':''))).replace('<button ','<button aria-pressed="'+(id===h.id)+'" title="'+esc25(c.name+' • '+A.rarities[c.rarity]+(A.isMaintenanceHero(c.id)?' • Em manutenção':''))+'" aria-label="'+esc25(c.name+' • '+A.rarities[c.rarity]+' • '+A.evoCount(p,id)+' de 6 fragmentos')+'" ')
  }).join('')
  const forms=A.forms[h.id]
  const specs='<div class="move"><h3>'+h.attack+'</h3><p>'+A.basicInfo[h.id]+'</p>'+(forms?'<b>'+settings.keys.form+' • Alternar modo</b>'+forms.map(f=>'<p><strong style="color:'+f.color+'">'+f.name+' ('+f.damage+')</strong> '+f.info+'</p>').join(''):'<small>Dano '+h.count+' × '+h.damage+' • Alcance '+h.range+' m</small>')+'</div>'+
- '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+(h.id===1&&A.evolved(p,1)?A.traits701[1][1]:A.superInfo[h.id])+'</p><small>'+settings.keys.special+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+settings.keys.wake+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
+ '<div class="move signature"><h3>Super • '+h.superName+'</h3><p>'+(h.id===1&&A.evolved(p,1)?A.traits701[1][1]:A.superInfo[h.id])+'</p><small>'+keyLabel709(settings.keys.special)+' • 7 ataques básicos certeiros</small></div><div class="move"><b>'+keyLabel709(settings.keys.wake)+' • Gange • '+A.wakes[h.id][0]+'</b><p>12 acertos • '+A.wakes[h.id][1]+'</p>'+button('buy:gange:'+h.id,has('gange:'+h.id)?'Gange adquirida':'Comprar Gange • 6.000 ouro','btn hot',!own||has('gange:'+h.id)||p.coins<6000)+'</div>'
  const maintenance=A.isMaintenanceHero(h.id);const actions='<div class="actions">'+button('try',maintenance?'Em manutenção':'Treino livre','btn',maintenance)+button('select:'+h.id,maintenance?'Indisponível':equipped?'Em uso':'Selecionar','btn hot',maintenance||equipped)+'</div>'
  const gear=gearCard651(h.id)
- const tabs='<div class="label57">'+button('collection57','Coleção • '+collected+' / '+total,'soft57 '+(!infoMode57?'picked':''))+button('bio57','Habilidades','soft57 '+(infoMode57?'picked':''))+button('trios','Trios','soft57')+'</div>'
+ const sortButton=infoMode57?'':'<label class="sortXunks710"><span>Ordenar Xunks</span><select id="xunkSort710" aria-label="Ordenar Xunks">'+Object.entries(xunkSortOptions710).map(([id,label])=>'<option value="'+id+'"'+(xunkSort710===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'
+ const tabs='<div class="label57 xunkTabs710">'+button('collection57','Coleção • '+collected+' / '+total,'soft57 '+(!infoMode57?'picked':''))+button('bio57','Habilidades','soft57 '+(infoMode57?'picked':''))+button('trios','Trios','soft57')+sortButton+'</div>'
  const content=infoMode57?'<div class="bio57"><div class="move"><h3>'+h.name+'</h3><p>'+h.bio+'</p><p><b>Trio: '+(A.trioOf(h.id)?.name||'A definir')+'</b></p><b>♥ '+h.hp+' PV base • '+h.speed+' m/s</b></div>'+gear+specs+'</div>':classFilters+'<div class="roster57">'+lineup+'</div>'+button('store56','Conhecer Xunks na loja  ›','btn')
  studio57('heroes',h.id,skin,evoLink701(h.id)+tabs+content,actions)
+ const sortControl=el('xunkSort710');
+ if(sortControl)sortControl.onchange=e=>{if(saveXunkSort710(e.target.value)){heroes();el('xunkSort710')?.focus()}};
 }
 let modeGroup="";
 function modes(){return modes54()}
@@ -218,13 +250,15 @@ function pass(){
 function options(){
  function range(key,label,max=100,min=0,step=1){return '<label class="line">'+label+' <input data-set="'+key+'" type="range" min="'+min+'" step="'+step+'" max="'+max+'" value="'+settings[key]+'"><output>'+settings[key]+'</output></label>'}
  function select(key,label,opts){return '<label>'+label+' <select data-set="'+key+'">'+opts.map(v=>'<option '+(v===settings[key]?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'}
- const tab=filters58.settings,labels={up:'Cima',left:'Esquerda',down:'Baixo',right:'Direita',special:'Super',mood:'Emote',form:'Modo de luta',pass:'Passe',gear:'Acessório',wake:'Gange'}
+ const tab=filters58.settings;
+ if(tab!==2)binding='';
+ const named=k=>esc25(keyLabel709(settings.keys[k],true));
  const groups=[
  '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('lang','Idioma',['pt-BR'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
- range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(labels[k]||k)+'<kbd>'+esc25(v)+'</kbd>','')).join('')+'</div><p>T alterna a câmera. Espaço pula. Shift ativa a esquiva.</p>',
- '<div class="quest58"><h3>Como jogar</h3>Segure M1 para mirar e solte para atacar. M2 usa o ataque rápido. As barras de FIX voltam sozinhas. Espaço pula. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('academy','Repetir tutorial','btn hot')+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 7.0.9',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<p role="status" aria-live="polite">'+(binding?'Alterando <strong>'+esc25(controlLabels709[binding])+'</strong>: pressione a tecla ou o botão do mouse desejado. Esc cancela.':'Selecione um controle para remapear pelo teclado ou mouse. Se já estiver em uso, os dois controles trocam de lugar.')+'</p><div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(controlLabels709[k])+'<kbd>'+(binding===k?'Aguardando…':esc25(keyLabel709(v,true)))+'</kbd>',binding===k?'selected':'')).join('')+'</div>'+button('resetKeys709','Restaurar controles padrão','btn'),
+ '<div class="quest58"><h3>Como jogar</h3>Segure '+named('aimAttack')+' para mirar e solte para atacar. '+named('quickAttack')+' usa o ataque rápido. '+named('dodge')+' ativa a esquiva e permite que Fantom saia de uma possessão. As barras de FIX voltam sozinhas. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('credits','Créditos')]
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 7.1.0',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -268,7 +302,7 @@ async function click(cmd){
  if(closetAction610(k,v))return
  if(k==='reset610'){closetFilter610='Todas';closetOwned610=false;return wardrobe()}
  if(k==='ecosUnselect')return unselectEcosTeam();
- if(ecosAction(k))return
+ if(ecosAction(k,v))return
  if(k==='replay652')return replay652.open()
  if(k==='test651')return swapTrial651()
  if(k==='progress65')return progress65()
@@ -298,6 +332,10 @@ async function click(cmd){
  switch(k){
  case 'team':if(!room&&inbox25().some(d=>d.kind==='team'))return requestList57();return teamMenu();
  case 'flare611':return flarePage611()
+ case 'flareReplay710':return flareReplayMenu710(false)
+ case 'flareInvite710':return flareReplayMenu710(true)
+ case 'flareReplayMode710':return flareReplayPlay710(Number(v),false)
+ case 'flareInviteMode710':return flareReplayPlay710(Number(v),true)
  case 'claim611':return claim611(+v)
  case 'show611':return flarePage611(+v)
  case 'matchsearch':topoMode=false;return searchMatch();
@@ -367,7 +405,8 @@ async function click(cmd){
  case 'exit':return leaveGame()
  case 'again':closePanel();return click('play')
  case 'rename':return change('name',el('nickname').value)
- case 'key':binding=v;toast('Pressione uma letra ou número');break
+ case 'key':if(page==='settings'&&filters58.settings===2&&Object.hasOwn(controlDefaults709,v)){clearInput();binding=v;options()}break
+ case 'resetKeys709':if(page==='settings'){clearInput();binding='';settings.keys={...controlDefaults709};A.save('options',settings);options();toast('Controles padrão restaurados')}break
  case 'full':if(window.chrome?.webview){window.chrome.webview.postMessage('fullscreen');return}if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();options();break
  case 'passReward':return change('pass',+v)
  case 'select':return change(k,+v)

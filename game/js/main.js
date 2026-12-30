@@ -41,58 +41,121 @@ function input(){
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
  const action=quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
  const aimAngle=action?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
- return {jump:keys.has(" ")||performance.now()<(pointer.jumpUntil||0),dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
+ return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
-function clearInput(){superPressTime=null;superTap=false;keys.clear();view66.clear();pointer.jumpUntil=0;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false}
-window.addEventListener('blur',()=>{clearInput();if(activeGame?.practice&&!paused)pauseGame()})
+let touchAim709=null,swallowBind709=false;
+function clearInput(){superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
+function controlCapture709(){return !!binding&&page==='settings'&&filters58.settings===2;}
+function commitBinding709(token){
+ if(!controlCapture709())return false;
+ const result=swapControl709(settings.keys,binding,token);
+ if(!result)return false;
+ clearInput();binding='';settings.keys=result.keys;A.save('options',settings);options();
+ toast(result.other?'Controles trocados e salvos':'Controle salvo');return true;
+}
+// Capture at window level so remapping a key/mouse press cannot also trigger
+// the lobby shortcut, open a settings row, or perform a combat action.
 window.addEventListener('keydown',e=>{
- if(e.target.matches('input,textarea,select')&&e.key!=='Escape')return
- const key=e.key.toUpperCase()
+ if(!controlCapture709())return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(e.key==='Escape'){binding='';options();toast('Alteração cancelada');return;}
+ if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&!commitBinding709(keyToken709(e.key)))toast('Use uma letra, número, Shift, Espaço ou mouse.');
+},true);
+window.addEventListener('pointerdown',e=>{
+ if(swallowBind709)swallowBind709=false;
+ if(!controlCapture709()||e.pointerType==='touch'||e.pointerType==='pen')return;
+ const token=mouseToken709(e.button);if(!token)return;
+ e.preventDefault();e.stopImmediatePropagation();swallowBind709=true;commitBinding709(token);
+},true);
+for(const type of ['mousedown','mouseup','pointerup','click','auxclick','contextmenu'])window.addEventListener(type,e=>{
+ if(swallowBind709&&(e.pointerType!=='touch'&&e.pointerType!=='pen')){e.preventDefault();e.stopImmediatePropagation();}
+},true);
+window.addEventListener('blur',()=>{swallowBind709=false;clearInput();if(activeGame?.practice&&!paused)pauseGame()});
+function controlsActive709(){return !!(activeGame&&!page&&!paused&&activeGame.winner==null&&!activeGame.penalties&&el('lineup').hidden);}
+function controlAction709(token){return Object.keys(settings.keys).find(a=>settings.keys[a]===token);}
+// Shared dispatch for keyboard and mouse. The mobile sticks keep their own
+// aim gestures but their action buttons may use these same action commands.
+function triggerControl709(action){
+ if(!controlsActive709()||spectatorFree.active)return false;
+ if(action==='aimAttack')pointer.fire=true;
+ if(action==='quickAttack')quickTap=true;
+ if(action==='dodge')dodgeTap=true;
+ if(action==='wake')wakeTap=true;
+ if(action==='pass')passClick=true;
+ if(action==='special'){superPressTime=performance.now();superTap=false;}
+ if(action==='gear'){
+   if(activeGame.players[myId]?.hasGear)gearTap=true;
+   else toast('Acessório bloqueado • Xunks → Habilidades');
+ }
+ if(action==='form'){
+   const me=activeGame.players.find(p=>p.id===myId);
+   if(me&&A.forms[me.hero]&&!me.dead){selectedForm=(selectedForm+1)%A.forms[me.hero].length;tone(495,.15,false,720+selectedForm*140);}
+ }
+ return true;
+}
+function pressControl709(token,repeat=false){
+ if(!controlsActive709()||!token)return false;
+ const action=controlAction709(token);if(!action)return false;
+ const held=keys.has(token);keys.add(token);
+ if(!repeat&&!held||action==='pass')triggerControl709(action);
+ return true;
+}
+function releaseControl709(token){
+ const held=keys.delete(token),action=controlAction709(token);
+ if(!held||!action)return false;
+ if(action==='aimAttack'&&pointer.fire){pointer.fire=false;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
+ if(action==='special'&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(controlsActive709()&&!spectatorFree.active)cast=true;}
+ return true;
+}
+window.addEventListener('keydown',e=>{
+ if(e.target.matches?.('input,textarea,select,[contenteditable=true]')&&e.key!=='Escape')return;
+ const key=e.key.toUpperCase();
  if(activeGame&&!page&&key==='TAB'&&el('lineup').hidden){
    if(activeGame.mode===16&&(room?.watch||activeGame.players[myId].dead)){
-     e.preventDefault();ruinTarget(activeGame,true);return
+     e.preventDefault();ruinTarget(activeGame,true);return;
    }
-   if(room?.watch||activeGame.spectatorLocal){e.preventDefault();const roster=activeGame.players.filter(p=>!p.bench);myId=roster[(roster.findIndex(p=>p.id===myId)+1)%roster.length].id;return}
- }
- if(!binding&&view66&&chase3.active()){
-   if(key===' '){e.preventDefault();if(!e.repeat)pointer.jumpUntil=performance.now()+85}
- }
- if(binding){
-   if(/^[A-Z0-9]$/.test(key)){
-     const other=Object.keys(settings.keys).find(k=>settings.keys[k]===key)
-     if(other)settings.keys[other]=settings.keys[binding]
-     settings.keys[binding]=key;binding='';A.save('options',settings);options();toast('Controles salvos')
-   }else if(key==='ESCAPE')binding=''
-   return
+   if(room?.watch||activeGame.spectatorLocal){e.preventDefault();const roster=activeGame.players.filter(p=>!p.bench);myId=roster[(roster.findIndex(p=>p.id===myId)+1)%roster.length].id;return;}
  }
  if(key==='ESCAPE'){
-   e.preventDefault();if(activeGame?.spectatorLocal||room?.watch&&activeGame){if(room?.watch)disconnectRoom();resetGame();return}
-   if(['draft54','between54'].includes(page)||e.repeat||activeGame&&!activeGame.practice&&!page)return
-   if(activeGame?.winner!=null)return
-   if(page==='room')return
-   if(page)click('close')
-   else if(activeGame?.practice)pauseGame()
-   return
+   e.preventDefault();if(activeGame?.spectatorLocal||room?.watch&&activeGame){if(room?.watch)disconnectRoom();resetGame();return;}
+   if(['draft54','between54'].includes(page)||e.repeat||activeGame&&!activeGame.practice&&!page)return;
+   if(activeGame?.winner!=null)return;
+   if(page==='room')return;
+   if(page)click('close');else if(activeGame?.practice)pauseGame();return;
  }
- if(!page&&activeGame&&el('lineup').hidden&&!e.repeat&&key===settings.keys.form){
-   const me=activeGame.players.find(p=>p.id===myId)
-   if(A.forms[me.hero]&&!me.dead){
-     selectedForm=(selectedForm+1)%A.forms[me.hero].length
-     tone(495,.15,false,720+selectedForm*140)
-   }
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(!page&&activeGame&&['ARROWUP','ARROWDOWN','ARROWLEFT','ARROWRIGHT'].includes(key)){keys.add(key);e.preventDefault();return;}
+ if(pressControl709(keyToken709(e.key),e.repeat))e.preventDefault();
+});
+window.addEventListener('keyup',e=>{const key=keyToken709(e.key)||e.key.toUpperCase();if(releaseControl709(key))e.preventDefault();});
+function aim(e){pointer.x=e.clientX;pointer.y=e.clientY;}
+el('hud').addEventListener('pointermove',e=>{if(spectatorFree.active)spectatorFree.move(e);else aim(e)});
+el('hud').addEventListener('pointerdown',e=>{
+ if(spectatorFree.active){spectatorFree.begin(e);return;}
+ if(!controlsActive709())return;aim(e);
+ if(e.pointerType==='touch'||e.pointerType==='pen'){
+   if(touchAim709!==null||e.button!==0)return;
+   touchAim709=e.pointerId;pointer.fire=true;e.preventDefault();
  }
- if(!page&&activeGame){keys.add(key);if(!e.repeat&&key==='SHIFT')dodgeTap=true;if(!e.repeat&&key===settings.keys.wake)wakeTap=true;if(!e.repeat&&key===settings.keys.special){superPressTime=performance.now();superTap=false;e.preventDefault();}if(key===settings.keys.pass)passClick=true;if(!e.repeat&&key===settings.keys.gear){
-     if(activeGame.players[myId]?.hasGear)gearTap=true
-     else toast('Acessório bloqueado • Xunks → Habilidades')
-   }}
-})
-window.addEventListener('keyup',e=>{const key=e.key.toUpperCase();keys.delete(key);if(key===settings.keys.special&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(activeGame&&!page&&!paused)cast=true;}})
-function aim(e){pointer.x=e.clientX;pointer.y=e.clientY}
-el('hud').addEventListener('pointermove',e=>{if(spectatorFree.active)spectatorFree.move(e);else aim(e)})
-el('hud').addEventListener('pointerdown',e=>{if(spectatorFree.active){spectatorFree.begin(e);return}aim(e);if(e.button===0)pointer.fire=true;if(e.button===2)quickTap=true})
-el('hud').addEventListener('contextmenu',e=>e.preventDefault())
-window.addEventListener('pointerup',e=>{if(spectatorFree.active){spectatorFree.end(e);return}if(e.button===0&&pointer.fire){aim(e);pointer.fire=false;if(superPressTime===null)clicked=true}})
-window.addEventListener('pointercancel',clearInput)
+});
+// Use mouse events for desktop buttons: unlike pointerdown/up, these fire
+// when a second mouse button is pressed while another is held.
+el('hud').addEventListener('mousedown',e=>{
+ if(spectatorFree.active||!controlsActive709())return;
+ if(pressControl709(mouseToken709(e.button))){aim(e);e.preventDefault();}
+});
+el('hud').addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('mouseup',e=>{
+ if(spectatorFree.active){releaseControl709(mouseToken709(e.button));return;}
+ const token=mouseToken709(e.button);if(keys.has(token))aim(e);
+ if(releaseControl709(token))e.preventDefault();
+});
+window.addEventListener('pointerup',e=>{
+ if(spectatorFree.active){spectatorFree.end(e);return;}
+ if(touchAim709!==e.pointerId)return;touchAim709=null;aim(e);pointer.fire=false;
+ if(controlsActive709()&&superPressTime===null)clicked=true;
+});
+window.addEventListener('pointercancel',clearInput);
 // Touch devices have the same Super gesture. Tap chooses the closest target;
 // hold and drag from the button to aim, release to confirm.
 if(typeof matchMedia==='function'&&matchMedia('(any-pointer: coarse)').matches){
@@ -111,7 +174,7 @@ window.addEventListener('resize',()=>{
 })
 function startGame(s,id){
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
- if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id).pending;if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}
+ if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
  spectatorFree.reset();matchPresentation.reset();
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
@@ -198,8 +261,10 @@ home();requestAnimationFrame(loop)
 
 function flush63(e){
  if(!e.repeat&&online&&room?.dedicated&&room.live&&activeGame&&!paused&&!page&&!activeGame.penalties){
-   if(e.type.startsWith('key')&&e.key!=='Shift'&&e.key!==' '&&!Object.values(settings.keys).includes(e.key.toUpperCase()))return
+   if(e.type.startsWith('key')&&!Object.values(settings.keys).includes(keyToken709(e.key)))return;
+   if(e.type.startsWith('mouse')&&!Object.values(settings.keys).includes(mouseToken709(e.button)))return;
+   if(e.type.startsWith('pointer')&&e.pointerType!=='touch'&&e.pointerType!=='pen')return;
    room.flush63?.()
  }
 }
-for(const type of ['keydown','keyup','pointerup','pointerdown'])window.addEventListener(type,flush63)
+for(const type of ['keydown','keyup','mouseup','mousedown','pointerup','pointerdown'])window.addEventListener(type,flush63)

@@ -93,3 +93,16 @@
 #home .partyMate img{object-fit:contain}
 #home .partyRight{right:27%}
 #home .partyLeft{left:25%}
+
+/* Side members take one step toward the central group and forward on the stage. */
+#home.group56 .partySide{bottom:26.5%;width:12.25%;align-items:flex-start}
+#home.group56 .partyLeft{left:26%}
+#home.group56 .partyRight{right:26%}
+#home.group56 .partyMate{width:min(100%,150px)}
+#home.group56 .partyMate img,#home.group56 .partyMate canvas{height:min(24vh,12vw)}
+@media(max-aspect-ratio:1/1){
+ #home.group56 .partySide{bottom:28%;width:9%}
+ #home.group56 .partyLeft{left:27%}
+ #home.group56 .partyRight{right:31%}
+ #home.group56 .partyMate img,#home.group56 .partyMate canvas{height:min(13vw,20vh)}
+}

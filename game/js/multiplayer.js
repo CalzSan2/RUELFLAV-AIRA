@@ -114,13 +114,13 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-7.0.9','1')}catch{}
+ try{localStorage.setItem('aira-news-7.1.0','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 7.0.9','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 7.1.0','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
- if(s.party&&!s.watch&&!s.cup){if(s!==room||s.live||s.resultOpen)return;rosterLog(s);mode=s.mode;map=s.map;ranked=!!s.rules.ranked;if(s.privateTrial)return;if(!s.entered){s.entered=true;closePanel();home();return}home();if(page==='room')return roomDetails(s);return}
+ if(s.party&&!s.watch&&!s.cup){if(s!==room||s.live||s.resultOpen)return;rosterLog(s);mode=s.mode;map=s.map;ranked=!!s.rules.ranked;if(s.privateTrial)return;if(!s.entered){s.entered=true;closePanel();home();if(s.eventInviteOnOpen){s.eventInviteOnOpen=false;friendsMenu()}return}home();if(page==='room')return roomDetails(s);return}
  return roomDetails(s)
 }
 function roomDetails(s){

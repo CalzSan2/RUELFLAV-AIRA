@@ -372,7 +372,10 @@ A.change=(p,action,value)=>{
 A.stats610=p=>{
  const keys=new Set(p.items||[]),heroes=A.rosterHeroes(p)
  const count=k=>heroes.filter(h=>keys.has(k+':'+h.id)).length
- return {pid:p.accountId,nickname:p.name,clan:p.clan,hero:p.hero,trophies:p.trophies,wins:p.all?.wins||0,played:p.all?.games||0,
+ return {pid:p.accountId,nickname:p.name,clan:p.clan,hero:p.hero,
+   avatar:typeof p.avatar==='string'?p.avatar:null,title:Number.isInteger(p.title)?p.title:null,
+   level:A.level(p),skin:p.skins?.[p.hero]??0,evolved:A.evolved(p,p.hero),kills:p.all?.kills||0,
+   trophies:p.trophies,wins:p.all?.wins||0,played:p.all?.games||0,
    xunks:count('hero'),skins:heroes.flatMap(h=>A.looks(h.id)).filter(l=>l.i&&keys.has(l.key)).length,
    gear:count('gear'),ganges:count('gange'),coins:p.coins,gems:p.gems,xp:A.availableXP(p),passXP:p.passXP||0,chests:p.ruinChests||0}
 }

@@ -161,3 +161,9 @@
 
 /* Exact last login wraps without overflowing narrow friend cards. */
 .presence57{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}.presence57:before{flex-shrink:0}
+
+/* Ordering adds one compact control alongside Trios; the existing collection layout stays intact. */
+#modal .xunkTabs710{flex-wrap:wrap;gap:.35rem}
+#modal .sortXunks710{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0;max-width:100%;color:#d9eaff;font:800 clamp(10px,.85vw,13px)/1.15 Nunito,system-ui}
+#modal .sortXunks710 select{max-width:100%;width:auto;min-height:30px;padding:.3rem .42rem;border:1px solid #8bd5ff88;border-radius:.55rem;background:#173966;color:#fff;font:800 clamp(10px,.85vw,13px)/1.2 Nunito,system-ui;cursor:pointer}
+#modal .sortXunks710 select:focus-visible{outline:2px solid #ffde84;outline-offset:2px}

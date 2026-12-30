@@ -103,29 +103,64 @@ async function savedStats610(id){
   return result?.data?.pid===id?result.data:null
  }catch{return null}
 }
+// Only the explicitly public identity is fetched; a missing migration falls back
+// to the existing public stats RPC. No complete profile or private save is read.
+async function savedIdentity710(id){
+ if(window.localAira||!window.airaDB||!A.playerIdValid(id))return null
+ try{
+  const result=await Promise.race([airaDB.rpc('aira_profile_identity710',{player_id:id}),new Promise(r=>setTimeout(r,6000))])
+  return result?.data?.pid===id?result.data:null
+ }catch{return null}
+}
+const publicInt710=(v,min=0)=>((typeof v==='number'||(typeof v==='string'&&/^-?\d+$/.test(v)))&&Number.isSafeInteger(Number(v))&&Number(v)>=min)?Number(v):null
+function publicIdentity710(d){
+ const allowed=id=>!!A.heroes[id]&&!A.isRetiredHero(id)&&(!A.isSecretHero(id)||A.ownsSecretHero(profile))
+ const hero=publicInt710(d.hero),h=hero!==null&&allowed(hero)?A.heroes[hero]:null
+ const av=typeof d.avatar==='string'&&/^[a-zA-Z0-9]+$/.test(d.avatar)&&Object.hasOwn(A.labels,d.avatar)&&(!/^masterAvatar\d+$/.test(d.avatar)||allowed(Number(d.avatar.slice(12))))?d.avatar:null
+ const title=publicInt710(d.title,-1),level=publicInt710(d.level,1)
+ const skin=publicInt710(d.skin),look=h&&skin!==null?A.looks(hero).find(l=>l.i===skin):null
+ const evolved=typeof d.evolved==='boolean'?d.evolved:null
+ return {h,av,title:title===-1?'Sem título':title!==null&&allowed(title)&&A.titles[title]?A.titles[title]:'—',level,look,evolved}
+}
+function mergePublic710(r,saved,identity,live){
+ const d={...r,...saved,...identity,...live}
+ // A different equipped Xunk cannot inherit a skin/evolution from an older
+ // snapshot. Live data only replaces those fields it actually transmits.
+ for(const k of ['skin','evolved']){
+  const source=[live,identity,saved,r].find(q=>q&&Object.hasOwn(q,k))
+  if(!source||publicInt710(source.hero)!==publicInt710(d.hero))delete d[k]
+ }
+ return d
+}
 let cardRequest610=0
 async function profileCard610(r,i){
  if(!r)return
  const token=++cardRequest610,own=r.pid===profile.accountId
  const link=i==null?button('friends','Voltar aos amigos'):button('rankPage57:0','Voltar')+(!own&&A.playerIdValid(r.pid)?button('rankFriend57:'+i,'Adicionar amigo','btn hot')+button('rankGift57:'+i,'Doar'):'')
- const stats=[['trophies','Troféus'],['played','Partidas'],['wins','Vitórias'],['xunks','Xunks'],['skins','Skins'],['gear','Acessórios'],['ganges','Ganges'],['chests','Baús RVM'],['coins','Ouro'],['gems','Vandais'],['xp','XP disponível'],['passXP','XP do passe']]
+ const stats=[['trophies','Troféus','trophy','#f9ce6f'],['played','Partidas','swords','#70bfff'],['wins','Vitórias','crown','#7ce9b1'],['kills','Abates','skull','#f5a18c'],['xunks','Xunks','friends','#8be2ee'],['skins','Skins','star','#bfb0ff'],['gear','Acessórios','gear','#9ec4f2'],['ganges','Ganges','bolt','#f9ce6f']]
  function renderCard(data,source){
-  const id=Number(data.hero),h=A.heroes[id]&&!A.isRetiredHero(id)&&(!A.isSecretHero(id)||A.ownsSecretHero(profile))?A.heroes[id]:null
-  const tiles=stats.map(([k,title])=>{
-   const value=Number(data[k]),show=data[k]!=null&&Number.isSafeInteger(value)&&value>=0
-   return '<div><small>'+title+'</small><b>'+(show?value.toLocaleString('pt-BR'):'—')+'</b></div>'
+  const {h,av,title,level,look,evolved}=publicIdentity710(data),ready=!!(h&&look&&evolved!==null)
+  const tiles=stats.map(([k,label,glyph,tone])=>{
+   const n=publicInt710(data[k])
+   return '<article style="--stat-tone:'+tone+'"><span class="profileStatIcon704">'+icon(glyph)+'</span><div><small>'+esc25(label)+'</small><strong>'+(n===null?'—':n.toLocaleString('pt-BR'))+'</strong></div></article>'
   }).join('')
-  const info='<div class="profile610"><section>'+(h?gallery610.art(h.id,0):'')+'<div><small>'+esc25(r.pid)+'</small><h2>'+esc25(String(data.nickname||r.nickname).slice(0,22))+'</h2>'+(h?esc25(h.name)+'　•　':'')+esc25(String(data.clan||'Sem clã').slice(0,25))+'</div></section><div class="stat610">'+tiles+'</div><small role="status">'+source+'</small></div>'
+  const avatar='<div class="profileAvatar704 avatar '+(av?esc25(av):'neutral710')+'">'+(av==='fox'?'':icon(av||'friends'))+'<b>'+(level===null?'—':level)+'</b></div>'
+  const header='<div class="profileHero704"><div class="profileHeroCopy704"><div class="profileKicker704">◆ PERFIL DE JOGADOR</div><div class="profileWho704">'+avatar+'<div><small>NÍVEL '+(level??'—')+' • '+esc25(title)+'</small><h2>'+esc25(String(data.nickname||r.nickname||r.pid).slice(0,22))+'</h2><div class="profileID704"><code>'+esc25(r.pid)+'</code></div><p>'+icon('friends')+' '+esc25(String(typeof data.clan==='string'?(data.clan||'Sem clã'):'—').slice(0,25))+'</p></div></div></div><div class="profileShowcase704"><div class="profileHalo704"></div>'+(ready?'<canvas id="publicProfile710" aria-label="Visual de '+esc25(h.name)+'"></canvas>':'<div class="publicMissing710">Visual não disponível</div>')+'<div class="profileXunk704"><small>XUNK EQUIPADO</small><b>'+esc25(h?.name||'—')+'</b><span>'+esc25(look?.name||'—')+(evolved===true?' • Evoluído':'')+'</span></div></div></div>'
+  const info='<div class="profile704 profile610">'+header+'<div class="profileTitle704"><div><small>DESEMPENHO</small><h3>Estatísticas do jogador</h3></div></div><div class="profileStats704">'+tiles+'</div><small role="status">'+esc25(source)+'</small></div>'
   panel('player57','Perfil de jogador',info+'<div class="bar57">'+link+'</div>')
+  if(ready)turntable(el('publicProfile710'),h.id,look.i,null,evolved)
  }
  if(own)return renderCard(A.stats610(profile),'Seu perfil')
- renderCard(r,'Consultando coleção e recursos…')
- let seen=false
- const update=(data,msg)=>{
-  if(!data||token!==cardRequest610||page!=='player57')return
-  seen=true;renderCard({...r,...data},msg)
+ renderCard(r,'Consultando perfil…')
+ let live=null,saved=null,identity=null
+ const refresh=()=>{
+  if(token!==cardRequest610||page!=='player57')return
+  renderCard(mergePublic710(r,saved,identity,live),live?'Perfil online':(saved||identity)?'Último perfil salvo':'Dados parciais. Os valores indisponíveis aparecem com um traço.')
  }
- let live=false
- await Promise.all([publicPlayer610(r.pid).then(q=>{if(q){live=true;update(q,'Perfil online')}}),savedStats610(r.pid).then(q=>{if(!live)update(q,'Último perfil salvo')})])
- if(!seen)update(r,'Dados parciais. Os valores indisponíveis aparecem com um traço.')
+ await Promise.all([
+  publicPlayer610(r.pid).then(q=>{if(q){live=q;refresh()}}),
+  savedStats610(r.pid).then(q=>{if(q){saved=q;refresh()}}),
+  savedIdentity710(r.pid).then(q=>{if(q){identity=q;refresh()}})
+ ])
+ if(!live&&!saved&&!identity)refresh()
 }

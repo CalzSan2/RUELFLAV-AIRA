@@ -5,7 +5,8 @@ function meter701(n){
 }
 function portrait701(id,skin){
  const n=A.evoCount(profile,id),on=A.evolved(profile,id)
- return gallery610.art(id,skin,on?'#9946e8':null,on)+(A.evoEligible(profile,id)?'<span class="badge701" data-do="evolution701:'+id+'">'+shard701+(n===6?'6/6':n+'/6')+'</span>'+meter701(n):'')
+ const name=esc25(A.heroes[id].name);
+ return '<div class="art710"><img loading="lazy" decoding="async" src="assets/retratos710/'+id+'.webp" alt="'+name+'"><span class="artName710" aria-hidden="true">'+name+'</span></div>'+(A.evoEligible(profile,id)?'<span class="badge701" data-do="evolution701:'+id+'">'+shard701+(n===6?'6/6':n+'/6')+'</span>'+meter701(n):'')
 }
 function evoLink701(id){
  if(!A.evoEligible(profile,id))return ''

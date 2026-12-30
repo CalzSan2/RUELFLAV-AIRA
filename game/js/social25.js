@@ -239,7 +239,7 @@ function receive57(ch,raw){
    const f=A.load('friendIds',{});f[d.from]=cleanName(d.name);A.save('friendIds',f);toast(cleanName(d.name)+' aceitou a amizade.')
  }else if(['team','friend','clan'].includes(d.kind)){
    if(d.kind==='team'&&!roomKey57(d.code)||d.kind==='clan'&&!A.clanIdValid(d.clanId))return
-   const item={kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),ecos:d.kind==='team'&&A.ecosValid(d.ecos,A.ecosMode(d.ecos))?{id:d.ecos.id,stage:d.ecos.stage}:null,clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()}
+   const item={kind:d.kind,from:d.from,name:cleanName(d.name),code:String(d.code||'').slice(0,16),ecos:d.kind==='team'&&A.ecosValid(d.ecos,A.ecosMode(d.ecos))?{id:d.ecos.id,stage:d.ecos.stage,...(d.ecos.helperInvite===true?{helperInvite:true}:{})}:null,clanId:String(d.clanId||''),clan:cleanName(d.clan),at:Date.now()}
    profile.socialInbox=inbox25().filter(x=>x.kind!==d.kind||x.from!==d.from).slice(-49);profile.socialInbox.push(item);saveClub();alert57(item)
  }else if(!clanPacket57(d))return
  ch.send(JSON.stringify({ack:true}));refreshFriends57()
@@ -272,7 +272,7 @@ function handleRequest57(index,accept){
  if(d.kind==='team'){
    if(room||activeGame)throw Error('Saia da sala atual antes de entrar.')
    const code=parseCode(d.code);
-   if(d.ecos&&!A.ecosSame(d.ecos,A.ecosEligible(profile,code,Date.now(),d.ecos.id)))throw Error('Você precisa estar na mesma etapa do evento.');
+   if(d.ecos&&!A.ecosInviteCompatible(profile,d.ecos,code,Date.now()))throw Error('Você precisa estar na mesma etapa do evento.');
    discard();online=true;topoMode=false;openRoom(false,code)
  }else if(d.kind==='friend'){
    send25(d.from,{kind:'accepted'},false,()=>{const f=A.load('friendIds',{});f[d.from]=d.name;A.save('friendIds',f);discard()})
@@ -303,7 +303,7 @@ socialAction=function(k,v){
  if(k==='s25accept'||k==='s25reject'){handleRequest57(+v,k==='s25accept');return true}
  if(k==='s25team'){
    if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
-   send25(v,{kind:'team',code:room.code,ecos:room.ecos||null});
+   send25(v,{kind:'team',code:room.code,ecos:room.ecos?{...room.ecos,helperInvite:ecosOnlyHelpers710(room)}:null});
    // Record the recipient on this host's live room only; ordinary code joins stay unchanged.
    const invited=room.invitedTeam702??=new Set();invited.delete(v);invited.add(v);if(invited.size>100)invited.delete(invited.values().next().value);
    toast('Enviando convite…');return true

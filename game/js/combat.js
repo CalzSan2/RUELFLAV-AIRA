@@ -9,7 +9,13 @@ A.rvmAdd=(s,p,n)=>{
  const team=A.rvmShared(s)?s.players.filter(v=>v.team===p.team&&!v.dead&&!v.bench):p.dead?[]:[p];
  if(!team.length)return false;
  if(A.rvmShared(s)){s.rvmTeams??={};s.rvmTeams[p.team]=(s.rvmTeams[p.team]||0)+n;}
- for(const v of team){v.cubes=(v.cubes||0)+n;v.max+=400*n;v.hp=Math.min(v.max,v.hp+400*n);A.fx(s,v,'#aaff44',2.4);}
+ for(const v of team){
+  v.cubes=(v.cubes||0)+n;
+  const body=v.fantomPossession?.base||v;
+  body.max+=400*n;body.hp=Math.min(body.max,body.hp+400*n);
+  if(v.fantomHostBy!=null){const controller=s.players[v.fantomHostBy];if(controller?.fantomPossession?.target===v.id){controller.max=v.max;controller.hp=v.hp;}}
+  A.fx(s,v,'#aaff44',2.4);
+ }
  return true;
 };
 A.rvmDrop=(s,p)=>{
@@ -52,15 +58,6 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  if(p.vault){A.vaultHit(s,p,k,damage,ticket);return}
  if(p.dead||(!exactFantom&&(A.brothers(p,k)||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))))return
  if(!exactFantom&&k&&snIncoming(s,p,k,damage))return;
- // Use the raw dispatcher for the exact HP cost, preserving damage/KO credit
- // without running the enclosing sports damage wrapper twice.
- if(!exactFantom&&p.fantomPossession&&Number.isFinite(damage)&&damage>0&&(!k||k.team!==p.team)){
-   // Enemy hits are cumulative and never regenerate during a possession.
-   // Environmental hazards still eject immediately to deter stalling.
-   if(!k||(p.fantomPossession.hits=(p.fantomPossession.hits||0)+1)>=2){
-     A.fantomRelease(s,p,true);return hit705(s,p,k,p.max*.15,ticket,true);
-   }
- }
  if(exactFantom&&k)A.credit(s,k,ticket);
  if(k&&!exactFantom){
    damage*=1+.1*(k.cubes||0);
@@ -97,8 +94,21 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  }
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
  if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
+ // The occupied actor uses the victim's health pool, never Fantom's. A hit
+ // keeps the possession in place unless that body genuinely reaches zero.
+ if(p.fantomPossession){
+   const host=s.players[p.fantomPossession.target];
+   if(host&&host.fantomHostBy===p.id)host.hp=p.hp;
+   if(p.hp<=0){
+     // Restore the original controller and apply its own exact exit cost;
+     // finish the actual victim's KO only once. Do not reward friendly kills.
+     A.fantomRelease(s,p,true);
+     hit705(s,p,null,p.max*.15,undefined,true);
+     if(host&&!host.dead&&host.hp<=0)hit705(s,host,k&&k.team!==host.team?k:null,0,undefined,true);
+     return;
+   }
+ }
  if(p.hp||p.dead)return
- if(p.fantomPossession)A.fantomRelease(s,p,true);
  if(k&&p.evolved&&A.evoRescue701(s,p))return
  A.rvmDrop(s,p);
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
@@ -160,8 +170,9 @@ function tickStatus(s,p,dt){
    if(p[status]<=0)continue
    const amount=Math.min(dt,p[status])
    p[status]=p[status]<=dt+1e-9?0:p[status]-dt
-   const rest=p.rest
+   const rest=p.rest,wasPossessed=!!p.fantomPossession;
    A.hit(s,p,s.players.find(o=>o.id===p[owner]),amount*dps)
+   if(wasPossessed&&!p.fantomPossession)return;
    p.rest=status==='burn'&&p.snBlackFire?Math.max(rest,3.5):rest
    if(p.dead)return
  }
@@ -804,7 +815,7 @@ A.step=(s,inputs,dt)=>{
      p.reload+=dt*(p.rapid701>s.t?1.45:1)*(p.talent===0?1.12:1)*(s.rapid?1.65:1)/A.fixTime(p)
      if(p.reload>=1){p.fix++;p.reload=p.hero===19&&p.fix<3?p.reload-1:0}
    }
-   if(!p.rest&&!p.poison)A.heal(p,p.max*.063*dt)
+   if(!p.rest&&!p.poison&&!p.fantomPossession)A.heal(p,p.max*.063*dt)
  }
  // Todos os efeitos do passo anterior terminam antes de qualquer novo ataque.
  for(const p of s.players){
@@ -1308,10 +1319,12 @@ A.tickArmor705=s=>{
 A.tickLoot67=A.tickArmor705;
 
 // FANTOM • a posse troca apenas o corpo de combate do ator, nunca a vaga,
-// equipe, identidade ou os PV da vítima. O mesmo código roda no servidor.
+// equipe ou identidade. Durante a posse os PV são os do hospedeiro. O
+// controlador recupera seus próprios PV, descontando 15% máximos, ao sair.
 A.fantomOriginalHero=p=>p.fantomPossession?.base.hero??p.hero;
 A.fantomColor=p=>{const base=p.fantomPossession?.base||p;return A.looks(A.fantomId)[base.hero===A.collectorId?base.collectorEssence?.skin||0:base.skin]?.color||'#b9e7ff';};
 A.fantomRange=(p,mod)=>1.1+(mod?.fantomReach||0);
+A.fantomDuration=15;
 A.fantomValidTarget=(s,p,v)=>!!v&&v!==p&&v.team!==p.team&&v.hero!==A.fantomId&&!v.fantomPossession&&v.fantomHostBy==null&&!v.dead&&!v.bench&&!v.boss&&!v.horde&&!v.down&&!v.bag&&!v.flight&&!v.shield&&!v.spawnShield&&!v.dash&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&!(v.fantomGraceUntil>s.t)&&A.playableHero(v.hero);
 A.fantomFX=(s,p,color,size=1)=>{A.fx(s,p,color,size);Object.assign(s.fx.at(-1),{fantom:true,time:.48});};
 A.fantomTryContact=(s,p,collector=false)=>{
@@ -1333,15 +1346,19 @@ A.fantomPossess=(s,p,v,collector=false)=>{
  const base=JSON.parse(JSON.stringify(p));
  base.brain=null;base.memory=[];base.queued=null;
  const preserve={x:v.x,z:v.z,angle:v.angle};
- p.fantomPossession={target:v.id,targetBot:v.bot,base,started:s.t,hits:0};
+ p.fantomPossession={target:v.id,targetBot:v.bot,base,started:s.t};
  // Borrow the victim's native kit, not account items/levels or permanent stats.
- Object.assign(p,{...preserve,hero:v.hero,skin:v.skin,evolved:!collector&&base.evolved===true&&!!A.evoForms[v.hero],form:v.form||0,shield:0,spawnShield:0,fix:v.hero===26?1:3,reload:0,cd:0,shotIndex:0,ult:0,armed:false,energy:0,wake:0,gearReady65:0,gange:false,hasGear:false,request54:0,queued:null,trigger:false,stolen:null,remoteTarget:null,hidden:false,brain:null,think:0,memory:[],remember:0,trait701:{},fantomPhase:null,flight:0,bag:0,stun:0,dash:0,rush:0,snFlightUntil:0,snGhostUntil:0,snForm:v.snForm??null,snFormUntil:v.snFormUntil||0,snCycle:v.snCycle||0,snStored:[],snAbsorbHits:0,snAbsorbReady:false,snAbsorbUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snJimmyUntil:0,snTrapUntil:0,snNoDodgeUntil:0,snAttackLock:0,collectorEssence:v.collectorEssence?{...v.collectorEssence}:null,shvLast:v.shvLast?{...v.shvLast}:null,batuqueLevel:v.batuqueLevel||0,pulsoDash:null,pulsoArmHits:0,pulsoPlateUntil:0,doses702:0,doseUntil702:0,jeyMonsterUntil:0,passBlock:false});
+ Object.assign(p,{...preserve,hp:v.hp,max:v.max,hero:v.hero,skin:v.skin,evolved:!collector&&base.evolved===true&&!!A.evoForms[v.hero],form:v.form||0,shield:0,spawnShield:0,fix:v.hero===26?1:3,reload:0,cd:0,shotIndex:0,ult:0,armed:false,energy:0,wake:0,gearReady65:0,gange:false,hasGear:false,request54:0,queued:null,trigger:false,stolen:null,remoteTarget:null,hidden:false,brain:null,think:0,memory:[],remember:0,trait701:{},fantomPhase:null,flight:0,bag:0,stun:0,dash:0,rush:0,snFlightUntil:0,snGhostUntil:0,snForm:v.snForm??null,snFormUntil:v.snFormUntil||0,snCycle:v.snCycle||0,snStored:[],snAbsorbHits:0,snAbsorbReady:false,snAbsorbUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snJimmyUntil:0,snTrapUntil:0,snNoDodgeUntil:0,snAttackLock:0,collectorEssence:v.collectorEssence?{...v.collectorEssence}:null,shvLast:v.shvLast?{...v.shvLast}:null,batuqueLevel:v.batuqueLevel||0,pulsoDash:null,pulsoArmHits:0,pulsoPlateUntil:0,doses702:0,doseUntil702:0,jeyMonsterUntil:0,passBlock:false});
+ // A body's ongoing effects belong to it. Transfer those fields instead
+ // of carrying Fantom's own poison/armor into another character.
+ for(const field of A.fantomBodyFields)p[field]=v[field];
  // Drop any carried ball before hiding the original body (no forced score).
  if(s.ball.owner===v.id)Object.assign(s.ball,{owner:-1,x:v.x,z:v.z,vx:0,vz:0,lock:.25,sender:v.id});
  v.fantomHostBy=p.id;v.bag=1;v.eatenBy=p.id;v.hidden=false;v.vx=v.vz=0;v.walk=false;v.queued=null;
  A.fantomFX(s,p,A.fantomColor(p),2.6);
  return true;
 };
+A.fantomBodyFields=['poison','poisoner','burn','burner','burnDps','snBlackFire','slow','guard','rest','armor67','armorUntil','joneRegen','joneRegenDps','joneHealerId'];
 A.fantomCleanupBorrowed=(s,p)=>{
  // Do not leave a borrowed turret, field, trap, projectile or wall acting with
  // the wrong kit after the host is released; retain other players' entities.
@@ -1352,7 +1369,16 @@ A.fantomCleanupBorrowed=(s,p)=>{
 A.fantomRelease=(s,p,hit=false)=>{
  const q=p?.fantomPossession;if(!q)return false;
  const v=s.players[q.target],base=q.base;
- const x=p.x,z=p.z,a=p.angle,keep={x,z,angle:a,max:p.max,hp:p.hp,kills:p.kills,deaths:p.deaths,damage:p.damage,healing:p.healing,casts:p.casts,charge:p.charge,cubes:p.cubes,dead:p.dead,down:p.down,revive:p.revive,bot:p.bot,objective611:p.objective611,streak:p.streak,combo:p.combo,chain:p.chain,bounty:p.bounty};
+ const x=p.x,z=p.z,a=p.angle,keep={x,z,angle:a,kills:p.kills,deaths:p.deaths,damage:p.damage,healing:p.healing,casts:p.casts,charge:p.charge,cubes:p.cubes,dead:p.dead,down:p.down,revive:p.revive,bot:p.bot,objective611:p.objective611,streak:p.streak,combo:p.combo,chain:p.chain,bounty:p.bounty};
+ // Commit the occupied body's remaining PV/effects before restoring the
+ // controller snapshot. A disconnected/round-ended body keeps this damage.
+ if(v?.fantomHostBy===p.id&&!v.dead){
+   v.hp=Math.max(0,Math.min(v.max,p.hp));
+   for(const field of A.fantomBodyFields)v[field]=p[field];
+   // Give a damaged victim the ordinary post-hit recovery delay; no health
+   // is silently recreated in the very frame the possession ends.
+   if(v.hp<v.max)v.rest=Math.max(3.5,v.rest||0);
+ }
  A.fantomCleanupBorrowed(s,p);
  if(s.ball.owner===p.id)Object.assign(s.ball,{owner:-1,x,z,vx:0,vz:0,lock:.25,sender:p.id});
  for(const k of Object.keys(p))if(!Object.hasOwn(base,k))delete p[k];
@@ -1381,8 +1407,8 @@ A.fantomSync=(s)=>{
   const q=p.fantomPossession;if(!q)continue;
   const v=s.players[q.target];
   if(!v||v.fantomHostBy!==p.id||v.dead||p.dead||p.bot!==q.base.bot||v.bot!==q.targetBot||s.winner!==null||s.goalPause>0||s.breakTime>0||s.penalties){A.fantomRelease(s,p);continue;}
-  if(s.t-(q.started??s.t)>=30){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);continue;}
-  v.x=p.x;v.z=p.z;v.bag=1;
+  if(s.t-(q.started??s.t)>=A.fantomDuration-1e-7){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);continue;}
+  v.x=p.x;v.z=p.z;v.bag=1;v.hp=Math.max(0,Math.min(v.max,p.hp));
  }
 };
 
