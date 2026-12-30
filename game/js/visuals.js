@@ -437,7 +437,15 @@ function dedeRig901(parent,variant=0,evolved=false){
  ['#8974b3','#bdadd9','#53436e','#f0dfeb','#392844','#e5b66c','#2c203c'],
  ['#e6ac4b','#ffe9a0','#bc762b','#fff3c1','#7f3230','#ffdb47','#513039']
  ];
- const [skin,light,shadow,nail,blue,gold,dark]=palettes[variant]||palettes[0];
+ const evolvedPalettes=[
+ ['#483080','#a675f0','#281d4d','#edcfff','#251c50','#f9c879','#20153f'],
+ ['#6e224f','#f77c96','#391a3b','#ffe0df','#392148','#fbc374','#25142e'],
+ ['#284d8b','#78d5ff','#1b3263','#e7faff','#26346c','#e5c9ff','#151a40'],
+ ['#245c72','#65ffe1','#1b2f4d','#ccffec','#292054','#ceb7ff','#182440'],
+ ['#442d70','#c69aff','#2b1a50','#f6e8ff','#291a47','#f6ca79','#271535'],
+ ['#823b57','#f7a962','#4a224b','#ffedce','#51234f','#ffde82','#381c36']
+ ];
+ const [skin,light,shadow,nail,blue,gold,dark]=(evolved?evolvedPalettes:palettes)[variant]||(evolved?evolvedPalettes:palettes)[0];
  const O=(g,c,x,y,z,w,h,d,lit=false)=>shape(g,'orb',c,x,y,z,w,h,d,lit),C=(g,c,x,y,z,w,h,d)=>shape(g,'cyl',c,x,y,z,w,h,d);
  // A fleshy palm with distinct heel/thenar and raised knuckles.
  O(head,skin,0,.1,0,1.48,1.22,.78);O(head,light,0,.14,.205,1.30,.99,.48);O(head,shadow,-.49,.20,-.03,.44,.84,.62);
@@ -454,8 +462,8 @@ function dedeRig901(parent,variant=0,evolved=false){
   legs.push(hip);joints.push({hip,knuckle,tip});
  }
  // Expressive cartoon face embossed into palm; warm irises and clear eyebrows.
- const eyes=[];for(const side of [-1,1]){const eye=group(head,side*.255,.30,.411);O(eye,'#fff9e9',0,0,0,.36,.40,.13);O(eye,variant===3?'#48eec4':variant===2?'#268ec0':variant===4?'#7661b8':'#835b36',side*.025,-.015,.067,.19,.25,.075);O(eye,dark,side*.025,-.015,.106,.10,.155,.042);O(eye,'#ffffff',-.02,.055,.13,.052,.07,.022,true);eyes.push(eye);const brow=O(head,dark,side*.25,.54,.453,.36,.093,.065);brow.rotation.z=side*.16;O(head,variant?shadow:'#ef9368',side*.42,.02,.365,.21,.10,.07);}
- O(head,shadow,0,.058,.463,.17,.14,.11);O(head,dark,0,-.105,.432,.33,.22,.10);O(head,'#f58b7f',0,-.159,.485,.19,.082,.034);O(head,'#ffefda',0,-.052,.484,.23,.073,.034);
+ const eyes=[];for(const side of [-1,1]){const eye=group(head,side*.255,.30,.411);O(eye,'#fff9e9',0,0,0,evolved?.40:.36,evolved?.44:.40,.13);O(eye,variant===3?'#48eec4':variant===2?'#268ec0':variant===4?'#7661b8':'#835b36',side*.025,-.015,.067,.19,.25,.075);O(eye,evolved?'#422074':dark,side*.025,-.015,.106,evolved?.126:.10,evolved?.172:.155,.042);O(eye,'#ffffff',-.02,.055,.13,.052,.07,.022,true);eyes.push(eye);const brow=O(head,dark,side*.25,.54,.453,.36,.093,.065);brow.rotation.z=side*.16;O(head,variant?shadow:'#ef9368',side*.42,.02,.365,.21,.10,.07);}
+ O(head,shadow,0,.058,.463,.17,.14,.11);O(head,dark,0,-.105,.432,evolved?.40:.33,evolved?.25:.22,.10);O(head,'#f58b7f',0,-.159,.485,.19,.082,.034);O(head,'#ffefda',0,-.052,.484,.23,.073,.034);
  // Each costume is fitted around the inverted palm, never a replacement torso.
  const jewel=(g,c,x,y,z,w,h,d,tilt=0)=>{const o=shape(g,'gem',c,x,y,z,w,h,d,true);o.rotation.z=tilt;return o};
  const band=(g,c,y,width=.43)=>C(g,c,0,y,0,width,.105,width*.87);
@@ -483,10 +491,26 @@ function dedeRig901(parent,variant=0,evolved=false){
   for(const side of [-1,1]){const plate=O(head,'#ffcc59',side*.60,.26,-.04,.22,.55,.62);plate.rotation.z=side*.12;jewel(head,'#f55b3f',side*.64,.33,.16,.15,.23,.10,side*.14);}
   for(const {hip,knuckle,tip} of joints){band(hip,'#8d342b',-.08,.44);band(hip,'#ffdb61',-.16,.46);O(knuckle,'#ffd86b',0,-.12,.15,.30,.34,.10);jewel(knuckle,'#ff6437',0,-.12,.22,.14,.20,.07);band(tip,'#f9d565',-.04,.35);}
  }
- if(evolved){ // actual geometry: two amethyst resonators, luminous tip braces
-  for(const side of [-1,1]){const pillar=group(head,side*.34,.93,-.04);pillar.rotation.z=-side*.20;O(pillar,'#4f3776',0,.14,0,.23,.52,.26);jewel(pillar,'#dca5ff',0,.27,.05,.22,.45,.23);O(pillar,'#fcdeff',0,.25,.175,.09,.18,.05,true);}
-  for(const {hip,knuckle,tip} of joints){band(hip,'#aa68d9',-.27,.44);jewel(knuckle,'#f2c6ff',0,.03,.19,.19,.20,.095);band(tip,'#a16ad3',-.17,.35);}
-  jewel(head,'#e2a4ff',0,.75,.52,.22,.32,.09);
+ if(evolved){ // Ritmo Imbatível: a full crystalline championship gauntlet, articulated joints.
+  const edge='#c884ff',charged='#fff0b5',metal='#54329a',rim='#ffca4b';
+  // A sculpted crown is integrated in the wrist instead of tiny floating accessories.
+  C(head,metal,0,.75,-.03,1.07,.42,.83);C(head,edge,0,.56,-.03,1.09,.105,.85);C(head,rim,0,.96,-.03,1.11,.10,.89);
+  for(const side of [-1,1]){
+   const crown=group(head,side*.36,1.0,-.025);crown.rotation.z=-side*.25;
+   O(crown,metal,0,.08,0,.37,.63,.42);O(crown,edge,0,.24,.04,.34,.47,.35);O(crown,charged,0,.32,.17,.14,.14,.085,true);
+   const cheek=group(head,side*.60,.27,-.025);cheek.rotation.z=side*.23;
+   O(cheek,metal,0,0,0,.32,.70,.59);O(cheek,light,0,.07,.23,.27,.52,.19);O(cheek,rim,0,.04,.32,.14,.14,.09);
+   // Crystalline stripes remain beside the face, leaving the cartoony eyes and mouth readable.
+   O(head,charged,side*.44,.49,.445,.12,.19,.065,true).rotation.z=side*.36;
+   O(head,edge,side*.45,-.17,.37,.19,.12,.09,true);
+  }
+  O(head,rim,0,.81,.49,.37,.39,.21);O(head,charged,0,.84,.61,.23,.23,.085,true);
+  // Each moving digit carries a larger armor shell and clear purple luminous joints.
+  for(const {hip,knuckle,tip} of joints){
+   O(hip,metal,0,-.17,0,.50,.62,.46);O(hip,light,0,-.17,.18,.38,.42,.18);band(hip,edge,-.25,.50);
+   O(knuckle,metal,0,-.105,.015,.43,.39,.42);O(knuckle,charged,0,-.105,.24,.25,.27,.13,true);band(knuckle,rim,-.22,.42);
+   O(tip,metal,0,-.135,.045,.43,.34,.42);O(tip,light,0,-.14,.215,.31,.23,.16);band(tip,edge,-.17,.45);
+  }
  }
  gun.visible=false;
  const pose=(t,p={})=>{const moving=!!p.walk||p.preview800,casting=p.casting||0,stomping=p.burst>0&&p.cast54?.id===41,swing=moving?.58:.075,phase=t*(moving?10:2);body.rotation.set(0,0,Math.sin(phase)*swing*.085);body.position.y=stomping?.22*Math.sin(Math.PI*Math.max(0,p.burst)/.42):moving?.045*Math.abs(Math.sin(phase)):0;head.rotation.set(0,0,Math.sin(phase*.5)*.025);joints.forEach(({hip,knuckle,tip},i)=>{const f=Math.sin(phase+i*Math.PI),tap=casting>0?Math.sin(Math.min(1,casting/.48)*Math.PI+i*.7):0;hip.rotation.x=f*swing-tap*.30;hip.rotation.z=(i?1:-1)*.045;knuckle.rotation.x=Math.max(0,-f*swing*.65)+tap*.50;tip.rotation.x=-Math.max(0,-f*swing*.33);});const blink=(t%4.6)>4.46?.15:1;for(const eye of eyes)eye.scale.y=blink;thumb.rotation.x=.12*Math.sin(t*3.1);};
@@ -507,6 +531,7 @@ function model(parent,id,skin=0,matchStyle=false,evolved=false){
   else if(!handled&&typeof skin803!=='undefined')skin803.apply(o,id,skin,matchStyle,evolved);
  }
  if(skin&&id!==36&&id!==37&&!(id===40&&Number(skin)===1)&&!(id===8&&skin===8)&&!(id===11&&skin===9))o.skinFrame803=true;
+ o.cartoonId903=id;o.cartoonSkin903=skin;
  if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup,o);
  return o;
 }

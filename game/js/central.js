@@ -148,10 +148,8 @@ function progress65(){
   return button('chapter:'+i,'<small>CAP. '+num(i+1)+'　 ·　'+(lock?'Após a fase '+5*i:open?'Em curso':'✓ Concluído')+'</small><b>'+name+'</b>'+progress(count,5)+'<span>'+count+' / 5 fases</span>','chapter65 '+(open?'now65':''),lock)
  }).join('')
  const memories=A.story.map(([title],i)=>memory.has(i)?'':button('scene:'+i,num(i+1)+' • '+title,'btn',i>at)).join('')
- const achievements=missing.map(([name,key,goal])=>{
-  const n=profile.all[key]||0
-  return '<article class="quest58"><small>'+n+' / '+goal+'</small><h3>'+name+'</h3>'+progress(n,goal)+'<small>Restam '+(goal-n)+'</small></article>'
- }).join('')
+ // Preserve the achievement list and make every card inspectable, including completed ones.
+ const achievements=A.medals.map((_,i)=>A.medalCard903(profile,i)).join('');
  const extra='<h2>Extras opcionais</h2><p>Você pode zerar a história sem completar estes desafios.</p><details><summary>Memórias　'+memory.size+' / '+total+'</summary><p>Encontre o fragmento e vença a fase na mesma partida. Escolha uma fase disponível para recuperar a memória.</p>'+(memories||'Todas as memórias recuperadas!')+'</details><details><summary>Conquistas　'+medals+' / '+A.medals.length+'</summary><div class="cards58">'+(achievements||'Todas as conquistas desbloqueadas!')+'</div></details>'
  panel('progress65','Progresso de Aira','<div class="journey65">'+hero+'<h2>Capítulos</h2><div class="chapters65">'+chapters+'</div>'+extra+'</div>')
 }
