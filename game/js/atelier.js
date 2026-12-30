@@ -401,7 +401,7 @@ function frameHero60(o,sc,cam){
  const size=Math.max(v.y,v.x*.94,2.12)
  cam.zoom=(cam.top-cam.bottom)/(size*1.14)
  cam.position.y=c.y+(o.mesh?.16:.94);cam.lookAt(0,c.y,0);cam.updateProjectionMatrix()
- const rim=new T.DirectionalLight(0x9bccff,o.mesh?1.7:3.24)
+ const rim=new T.DirectionalLight(0xa5dcff,o.mesh?.48:.7)
  rim.position.set(3,3,-4);sc.add(rim)
 }
 

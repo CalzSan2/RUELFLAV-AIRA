@@ -15,7 +15,7 @@ const cover66=(()=>{
    tex.width=tex.height=height.width=height.height=capFace?384:512
    const size=tex.width,c=tex.getContext('2d'),b=height.getContext('2d'),rand=random(capFace?884:142)
    const tint=(color,a)=>'#'+new T.Color(color).multiplyScalar(a).getHexString()
-   const base=wood?'#98683e':ice?'#82afc3':tech?'#46566d':m.theme==='cactus'?'#aa7854':m.theme==='ruin'?'#917c6b':m.theme==='castle'?'#858789':'#8a8281'
+   const base=wood?'#cb8544':ice?'#8fc8e7':tech?'#465e94':m.theme==='cactus'?'#cb9863':m.theme==='ruin'?'#ac967d':m.theme==='castle'?'#94a3b4':'#ab9285'
    const stoneColor=capFace?tint(base,1.22):base
    c.fillStyle=tech?'#111b29':wood?'#36241e':'#4b4444';c.fillRect(0,0,size,size)
    b.fillStyle='#292929';b.fillRect(0,0,size,size)
@@ -23,14 +23,14 @@ const cover66=(()=>{
    for(let row=0;row<rows;row++){
      const offset=wood||tech?0:row%2?bw*.5:0
      for(let col=-1;col<=cols;col++){
-       const x=col*bw+offset,y=row*rh,unit=.77+rand()*.45,margin=tech?4:wood?2:3,r=tech?7:wood?3:5+rand()*3
+       const x=col*bw+offset,y=row*rh,unit=.92+rand()*.16,margin=tech?6:wood?4:5,r=tech?10:wood?7:9+rand()*3
        const fill=(ctx,color,xx,yy,ww,hh,rr)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(xx,yy,ww,hh,rr);ctx.fill()}
        // Recessed mortar outline, then the lighter bevel and broad rough face.
        fill(c,tint(stoneColor,unit*.56),x+margin,y+margin,bw-2*margin,rh-2*margin,r)
        fill(b,'#707070',x+margin,y+margin,bw-2*margin,rh-2*margin,r)
        const face=c.createLinearGradient(x,y,x+bw*.13,y+rh)
-       face.addColorStop(0,tint(stoneColor,unit*1.62));face.addColorStop(.11,tint(stoneColor,unit*1.28))
-       face.addColorStop(.72,tint(stoneColor,unit));face.addColorStop(1,tint(stoneColor,unit*.66))
+       face.addColorStop(0,tint(stoneColor,unit*1.38));face.addColorStop(.14,tint(stoneColor,unit*1.22))
+       face.addColorStop(.75,tint(stoneColor,unit));face.addColorStop(1,tint(stoneColor,unit*.8))
        fill(c,face,x+margin+3,y+margin+2,bw-2*margin-6,rh-2*margin-5,r*.78)
        const relief=b.createLinearGradient(x,y,x,y+rh);relief.addColorStop(0,'#c3c3c3');relief.addColorStop(.12,'#eeeeee');relief.addColorStop(.82,'#d6d6d6');relief.addColorStop(1,'#969696')
        fill(b,relief,x+margin+3,y+margin+2,bw-2*margin-6,rh-2*margin-5,r*.78)
@@ -41,26 +41,26 @@ const cover66=(()=>{
          for(let k=0;k<5;k++){c.fillStyle=k===4?m.cap:'#415368';c.fillRect(x+18+k*9,y+rh-26,5,8)}
          for(const sx of [0,1]){c.fillStyle='#17222f';c.beginPath();c.arc(x+18+sx*(bw-36),y+16,3,0,Math.PI*2);c.fill()}
        }else if(wood){
-         for(let k=0;k<25;k++){const xx=x+rand()*bw,yy=y+5+rand()*(rh-10);c.strokeStyle=k%3?'#2a170f2e':'#ffebab34';c.lineWidth=.45+rand()*1.8;c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx+25,yy-3,xx+65,yy+3,xx+100,yy+rand()*5-2);c.stroke()}
+         for(let k=0;k<3;k++){const xx=x+rand()*bw,yy=y+5+rand()*(rh-10);c.strokeStyle=k%3?'#2a170f2e':'#ffebab34';c.lineWidth=.45+rand()*1.8;c.beginPath();c.moveTo(xx,yy);c.bezierCurveTo(xx+25,yy-3,xx+65,yy+3,xx+100,yy+rand()*5-2);c.stroke()}
        }else{
          // Pits, mineral streaks and subtle chiseled cracks, all texture only.
-         for(let k=0,n=capFace?130:74;k<n;k++){
+         for(let k=0,n=capFace?8:5;k<n;k++){
            const px=x+8+rand()*(bw-16),py=y+8+rand()*(rh-16),rx=.5+rand()*4.7,ry=.3+rand()*2.3;
            c.fillStyle=k%4?'#30263118':'#ffeec729';c.beginPath();c.ellipse(px,py,rx,ry,rand()*3,0,Math.PI*2);c.fill()
            if(k%8===0){b.fillStyle='#77777758';b.beginPath();b.ellipse(px,py,rx*.6,ry*.6,0,0,Math.PI*2);b.fill()}
          }
-         if(rand()<.38){const px=x+bw*(.2+rand()*.6),py=y+margin+5;
+         if(rand()<.05){const px=x+bw*(.2+rand()*.6),py=y+margin+5;
            c.strokeStyle='#291f2638';c.lineWidth=1.1;c.beginPath();c.moveTo(px,py);c.lineTo(px+4,py+rh*.16);c.lineTo(px-3,py+rh*.24);c.lineTo(px+6,py+rh*.37);c.stroke()
          }
        }
      }
    }
    const pixels=c.getImageData(0,0,size,size)
-   for(let i=0;i<pixels.data.length;i+=4){const n=(rand()-.5)*(tech?8:22);for(let j=0;j<3;j++)pixels.data[i+j]+=n}
+   for(let i=0;i<pixels.data.length;i+=4){const n=0;for(let j=0;j<3;j++)pixels.data[i+j]+=n}
    c.putImageData(pixels,0,0)
    const map=new T.CanvasTexture(tex),bump=new T.CanvasTexture(height)
    for(const t of [map,bump]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}map.colorSpace=T.SRGBColorSpace
-   const mat=new T.MeshStandardMaterial({map,bumpMap:low?null:bump,bumpScale:tech?.011:ice?.038:.065,roughness:tech?.46:ice?.64:.9,metalness:tech?.25:.01})
+   const mat=new T.MeshStandardMaterial({map,bumpMap:low?null:bump,bumpScale:0,roughness:tech?.46:ice?.64:.9,metalness:tech?.25:.01})
    mat.userData.shared62=true;mat.userData.wallDetail684=true
    mat.customProgramCacheKey=()=>capFace?'wallCap684':'wallFace684'
    mat.onBeforeCompile=shader=>{
@@ -145,26 +145,8 @@ const cover66=(()=>{
    const night=m.theme==='neon'||m.theme==='space',sand=m.theme==='cactus',wood=m.theme==='tree'
    const tint=night?'#5c5c94':sand?'#f9c89b':m.theme==='ice'?'#c0e9fc':'#bbd5dc'
    scene.userData.fog66=new T.FogExp2(tint,night?.0145:.0108)
-   const tex=document.createElement('canvas');tex.width=tex.height=256
-   const c=tex.getContext('2d'),rand=random(448)
-   c.fillStyle='#888';c.fillRect(0,0,256,256)
-   for(let i=0;i<5100;i++){
-     const x=rand()*256,y=rand()*256
-     c.strokeStyle=i%2?'#f7f7e883':'#19231f6e'
-     c.lineWidth=.4+rand()*1.2
-     c.beginPath();c.moveTo(x,y);c.lineTo(x+rand()*4-2,y-(wood?rand()*5:rand()*1.9));c.stroke()
-   }
-   const detail=new T.CanvasTexture(tex);detail.wrapS=detail.wrapT=T.RepeatWrapping;detail.anisotropy=4
-   floor.material.userData.grain66=detail
-   floor.material.onBeforeCompile=shader=>{
-     shader.uniforms.fine66={value:detail}
-     shader.vertexShader='varying vec2 pos66;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npos66=position.xy;')
-     shader.fragmentShader='varying vec2 pos66;uniform sampler2D fine66;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-       #include <map_fragment>
-       float grain=texture2D(fine66,pos66*.29).r-.53;
-       diffuseColor.rgb*=1.03+grain*.85;
-     `)
-   }
+   // Flat painted floor is the illustration itself; no noisy overlay.
+
  }
  function set(sc,s,m){
    const night=m.theme==='space'||m.theme==='neon',sand=m.theme==='cactus',snow=m.theme==='ice',festival=s.mode===2

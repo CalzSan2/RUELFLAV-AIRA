@@ -414,6 +414,11 @@ function polishCostume703(o,id,skin){
  return o
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
+ const o=modelOriginal711(parent,id,skin,matchStyle,evolved);
+ if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup);
+ return o;
+}
+function modelOriginal711(parent,id,skin=0,matchStyle=false,evolved=false){
  if(id===A.fantomId){
   const original=fantomRig705(parent,skin,false);
   // Same evolution art direction as every modern Xunk: sculpted ceremonial
@@ -488,6 +493,7 @@ function rawModelProtein704(parent,id,skin){
 
 function classicModel701(parent,id,skin,matchStyle){
  const rig=rawModel60(parent,id,skin)
+ if(rig.bitaPortrait711)return rig;
  const compact=matchStyle||parent===scene||parent.isGroup
  if(id===A.irisId||id===A.collectorId||id===A.secretHeroId||id===5||id===16||id===25||id===26||id===A.tolId||id===A.shvId||A.sinalHero?.(id)||A.pulsoHero?.(id))return atelier88(rig,id,skin,compact)
  return atelier88(realism61(tailor60(rig,id,skin,compact),id,skin,compact),id,skin,compact)
@@ -1307,7 +1313,7 @@ function animateSortep3D(o,p,t){
 function fantomRig705(parent,skin=0,evolved=false){
  const a=group(parent),body=group(a,0,.18,0),head=group(body,0,1.66,0),legs=[],arms=[];
  const palettes=[
-  ['#d2f0ff','#36265f','#372b52','#94dcff','#96f7e4','#a38bba'],
+  ['#fff7e8','#39215d','#1b122c','#12e6f8','#f6e0aa','#f1b834'],
   ['#e1ffe8','#26534d','#2b443a','#a9f5ba','#d4ffe7','#d0cf93'],
   ['#ffd8b8','#603226','#592a3f','#ff9f69','#ffe5a0','#e59c69'],
   ['#e9c7ff','#34224e','#402843','#f794ff','#b7d8ff','#bc73dc'],
@@ -1321,7 +1327,7 @@ function fantomRig705(parent,skin=0,evolved=false){
  // Tailcoat & wooden articulated ribcage.
  orb(body,ink,0,.77,0,1.0,1.30,.74);
  orb(body,cloth,0,.90,.015,1.15,1.10,.79);
- orb(body,porcelain,0,.91,.406,.50,.69,.11);
+ orb(body,ink,0,.91,.406,.50,.69,.11);
  for(const side of [-1,1]){
   const lapel=box(body,metal,.27*side,1.03,.405,.14,.70,.075);lapel.rotation.z=side*.35;
   const tail=shape(body,'cone',cloth,side*.25,.34,-.20,.42,.7,.45);tail.rotation.z=side*.16;tail.rotation.x=Math.PI-.25;
@@ -1332,34 +1338,75 @@ function fantomRig705(parent,skin=0,evolved=false){
  }
  orb(body,metal,0,1.3,.51,.13,.15,.085);
  rod(body,metal,0,1.39,0,.19,.34,.19);
- // Sculpted oversized porcelain face and hinged jaw with cheek dimples.
- orb(head,metal,0,.025,-.025,1.20,1.30,.96);
- orb(head,porcelain,0,.055,.045,1.19,1.23,1.00);
- orb(head,porcelain,0,.13,.19,1.18,1.05,.84);
+ // Portrait fidelity: ivory opera mask, long almond sockets with brilliant
+ // cyan eyes, embossed gold flourishes, swept hair and tall purple top hat.
+ // The support scalp is deep violet, with sculpted lavender/white crest locks;
+ // retain full 3D depth at the rear instead of a flat facial decal.
+ const hairDark=skin===0?'#30264b':ink,hairMid=skin===0?'#a69bd9':metal,hairLight=skin===0?'#eeeaff':porcelain;
+ orb(head,hairDark,0,.045,-.105,1.24,1.28,1.05);
+ orb(head,hairMid,0,.23,-.285,1.40,1.09,.82);
+ // Curved extruded wave geometry, shared across instances/skins. Ends taper
+ // into swept points, exactly like the illustrated forelock/side silhouette.
+ const lockGeoKey='fantom711/wavelock';
+ let lockGeo=identityGeo703.get(lockGeoKey);
+ if(!lockGeo){const v=new T.Shape();v.moveTo(-.10,-.24);v.bezierCurveTo(-.38,-.40,-.61,-.15,-.54,.08);v.bezierCurveTo(-.45,.24,-.25,.27,-.15,.50);v.bezierCurveTo(-.16,.22,.11,.25,.22,.10);v.bezierCurveTo(.40,-.13,.22,-.24,-.10,-.24);lockGeo=new T.ExtrudeGeometry(v,{depth:.21,bevelEnabled:true,bevelThickness:.09,bevelSize:.085,bevelSegments:2,curveSegments:10,steps:1});identityGeo703.set(lockGeoKey,lockGeo);}
+ const lock=(c,x,y,z,w,h,d,rx,ry,rz)=>{const m=new T.Mesh(lockGeo,identityMat703(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);head.add(m);return m;};
  for(const side of [-1,1]){
-  const x=side*.26;
-  orb(head,ink,x,.22,.475,.365,.42,.17);
-  orb(head,glow,x,.22,.555,.22,.28,.105,true);
-  orb(head,ink,x+.035,.22,.612,.075,.16,.035);
-  orb(head,'#ffffff',x-.045,.31,.606,.065,.080,.03,true);
-  const brow=box(head,cloth,x,.46,.49,.34,.07,.07);brow.rotation.z=side*.22;
-  orb(head,skin===2?'#f36a4f':skin===4?'#e9aa5a':'#db95b9',side*.385,-.065,.464,.185,.115,.075);
-  box(head,ink,side*.385,-.24,.461,.039,.25,.055).rotation.z=-side*.20;
-  orb(head,metal,side*.60,-.06,.03,.16,.16,.18);
+  const sign=side<0?1:-1;
+  lock(hairDark,.46*side,-.05,-.24,sign*.92,.83,1,.08,side*.12,side*.11);
+  lock(hairMid,.50*side,.02,-.095,sign*.88,.83,.93,.06,side*.19,side*.10);
+  lock(hairLight,.51*side,.28,-.13,sign*.98,.95,.88,.05,side*.17,side*.24);
+  lock(hairMid,.40*side,-.35,-.34,sign*.85,.74,.95,.11,side*.30,side*.28);
  }
- orb(head,porcelain,0,-.025,.58,.18,.16,.22);
- box(head,ink,0,-.25,.495,.49,.105,.085);
- const jaw=group(head,0,-.31,.035);orb(jaw,porcelain,0,-.09,.10,.76,.42,.7);
- box(jaw,metal,0,.027,.424,.41,.071,.046);
- for(let i=-1;i<=1;i++)box(jaw,ink,i*.125,.01,.453,.025,.092,.023);
- // Tiny antique top hat, evolved into a crown of spirit filaments.
- const hat=group(head,.025,.635,0);hat.rotation.z=-.13;
- rod(hat,cloth,0,0,0,.97,.09,.97);
- rod(hat,ink,0,.20,0,.66,.37,.66);
- rod(hat,metal,0,.075,0,.68,.11,.68);
- if(evolved||skin===4){for(let i=0;i<5;i++){const ang=i*Math.PI*2/5;shape(hat,'gem',i%2?metal:glow,Math.cos(ang)*.34,.31,Math.sin(ang)*.34,.14,.31,.14,true)}}
- else if(skin===2||skin===3){const ornament=shape(hat,'gem',glow,0,.33,0,.34,.42,.32,true);ornament.rotation.z=.32}
- else {orb(hat,glow,.24,.16,.30,.13,.15,.08,true)}
+ lock(hairLight,-.16,.53,-.27,1.25,.72,1.33,.35,.14,-.26);
+ // The entire oval mask is distinct from the dark scalp, with a gold rim.
+ orb(head,metal,0,.055,.185,1.21,1.25,.83);
+ orb(head,porcelain,0,.055,.224,1.16,1.20,.85);
+ const faceZ=(x,y)=>.224+.425*Math.sqrt(Math.max(.04,1-(x/.58)**2-((y-.055)/.60)**2));
+ const facePatch=(name,c,draw,lift,flat=false)=>{
+  const key='fantom711/mask/'+name;let geo=identityGeo703.get(key);
+  if(!geo){const q=new T.Shape();draw(q);const planar=new T.ShapeGeometry(q,12).toNonIndexed(),pts=planar.attributes.position,meshPts=[];
+   // Subdivide each planar triangle before curving it so the eye patches do
+   // not disappear through the convex mask surface at their centers.
+   const n=5;
+   for(let k=0;k<pts.count;k+=3){const ax=pts.getX(k),ay=pts.getY(k),bx=pts.getX(k+1)-ax,by=pts.getY(k+1)-ay,cx=pts.getX(k+2)-ax,cy=pts.getY(k+2)-ay;
+    const emit=(i,j)=>{const x=ax+(bx*i+cx*j)/n,y=ay+(by*i+cy*j)/n;meshPts.push(x,y,faceZ(x,y)+lift);};
+    for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){emit(i,j);emit(i+1,j);emit(i,j+1);if(i+j<n-1){emit(i+1,j);emit(i+1,j+1);emit(i,j+1);}}
+   }
+   planar.dispose();geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(meshPts,3));geo.computeVertexNormals();identityGeo703.set(key,geo);}
+  const mat=flat?(materials[c+true]??=new T.MeshBasicMaterial({color:c,side:T.DoubleSide})):identityMat703(c);const mesh=new T.Mesh(geo,mat);head.add(mesh);return mesh;
+ };
+ for(const side of [-1,1]){
+  const x=n=>side*n,sideName=String(side);
+  facePatch('socket'+sideName,'#170e2b',q=>{q.moveTo(x(.06),.20);q.quadraticCurveTo(x(.19),.40,x(.47),.33);q.quadraticCurveTo(x(.51),.10,x(.31),-.11);q.quadraticCurveTo(x(.12),-.02,x(.06),.20);q.closePath()},.021);
+  facePatch('iris'+sideName,glow,q=>{q.moveTo(x(.21),.21);q.quadraticCurveTo(x(.35),.35,x(.40),.20);q.quadraticCurveTo(x(.42),.02,x(.30),-.025);q.quadraticCurveTo(x(.20),.03,x(.21),.21);q.closePath()},.036,true);
+  const px=x(.294),py=.217;orb(head,'#edffff',px,py,faceZ(px,py)+.042,.083,.124,.045,true);
+ }
+ // Wearable gold tracery follows the mask surface edge, forehead, and cheeks.
+ const flourish=(name,coords,width=.016)=>{const key='fantom711/filigree/'+name;let geo=identityGeo703.get(key);if(!geo){const q=coords.map(([x,y])=>new T.Vector3(x,y,faceZ(x,y)+.026));geo=new T.TubeGeometry(new T.CatmullRomCurve3(q),22,width,6,false);identityGeo703.set(key,geo);}head.add(new T.Mesh(geo,identityMat703(metal)));};
+ flourish('forehead',[[0,.53],[-.11,.49],[-.25,.38],[-.16,.45],[-.05,.47],[.07,.52],[.23,.43],[.33,.35],[.44,.26]],.018);
+ for(const side of [-1,1])flourish('cheek'+side,[[side*.50,.22],[side*.49,.07],[side*.46,-.05],[side*.39,-.12],[side*.30,-.11],[side*.27,-.02],[side*.32,.01],[side*.35,-.05],[side*.30,-.20],[side*.20,-.40]],.014);
+ // Keep the articulated jaw joint for animation/skin evolution, but hide the
+ // former painted grin and nose; this smooth porcelain mask is expressionless.
+ const jaw=group(head,0,-.36,-.035);orb(jaw,hairDark,0,-.07,-.07,.70,.30,.56);
+ const hat=group(head,.025,.635,-.10);hat.rotation.z=-.21;hat.rotation.x=-.08;
+ rod(hat,ink,0,0,0,1.24,.085,1.11);
+ rod(hat,cloth,0,.065,0,1.20,.092,1.08);
+ rod(hat,cloth,0,.32,0,.86,.57,.79);
+ rod(hat,ink,0,.59,0,.95,.11,.87);
+ rod(hat,metal,0,.15,0,.90,.13,.83);
+ rod(hat,hairMid,0,.64,0,.96,.075,.88);
+ box(hat,metal,0,.16,.408,.23,.15,.06);
+ box(hat,ink,0,.16,.445,.13,.07,.025);
+ if(evolved||skin===4){for(let i=0;i<5;i++){const ang=i*Math.PI*2/5;shape(hat,'gem',i%2?metal:glow,Math.cos(ang)*.43,.62,Math.sin(ang)*.41,.14,.31,.14,true)}}
+ else if(skin===2||skin===3){const ornament=shape(hat,'gem',glow,0,.64,0,.30,.35,.27,true);ornament.rotation.z=.32}
+ // Portrait jacket: a luminous cyan bow tie with gold collar and piping.
+ // Add tailored dark lapels over the previous vest rather than replacing rig.
+ for(const side of [-1,1]){
+  const rim=box(body,metal,side*.37,.79,.398,.10,.73,.09);rim.rotation.z=-side*.22;
+  const lapel=box(body,ink,side*.27,1.04,.45,.18,.56,.075);lapel.rotation.z=side*.48;
+  const cuff=box(body,metal,side*.45,.65,.355,.11,.12,.14);cuff.rotation.z=side*.36;
+ }
  const ends=[];
  for(const side of [-1,1]){
   const arm=group(body,side*.61,1.08,0),elbow=group(arm,side*.18,-.31,0),hand=group(elbow,side*.10,-.35,.04);

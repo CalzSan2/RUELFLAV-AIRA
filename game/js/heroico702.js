@@ -160,6 +160,13 @@ const heroico702=(()=>{
      const t=i*2.4,v=(i+.4)/272,r=sqrt(1-v*v)
      oval(tone60(hair,.85+.06*(i%6)),.501*r*cos(t),.29+.382*v,.514*r*sin(t)-.02,.085,.045,.079)
     }
+   }else if(jp){
+    // Keep his short hair and receded temples but ensure readable curls in
+    // the compact match model too (the detailed head formerly had them alone).
+    for(let i=0;i<36;i++){
+     const t=i*2.39996,v=(i+.4)/36,r=sqrt(1-v*v),d=.09+.012*Math.sin(i*8);
+     oval(tone60(hair,.87+.07*(i%6)),.492*r*cos(t),.32+.362*v,.50*r*sin(t)-.02,d,d*.70,d);
+    }
    }
   },compact)
   if(!k)cast60(glasses,faceKey+'frames',({seam,oval,link})=>{

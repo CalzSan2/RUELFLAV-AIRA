@@ -84,8 +84,22 @@ function signature(id,skin,head,body,gun,fur,coat){
      orb(head,ink,.168*i,.051,.793,.099)
      shape(head,'cone',white,.23*i,-.25,.691,.129,.25,.142).rotation.x=Math.PI
      const wing=group(body,.58*i,.986,-.346)
-     shape(wing,'cone',coat,.266*i,.344,0,.701,1.05,.19).rotation.z=-.73*i
-     block(wing,fur,.307*i,.428,0,.076,1.12,.176).rotation.z=-i*.73
+     if(!skin){
+      // Rounded dragon wing with sculpted scallops, warm edge and membrane.
+      // Match the existing red/gold portrait instead of exposed angular cones.
+      const key='brasaWing711';let geo=geometries[key];
+      if(!geo){const q=new T.Shape();q.moveTo(0,0);q.bezierCurveTo(.19,.19,.17,.70,.55,.99);q.bezierCurveTo(.79,1.18,.94,.91,.90,.73);q.bezierCurveTo(.71,.76,.77,.43,.68,.30);q.bezierCurveTo(.52,.52,.40,.24,.41,.10);q.bezierCurveTo(.27,.21,.17,.01,0,0);geo=new T.ExtrudeGeometry(q,{depth:.075,bevelEnabled:true,bevelSize:.052,bevelThickness:.045,bevelSegments:2,curveSegments:10,steps:1});geometries[key]=geo;}
+      shape(wing,'orb',coat,0,.04,0,.30,.34,.23);
+      const membrane=shape(wing,'box',coat,0,0,-.025,1,1,1);membrane.geometry=geo;membrane.scale.x=i;
+      const edge=shape(wing,'box',fur,i*.015,.025,.04,.92,.91,.8);edge.geometry=geo;edge.scale.x*=i;
+      for(const [x,y,w,h,rot] of [[.31,.43,.27,.59,-.53],[.53,.61,.21,.47,-.60],[.68,.76,.18,.37,-.59]]){
+       const ridge=shape(wing,'orb',x===.68?'#ffbf4d':'#ef6a3c',i*x,y,.12,w,h,.13);ridge.rotation.z=i*rot;
+      }
+      shape(wing,'orb','#ffc75e',i*.86,.82,.12,.17,.21,.16);
+     }else{
+      shape(wing,'cone',coat,.266*i,.344,0,.701,1.05,.19).rotation.z=-.73*i
+      block(wing,fur,.307*i,.428,0,.076,1.12,.176).rotation.z=-i*.73
+     }
    }
    for(let i=0;i<4;i++)shape(gun,'cone',i%2?gold:fur,(i-1.5)*.11,0,.394,.236,.757,.245).rotation.x=1.37
  }else if(id===4){

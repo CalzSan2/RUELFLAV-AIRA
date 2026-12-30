@@ -131,11 +131,12 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
    smile(head,0,-.29,.72);
    for(const s of [-1,1]){
     const ear=group(head,s*.42,.47,-.15);ear.rotation.z=-s*.23;O(ear,shade,0,.08,0,.32,.46,.25);O(ear,fur,0,.13,.045,.27,.40,.22);O(ear,'#eeb5a6',0,.14,.125,.15,.27,.07);
-    eye(head,s,s*.245,.17,.49,.32,.40,'#a9dbff');link(head,shade,s*.13,.41,.51,s*.41,.36,.48,.04);
+    eye(head,s,s*.245,.17,.49,v===0?.355:.32,v===0?.445:.40,'#a9dbff');link(head,shade,s*.13,.41,.51,s*.41,.36,.48,.04);
     O(head,cream,s*.40,-.18,.44,.27,.17,.1);
    }
    O(head,coat,0,.51,-.22,.84,.40,.82);O(head,accent,0,.57,.11,.52,.24,.23);
    J(head,gold,0,.48,.57,.22,.27,.13);
+   if(v===0){O(head,gold,0,.61,.12,.65,.15,.42);O(head,accent,0,.665,.23,.46,.11,.24);}
    // Shell is a layered dome with distinct curved plates and gold rivets.
    const shell=group(body,0,.87,-.43);O(shell,deep,0,0,-.07,1.46,1.43,.91);
    for(let j=0;j<5;j++){

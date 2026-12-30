@@ -32,8 +32,56 @@ function pencil(parent){
  shape(pen,'cone','#272342',0,.95,0,.14,.2,.14)
  return pen
 }
+// Bita's portrait (711): blue armored maintenance bot with gold helmet,
+// red antenna, cyan display and central reactor. Original outfit variants
+// continue using their exact stored models. Joint layout matches the arena.
+function bitaPortrait711(parent){
+ const a=group(parent),body=group(a),head=group(body,0,1.54,.015),legs=[];
+ const dark='#17223d',blue='#2354a1',bright='#367bc4',gold='#ffba29',goldShadow='#b97a23',cyan='#28ddff',screen='#061a30';
+ const O=(g,c,x,y,z,w,h=w,d=w,lit=false)=>shape(g,'orb',c,x,y,z,w,h,d,lit);
+ const B=(g,c,x,y,z,w,h,d,lit=false)=>{const m=shape(g,'box',c,x,y,z,w,h,d,lit);if(typeof round61==='function')m.geometry=round61();return m;};
+ const C=(g,c,x,y,z,w,h,d=w,lit=false)=>shape(g,'cyl',c,x,y,z,w,h,d,lit);
+ // Compact chassis with a circular cyan reactor, thick gold shoulder rings.
+ O(body,dark,0,.70,0,1.08,1.10,.88);O(body,blue,0,.86,.03,1.19,.87,.87);B(body,bright,0,.78,.365,.85,.58,.22);
+ C(body,dark,0,.89,.49,.48,.17,.48).rotation.x=Math.PI/2;
+ C(body,bright,0,.89,.58,.40,.12,.40).rotation.x=Math.PI/2;
+ C(body,cyan,0,.89,.65,.30,.08,.30,true).rotation.x=Math.PI/2;
+ O(body,'#dcffff',-.07,.96,.70,.10,.09,.035,true);
+ B(body,dark,0,.44,0,.88,.23,.75);B(body,gold,0,.43,.42,.30,.125,.08);
+ for(const side of [-1,1]){
+  O(body,dark,side*.60,1.06,.015,.47,.48,.54);O(body,goldShadow,side*.65,1.06,.035,.46,.47,.52);O(body,gold,side*.67,1.11,.10,.40,.39,.48);
+  const leg=group(a,side*.31,.46,0);legs.push(leg);B(leg,dark,0,-.15,0,.38,.53,.42);O(leg,blue,0,-.29,.105,.56,.41,.65);B(leg,bright,0,-.35,.21,.55,.17,.55);B(leg,gold,0,-.30,.41,.35,.09,.11);
+ }
+ const freeArm=group(body,-.63,.93,.04);O(freeArm,blue,-.14,-.19,.045,.45,.55,.47);O(freeArm,bright,-.13,-.42,.15,.44,.37,.45);B(freeArm,gold,-.10,-.26,.28,.27,.10,.11);
+ // Rounded rectangle helmet / glass display, side-mounted headphones.
+ B(head,dark,0,.10,-.015,1.43,1.08,1.02);B(head,blue,0,.16,.025,1.38,1.01,1.00);
+ B(head,goldShadow,0,.50,.04,1.34,.32,.99);B(head,gold,0,.58,.055,1.29,.25,.91);
+ B(head,bright,0,.15,.475,1.22,.73,.23);B(head,dark,0,.15,.59,1.13,.65,.13);B(head,screen,0,.15,.655,1.04,.57,.08);
+ for(const side of [-1,1]){
+  B(head,cyan,side*.235,.18,.712,.18,.29,.035,true);B(head,'#c4ffff',side*.235-.042,.25,.733,.06,.092,.021,true);
+  C(head,dark,side*.705,.16,-.02,.52,.18,.52).rotation.z=Math.PI/2;
+  C(head,gold,side*.79,.16,-.02,.43,.14,.43).rotation.z=Math.PI/2;
+  C(head,bright,side*.88,.16,-.02,.31,.15,.31).rotation.z=Math.PI/2;
+  C(head,cyan,side*.965,.16,-.02,.20,.045,.20,true).rotation.z=Math.PI/2;
+ }
+ B(head,cyan,0,-.052,.707,.16,.035,.025,true);
+ C(head,dark,.34,.81,-.105,.10,.49,.10).rotation.z=-.09;
+ O(head,'#f73555',.36,1.075,-.10,.28,.27,.28);O(head,'#ff9d8f',.31,1.13,-.008,.105,.075,.045,true);
+ // One heavy cannon with three actual barrels, gold lip and cyan chamber.
+ const gun=group(body,.70,.84,.38);O(gun,dark,0,0,.11,.67,.65,.81);B(gun,blue,.015,0,.23,.70,.66,.63);B(gun,bright,.015,.055,.39,.75,.57,.45);
+ C(gun,gold,.015,.01,.54,.64,.16,.64).rotation.x=Math.PI/2;
+ C(gun,dark,.015,.01,.65,.53,.15,.53).rotation.x=Math.PI/2;
+ for(const [x,y] of [[-.12,.09],[.12,.09],[0,-.12]]){
+  C(gun,bright,x+.015,y,.74,.23,.26,.23).rotation.x=Math.PI/2;
+  C(gun,dark,x+.015,y,.89,.16,.072,.16).rotation.x=Math.PI/2;
+  C(gun,cyan,x+.015,y,.933,.105,.035,.105,true).rotation.x=Math.PI/2;
+ }
+ O(gun,cyan,-.34,.055,.34,.055,.23,.24,true);O(gun,bright,0,.29,.06,.43,.15,.41);
+ return {a,body,head,legs,gun,bitaPortrait711:true};
+}
 function baseModel(parent,id,skin){
  if(id===A.fantomId)return fantomRig705(parent,skin,false);
+ if(id===1&&!skin)return bitaPortrait711(parent);
  const a=group(parent),body=group(a),head=group(body,0,1.34,0),h=A.heroes[id]
  if(id===A.irisId)return irisRig611(a,body,head,skin);
  if(id===A.collectorId)return A.collectorRig(a,body,head,skin);
@@ -165,14 +213,49 @@ function baseModel(parent,id,skin){
  const gun=group(body,.48,.81,.38)
  signature(id,skin,head,body,gun,fur,coat)
  outfit(id,skin,head,body,gun)
+ if(id===3&&!skin){
+  // Cute rounded claw digits anchored to the original hand/boot joints.
+  for(const side of [-1,1]){
+   const paw=group(body,side*.49,.61,.33);
+   shape(paw,'orb','#ed573a',side*.019,0,.08,.42,.35,.39);
+   for(let j=0;j<3;j++){
+    const px=(j-1)*.115;
+    shape(paw,'orb','#f97b45',px,-.07,.226,.145,.18,.18).rotation.z=-px*1.7;
+    shape(paw,'orb','#ffdf91',px,-.095,.296,.092,.114,.145).rotation.x=-.27;
+   }
+   const leg=legs[side===-1?0:1];
+   if(leg)for(let j=0;j<3;j++){
+    const px=(j-1)*.116;
+    shape(leg,'orb','#f17a42',px,-.337,.32,.157,.15,.21);
+    shape(leg,'orb','#ffdf9b',px,-.355,.403,.094,.081,.143);
+   }
+   // A few actual round scales along the cheeks rather than jagged points.
+   for(let j=0;j<3;j++)shape(head,'orb',j===0?'#ffca69':'#e0643d',side*(.46+j*.058),-.055-j*.062,.43-j*.028,.13,.09,.08);
+  }
+ }
+ if(id===0&&!skin){
+  // Preserve the classic Finn rig and face while tightening the illustrated
+  // pilot silhouette: layered swept cheek fur and solid brass pilot fittings.
+  for(const side of [-1,1]){
+   for(let j=0;j<3;j++){
+    const m=shape(head,'orb',j===2?'#fff0d4':'#ff9a38',side*(.55+j*.057),.08-j*.09,.17-j*.015,.39,.18,.23);m.rotation.z=side*(.20+j*.17);
+   }
+   shape(head,'orb','#a85d2a',side*.63,.55,.07,.23,.31,.25);
+   shape(head,'orb','#ffcc55',side*.68,.57,.13,.16,.22,.18);
+  }
+  shape(gun,'cyl','#285fb6',0,0,.28,.56,.72,.56).rotation.x=Math.PI/2;
+  shape(gun,'cyl','#ffbd36',0,0,.60,.61,.14,.61).rotation.x=Math.PI/2;
+  shape(gun,'cyl','#19304d',0,0,.70,.48,.13,.48).rotation.x=Math.PI/2;
+  shape(gun,'cyl','#36e9ff',0,0,.78,.34,.04,.34,true).rotation.x=Math.PI/2;
+ }
  return {a,body,gun,head,legs}
 }
 function scene3(){
- const scene=new T.Scene(),sun=new T.DirectionalLight(0xffefcf,2.15)
+ const scene=new T.Scene(),sun=new T.DirectionalLight(0xfff2dc,2.04)
  sun.position.set(-4.6,8,4.4)
- const bounce=new T.DirectionalLight(0xb3e4ff,.72)
+ const bounce=new T.DirectionalLight(0xaacfef,.42)
  bounce.position.set(3,4,-5);scene.add(bounce)
- scene.add(sun,new T.HemisphereLight(0xfffaff,0xb4addc,1.48))
+ scene.add(sun,new T.HemisphereLight(0xfff9f5,0x96a5ce,.98))
  return scene
 }
 let portraitRenderer
@@ -340,6 +423,7 @@ function arena(s){
  cover66.set(scene,s,m)
  pitch62.details(scene,s,m)
  walls61(scene,s,m)
+ if(typeof toon711!=='undefined')toon711.terrain(scene);
  zone=null;if(renderer)safeFog704.create(scene,s)
  for(let p of s.players){
    const obj=model(scene,p.hero,p.skin,true,p.evolved)
@@ -457,7 +541,7 @@ function render(s,me,u,overview=false,replay=false){
    const ghost=(p.hidden&&p.team===me.team&&!overview)||p.snGhostUntil>s.t;
    if(o.ghost!==ghost){
      o.ghost=ghost;
-     o.a.traverse(m=>{if(!m.isMesh)return;if(!m.userData.originalMaterial)m.userData.originalMaterial=m.material;
+     o.a.traverse(m=>{if(!m.isMesh)return;if(m.userData.toonOutline711){m.visible=!ghost;return;}if(!m.userData.originalMaterial)m.userData.originalMaterial=m.material;
        if(ghost){if(!m.userData.ghostMaterial){const mat=m.userData.originalMaterial.clone();mat.transparent=true;mat.opacity=.45;mat.depthWrite=false;m.userData.ghostMaterial=mat;}m.material=m.userData.ghostMaterial;}
        else m.material=m.userData.originalMaterial;
      });
@@ -963,7 +1047,7 @@ function render(s,me,u,overview=false,replay=false){
 }
 
 function orbeRig(a,body,head,skin){
- const palettes={0:['#352064','#c49aff','#70faff','#211336'],1:['#a83212','#ffd35b','#fff3a1','#62200d'],4:['#527d92','#e4ffff','#a6ffff','#254456'],5:['#172a59','#e9bc69','#75cfff','#101a3d'],6:['#190b29','#a73bdc','#ff67ef','#080510'],7:['#684322','#f1c66c','#fff2ad','#342017']};
+ const palettes={0:['#352064','#ffcc50','#70faff','#171029'],1:['#a83212','#ffd35b','#fff3a1','#62200d'],4:['#527d92','#e4ffff','#a6ffff','#254456'],5:['#172a59','#e9bc69','#75cfff','#101a3d'],6:['#190b29','#a73bdc','#ff67ef','#080510'],7:['#684322','#f1c66c','#fff2ad','#342017']};
  const [cloth,trim,light,shadow]=palettes[skin]||palettes[0],legs=[];
  const mesh=(g,k,c,x,y,z,w,h,d,glow=false)=>shape(g,k,c,x,y,z,w,h,d,glow);
  head.position.y=1.38;
@@ -994,7 +1078,13 @@ function orbeRig(a,body,head,skin){
  mesh(head,'cone',cloth,0,.92,0,1.13,.94,1.04).rotation.z=-.13;
  mesh(head,'cone',cloth,.12,1.43,0,.48,.54,.48).rotation.z=-.48;
  mesh(head,'cyl',trim,0,.65,0,.94,.13,.88);
- mesh(head,'gem',light,0,.66,.47,.26,.32,.15,true);
+ if(!skin){
+  // Portrait crescent on the hat, curved sculpted bronze rather than a flat gem.
+  const key='orbe711crescent';let geo=geometries[key];
+  if(!geo){const q=new T.Shape();q.moveTo(.065,.19);q.bezierCurveTo(-.19,.24,-.25,-.12,-.03,-.18);q.bezierCurveTo(.08,-.22,.19,-.12,.17,-.02);q.bezierCurveTo(.07,-.11,-.06,-.03,-.06,.07);q.bezierCurveTo(-.06,.14,-.01,.19,.065,.19);geo=new T.ExtrudeGeometry(q,{depth:.055,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,curveSegments:14,bevelSegments:2,steps:1});geometries[key]=geo;}
+  const moon=mesh(head,'box',trim,-.27,.74,.45,1,1,1);moon.geometry=geo;moon.rotation.z=.19;
+  mesh(head,'orb',light,.23,.08,.535,.10,.135,.035,true);mesh(head,'orb',light,-.23,.08,.535,.10,.135,.035,true);
+ }else mesh(head,'gem',light,0,.66,.47,.26,.32,.15,true);
  // Full-length staff, held at the right hand, with animated magical crown.
  const gun=group(body,.79,.57,.21);
  mesh(gun,'cyl',shadow,0,.33,0,.14,1.79,.14);
@@ -1035,7 +1125,14 @@ function fosterRig(a,body,head,skin){
  const palettes=[['#e8ad69','#9b3923','#ff4c19','#ffdf75','#492820'],['#a6e7ff','#286b9e','#48dfff','#e8ffff','#183c68'],['#40302c','#782c21','#ff581a','#ffcf39','#20191c'],['#62734b','#263e32','#8cff32','#e7ff99','#172d27'],['#e7b44b','#a76519','#ffae24','#fff2ac','#58321c'],['#392643','#651c65','#c34aff','#ff9dfb','#170e28']];
  const [wood,trim,fire,core,dark]=palettes[skin]||palettes[0],legs=[],gun=group(body,.72,1.05,.35);
  const m=(g,k,c,x,y,z,w,h,d,glow=false)=>shape(g,k,c,x,y,z,w,h,d,glow);
- const flame=(g,x,y,z,w,h,tilt=0)=>{const f=group(g,x,y,z);f.rotation.z=tilt;m(f,'orb',fire,0,0,0,w,h*.62,w*.72,true);m(f,'cone',fire,0,h*.38,0,w*.85,h*.85,w*.65,true);m(f,'cone',core,0,h*.12,w*.22,w*.43,h*.65,w*.38,true);return f;};
+ const flame=(g,x,y,z,w,h,tilt=0)=>{const f=group(g,x,y,z);f.rotation.z=tilt;
+  if(!skin){
+   const key='fosterFlame711';let geo=geometries[key];
+   if(!geo){const q=new T.Shape();q.moveTo(-.38,-.20);q.bezierCurveTo(-.59,.12,-.34,.26,-.32,.54);q.bezierCurveTo(-.19,.38,-.15,.71,.05,.98);q.bezierCurveTo(.04,.71,.29,.52,.36,.29);q.bezierCurveTo(.60,.17,.53,-.15,.30,-.29);q.bezierCurveTo(.06,-.40,-.25,-.38,-.38,-.20);geo=new T.ExtrudeGeometry(q,{depth:.22,bevelEnabled:true,bevelSize:.09,bevelThickness:.07,curveSegments:10,bevelSegments:2,steps:1});geometries[key]=geo;}
+   const outer=m(f,'box',fire,0,0,-w*.12,w,h,w,true);outer.geometry=geo;
+   const inner=m(f,'box',core,0,-h*.05,w*.12,w*.57,h*.66,w*.55,true);inner.geometry=geo;
+  }else{m(f,'orb',fire,0,0,0,w,h*.62,w*.72,true);m(f,'cone',fire,0,h*.38,0,w*.85,h*.85,w*.65,true);m(f,'cone',core,0,h*.12,w*.22,w*.43,h*.65,w*.38,true);}
+  return f;};
  m(body,'box',wood,0,1.15,0,.46,1.62,.43);
  for(const d of [-1,1]){for(let j=0;j<3;j++)m(body,'box',trim,d*(.12+j*.025),1.15,.22,.025,1.1-j*.19,.018);m(body,'box',dark,d*.22,.64,0,.055,.18,.46);}
  m(body,'box',trim,0,.77,0,.59,.23,.52);m(body,'gem',core,0,.77,.29,.18,.19,.09,true);
@@ -1123,6 +1220,7 @@ function dcRig(a,body,head,skin=0){
  shape(head,'orb',outline,d*.79,.43,0,.39,1.65,.48).rotation.z=-d*.12;
  shape(head,'orb',c,d*.79,.43,.035,.31,1.55,.44).rotation.z=-d*.12;
  shape(head,'orb','#67332b',d*.34,.43,.59,.32,.23,.12);shape(head,'orb','#fff9ed',d*.34,.44,.65,.27,.18,.08);
+ if(!skin){shape(head,'orb','#482225',d*.34-.025,.437,.70,.12,.15,.050);shape(head,'orb','#fff9ee',d*.34-.058,.48,.739,.048,.052,.025,true);}
  shape(head,'orb','#ef9a81',d*.49,.23,.58,.25,.12,.08);
  const l=group(a,d*.32,.22,0);legs.push(l);shape(l,'orb',outline,0,-.07,.08,.42,.3,.55);
  const f=shape(head,'orb',leaf,d*.19,.97,-.04,.43,.82,.25);f.rotation.z=-d*.52;

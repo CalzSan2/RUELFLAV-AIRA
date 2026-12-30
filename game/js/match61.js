@@ -205,7 +205,7 @@ function grass61(ctx,s,m){
    ctx.fillStyle='#ffffffbf';ctx.beginPath();ctx.arc(171,0,6,0,6.284);ctx.fill();ctx.restore()
   }
  }
- for(let i=0;i<1100;i++){
+ for(let i=0;i<80;i++){
   const x=random()*1400,y=random()*800
   ctx.fillStyle=i%2?'#0a193715':'#fffde51f'
   if(green&&i%3===0){

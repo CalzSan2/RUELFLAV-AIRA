@@ -9,19 +9,17 @@ const pitch62=(()=>{
    else{for(let i=0;i<1100;i++){const x=((i*997)%1400),y=((i*463)%800);c.fillStyle=i%2?'#fce8c363':'#b88d5960';c.fillRect(x,y,2,1)}}
    c.restore();return;
   }
-  const i=tiles[s.map]??0,im=atelier62.terrain[i]
-  if(!im?.naturalWidth)return
-  c.save()
-  const nx=A.large(s.mode)?16:7,ny=A.large(s.mode)?10:4
-  const w=1400/nx,h=800/ny
-  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++){
-   c.save();c.translate((x+(x%2))*w,(y+(y%2))*h);c.scale(x%2?-1:1,y%2?-1:1);c.drawImage(im,-.25,-.25,w+.5,h+.5);c.restore()
-  }
-  c.fillStyle=m.ground+'28';c.fillRect(0,0,1400,800)
-  const g=c.createRadialGradient(550,302,110,690,390,819)
-  g.addColorStop(0,'#ffecd907');g.addColorStop(.58,'#0c182626');g.addColorStop(1,'#0009188c')
-  c.fillStyle=g;c.fillRect(0,0,1400,800)
-  c.restore()
+  // Illustrated two-tone ground. Keep map themes and all gameplay positions.
+  const palette=({tree:['#65b74e','#81ce5c','#49a14a'],castle:['#94af75','#aec68a','#7f9e68'],ruin:['#619f72','#86b789','#4b8b68'],ice:['#9ad6e8','#c2ecf3','#80c0dc'],cactus:['#e6b66b','#f4cf82','#c99a52'],space:['#303d75','#43578e','#293363'],neon:['#293e70','#3b5590','#26385e'],temple:['#c9a975','#e3c58f','#ad8a61'],vulcan:['#956158','#b77c63','#7a4747']})[m.theme]||[m.ground,m.cap,m.edge];
+  const [base,lit,shade]=palette;let seed=79231+s.map*217;const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  c.save();c.fillStyle=base;c.fillRect(0,0,1400,800);
+  // Broad graphic patches rather than photographic grain.
+  for(let i=0;i<112;i++){const x=random()*1400,y=random()*800,r=12+random()*38;c.fillStyle=i%2?lit+'75':shade+'4d';c.beginPath();c.ellipse(x,y,r*(1+random()),r*.48,random()*Math.PI,0,Math.PI*2);c.fill()}
+  const grass=['tree','castle','ruin'].includes(m.theme);
+  if(grass){for(let i=0;i<115;i++){const x=random()*1400,y=random()*800,k=2+random()*3;c.strokeStyle=shade+'b0';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.moveTo(x-k,y);c.quadraticCurveTo(x-k*1.1,y-k*2,x-k*1.7,y-k*2.1);c.moveTo(x,y);c.quadraticCurveTo(x,y-k*2,x+k,y-k*2.5);c.moveTo(x+k,y);c.lineTo(x+k*2,y-k*1.3);c.stroke();}}
+  else if(m.theme==='space'||m.theme==='neon'){c.strokeStyle=lit+'76';c.lineWidth=1.8;for(let x=0;x<1400;x+=140){c.beginPath();c.moveTo(x,0);c.lineTo(x,800);c.stroke()}for(let y=0;y<800;y+=100){c.beginPath();c.moveTo(0,y);c.lineTo(1400,y);c.stroke()}}
+  else{c.fillStyle=shade+'80';for(let i=0;i<72;i++){const x=random()*1400,y=random()*800,r=2+random()*4;c.beginPath();c.ellipse(x,y,r,r*.48,0,0,Math.PI*2);c.fill()}}
+  c.restore();
  }
  function tile(i){
   if(cache.has(i))return cache.get(i)
