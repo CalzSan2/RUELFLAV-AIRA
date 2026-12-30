@@ -25,7 +25,7 @@ A.proteinCast702=(s,p,power,boost=false,gear=false)=>{
  }
  const r=boost?7:5
  A.fx(s,p,tint,r)
- for(const v of s.players){
+ for(const v of [...s.players,...(s.boxes||[])]){
   if(v.bench||v.dead||v.bag||v.flight||A.dist(p,v)>r||v!==p&&!A.clear(s,p,v))continue
   if(v.team===p.team){
    v.armor67=Math.max(v.armorUntil>s.t?v.armor67||0:0,boost?1400:950)
@@ -35,7 +35,7 @@ A.proteinCast702=(s,p,power,boost=false,gear=false)=>{
   }else{
    const before=v.hp
    A.hit(s,v,p,1150*(A.survival(s.mode)?.56:1))
-   if(v.hp<before&&!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),2.4)
+   if(!v.box&&v.hp<before&&!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),2.4)
   }
  }
  return true
@@ -311,12 +311,12 @@ A.tickEvo=s=>{
   }
   if(q.damage){
    const vulnerable=v=>A.superVulnerable(v,p)&&!v.bench
-   let targets=s.players.filter(v=>vulnerable(v)&&inside(v))
+   let targets=A.damageTargets(s,p).filter(v=>vulnerable(v)&&inside(v))
    if(k==='chain'||k==='relay'){
     const first=targets.sort((v,w)=>A.dist(q,v)-A.dist(q,w))[0]
     targets=first?[first]:[]
     if(first&&k==='chain'){
-     const other=s.players.filter(v=>v!==first&&vulnerable(v)&&inside(v,first,5)).sort((v,w)=>A.dist(first,v)-A.dist(first,w))[0]
+     const other=A.damageTargets(s,p).filter(v=>v!==first&&vulnerable(v)&&inside(v,first,5)).sort((v,w)=>A.dist(first,v)-A.dist(first,w))[0]
      if(other)targets.push(other)
     }
    }
@@ -324,8 +324,8 @@ A.tickEvo=s=>{
     const before=v.hp
     A.hit(s,v,p,q.damage*(k==='gravity'&&q.left===1?3:1))
     if(v.hp>=before)continue
-    if(['night','bite','drain'].includes(k))A.heal(p,k==='night'?300:k==='bite'?210:180,p)
-    if(v.dead)continue
+    if(!v.box&&['night','bite','drain'].includes(k))A.heal(p,k==='night'?300:k==='bite'?210:180,p)
+    if(v.dead||v.box)continue
     if(k==='slow')v.slow=Math.max(v.slow,1.3)
     if(k==='seal')v.stun=Math.max(v.stun,.4)
     if(k==='lock')v.snAttackLock=Math.max(v.snAttackLock||0,s.t+.38)

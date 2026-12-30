@@ -258,6 +258,7 @@ A.think=(s,p)=>{
    const pick=near((s.loot67||[]).filter(q=>q.ready<=s.t&&A.wantsLoot67(p,q.kind,s.t)&&(!low||q.kind!==2)&&A.dist(q,p)<(low?7:4)&&(!A.survival(s.mode)||Math.hypot(q.x,q.z)<s.radius-1)&&A.clear(s,p,q,.42)))
    if(pick)g=pick
  }
+ const gas=A.gasInfo704?.(s);if(gas?.visible&&!gas.survival&&(Math.hypot(p.x,p.z)>gas.radius-1.8||Math.hypot(g.x,g.z)>gas.radius-1))g=A.gasSafeGoal704(s,p,gas)||g;
  const w=p.flight?g:A.route(s,p,g),move=avoid(s,p,w.x-p.x,w.z-p.z)
  let special=[clear&&d<9,(move.danger||low)&&d<9,[p,...allies].some(a=>!a.dead&&!a.poison&&a.hp<a.max*.67&&A.dist(p,a)<6),d<4.9,clear&&d<12,d<7,clear&&d<11,d<5.35,d<7,d>3.9&&d<8&&(low||move.danger||p.cd>.43),d<7||low,d<6,low,d<7,d<4.8,d<11,d<4.5&&clear,d<8,d<4.5][p.stolen??p.hero]
  const superId=p.stolen??p.hero;

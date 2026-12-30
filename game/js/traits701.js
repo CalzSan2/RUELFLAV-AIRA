@@ -60,9 +60,9 @@ A.traits701=[
   A.fx(s,q,A.evoForms[p.hero][2],size)
  }
  function pulse(s,p,q,r,damage,push=0,fire=false){
-  for(const v of enemies(s,p,q,r)){
+  for(const v of (damage?A.damageTargets(s,p).filter(v=>v.hp>0&&A.superVulnerable(v,p)&&!v.bench&&A.dist(v,q)<=r&&A.clear(s,q,v)):enemies(s,p,q,r))){
    if(damage)A.hit(s,v,p,mean(s,damage))
-   if(v.dead)continue
+   if(v.dead||v.box)continue
    if(push)A.push(s,v,Math.atan2(v.z-q.z,v.x-q.x),push)
    if(fire&&v.burn<2){v.burn=2;v.burner=p.id;v.burnDps=155;v.snBlackFire=false}
   }
@@ -216,7 +216,7 @@ A.traits701=[
   }
  }
  A.evoDetonate701=(s,p,v)=>{
-  for(const q of enemies(s,p,v,3.4))if(q!==v)A.hit(s,q,p,mean(s,630))
+  for(const q of A.damageTargets(s,p).filter(q=>q.hp>0&&A.superVulnerable(q,p)&&!q.bench&&A.dist(q,v)<=3.4&&A.clear(s,v,q)))if(q!==v)A.hit(s,q,p,mean(s,630))
   const gun=s.clones.find(c=>c.cannon&&c.owner===p.id&&c.hp>0)
   if(gun){gun.x=v.x;gun.z=v.z;A.land(s,gun);gun.cd=.18}
   announce(s,p,v,3.4)
@@ -229,7 +229,7 @@ A.traits701=[
   for(const v of allies(s,p,q,q.r))if(v.hp<v.max)heal(v,210*dt,p)
   if(!(q.nextDrain>s.t)){
    q.nextDrain=s.t+1
-   for(const v of enemies(s,p,q,q.r)){A.hit(s,v,p,mean(s,125));A.fx(s,v,'#ff927e',.78)}
+   for(const v of A.damageTargets(s,p).filter(v=>v.hp>0&&A.superVulnerable(v,p)&&!v.bench&&A.dist(v,q)<=q.r&&A.clear(s,q,v))){A.hit(s,v,p,mean(s,125));A.fx(s,v,'#ff927e',.78)}
   }
  }
  A.evoImpact701=(s,p,d)=>{

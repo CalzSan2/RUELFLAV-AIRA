@@ -1,4 +1,23 @@
 'use strict'
+// AIRA 7.0.4 • Valor de coleção por raridade. Somente skins vendidas
+// normalmente; recompensas/exclusivas gratuitas e o catálogo secreto
+// de Félix mantêm condições originais. Chaves e inventário não mudam.
+A.skinPrices704=Object.freeze({'Comum':500,'Rara':1200,'Épica':2500,'Mítica':4500,'Lendária':8000,'Secreta':9000});
+const originalLooks704=A.looks, skinCatalog704=new Map();
+A.looks=id=>{
+ if(!skinCatalog704.has(id)){
+  const looks=originalLooks704(id).map(l=>{
+   const price=A.skinPrices704[l.tier];
+   return l.i>0&&l.price>0&&!l.event611&&!A.isSecretHero(l.id)&&!A.isRetiredHero(l.id)&&
+     (l.currency||'coins')==='coins'&&price?{...l,price}:l;
+  });
+  skinCatalog704.set(id,looks);
+ }
+ return skinCatalog704.get(id);
+};
+// Shop, daily deals, purchase, preview and owner controls share the same
+// mutable look definitions instead of separately creating stale prices.
+A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
 A.offers=[
  ['gems:250',1250,'xp'],['gems:500',2500,'xp'],['coins:1600',100,'gems'],['coins:4000',220,'gems'],
  ['avatar:ball',140],['avatar:swords',180],['avatar:flag',90],['avatar:heart',120],['avatar:trophy',230],

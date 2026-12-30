@@ -132,11 +132,11 @@ A.tickRibbons=s=>{
    if(p.dead)q.ended=true
    if(s.t+1e-7>=q.next){
      q.next+=.5
-     for(const v of s.players){
+     for(const v of [...s.players,...(s.boxes||[])]){
        if(v.dead||v.team===p.team||v.bag||v.flight||v.shield||v.dash)continue
        if(!q.points.some(b=>A.dist(b,v)<(q.boost?1.68:1.08)))continue
        A.hit(s,v,p,q.boost?360:240)
-       if(q.boost&&!v.dead)v.slow=Math.max(v.slow,.85)
+       if(q.boost&&!v.dead&&!v.box)v.slow=Math.max(v.slow,.85)
      }
    }
    return true

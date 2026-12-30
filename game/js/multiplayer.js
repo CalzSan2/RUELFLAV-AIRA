@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-7.0.3','1')}catch{}
+ try{localStorage.setItem('aira-news-7.0.4','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 7.0.3','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Evolução e União</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 7.0.4','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Classes e Névoa</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){

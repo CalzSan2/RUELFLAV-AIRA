@@ -1,13 +1,54 @@
 'use strict'
 const pulsoPreviousTargets=A.targets;
 A.targets=(s,p)=>[...pulsoPreviousTargets(s,p),...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone||q.bitaCannon)&&q.life>0&&q.hp>0&&q.team!==p.team)];
+// RVM crates are neutral damage targets, never player-only targeting/healing targets.
+A.damageTargets=(s,p)=>[...A.targets(s,p),...(s.boxes||[]).filter(q=>!q.dead)];
+A.rvmShared=s=>s.mode===7||s.mode===8;
+A.rvmAdd=(s,p,n)=>{
+ if(!p||!Number.isFinite(n)||n<=0)return false;
+ const team=A.rvmShared(s)?s.players.filter(v=>v.team===p.team&&!v.dead&&!v.bench):p.dead?[]:[p];
+ if(!team.length)return false;
+ if(A.rvmShared(s)){s.rvmTeams??={};s.rvmTeams[p.team]=(s.rvmTeams[p.team]||0)+n;}
+ for(const v of team){v.cubes=(v.cubes||0)+n;v.max+=400*n;v.hp=Math.min(v.max,v.hp+400*n);A.fx(s,v,'#aaff44',2.4);}
+ return true;
+};
+A.rvmDrop=(s,p)=>{
+ if(!p.cubes&&!(A.rvmShared(s)&&s.rvmTeams?.[p.team]))return;
+ let n=p.cubes||0;
+ if(A.rvmShared(s)&&s.rvmTeams?.[p.team]!=null){
+   n=s.players.some(v=>v!==p&&v.team===p.team&&!v.dead&&!v.bench&&v.hp>0)?0:s.rvmTeams[p.team];
+   if(n)s.rvmTeams[p.team]=0;
+ }
+ if(n)(s.cubes??=[]).push({x:p.x,z:p.z,n,id:++s.seq});
+ p.max-=400*(p.cubes||0);p.cubes=0;
+};
+A.rvmRestore=(s,p)=>{
+ if(!A.rvmShared(s))return;
+ const n=s.rvmTeams?.[p.team]||0;p.max+=400*(n-(p.cubes||0));p.cubes=n;
+};
+A.rvmHit=(s,q,source,damage)=>{
+ if(q.dead||!source||!Number.isFinite(damage)||damage<=0)return;
+ const owner=s.players.find(v=>v.id===source.id);
+ if(!owner||owner.bench)return;
+ const dealt=Math.min(q.hp,damage*(1+.1*(source.cubes||0)));
+ if(!(dealt>0))return;
+ q.hp=Math.max(0,q.hp-dealt);q.rvmHitAt=s.t;
+ if(s.t-(q.rvmFxAt??-10)>=.14||q.hp===0){
+   q.rvmFxAt=s.t;A.fx(s,q,'#ffc15c',1.25);
+   Object.assign(s.fx.at(-1),{damage:Math.round(dealt),rvm:true,target:q.id});
+ }
+ if(q.hp>0)return;
+ q.dead=1;
+ if(!A.rvmShared(s)||!A.rvmAdd(s,owner,1))(s.cubes??=[]).push({x:q.x,z:q.z,n:1,id:++s.seq});
+ A.fx(s,q,'#aaff44',2.2);
+};
 A.fx=(s,p,color,n=1)=>s.fx.push({x:p.x,z:p.z,color,n,id:++s.seq,time:.35})
 A.hit=(s,p,k,damage,ticket)=>{
  if(k?.collectorEcho)damage*=k.collectorScale||.45;
  if(p.shvClone){A.shvCloneHit(s,p,k,damage,ticket);return}
  if(p.pulsoFarol){A.pulsoFarolHit(s,p,k,damage,ticket);return}
  if(p.bitaCannon){A.bitaCannonHit(s,p,k,damage,ticket);return}
- if(p.box){if(!k||p.dead)return;p.hp-=damage*(1+.1*(k.cubes||0));if(p.hp<=0){p.dead=1;s.cubes.push({x:p.x,z:p.z,n:1,id:++s.seq});A.fx(s,p,"#aaff44",2)}return}
+ if(p.box){A.rvmHit(s,p,k,damage);return}
  if(p.vault){A.vaultHit(s,p,k,damage,ticket);return}
  if(A.brothers(p,k)||p.dead||p.bag||p.flight>0||(k&&(p.snGhostUntil>s.t||p.snFlightUntil>s.t))||((p.shield>0||p.spawnShield>0||p.dash)&&k))return
  if(k&&snIncoming(s,p,k,damage))return;
@@ -50,7 +91,7 @@ A.hit=(s,p,k,damage,ticket)=>{
  if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
  if(p.hp||p.dead)return
  if(k&&p.evolved&&A.evoRescue701(s,p))return
- if(p.cubes){s.cubes.push({x:p.x,z:p.z,n:p.cubes,id:++s.seq});p.max-=400*p.cubes;p.cubes=0;}
+ A.rvmDrop(s,p);
  p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
  if(k&&k.id!==p.id&&k.team!==p.team)A.dropLoot67(s,p)
@@ -75,6 +116,7 @@ function volley(s,p,count,spread,damage,speed,range,power=false,element=null){
  }
 }
 function effect(s,p,v,kind,angle){
+ if(v.box)return;
  if(v.vault||v.dead||v.bag||v.flight>0||v.snGhostUntil>s.t||v.snFlightUntil>s.t||v.shield>0||v.dash)return
  if(kind==='toxin'){v.poison=p.collectorEcho?2*p.collectorScale:2;v.poisoner=p.id}
  if(kind==='water')v.slow=1.7
@@ -242,7 +284,7 @@ A.fireBasic=(s,p,u={})=>{
      const phase=2-phase67, radius=(phase===2?8:phase===1?6:4.5)+(mod65?.reach||0), damage=(phase===2?750:phase===1?1150:1650)*(mod65?.damage||1), ticket={};
      const color=A.looks(23)[p.skin]?.color||h.color;
      A.fx(s,p,color,radius);Object.assign(s.fx.at(-1),{dcPhase:phase,angle:p.angle,time:.65});
-     for(const v of A.targets(s,p)){
+     for(const v of A.damageTargets(s,p)){
        if(v.dead||v.team===p.team||v.shield||v.spawnShield||v.flight||v.dash||v.bag||A.dist(p,v)>radius||!A.clear(s,p,v))continue;
        const angle=Math.atan2(v.z-p.z,v.x-p.x);
        if(phase!==0&&Math.cos(angle-p.angle)<.47)continue;
@@ -261,7 +303,7 @@ A.fireBasic=(s,p,u={})=>{
      const style=A.form(p),f=mod65?{...style,range:style.range+(mod65.reach||0),damage:style.damage*(mod65.damage||1)}:style,ticket={form702:p.form}
      if(p.hero===11)A.push(s,p,p.angle,1.3)
      if(s.mode===9&&A.dist(p,s.target)<=f.range&&Math.cos(Math.atan2(s.target.z-p.z,s.target.x-p.x)-p.angle)>.47&&A.clear(s,p,s.target))A.droneHit(s,p)
-     for(const v of A.targets(s,p)){
+     for(const v of A.damageTargets(s,p)){
        if(v.dead||v.team===p.team||A.dist(v,p)>f.range)continue
        const angle=Math.atan2(v.z-p.z,v.x-p.x)
        if(Math.cos(angle-p.angle)<.47||!A.clear(s,p,v))continue
@@ -270,7 +312,7 @@ A.fireBasic=(s,p,u={})=>{
      }
    }else if(p.hero===18&&p.jeyMonsterUntil>s.t){
      const ticket={}; A.fx(s,p,"#b346ff",3);
-     for(const v of A.targets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(p,v)<3.5&&A.clear(s,p,v))A.hit(s,v,p,h.damage*3,ticket);
+     for(const v of A.damageTargets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(p,v)<3.5&&A.clear(s,p,v))A.hit(s,v,p,h.damage*3,ticket);
      if(s.mode===9&&A.dist(p,s.target)<3.5)A.droneHit(s,p);
    }else if(A.forms[p.hero]){
      const f=A.form(p);volley(s,p,1,0,f.damage,f.speed,f.range,false,f)
@@ -392,7 +434,7 @@ function act(s,p,u,dt){
    switch(id){
      default:A.extraSuper(s,p,id,boost);break
      case 26:{const q=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...q,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.85,duration:.85,r:3,damage:boost?1400:1100,genteSuper:true,color:A.looks(26)[p.skin]?.color||'#ffcf22'});break;}
-     case 25:{const width=boost?3.5:2.5;for(const v of A.targets(s,p)){const dx=v.x-p.x,dz=v.z-p.z,along=dx*Math.cos(p.angle)+dz*Math.sin(p.angle),side=Math.abs(-dx*Math.sin(p.angle)+dz*Math.cos(p.angle));if(v.team!==p.team&&!v.dead&&along>=0&&along<=16&&side<=width){A.hit(s,v,p,1800);if(!v.dead)A.push(s,v,p.angle,2);}}for(let j=1;j<=8;j++){const q={x:p.x+Math.cos(p.angle)*j*2,z:p.z+Math.sin(p.angle)*j*2};A.fx(s,q,"#43dfff",width);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});}valChain(s,p,s.storms.filter(q=>q.valPool&&q.owner===p.id),false);break;}
+     case 25:{const width=boost?3.5:2.5;for(const v of A.damageTargets(s,p)){const dx=v.x-p.x,dz=v.z-p.z,along=dx*Math.cos(p.angle)+dz*Math.sin(p.angle),side=Math.abs(-dx*Math.sin(p.angle)+dz*Math.cos(p.angle));if(v.team!==p.team&&!v.dead&&along>=0&&along<=16&&side<=width){A.hit(s,v,p,1800);if(!v.dead)A.push(s,v,p.angle,2);}}for(let j=1;j<=8;j++){const q={x:p.x+Math.cos(p.angle)*j*2,z:p.z+Math.sin(p.angle)*j*2};A.fx(s,q,"#43dfff",width);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});}valChain(s,p,s.storms.filter(q=>q.valPool&&q.owner===p.id),false);break;}
      case 22:{s.clones=s.clones.filter(q=>!q.cannon||q.owner!==p.id);const q={id:++s.seq,owner:p.id,x:p.x+Math.cos(p.angle)*1.5,z:p.z+Math.sin(p.angle)*1.5,cannon:true,boost:!!boost,hp:Math.round((A.ownerControls?.kitaa?.hp??5200)*(boost?1.25:1)),life:1,cd:(A.ownerControls?.kitaa?.interval??1.5)*(boost?.85:1),skin:p.hero===22?p.skin:0};A.land(s,q);s.clones.push(q);break;}
      case 20:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:1.05,duration:1.05,ticket:{},numeral:6,color:A.looks(20)[p.skin]?.color||'#21e5ff',r:boost?5:4,damage:boost?3000:2250,shock:true});break;}
      case 21:{const center=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...center,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.62,ticket:{},numeral:7,color:'#ffae38',r:boost?5:4,damage:900,zone:5,trap:true});break;}
@@ -489,9 +531,45 @@ function tickFlight(s,p,dt){
    A.fx(s,p,'#fff1aa',1.4)
  }
 }
+// Shared deterministic safe-area policy. Survival retains its original damage/radius.
+const gasRules704={3:[35,75,85],20:[95,140,150],24:[70,110,120]};
+A.gasInfo704=s=>{
+ if(s.practice||s.story!=null||s.winner!=null||s.breakTime>0)return null;
+ if([1,7,8,16].includes(s.mode))return {radius:s.radius,visible:true,warning:false,survival:true,dps:s.mode===16?(s.radius<10?2400:s.radius<45?970:560):1300};
+ const rule=gasRules704[s.mode];if(!rule)return null;
+ const t=s.t-(s.mode===3?(s.gasRoundAt||0):0),[start,end,limit]=rule;
+ const initial=Math.hypot(s.W,s.H)+1,min=s.map===16?10:7,u=A.clamp((t-start)/(end-start),0,1);
+ return {radius:initial+(min-initial)*u,visible:t>=start,warning:t>=start-10&&t<start,seconds:Math.max(0,Math.ceil(start-t)),left:Math.max(0,limit-t),dps:850+650*u,survival:false};
+};
+// Nearest usable point inside the safe zone; no RNG or client-only state.
+A.gasSafeGoal704=(s,p,g=A.gasInfo704(s))=>{
+ if(!g||!g.visible)return null;
+ const r=Math.max(.3,g.radius-1.3),base=Math.atan2(p.z,p.x);
+ let best=null,cost=Infinity;
+ for(const f of [.88,.55,.25,0])for(let i=0;i<(f?16:1);i++){
+   const a=base+i*Math.PI/8,x=Math.cos(a)*r*f,z=Math.sin(a)*r*f;
+   if(Math.abs(x)>s.W-.65||Math.abs(z)>s.H-.65||A.solid(s,x,z,.58))continue;
+   // Moving bridges remain navigable; prefer either platform over the gap.
+   if(s.map===16&&!A.large(s.mode)&&Math.abs(x)<4.95&&Math.abs(z)<14.1)continue;
+   const d=Math.hypot(p.x-x,p.z-z);
+   if(d<cost){best={x,z};cost=d}
+ }
+ return best;
+};
+function gasDamage704(s,dt){
+ const g=A.gasInfo704(s);
+ if(!g||g.survival||!g.visible)return;
+ for(const p of s.players)if(!p.dead&&!p.bench&&Math.hypot(p.x,p.z)>g.radius)A.hit(s,p,null,dt*g.dps);
+}
+function gasRespawn704(s,p){
+ if(s.mode!==20&&s.mode!==24)return;
+ const g=A.gasInfo704(s);
+ if(g?.visible&&Math.hypot(p.x,p.z)>g.radius-1){const q=A.gasSafeGoal704(s,p,g);if(q){p.x=q.x;p.z=q.z}}
+}
 function objectives(s,dt){
- const alive=s.players.filter(p=>!p.dead)
  if(s.practice&&!s.schoolBall)return
+ gasDamage704(s,dt);
+ const alive=s.players.filter(p=>!p.dead)
  if(s.mode===16){
    s.radius=A.clamp(116*(1-s.t/149),0,116)
    for(const p of alive)if(Math.hypot(p.x,p.z)>s.radius||s.radius===0)
@@ -506,7 +584,8 @@ function objectives(s,dt){
  }
  if(s.mode>=10)return A.newGoals(s,dt)
  if(s.mode===3){
-   const teams=[0,1].map(t=>alive.filter(p=>p.team===t))
+   const g=A.gasInfo704(s);if(g)s.left=g.left;
+   const teams=[0,1].map(t=>alive.filter(p=>p.team===t&&!p.bench))
    if(!teams[0].length||!teams[1].length||s.left<=0){
      const total=side=>side.length*1000+side.reduce((hp,v)=>hp+v.hp/v.max,0)
      let diff=total(teams[0])-total(teams[1])
@@ -540,7 +619,7 @@ function objectives(s,dt){
      const saving=left.some(v=>v.team===p.team&&A.dist(v,p)<1.75)
      p.revive=saving?p.revive+dt:0
      if(p.revive>=2){
-       p.dead=0;p.hp=p.max*.5;p.rest=2;p.shield=1;p.down=0;p.revive=0
+       p.dead=0;A.rvmRestore(s,p);p.hp=p.max*.5;p.rest=2;p.shield=1;p.down=0;p.revive=0
        A.fx(s,p,'#53ffcb',2)
      }
    }
@@ -604,7 +683,11 @@ A.step=(s,inputs,dt)=>{
  if(s.winner!==null)return
  if(s.penalties){A.penaltyStep(s,inputs,dt);return}
  s.t+=dt
- if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){p.cubes=(p.cubes||0)+q.n;p.max+=400*q.n;p.hp+=400*q.n;q.n=0;A.fx(s,p,'#aaff44',2.4)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)}
+ for(const q of s.boxes||[])if(!q.dead&&q.rvmBurnUntil>s.t-dt){
+   const owner=s.players.find(v=>v.id===q.rvmBurner),step=Math.min(dt,q.rvmBurnUntil-(s.t-dt));
+   if(owner&&step>0)A.hit(s,q,owner,step*q.rvmBurnDps);
+ }
+ if(s.cubes){for(const p of s.players){if(p.dead||p.bag||p.flight)continue;for(const q of s.cubes){if(q.n&&A.dist(p,q)<1.25){const n=q.n;q.n=0;A.rvmAdd(s,p,n)}}}s.cubes=s.cubes.filter(q=>q.n);s.boxes=s.boxes.filter(q=>!q.dead)}
  if(s.goalPause>0){
    s.evoZones=[];s.traps701=[]
    s.goalPause=Math.max(0,s.goalPause-dt);s.fx=s.fx.filter(f=>(f.time-=dt)>0);
@@ -619,6 +702,7 @@ A.step=(s,inputs,dt)=>{
    s.breakTime=Math.max(0,s.breakTime-dt)
    if(!s.breakTime){
      s.round=1+s.score[0]+s.score[1]
+     if(s.mode===3){s.gasRoundAt=s.t;s.left=gasRules704[3][2]}
      for(const p of s.players)if(!p.bench){A.spawn(s,p);}
    }
    return
@@ -631,7 +715,7 @@ A.step=(s,inputs,dt)=>{
  s.fx=s.fx.filter(f=>(f.time-=dt)>0)
  for(let p of s.players){
    if(p.dead){
-     if(s.mode!==17&&!(s.mode===12&&p.team===1)&&!A.survival(s.mode)&&(s.mode!==3||s.practice)&&(p.dead-=dt)<=0){A.spawn(s,p);A.fx(s,p,"#75faff",2)}
+     if(s.mode!==17&&!(s.mode===12&&p.team===1)&&!A.survival(s.mode)&&(s.mode!==3||s.practice)&&(p.dead-=dt)<=0){A.spawn(s,p);gasRespawn704(s,p);A.fx(s,p,"#75faff",2)}
      continue
    }
    for(let k of ['dodge','dash','wake','cd','shield','spawnShield','rest','flash','mood','burst','casting','slow','guard','rush','gear','haste','ultra','stun','padCD','trapCD','portalCD'])p[k]=(p[k]||0)<=dt+1e-9?0:p[k]-dt
@@ -746,6 +830,7 @@ A.step=(s,inputs,dt)=>{
        }return false;
      }
      if(b.sortep==='blackfire'){
+       if(v.box&&!v.dead){v.rvmBurnUntil=s.t+5;v.rvmBurner=owner.id;v.rvmBurnDps=b.boost?400:300;}
        if(!v.box&&!v.vault&&A.superVulnerable(v,owner)){v.burn=5;v.rest=Math.max(v.rest,3.5);v.burner=owner.id;v.burnDps=b.boost?400:300;v.snBlackFire=true;A.fx(s,v,'#6136a8',1.25);}
        return false;
      }
@@ -900,22 +985,22 @@ A.updateBushVision=s=>{
 
 function tickCD(s,dt){
  for(const q of s.clones.filter(q=>q.terminal)){
- const p=A.attackActor(s,q,true);if(!p||p.dead){q.life=0;continue;}if(q.hp<=0){for(const v of s.players)if(v.team!==p.team&&A.dist(q,v)<=2.5)A.hit(s,v,p,650,{});A.fx(s,q,'#ffb548',2.5);q.life=0;}else q.life-=dt;
+ const p=A.attackActor(s,q,true);if(!p||p.dead){q.life=0;continue;}if(q.hp<=0){for(const v of A.damageTargets(s,p))if(v.team!==p.team&&A.dist(q,v)<=2.5)A.hit(s,v,p,650,{});A.fx(s,q,'#ffb548',2.5);q.life=0;}else q.life-=dt;
  }
  s.clones=s.clones.filter(q=>!q.terminal||q.life>0);
  const cross=(a,b,v)=>(b.x-a.x)*(v.z-a.z)-(b.z-a.z)*(v.x-a.x);
  const groups=new Map();for(const q of s.clones.filter(q=>q.terminal)){const key=A.attackSourceKey(q);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q)}
  for(const [sourceKey,nodes] of groups){const p=A.attackActor(s,nodes[0],true);if(!p||p.dead)continue;const mult=p.overloadUntil>s.t?1.5:1;
- for(const v of s.players){if(v.dead||v.team===p.team||v.bag||v.flight)continue;let near=nodes.some(q=>A.dist(q,v)<=2.2&&A.clear(s,q,v));for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;if(l<.25||l>49||!A.clear(s,a,b))continue;const k=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/l,0,1);if(Math.hypot(v.x-a.x-k*dx,v.z-a.z-k*dz)<.55)near=true;}
+ for(const v of A.damageTargets(s,p)){if(v.dead||v.team===p.team||v.bag||v.flight)continue;let near=nodes.some(q=>A.dist(q,v)<=2.2&&A.clear(s,q,v));for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;if(l<.25||l>49||!A.clear(s,a,b))continue;const k=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/l,0,1);if(Math.hypot(v.x-a.x-k*dx,v.z-a.z-k*dz)<.55)near=true;}
  const key='cdEdge'+sourceKey;if(near&&!(v[key]>s.t)){const before=v.hp;A.hit(s,v,p,850*mult,{});if(v.hp<before){v[key]=s.t+1;A.fx(s,v,"#45eaff",.85);}}
  if(!near&&nodes.length===3){const [a,b,c]=nodes;if(![[a,b],[b,c],[c,a]].every(([x,y])=>A.dist(x,y)<=7&&A.clear(s,x,y))||!nodes.every(q=>A.clear(s,q,v)))continue;const signs=[cross(a,b,v),cross(b,c,v),cross(c,a,v)];if(Math.abs(cross(a,b,c))>1&&(signs.every(x=>x>=0)||signs.every(x=>x<=0))){const k='cdArea'+sourceKey;if(!(v[k]>s.t)){A.hit(s,v,p,105*mult);v[k]=s.t+.25;}}}
  }
  }
 }
 
-function valChain(s,p,seeds,credit){const queue=[...seeds],seen=new Set(),hits=new Map();while(queue.length){const q=queue.shift();if(seen.has(q.id))continue;seen.add(q.id);for(const b of s.storms)if(b.valPool&&A.attackSourceKey(b)===A.attackSourceKey(q)&&!seen.has(b.id)&&A.dist(b,q)<=6)queue.push(b);for(const v of A.targets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(v,q)<=q.r+.6&&(hits.get(v.id)||0)<2){hits.set(v.id,(hits.get(v.id)||0)+1);A.hit(s,v,p,credit?850:650,{});if(!v.dead)v.slow=Math.max(v.slow||0,1.4);}A.fx(s,q,q.color,q.r+.6);Object.assign(s.fx.at(-1),{dcPhase:3,time:.85});}s.storms=s.storms.filter(q=>!seen.has(q.id));}
+function valChain(s,p,seeds,credit){const queue=[...seeds],seen=new Set(),hits=new Map();while(queue.length){const q=queue.shift();if(seen.has(q.id))continue;seen.add(q.id);for(const b of s.storms)if(b.valPool&&A.attackSourceKey(b)===A.attackSourceKey(q)&&!seen.has(b.id)&&A.dist(b,q)<=6)queue.push(b);for(const v of A.damageTargets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(v,q)<=q.r+.6&&(hits.get(v.id)||0)<2){hits.set(v.id,(hits.get(v.id)||0)+1);A.hit(s,v,p,credit?850:650,{});if(!v.dead)v.slow=Math.max(v.slow||0,1.4);}A.fx(s,q,q.color,q.r+.6);Object.assign(s.fx.at(-1),{dcPhase:3,time:.85});}s.storms=s.storms.filter(q=>!seen.has(q.id));}
 
-function gentePulse(s,p,nodes,color,credit=true){const [a,b]=nodes,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;for(let j=0;j<=12;j++){const f=j/12;A.fx(s,{x:a.x+dx*f,z:a.z+dz*f},color,.8);}for(const v of s.players){if(v.dead)continue;const f=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/(l||1),0,1);if(Math.hypot(v.x-a.x-dx*f,v.z-a.z-dz*f)>1.35)continue;if(v.team!==p.team)A.hit(s,v,p,credit?1250:550,credit?{}:null);else{const heal=Math.min(credit?800:350,v.max-v.hp);v.hp+=heal;p.healing=(p.healing||0)+heal;}}}
+function gentePulse(s,p,nodes,color,credit=true){const [a,b]=nodes,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;for(let j=0;j<=12;j++){const f=j/12;A.fx(s,{x:a.x+dx*f,z:a.z+dz*f},color,.8);}for(const v of [...s.players,...(s.boxes||[])]){if(v.dead)continue;const f=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/(l||1),0,1);if(Math.hypot(v.x-a.x-dx*f,v.z-a.z-dz*f)>1.35)continue;if(v.team!==p.team)A.hit(s,v,p,credit?1250:550,credit?{}:null);else{const heal=Math.min(credit?800:350,v.max-v.hp);v.hp+=heal;p.healing=(p.healing||0)+heal;}}}
 
 // Sortep Niak: six original borrowed moves, with the shared rotating index used by ZTAAA.
 const snPick=(p,id)=>id===28?A.snPower(p):A.snById[id];
@@ -1098,7 +1183,7 @@ function snTickPlayer(s,p,dt){
  })}
 }
 function snFieldTick(s,b,p,dt){
- const targets=()=>s.players.filter(v=>A.superVulnerable(v,p)&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&A.dist(b,v)<=b.r&&A.clear(s,b,v));
+ const targets=()=>A.damageTargets(s,p).filter(v=>A.superVulnerable(v,p)&&!(v.snGhostUntil>s.t)&&!(v.snFlightUntil>s.t)&&A.dist(b,v)<=b.r&&A.clear(s,b,v));
  if(b.superKind==='snHole'){
    for(const v of targets()){const d=A.dist(v,b);if(d>.6)A.move(s,v,(b.x-v.x)/d*dt*2.8,(b.z-v.z)/d*dt*2.8)}
  }

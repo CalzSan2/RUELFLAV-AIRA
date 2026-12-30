@@ -81,7 +81,7 @@ A.batuqueNoteTick=(s,b,dt)=>{
  }
  return b.age<b.duration;
 };
-A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.targets(s,p))if(A.superVulnerable(v,p)&&A.dist(v,p)<=d.r&&A.clear(s,p,v)){A.hit(s,v,p,d.damage);if(!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),1.8)}A.fx(s,p,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false};
+A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.damageTargets(s,p))if(A.superVulnerable(v,p)&&A.dist(v,p)<=d.r&&A.clear(s,p,v)){A.hit(s,v,p,d.damage);if(!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),1.8)}A.fx(s,p,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false};
 A.sinalNeedleTick=(s,b,dt)=>{const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;b.life-=dt;
  const n=Math.max(1,Math.ceil(dt*100));for(let i=0;i<n;i++){let speed=20*dt/n;if(b.return){const dist=A.dist(b,p);if(dist<speed+.15)return false;b.vx=(p.x-b.x)/dist*20;b.vz=(p.z-b.z)/dist*20}else{b.remaining-=speed;if(b.remaining<=0)b.return=true}
  const x=b.x+b.vx*dt/n,z=b.z+b.vz*dt/n;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.19)){if(b.return)return false;b.return=true;continue}b.x=x;b.z=z;A.sinalProjectile(s,b);

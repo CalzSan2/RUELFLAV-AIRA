@@ -169,3 +169,29 @@
 .clanEmptyJourney703 h2{margin:0;font-size:clamp(24px,3vw,36px)}
 .clanEmptyJourney703 p{max-width:440px;color:#e1eeed;margin:0 0 8px}
 @media(max-width:630px){.clanProgressBanner703{grid-template-columns:65px 1fr;padding:8px;gap:8px}.clanLevelBadge703{width:61px;height:89px}.clanLevelBadge703 .icon{width:30px;height:30px}.clanProgressInfo703 h2{font-size:24px}.clanSync703{grid-column:1/3;grid-template-columns:auto auto auto 1fr;align-items:center;gap:5px;text-align:left}.clanSync703 small{font-size:8px}.clanSync703 strong{font-size:18px}.clanSync703 span{font-size:9px}.clanSync703 .btn{font-size:10px;min-height:29px}.clanProgressStats703{gap:5px}.clanProgressStat703{display:grid;gap:4px;padding:6px;justify-items:center;text-align:center}.clanProgressStat703 .icon{width:25px;height:25px}.clanProgressStat703 strong{font-size:20px}.clanProgressStat703 small,.clanProgressStat703 span{font-size:8px}.clanMissionGrid703{grid-template-columns:1fr}.clanMission703{gap:8px;padding:10px}.clanMission703 header{min-height:0}}
+
+
+/* Classes 1–10: progresso por Xunk equivalente ao total de maestria. */
+.masterClass704{display:grid;gap:9px;padding:12px;border:1px solid #8ba4bd66;border-radius:13px;background:linear-gradient(150deg,#263750,#13243a 73%);box-shadow:0 5px 13px #070d1850}
+.masterClass704 header{display:grid;grid-template-columns:48px minmax(0,1fr) minmax(150px,auto);align-items:center;gap:10px}
+.masterClassMedal704{width:48px;aspect-ratio:1;display:grid;place-items:center;border:1px solid #fbcf75;border-radius:12px;background:radial-gradient(circle,#936828,#3d3443 80%);box-shadow:0 2px 6px #050b15}
+.masterClassMedal704 .icon{width:34px;height:34px;margin:0}
+.masterClassHead704,.masterClassTrophies704{min-width:0;display:grid;gap:3px}
+.masterClassHead704>small,.masterClassTrophies704>small{font:950 10px/1.15 Nunito,sans-serif;letter-spacing:.045em;color:#a9c9df}
+.masterClassHead704 h3{margin:0;color:#fff1cf;font-size:clamp(17px,2.4vw,27px);font-weight:950;line-height:1.15}
+.masterClassHead704>span,.masterClassTrophies704>span{font-size:11px;color:#c5d8e6;line-height:1.25}
+.masterClassTrophies704{justify-items:end;text-align:right;padding:4px 0 4px 9px;border-left:1px solid #8ea4b84c}
+.masterClassTrophies704 strong{font:950 clamp(23px,3.1vw,34px)/1 Nunito,sans-serif;color:#ffd36f;font-variant-numeric:tabular-nums}
+.masterClassSteps704{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:0}
+.masterClassStep704{min-width:0;text-align:center;display:grid;justify-items:center;gap:2px;padding:4px 2px;border:1px solid #718da54f;background:#102034;border-radius:8px;font-variant-numeric:tabular-nums}
+.masterClassStep704 b{font-size:18px;line-height:1;color:#b9cce0}
+.masterClassStep704 span{font-size:10px;line-height:1.2;color:#c4d3df;font-weight:900}
+.masterClassStep704 small{font-size:8px;line-height:1.15;color:#a4c3dd;font-weight:700}
+.masterClassStep704.achieved704{border-color:#5ad9be96;background:linear-gradient(145deg,#265e5b,#163938)}
+.masterClassStep704.achieved704 b{color:#b9fce4}
+.masterClassStep704.current704{border-color:#f9cc72;box-shadow:inset 0 0 0 1px #f9cc7280,0 0 7px #f9cc722d}
+.masterClassStep704.current704 b,.masterClassStep704.next704 b{color:#ffdb82}
+.masterClassStep704.next704{border-color:#d9b35c;background:linear-gradient(150deg,#4b443d,#253346)}
+.masterClass704>p{font-size:11px;line-height:1.35;color:#c7d8e4;margin:0}
+@media(max-width:720px){.masterClassSteps704{grid-template-columns:repeat(5,minmax(0,1fr))}.masterClass704{padding:8px;gap:7px}.masterClass704 header{grid-template-columns:34px minmax(0,1fr) minmax(105px,auto);gap:6px}.masterClassMedal704{width:34px}.masterClassMedal704 .icon{width:24px;height:24px}.masterClassHead704>small,.masterClassTrophies704>small{font-size:8px}.masterClassHead704>span,.masterClassTrophies704>span,.masterClass704>p{font-size:10px}}
+@media(max-width:390px){.masterClass704 header{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.masterClassMedal704{display:none}.masterClassTrophies704 strong{font-size:23px}.masterClassStep704 span{font-size:9px}}

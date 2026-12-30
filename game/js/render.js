@@ -265,6 +265,7 @@ let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
  const m=A.maps[s.map]
  clearPrimitiveBatches702(scene)
+ if(scene)safeFog704.dispose(scene)
  if(scene)scene.traverse(o=>{if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
  primitivePool702.clear();primitiveCount702=0
  scene=scene3();actors={};objects={}
@@ -338,8 +339,7 @@ function arena(s){
  cover66.set(scene,s,m)
  pitch62.details(scene,s,m)
  walls61(scene,s,m)
- zone=ring(scene,s.mode===4?3:1,A.survival(s.mode)?'#ff4466':'#ffffaa',1,s.mode===16?.008:.12)
- zone.visible=A.survival(s.mode)&&s.mode!==15
+ zone=null;if(renderer)safeFog704.create(scene,s)
  for(let p of s.players){
    const obj=model(scene,p.hero,p.skin,true,p.evolved)
    if(s.mode===17&&p.boss){const b=obj.body;shape(b,'box','#30394b',0,.95,0,1.55,1.15,.95);shape(b,'box','#ff3929',0,1,.52,.68,.34,.12,true);for(const side of [-1,1]){shape(b,'box','#69768b',side*.96,1.1,0,.58,.9,.7);shape(b,'cyl','#252a36',side*.96,.85,.52,.42,.7,.42).rotation.x=Math.PI/2;shape(b,'box','#ff6b23',side*.75,1.65,0,.38,.22,.55,true)}shape(obj.head,'box','#272e3a',0,.15,.1,1.05,.65,.72);shape(obj.head,'box','#ff2929',0,.15,.49,.8,.13,.08,true)}
@@ -362,6 +362,21 @@ function setArenaLens(overview,s=activeGame){
  camera.top=h/2/floorScale;camera.bottom=-camera.top;camera.updateProjectionMatrix()
 }
 const tilt=34/Math.hypot(34,21)
+// Shared-material RVM supply crate: armored frame, luminous core and hit recoil.
+function rvmCrate703(parent){
+ const o=group(parent);
+ shape(o,'box','#193b41',0,.54,0,1.24,1.04,1.24);
+ shape(o,'box','#c99043',0,.11,0,1.32,.2,1.32);
+ shape(o,'box','#e6b96b',0,1.05,0,1.34,.2,1.34);
+ for(const x of [-.55,.55])for(const z of [-.55,.55])shape(o,'box','#b68040',x,.56,z,.17,.96,.17);
+ for(const z of [-.63,.63]){
+   shape(o,'box','#143031',0,.57,z,.72,.66,.065);
+   const gem=shape(o,'box','#aaff44',0,.58,z*1.045,.35,.35,.07,true);gem.rotation.z=Math.PI/4;
+ }
+ shape(o,'gem','#69f5ab',0,1.13,0,.4,.25,.4,true);
+ o.userData.rvmFlash=shape(o,'box','#fff2ad',0,.56,0,1.34,1.15,1.34,true);o.userData.rvmFlash.visible=false;
+ return o;
+}
 function render(s,me,u,overview=false,replay=false){
  if(s.penalties&&!overview){if(document.pointerLockElement===el("hud"))document.exitPointerLock();return penalty61.draw(s)}
  if(overview){
@@ -383,7 +398,15 @@ function render(s,me,u,overview=false,replay=false){
    o.position.set(x,y,z);o.scale.set(r,r,r)
    return o
  }
- for(const q of s.boxes||[])if(!q.dead&&(overview||inView(q)))object("rvmBox"+q.id,"box","#c78b32",q.x,.55,q.z,1.1);for(const q of s.cubes||[])if(overview||inView(q)){const o=object("rvmCube"+q.id,"gem","#aaff44",q.x,.6+.18*Math.sin(t*5),q.z,.65);o.rotation.y=t*2;}
+ for(const q of s.boxes||[])if(!q.dead&&(overview||inView(q))){
+   const id="rvmBox"+q.id,o=objects[id]??=rvmCrate703(scene);seen.add(id);
+   const age=Math.max(0,t-(q.rvmHitAt??-10)),recoil=Math.max(0,1-age/.28);
+   // Time is synchronized, so the knock and flash appear for remote observers as well.
+   o.position.set(q.x+Math.sin(age*85)*.085*recoil,0,q.z);
+   o.rotation.z=Math.sin(age*72)*.075*recoil;
+   o.scale.set(1+.06*recoil,1-.10*recoil,1+.06*recoil);
+   o.userData.rvmFlash.visible=age<.07;
+ }for(const q of s.cubes||[])if(overview||inView(q)){const o=object("rvmCube"+q.id,"gem","#aaff44",q.x,.6+.18*Math.sin(t*5),q.z,.65);o.rotation.y=t*2;}
  if(s.mode===17&&s.robotWarning){const q=s.robotWarning;const r=object("robotWarning","cyl","#ff4929",q.x,.045,q.z,9,true);r.scale.y=.008;}
  for(const p of s.players){
    const o=actors[p.id],scale=p.boss?(s.mode===17?2.65:1.82):.98
@@ -658,7 +681,6 @@ function render(s,me,u,overview=false,replay=false){
    }
    for(let j=0;j<3;j++){const id=k+'ring'+j;seen.add(id);const o=objects[id]??=ring(scene,q.r*(.35+j*.3),c,.75,.09);o.position.set(q.x,.08+j*.15,q.z);o.rotation.y=t*(j+1);o.scale.setScalar(1+.05*Math.sin(t*8+j));}
  }
- if(A.survival(s.mode))zone.scale.setScalar(s.radius)
  for(const d of s.doors){
    const k='wall'+d.id,wide=d.w>d.h,up=Math.min(1,(d.duration-d.life)*6,d.life*4)
    if(d.pulsoBarrier){
@@ -927,6 +949,7 @@ function render(s,me,u,overview=false,replay=false){
      for(const obj of scene.children)if(obj.name.startsWith('Cover '))obj.scale.y=coverScale
    }
    A.sinalRender?.(s,scene)
+   safeFog704.update(scene,s,fps?chase3.lens:camera);
    const restorePrimitives=preparePrimitiveBatches702(scene,objects)
    try{renderer.render(scene,fps?chase3.lens:camera)}finally{restorePrimitives()}
    if(fps&&view66.first())castHands66.render(s,me,u)
@@ -1742,3 +1765,54 @@ function poseZipPass686(fx,p,t,low=false){
    spark.scale.setScalar(.08+.05*(.5+.5*Math.sin(phase*1.3)));
  }
 }
+
+
+// Procedural fog texture is generated once and reused by both 3D and Canvas.
+let gasSmokeCanvas704;
+function gasSmoke704(){
+ if(gasSmokeCanvas704)return gasSmokeCanvas704;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const c=canvas.getContext('2d');
+ for(let i=0;i<15;i++){
+   const a=i*2.399963,r=11+14*(i%4)/3,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r;
+   const q=c.createRadialGradient(x,y,0,x,y,25+(i%3)*4);
+   q.addColorStop(0,'rgba(193,223,146,.42)');q.addColorStop(.45,'rgba(115,169,100,.29)');q.addColorStop(1,'rgba(92,128,79,0)');
+   c.fillStyle=q;c.fillRect(0,0,128,128)
+ }
+ return gasSmokeCanvas704=canvas;
+}
+const safeFog704={
+ create(scene,s){
+   if(![1,7,8,16,3,20,24].includes(s.mode)||s.practice||s.story!=null)return;
+   const count=settings.quality==='Baixa'?48:88;
+   const tex=new T.CanvasTexture(gasSmoke704());tex.minFilter=T.LinearFilter;
+   const mist=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide}),count);
+   mist.frustumCulled=false;mist.instanceMatrix.setUsage(T.DynamicDrawUsage);mist.renderOrder=5;mist.visible=false;scene.add(mist);
+   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{radius:{value:0},clock:{value:0}},vertexShader:`
+   varying vec2 ground;void main(){ground=(modelMatrix*vec4(position,1.)).xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+   varying vec2 ground;uniform float radius,clock;
+   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+   void main(){float d=length(ground)-radius;float n=noise(ground*.24+vec2(clock*.06,-clock*.04))*.65+noise(ground*.63)*.35;float fog=smoothstep(-.2,2.3,d);float edge=1.-smoothstep(.04,.34,abs(d));vec3 col=mix(vec3(.29,.43,.22),vec3(.72,.84,.46),n);gl_FragColor=vec4(mix(col,vec3(.81,.91,.56),edge*.6),fog*(.24+n*.21)+edge*.48);}
+   `});
+   const ground=new T.Mesh(new T.PlaneGeometry(s.W*2+8,s.H*2+8),mat);ground.rotation.x=-Math.PI/2;ground.position.y=.035;ground.renderOrder=4;ground.visible=false;scene.add(ground);
+   scene.userData.gas704={mist,ground,tex,count,dummy:new T.Object3D()};
+ },
+ update(scene,s,camera){
+   const f=scene.userData.gas704;if(!f)return;
+   const g=A.gasInfo704(s);f.ground.visible=f.mist.visible=!!g?.visible;if(!g?.visible)return;
+   const r=Math.max(0,g.radius),t=s.t;f.ground.material.uniforms.radius.value=r;f.ground.material.uniforms.clock.value=t;
+   const width=Math.min(16,Math.max(3.4,2*Math.PI*r/f.count*1.95)),d=f.dummy;
+   for(let i=0;i<f.count;i++){
+     const a=i*2*Math.PI/f.count+.012*Math.sin(t*.46+i),b=.5+.5*Math.sin(i*2.6+t*.36);
+     const dist=r+width*(.20+b*.18),size=width*(.86+b*.32);
+     d.position.set(Math.cos(a)*dist,1.1+b*1.5,Math.sin(a)*dist);
+     d.quaternion.copy(camera.quaternion);d.scale.set(size,Math.max(3.4,size*.65),1);d.updateMatrix();f.mist.setMatrixAt(i,d.matrix)
+   }
+   f.mist.instanceMatrix.needsUpdate=true;
+ },
+ dispose(scene){
+   const f=scene.userData.gas704;if(!f)return;
+   scene.remove(f.ground,f.mist);f.ground.geometry.dispose();f.ground.material.dispose();f.mist.geometry.dispose();f.mist.material.dispose();f.mist.dispose();f.tex.dispose();delete scene.userData.gas704
+ }
+};

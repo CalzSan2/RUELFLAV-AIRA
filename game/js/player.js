@@ -44,7 +44,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
      const t={type,x:q.x+x,z:q.z+z}
      if(free(t)&&!s.bushes.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<1.8))s.bushes.push(t)
    }
- }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:++s.seq,hp:4500,team:-1,box:true});}}
+ }for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:1000000+(++s.seq),hp:4500,max:4500,team:-1,box:true});}}
 
  const count=practice?2:A.capacity(mode)
  const legal=A.teamBotPool(bans),roster=legal.filter(id=>!A.ownerControls?.blocked?.includes(id))
