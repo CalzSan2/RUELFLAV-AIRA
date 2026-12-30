@@ -172,7 +172,7 @@ function baseModel(parent,id,skin){
      shape(body,'orb',coat,.77*i,.93,.14,.48,.51,.53)
      shape(head,'orb',white,.216*i,.424,.5,.445,.575,.196)
      shape(head,'orb',dark,.193*i,.408,.59,.219,.36,.106)
-     if(!skin){shape(head,'orb','#8dcc53',.193*i,.408,.648,.16,.24,.055);shape(head,'orb',dark,.193*i,.415,.676,.092,.165,.038);shape(head,'orb','white',.193*i-.04,.49,.698,.066,.09,.04,true);}
+     if(!skin&&!legacyAppearance802){shape(head,'orb','#8dcc53',.193*i,.408,.648,.16,.24,.055);shape(head,'orb',dark,.193*i,.415,.676,.092,.165,.038);shape(head,'orb','white',.193*i-.04,.49,.698,.066,.09,.04,true);}
      else shape(head,'orb','white',.193*i-.04,.47,.638,.066,.09,.04,true)
      shape(head,'box',dark,.241*i,.711,.515,.43,.098,.136).rotation.z=.29*i
      shape(head,'orb','#ff7846',.38*i,.159,.442,.135,.086,.1)
@@ -691,6 +691,7 @@ function render(s,me,u,overview=false,replay=false){
    }
    animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
    o.trio702?.(t,p);o.animate701?.(t);if(o.puppet705)animateFantom705(o,t,p)
+
    if(typeof motion800!=='undefined')motion800.frame(o,t,{...p,aiming:p.id===me.id&&u?.aiming,superAiming:p.id===me.id&&u?.superAiming});
    o.detailMotion800?.(t,p);o.skinMotion800?.(t,p);
    if(o.snMorph){if(typeof motion800!=='undefined')motion800.frame(o.snMorph,t,p);o.snMorph.detailMotion800?.(t,p);o.snMorph.skinMotion800?.(t,p);}
@@ -1579,6 +1580,7 @@ function seatEye800(g,x,y,fallback){
  const socket=group(g,x,y,z+.019);socket.name='eyeSeat800';socket.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(-nx,-ny,1).normalize());return socket;
 }
 function classicFace686(head,palette,scale=1){
+ if(legacyAppearance802)return classicFace686Legacy802(head,palette,scale);
  const {O,link}=classicKit684(),[fur,shade,iris,ink]=palette;
  for(const s of [-1,1]){
   const e=seatEye800(head,s*.255,.15,.53);
@@ -1723,6 +1725,7 @@ function reefCrystalRig(a,body,head,id,skin=0){
  return {a,body,head,legs,arms,gun,classicRemodel:coral?'coral':'prisma'}
 }
 function zeniteRig686(a,body,head,skin=0){
+ if(legacyAppearance802)return zeniteRig686Legacy802(a,body,head,skin);
  const {O,B,C,K,J,R,link}=classicKit684(),v=[0,1,2,4,5,6,7,8].includes(skin|0)?skin|0:0;
  const P={
  0:['#efb951','#b97938','#cf6741','#6e3a39','#ffe99d','#ffce63'],
@@ -1961,3 +1964,78 @@ const safeFog704={
    scene.remove(f.ground,f.mist);f.ground.geometry.dispose();f.ground.material.dispose();f.mist.geometry.dispose();f.mist.material.dispose();f.mist.dispose();f.tex.dispose();delete scene.userData.gas704
  }
 };
+
+function classicFace686Legacy802(head,palette,scale=1){
+ const {O,link}=classicKit684(),[fur,shade,iris,ink]=palette;
+ for(const s of [-1,1]){
+  O(head,shade,s*.255,.135,.46,.39,.47,.22).rotation.z=-s*.10;
+  O(head,'#fff9ec',s*.255,.15,.56,.33,.42,.16);
+  O(head,ink,s*.249,.14,.66,.22,.32,.09);
+  O(head,iris,s*.245,.11,.709,.15,.19,.056,true);
+  O(head,ink,s*.24,.15,.740,.085,.15,.038);
+  O(head,'#ffffff',s*.25-.05,.235,.758,.085,.088,.028,true);
+  O(head,'#f5aaa0',s*.43,-.115,.53,.20,.09,.055);
+  link(head,ink,s*.12,.40,.51,s*.35,.42,.50,.028);
+ }
+ link(head,ink,-.16,-.20,.58,0,-.25,.63,.026);
+ link(head,ink,0,-.25,.63,.16,-.20,.58,.026);
+}
+
+function zeniteRig686Legacy802(a,body,head,skin=0){
+ const {O,B,C,K,J,R,link}=classicKit684(),v=[0,1,2,4,5,6,7,8].includes(skin|0)?skin|0:0;
+ const P={
+ 0:['#efb951','#b97938','#cf6741','#6e3a39','#ffe99d','#ffce63'],
+ 1:['#b0adc9','#656391','#38315f','#21254a','#a7c9ff','#d9ebff'],
+ 2:['#e8b75c','#ae6833','#5d4389','#302653','#ffca60','#fff2b4'],
+ 4:['#dcc378','#9c7e45','#23826a','#26483f','#f5d17e','#efe6ac'],
+ 5:['#efab64','#a85c3f','#a64138','#513039','#e8d0ad','#ffd98f'],
+ 6:['#d5ae79','#8f6853','#235b72','#244556','#74ecdf','#f7dc99'],
+ 7:['#f2c16d','#c87932','#b5522a','#723927','#fff8b3','#ffe27e'],
+ 8:['#d9d0e9','#8476ac','#423867','#2a2549','#9cffff','#e6ecff']
+ };
+ const [fur,shade,coat,deep,accent,cream]=P[v],ink='#291c31',gun=group(body,.66,.83,.30),{arms,legs}=classicLimbs686(a,body,[fur,coat,deep,cream],1.06);
+ head.position.y=1.58;
+ O(body,deep,0,.66,0,1.04,1.07,.80);O(body,coat,0,.88,.02,1.1,.91,.80);O(body,cream,0,.85,.38,.61,.54,.18);
+ O(head,shade,0,.11,-.04,1.30,1.16,1.07);O(head,fur,0,.16,.04,1.37,1.12,1.10);
+ for(const s of [-1,1]){
+  O(head,shade,s*.56,.54,-.09,.42,.45,.35);O(head,fur,s*.56,.56,-.005,.32,.35,.27);O(head,'#d89472',s*.56,.55,.16,.19,.23,.10);
+  O(head,cream,s*.20,-.17,.53,.50,.36,.32);O(head,cream,s*.44,-.14,.39,.35,.29,.24);
+  for(let j=0;j<3;j++)O(head,shade,s*(.28+(j%2)*.10),-.12-(j>1?.09:0),.70-(j%2)*.03,.047,.047,.032);
+  O(body,cream,s*.53,1.15,.02,.43,.22,.42);
+ }
+ classicFace686(head,[fur,shade,accent,ink]);
+ O(head,ink,0,-.05,.74,.22,.15,.14);O(head,cream,0,-.27,.62,.36,.19,.18);
+ link(head,shade,0,-.10,.80,0,-.21,.77,.023);
+ for(let j=0;j<4;j++)O(head,j%2?shade:fur,-.33+j*.21,.56+.10*Math.sin(j),.28,.41,.35,.42).rotation.z=-.5;
+ const tail=group(body,0,.48,-.45);link(tail,fur,0,0,0,.29,-.01,-.41,.10);link(tail,fur,.29,-.01,-.41,.50,.32,-.55,.085);O(tail,shade,.50,.36,-.55,.29,.40,.29);
+ C(head,cream,0,.65,.01,.66,.14,.62);
+ for(let j=0;j<5;j++){const q=(j-2)*.22;J(head,accent,Math.sin(q)*.58,.78,.34-Math.abs(j-2)*.03,.17,.32,.14)}
+ J(body,accent,0,1.07,.52,.29,.36,.15);
+ O(gun,accent,0,.06,.45,.60,.60,.60,true);
+ R(gun,cream,0,.06,.44,.81,.81,.81);
+ for(let j=0;j<8;j++){const q=j*Math.PI/4;K(gun,cream,Math.cos(q)*.38,.06+Math.sin(q)*.38,.42,.12,.24,.12).rotation.z=q-Math.PI/2}
+ if(v===1||v===8){
+  // Eclipse and Ícaro: moon shield / celestial wings with distinct silhouettes.
+  R(head,accent,0,.70,-.18,1.10,.45,.53).rotation.z=.36;
+  if(v===1){O(head,deep,0,.14,.69,1.01,.31,.13);for(const s of [-1,1])O(head,accent,s*.26,.14,.77,.33,.16,.05,true);O(body,deep,0,.64,-.43,1.09,1.10,.22);}
+  else{for(const s of [-1,1])for(let j=0;j<4;j++)O(body,j%2?cream:accent,s*(.55+j*.16),1.18-j*.19,-.44,.32,.94,.16).rotation.z=-s*(.50+j*.20);J(head,accent,0,.94,.21,.27,.47,.20)}
+ }else if(v===2||v===7){
+  // Constelação and Sol invicto: star cloak vs radiant armored sun crown.
+  for(let j=0;j<(v===7?12:7);j++){const q=j*6.283/(v===7?12:7),m=v===7?K(head,cream,Math.cos(q)*.79,.18+Math.sin(q)*.70,-.23,.22,.57,.20):J(head,accent,Math.cos(q)*.63,.63+Math.sin(q)*.30,-.06,.16,.25,.17);m.rotation.z=q-Math.PI/2}
+  for(const s of [-1,1]){O(body,v===7?cream:coat,s*.36,.68,-.46,.71,1.09,.21).rotation.z=s*.25;J(body,accent,s*.54,1.20,.05,v===7?.38:.24,.42,.26)}
+  if(v===2)for(let j=0;j<4;j++)J(body,cream,-.30+j*.20,.65,.47,.12,.16,.08)
+ }else if(v===4){
+  // Escaravelho: beetle shell wings and antenna-like crown.
+  O(body,deep,0,.84,-.40,1.05,1.19,.40);for(const s of [-1,1]){O(body,coat,s*.25,.87,-.61,.49,1.04,.28);link(head,cream,s*.26,.65,-.11,s*.49,.95,-.10,.05);O(head,accent,s*.49,.95,-.10,.13)}
+ }else if(v===5){
+  // Gladiadora: crest helm, breastplate and shield.
+  O(head,cream,0,.49,-.05,1.22,.59,1.07);for(let j=0;j<5;j++)O(head,coat,0,.76+j*.02,-.34+j*.17,.28,.53,.31);
+  C(arms[0],cream,-.23,-.31,.35,.66,.14,.66).rotation.x=Math.PI/2;O(arms[0],deep,-.23,-.31,.45,.51,.51,.12);
+  O(body,cream,0,.87,.44,.61,.48,.17);
+ }else if(v===6){
+  // Oráculo do Nilo: striped nemes, flowing robes and an ankh.
+  for(const s of [-1,1])for(let j=0;j<6;j++)O(head,j%2?cream:coat,s*.64,.50-j*.15,-.08,.30,.17,.57);
+  O(body,coat,0,.46,-.45,1.05,1.0,.19);R(gun,cream,0,.39,.23,.34,.44,.34);link(gun,cream,0,-.45,.23,0,.18,.23,.067);link(gun,cream,-.22,.03,.23,.22,.03,.23,.052);
+ }
+ return {a,body,head,legs,arms,gun,classicRemodel:'zenite'}
+}

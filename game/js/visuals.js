@@ -425,13 +425,16 @@ function polishCostume703(o,id,skin){
  })
  return o
 }
+const legacyXunks802=new Set([0,3,5,6,7,8,11]);let legacyAppearance802=false;
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
- const o=modelOriginal711(parent,id,skin,matchStyle,evolved);
- for(const portrait of [typeof portrait800A!=='undefined'?portrait800A:null,typeof portrait800B!=='undefined'?portrait800B:null,typeof portrait800C!=='undefined'?portrait800C:null,typeof portrait800D!=='undefined'?portrait800D:null])portrait?.apply(o,id,skin,matchStyle,evolved);
- if(typeof motion800!=='undefined')motion800.prepare(o,id,skin,matchStyle,evolved);
+ const restore=legacyXunks802.has(id)&&Number(skin)===0;
+ const saved=legacyAppearance802;let o;
+ try{legacyAppearance802=restore;o=modelOriginal711(parent,id,skin,matchStyle,evolved);}finally{legacyAppearance802=saved;}
+ if(!restore)for(const portrait of [typeof portrait800A!=='undefined'?portrait800A:null,typeof portrait800B!=='undefined'?portrait800B:null,typeof portrait800C!=='undefined'?portrait800C:null,typeof portrait800D!=='undefined'?portrait800D:null])portrait?.apply(o,id,skin,matchStyle,evolved);
+ if((matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup)&&typeof motion800!=='undefined')motion800.prepare(o,id,skin,matchStyle,evolved);
  if(typeof collector800!=='undefined')collector800.apply(o,id,skin,matchStyle,evolved);
  if(typeof felix801!=='undefined'&&id===36)felix801.apply(o,id,skin,matchStyle,evolved);
- else if(typeof skin800!=='undefined')skin800.apply(o,id,skin,matchStyle,evolved);
+ else if(!restore&&typeof skin800!=='undefined')skin800.apply(o,id,skin,matchStyle,evolved);
  if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup,o);
  return o;
 }

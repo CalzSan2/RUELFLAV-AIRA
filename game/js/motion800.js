@@ -129,7 +129,7 @@ const motion800=(()=>{
    // Fantom's strings must still terminate at the original animated puppet
    // hands. His dedicated native animator already articulates every limb.
    if(rig.puppet705){rig.arms=rig.puppet705.arms.map(q=>q.arm);state.puppet=true;for(const [i,arm] of rig.arms.entries()){const c=attachCarrier(rig,arm,i?1:-1,'puppet');if(c)state.carriers.push(c);}preparePreview(rig,state);return rig;}
-   if(id===7)state.jone=joneHand(rig,skin,evolved);
+   if(id===7&&!(Number(skin)===0&&typeof legacyXunks802!=='undefined'&&legacyXunks802.has(id)))state.jone=joneHand(rig,skin,evolved);
    let arms=Array.isArray(rig.arms)?rig.arms.filter(validNode):[];
    let kind='native';
    if(!arms.length&&rig.snLeft&&rig.gun){arms=[rig.snLeft,rig.gun];kind='sortep';}

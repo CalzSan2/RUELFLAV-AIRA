@@ -337,6 +337,102 @@ A.sinalRig=(a,body,head,id,skin=0)=>{
  return {a,body,head,legs,arms,gun};
 };
 // Lightweight shared-material map props; no per-frame geometry allocation.
+// Jardim de Vidro 8.0.2: pure, deterministic animation from the existing
+// seven-second bridge deadline. No extra game state, packets or collision rules.
+const gardenCols802=12,gardenRows802=3,gardenSpan802=river*2+.45;
+A.gardenPlate802=(bridge,t,col,row)=>{
+ const broken=!!(bridge?.until>t),age=broken?A.clamp(7-(bridge.until-t),0,7):7;
+ const order=col<gardenCols802/2?2*col:2*(gardenCols802-1-col)+1;
+ const start=4+order*.205+row*.045,fallStart=.015*(col%4)+.022*row+.018*((col+row)%3);
+ const rise=broken?A.clamp((age-start)/.65,0,1):1;
+ return {broken,age,order,rise,fallStart,x:(col+.5-gardenCols802/2)*gardenSpan802/gardenCols802,z:(row+.5-gardenRows802/2)*bridgeWidth/gardenRows802};
+};
+let gardenWater802,gardenShared802;
+function gardenRender802(root,s){
+ // One procedural, animated surface: gently moving interference ripples,
+ // broad reflective sheen and foam precisely at the two shores. No texture
+ // downloads, pixel-readbacks or offscreen reflection pass.
+ if(!gardenWater802){gardenWater802=new T.ShaderMaterial({
+  uniforms:{clock:{value:0},halfWidth:{value:river},halfHeight:{value:s.H}},
+  vertexShader:`varying vec2 waterUv;void main(){waterUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform float clock;uniform float halfWidth;uniform float halfHeight;varying vec2 waterUv;
+   void main(){
+    vec2 p=(waterUv-.5)*vec2(2.*halfWidth,2.*halfHeight);
+    float t=clock;
+    float a=sin(p.x*1.29+p.y*.72+t*1.65),b=sin(p.x*-.83+p.y*1.64-t*1.28);
+    float c=sin(p.x*.42-p.y*.49+t*.68),d=sin(p.x*2.31+p.y*1.85+t*.82+a*.65);
+    float fine=sin(p.x*4.18+p.y*5.6+t*2.1+c)+sin(p.x*3.24-p.y*3.7-t*1.82+b);
+    float edge=halfWidth-abs(p.x),shallow=1.-smoothstep(.5,3.0,edge);
+    vec3 col=mix(vec3(.035,.32,.45),vec3(.12,.58,.59),shallow);
+    col+=vec3(.011,.027,.036)*(a+b+c)+vec3(.009,.017,.02)*fine;
+    float glint=smoothstep(.76,.99,a*.43+b*.32+d*.25);
+    float longRipple=pow(max(0.,sin(p.y*2.22+p.x*.43+t*1.12+c*.65)),23.);
+    float crossRipple=pow(max(0.,sin(p.y*4.17-p.x*.84-t*1.83+b*.63)),25.);
+    float reflected=(.10+.9*pow(max(0.,sin(p.x*.51+p.y*.29+t*.39)),3.));
+    col+=vec3(.14,.26,.30)*glint+vec3(.09,.20,.24)*longRipple*reflected+vec3(.055,.105,.117)*crossRipple;
+    float foam=(1.-smoothstep(.045,.18,abs(edge-(.22+.075*a+.04*b))))*(.60+.40*sin(p.y*1.4+t*.72)*sin(p.y*1.4+t*.72));
+    col=mix(col,vec3(.71,.93,.85),foam*.77);
+    gl_FragColor=vec4(clamp(col,0.,1.),1.);
+   }`
+ });}
+ if(!gardenShared802){
+  const box=new T.BoxGeometry(1,1,1),plane=new T.PlaneGeometry(1,1);
+  const splinter=new T.Shape();splinter.moveTo(-.49,-.31);splinter.lineTo(.41,-.23);splinter.lineTo(-.09,.48);splinter.closePath();
+  const shard=new T.ExtrudeGeometry(splinter,{depth:.035,bevelEnabled:true,bevelSize:.018,bevelThickness:.011,bevelSegments:1});shard.rotateX(-Math.PI/2);shard.translate(0,-.0175,0);
+  const splash=new T.RingGeometry(.83,1,24);splash.rotateX(-Math.PI/2);
+  gardenShared802={box,plane,shard,splash,frame:new T.MeshStandardMaterial({color:'#478e9c',roughness:.40,metalness:.19}),glass:new T.MeshStandardMaterial({color:'#b2f2fa',roughness:.21,metalness:.14,emissive:'#225a61',emissiveIntensity:.24}),shine:new T.MeshBasicMaterial({color:'#e7fffc',transparent:true,opacity:.72}),chip:new T.MeshStandardMaterial({color:'#ffffff',roughness:.28,metalness:.12}),foam:new T.MeshBasicMaterial({color:'#c4fff3',transparent:true,opacity:.56,depthWrite:false})};
+ }
+ const sh=gardenShared802;
+ const water=new T.Mesh(sh.plane,gardenWater802);water.name='garden802-water';water.rotation.x=-Math.PI/2;water.scale.set(river*2,2*s.H,1);water.position.y=.049;root.add(water);
+ const make=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
+ for(const sign of [-1,1]){
+  make(root,'#4b9994',sign*river,.03,0,.21,.08,2*s.H);
+  make(root,'#b4e8dc',sign*(river-.12),.055,0,.065,.022,2*s.H,true);
+ }
+ const total=gardenCols802*gardenRows802;
+ const mesh=(g,n,geo,mat,count)=>{const m=new T.InstancedMesh(geo,mat,count);m.name=n;m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);g.add(m);return m};
+ return lanes.map((z,i)=>{
+  const b=group(root,0,0,z),cracks=[];
+  const frame=mesh(b,'garden802-plates',sh.box,sh.frame,total),glass=mesh(b,'garden802-glass',sh.box,sh.glass,total),shine=mesh(b,'garden802-glints',sh.box,sh.shine,total),chips=mesh(b,'garden802-shards',sh.shard,sh.chip,total*2),splashes=mesh(b,'garden802-splashes',sh.splash,sh.foam,total);
+  for(let k=0;k<2;k++){const c=group(b,0,.26,0);for(let j=0;j<5;j++)make(c,'#efffff',(k?4.3:-4.8)+j*.37,0,(j-2)*.42,.065,.025,.58,true).rotation.y=j%2?.69:-.66;cracks.push(c)}
+  return {b,frame,glass,shine,chips,splashes,cracks,dummy:new T.Object3D(),chipColor:new T.Color(),i};
+ });
+}
+const gardenEase802=t=>t*t*(3-2*t);
+function updateGarden802(s,bridges){
+ gardenWater802.uniforms.clock.value=s.t;gardenWater802.uniforms.halfHeight.value=s.H;
+ const w=gardenSpan802/gardenCols802,d=bridgeWidth/gardenRows802;
+ for(const item of bridges){
+  const {frame,glass,shine,chips,splashes,cracks,dummy,chipColor,i}=item,v=s.sinalBridges?.[i];let plates=0,fragments=0,splashCount=0;
+  const write=(mesh,index,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix)};
+  for(let col=0;col<gardenCols802;col++)for(let row=0;row<gardenRows802;row++){
+   const p=A.gardenPlate802(v,s.t,col,row),{x,z,age,rise,broken,fallStart}=p;
+   const cracking=broken&&age<fallStart;
+   if(rise>0||cracking){
+    const u=cracking?1:gardenEase802(rise),size=.33+.67*u,y=.060+.105*u;
+    write(frame,plates,x,y,z,(w-.036)*size,.15*size,(d-.036)*size,0,0,0);
+    write(glass,plates,x,y+.075*size,z,(w-.105)*size,.045*size,(d-.100)*size);
+    write(shine,plates,x-w*.13*size,y+.104*size,z-d*.31*size,w*.34*size,.009,.038*size,0,0,.0);plates++;
+   }
+   if(!broken||rise>=1||cracking)continue;
+   const splashAge=(age-fallStart-.54)/.56;
+   if(splashAge>0&&splashAge<1&&col%2===row%2){const r=.12+splashAge*.67;write(splashes,splashCount++,A.clamp(x,-river+.1,river-.1),.085,z,r,1,r);}
+   for(let k=0;k<2;k++){
+    const seed=(col*37+row*13+k*23+i*17)%71,sign=k===0?-1:1;
+    const fall=A.clamp((age-fallStart-(seed%5)*.014)/.71,0,1),drift=gardenEase802(fall),bob=fall===1?.014*Math.sin(age*2.7+seed):0;
+    const scale=(.61+seed%5*.055)*(1-gardenEase802(rise));
+    if(scale<.025)continue;
+    const rawX=x+sign*w*.23+drift*Math.sin(seed*1.9)*.43,xx=rawX+(A.clamp(rawX,-river+.20,river-.20)-rawX)*drift,zz=z+sign*d*.20+drift*(.25+.46*Math.cos(seed))*(row===0?-1:row===2?1:sign);
+    const yy=.165*(1-fall)+.077*fall+.27*Math.sin(Math.PI*fall)+bob;
+    chips.setColorAt(fragments,chipColor.set(seed%3===0?'#d0f9f2':seed%3===1?'#83dce9':'#3f9ab0'));
+    write(chips,fragments++,xx,yy,zz,w*scale,.72,d*scale,Math.sin(seed*.7)*1.7*Math.sin(Math.PI*fall)+.06*Math.sin(age+seed),sign*.55+drift*Math.sin(seed)*2.2,Math.cos(seed*.4)*1.35*Math.sin(Math.PI*fall));
+   }
+  }
+  frame.count=glass.count=shine.count=plates;chips.count=fragments;splashes.count=splashCount;
+  for(const m of [frame,glass,shine,chips,splashes])m.instanceMatrix.needsUpdate=true;if(chips.instanceColor)chips.instanceColor.needsUpdate=true;
+  cracks.forEach((c,k)=>c.visible=!(v?.until>s.t)&&(v?.hits||0)>k);
+ }
+}
 A.sinalRender=(s,sc)=>{
  if(!sc||A.large(s.mode))return;
  A.deviceRender800(s,sc);
@@ -354,17 +450,12 @@ A.sinalRender=(s,sc)=>{
     cache.containers.push({sign,container});
     const w=group(g,sign*10,.08,0);for(let z=-9;z<=9;z+=3)make(w,'#ffcf54',0,0,z,4.6,.05,.2,true);cache.warning.push(w)
   }}
-  if(s.map===14){make(g,'#246b91',0,.018,0,river*2,.035,2*s.H,true);for(const sign of [-1,1])make(g,'#70d7df',sign*river,.045,0,.24,.05,2*s.H,true);
-    cache.bridges=lanes.map(z=>{const b=group(g,0,.09,z),cracks=[];make(b,'#73ccd1',0,.08,0,river*2+.45,.16,bridgeWidth);
-    for(const side of [-1,1])make(b,'#c0f8f8',0,.2,side*bridgeWidth/2,river*2+.45,.1,.14);
-    for(let j=-4;j<=4;j++)make(b,'#d0ffff',j*2,.18,0,.075,.045,bridgeWidth,true);
-    for(let i=0;i<2;i++){const c=group(b,0,.24,0);for(let j=0;j<4;j++)make(c,'#efffff',(i?3:-3)+j*.35,0,(j-1.5)*.48,.09,.045,.86,true).rotation.y=(j%2?.75:-.65);cracks.push(c)}return {b,cracks}})
-  }
+  if(s.map===14)cache.bridges=gardenRender802(g,s);
   if(s.map===15){cache.pads=[];for(const sign of [-1,1]){const pad=group(g,sign*13,.08,0);shape(pad,'cyl','#244978',0,0,0,3.3,.13,3.3);shape(pad,'cyl','#61dff9',0,.075,0,2.8,.04,2.8,true);for(let j=0;j<3;j++)make(pad,'#e0fbff',0,.12,-.6+j*.6,1.2-j*.22,.04,.11,true).rotation.y=sign*.4;const rim=ring(pad,1.45,'#254f78',1,.28);rim.position.y=.24;const fan=group(pad,0,.21,0);shape(fan,'cyl','#244462',0,.02,0,.38,.13,.38);for(let j=0;j<5;j++){const blade=group(fan);blade.rotation.y=j*2*Math.PI/5;make(blade,'#e7faff',0,0,.62,.40,.085,1.05,true).rotation.y=.22;}cache.pads.push({pad,fan})}make(g,'#6c6489',0,3.42,0,2.1,.36,25)}
  }
  if(s.map===15)for(const {fan} of cache.pads)fan.rotation.y=s.t*13;
  if(s.map===13){for(const {sign,container} of cache.containers){const rail=(s.walls||A.maps[13].blocks).find(b=>b.sinalRail===-sign);container.visible=!!rail;if(rail)container.position.z=rail.z}const phase=s.t%10;for(const w of cache.warning)w.visible=phase>6.5&&phase<8.5&&Math.floor(s.t*4)%2===0;}
- if(s.map===14)cache.bridges.forEach(({b,cracks},i)=>{const v=s.sinalBridges?.[i];b.visible=!(v?.until>s.t);cracks.forEach((c,j)=>c.visible=(v?.hits||0)>j)});
+ if(s.map===14)updateGarden802(s,cache.bridges);
 };
 
 }

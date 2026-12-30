@@ -21,6 +21,14 @@ A.pulsoRig=(a,body,head,id,skin=0)=>{
  const R=(g,c,x,y,z,w,h=w,d=w,e=false)=>{const o=shape(g,'orb',c,x,y,z,w,h,d,e);o.geometry=gTorus;return o};
  function link(g,c,x1,y1,z1,x2,y2,z2,r,e=false){const v=new T.Vector3(x2-x1,y2-y1,z2-z1);const o=C(g,c,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,r*2,v.length(),r*2,e);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  const eye=(g,s,x,y,z,w=.33,h=.39,col=accent)=>{
+ if(legacyAppearance802){
+  O(g,shade,x,y,z-.03,w*1.22,h*1.14,.19).rotation.z=-s*.12;
+  O(g,ink,x,y,z,w,h,.17).rotation.z=-s*.12;
+  O(g,col,x-s*.024,y-.025,z+.078,w*.64,h*.66,.072,true);
+  O(g,ink,x-s*.018,y-.018,z+.117,w*.32,h*.49,.036);
+  O(g,white,x-s*.065,y+.079,z+.135,w*.24,h*.22,.024,true);
+  O(g,'#badfee',x+s*.05,y-.11,z+.133,w*.13,h*.11,.02,true);
+ return;}
   const e=seatEye800(g,x,y,z);
   O(e,shade,0,0,-.005,w*1.22,h*1.14,.085).rotation.z=-s*.12;
   O(e,ink,0,0,.022,w,h,.058).rotation.z=-s*.12;

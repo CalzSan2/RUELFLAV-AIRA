@@ -257,8 +257,6 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
        o.a.position.y=-.23*(1-Math.exp(-(now-began)/340))
        o.body.rotation.z=.11*Math.cos(t*2+id)
      }
-     const pose800={preview800:victory===null&&canvas.id==='stage57',elapsed800:(now-began)/1000,walk:victory===true,casting:0,victory};
-     if(typeof motion800!=='undefined')motion800.frame(o,t,pose800);o.detailMotion800?.(t,pose800);o.skinMotion800?.(t,pose800);
      const width88=canvas.id==='stage57'?Math.round(res88*A.clamp(canvas.clientWidth/Math.max(1,canvas.clientHeight),1,1.85)):res88
      if(canvas.width!==width88){
        canvas.width=width88;cam.right=cam.top*width88/res88;cam.left=-cam.right;cam.updateProjectionMatrix()

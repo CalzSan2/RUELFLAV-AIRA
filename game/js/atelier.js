@@ -74,6 +74,7 @@ function cast60(node,key,build,small=false){
 }
 function tone60(c,k){return '#'+new T.Color(c).multiplyScalar(k).getHexString()}
 function iris60({oval},x,y,z,r,col){
+ if(legacyAppearance802)return iris60Legacy802({oval},x,y,z,r,col);
  oval('#231c22',x,y,z,r*2.18,r*2.19,r*.25)
  oval(col,x,y,z+r*.10,r*1.86,r*1.89,r*.18)
  oval('#110f1c',x,y+.04*r,z+.21*r,r*1.14,r*1.32,r*.13)
@@ -611,4 +612,12 @@ function atelier88(o,id,skin,small){
   if(m.geometry===geometries.orb&&m.scale.x>.46)m.geometry=geometries.fine61??=new T.SphereGeometry(.5,36,24)
  })
  return o
+}
+
+function iris60Legacy802({oval},x,y,z,r,col){
+ oval('#231c22',x,y,z,r*2.18,r*2.19,r*.49)
+ oval(col,x,y,z+r*.13,r*1.86,r*1.89,r*.43)
+ oval('#110f1c',x,y+.04*r,z+.34*r,r*1.14,r*1.32,r*.27)
+ oval('#ffffff',x-.31*r,y+.36*r,z+.46*r,.52*r,.52*r,.18*r)
+ oval('#ebfdff',x+.39*r,y-.3*r,z+.42*r,.19*r,.2*r,.16*r)
 }

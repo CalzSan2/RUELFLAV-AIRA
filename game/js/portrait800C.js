@@ -89,10 +89,11 @@ const portrait800C=(()=>{
    eyePaint801(h,id,i,project,x,y,w,hh,iris);
   });
   if(opts.mouth){
+   const mouthProject=opts.mouthProject||project;
    const [y,w,hh]=opts.mouth,mouthTop=u=>.11+.14*u*u,mouthBottom=u=>-.57*Math.sqrt(Math.max(0,1-u*u))+.13*u*u;
-   pigment801(h,id,'mouth','#481e2a',project,0,y,w,hh,.034,mouthTop,mouthBottom);
-   if(opts.teeth!==false)pigment801(h,id,'teeth','#fff5df',project,0,y+.035,w*.76,hh*.40,.039,u=>.10+.12*u*u,u=>-.21*Math.sqrt(Math.max(0,1-u*u))+.12*u*u);
-   pigment801(h,id,'tongue','#ff939a',project,0,y-hh*.37,w*.44,hh*.18,.039);
+   pigment801(h,id,'mouth','#481e2a',mouthProject,0,y,w,hh,.034,mouthTop,mouthBottom);
+   if(opts.teeth!==false)pigment801(h,id,'teeth','#fff5df',mouthProject,0,y+.035,w*.76,hh*.40,.039,u=>.10+.12*u*u,u=>-.21*Math.sqrt(Math.max(0,1-u*u))+.12*u*u);
+   pigment801(h,id,'tongue','#ff939a',mouthProject,0,y-hh*.37,w*.44,hh*.18,.039);
   }
   if(opts.cheeks)for(const s of [-1,1]){const [x,y]=opts.cheeks;pigment801(h,id,'cheek'+s,'#f68982',project,s*x,y,.17,.095,.014);}
  }
@@ -208,7 +209,7 @@ const portrait800C=(()=>{
    // Nimbus aviator's open smiling cloud face, true gold framed glasses
    // with bright blue lens, matching turbine and white cotton curls.
    hide(h,n=>n.isMesh&&Math.abs(n.position.x)<.16&&n.position.y<-.13&&n.position.z>.59&&n.scale.x<.30);
-   flatFace801(h,id,{eyeW:.36,eyeH:.40,iris:'#35bfea',mouth:[-.18,.49,.29],teeth:false,cheeks:[.39,-.13]});
+   flatFace801(h,id,{eyeW:.36,eyeH:.40,iris:'#35bfea',mouth:[-.18,.49,.29],mouthProject:(x,y)=>.49+.11*Math.sqrt(Math.max(0,1-(x/.48)**2-((y+.19)/.23)**2))+.025,teeth:false,cheeks:[.39,-.13]});
    hide(h,n=>n.isMesh&&n.position.y>.24&&n.position.y<.55&&n.position.z>.50&&Math.abs(n.position.x)<.46&&n.scale.x<.62);
    const fit=faceProjector801(h);
    side(s=>{const x=s*.26,y=.40;

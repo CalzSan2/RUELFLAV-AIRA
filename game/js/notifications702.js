@@ -2,7 +2,7 @@
 // Independent badges on the existing lobby buttons; authenticated social packets
 // and the existing inbox remain the source of truth. No new notification center.
 (()=>{
- const NEWS='aira-801-360';
+ const NEWS='aira-802-estavel';
  const state=p=>p.notifications702??={clans:{},accepted:{}};
  const clanRecord=(p,id)=>{
   const s=state(p);s.clans??={};
