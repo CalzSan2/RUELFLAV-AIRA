@@ -24,6 +24,10 @@ function interruptPrivateTrial651(s){
  endPrivateTrial651(s);
  if(activeGame?.privateSoloTrial)resetGame();
 }
+// A rank reward may be borrowed only for a local non-rewarding trial.
+function rankTrial902(id){return A.playableHero(id)&&A.isRankHero901(id)&&Object.values(A.rankSeasonHeroes901).includes(id)}
+function canTrial902(id){return A.canUseHero(profile,id)||rankTrial902(id)}
+function trialLoan902(id){const loan=A.member(profile,id);if(loan.hero!==id&&rankTrial902(id))return {...loan,hero:id,skin:0,evolved:false,rankEntitlement901:false,secretEntitlement:false,gange:false,hasGear:false,level:1,talent:0,gadget:0};return loan}
 function playTrial651(id,skin,arenaId,level,talent,showEvolution,reactive=false){
  const party=room;
  if(party&&!privateTrialAllowed651(party))return toast('Aguarde a partida ou conexão terminar antes de testar.');
@@ -31,14 +35,14 @@ function playTrial651(id,skin,arenaId,level,talent,showEvolution,reactive=false)
  if(activeGame&&(!activeGame.practice||activeGame.school60||activeGame.penaltyPractice||!paused))return
  if(A.isRetiredHero(id))return toast('Xunk retirado do jogo');
  if(A.isMaintenanceHero(id))return toast('Xunk em manutenção • temporariamente indisponível');
- if(!A.canUseHero(profile,id)||!A.looks(id).some(v=>v.i===skin))return
- if(showEvolution===undefined)return trialMenu651({...A.member(profile,id),skin},arenaId)
- const loan=A.member(profile,id)
+ if(!canTrial902(id)||!A.looks(id).some(v=>v.i===skin))return
+ if(showEvolution===undefined)return trialMenu651({...trialLoan902(id),skin},arenaId)
+ const loan=trialLoan902(id)
  loan.skin=skin
  loan.evolved=showEvolution===true&&!!A.traits701[id]
  if(Number.isInteger(level))loan.level=A.clamp(level,1,11)
  if(talent===0||talent===1)loan.talent=talent
- const trial=A.create(3,A.maps[arenaId]&&arenaId!==12?arenaId:0,[loan],true);trial.reactive701=reactive;arenaLab6812.setupTraining(trial)
+ const trial=A.create(3,A.maps[arenaId]&&arenaId!==12?arenaId:0,[loan],true,A.day(),[],{rankTrial902:true});trial.reactive701=reactive;arenaLab6812.setupTraining(trial)
  if(party){if(!beginPrivateTrial651(party))return;trial.privateSoloTrial=true;}
  Object.assign(trial.players[0],{ult:0,energy:12,charge:0})
  startGame(trial,0)
@@ -48,7 +52,7 @@ function trialMenu651(me,arenaId=activeGame?.map??map){
  const inGame=!!activeGame
  const option=(value,label,chosen)=>'<option value="'+value+'" '+(value===chosen?'selected':'')+'>'+esc25(label)+'</option>'
  const field=(label,id,html)=>'<label>'+label+'<select id="'+id+'">'+html+'</select></label>'
- const heroes=A.heroes.filter(h=>A.canUseHero(profile,h.id)).map(h=>option(h.id,h.name,me.hero)).join('')
+ const heroes=A.heroes.filter(h=>canTrial902(h.id)).map(h=>option(h.id,h.name,me.hero)).join('')
  const levels=Array.from({length:11},(_,i)=>option(i+1,'Nível '+(i+1),me.level)).join('')
  const passive=option(0,'Recarga',me.talent)+option(1,'Fúria',me.talent)
  const picks=field('Xunk','testHero651',heroes)+field('Skin','testSkin651','')+field('Nível','testLevel651',levels)+field('Passiva','testTalent651',passive)

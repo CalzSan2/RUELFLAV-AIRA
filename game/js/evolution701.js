@@ -67,11 +67,13 @@ A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
 
 // Dedé • permanent ID 41, ranked season reward. Never sold or auto-granted.
 A.dedeId=41;
-A.heroes.push({id:41,name:'Dedé',rarity:6,role:'Algoz',hp:5100,speed:6.25,damage:520,delay:.62,range:11,count:2,attack:'Toque Duplo',superName:'Pisão Campeão',special:'Avança até 6 m em uma passada explosiva, parando em obstáculos. Ao chegar, causa 1.450 de dano aos rivais em 3,6 m e desacelera por 0,8 s. Atravessamentos não causam dano.',price:0,origin:'ranked901',rankOnly901:true,color:'#ffb775',coat:'#254e80',superColor:'#ffd259',skin:'Original',bio:'Uma mão viva que decidiu caminhar sobre dois dedos. Dedé bate o chão como quem toca uma bateria: a habilidade veio do treino, não da sorte. Um troféu vivo da Ranqueada.'});
-A.basicInfo[41]='Bate os dois dedos e dispara duas ondas rasteiras em leque, cada uma com 520 de dano e alcance de 11 m. Uma carga de FIX por ataque.';A.superInfo[41]=A.heroes[41].special;A.titles[41]='Dois passos à frente';A.collections[41]=[];
+A.heroes.push({id:41,name:'Dedé',rarity:6,role:'Algoz',hp:5100,speed:6.25,damage:520,delay:.62,range:11,count:2,attack:'Toque Duplo',superName:'Pisão Campeão',special:'Avança até 6 m, para no obstáculo e bate com os dois dedos: 1.450 de dano em 3,6 m, lentidão por 1,1 s e proteção breve ao pousar. Na evolução, também deixa um eco no ponto de saída.',price:0,origin:'ranked901',rankOnly901:true,color:'#ffb775',coat:'#254e80',superColor:'#ffd259',skin:'Original',bio:'Uma mão viva que decidiu caminhar sobre dois dedos. Dedé bate o chão como quem toca uma bateria: a habilidade veio do treino, não da sorte. Um troféu vivo da Ranqueada.'});
+A.basicInfo[41]='Dois toques rasteiros de 520 de dano a até 11 m. A cada terceiro ataque sai um leque mais amplo de três ondas de 430. Acerte duas ondas do mesmo toque no mesmo rival para desacelerá-lo e ganhar velocidade por um instante. Apenas 1 crédito de Super por FIX.';A.superInfo[41]=A.heroes[41].special;A.titles[41]='Dois passos à frente';A.collections[41]=[];
 A.wakes[41]=['Passada de Ouro','Pisão Campeão avança 7,5 m; raio 4,25 m e 1.750 de dano.'];
-A.gear56[41]=['Dedos ligeiros','Próximo Toque Duplo tem 1 m a mais de alcance.',()=>{}];A.basicGear65[41]=['Próximo Toque Duplo tem 1 m a mais de alcance.',{range:12/11}];
-const dedeLooks901=A.looks;A.looks=id=>id!==41?dedeLooks901(id):[{name:'Original',id:41,i:0,key:'base:41',price:0,color:'#ffb775',tier:'Original'}];
+A.gear56[41]=['Compasso ligeiro','Próximo ataque em até 8 s: pulso triplo imediato e alcance 15% maior.',()=>{}];A.basicGear65[41]=['Pulso triplo imediato e alcance 15% maior.',{dedeRhythm:true,range:1.15}];
+const dedeLooks901=A.looks;A.looks=id=>id!==41?dedeLooks901(id):[
+ ['Original','#ffb775',0,'Original'],['Dedé Faixa Vermelha','#ff7761',250,'Rara'],['Dedé Glacial','#65deff',600,'Épica'],['Dedé Circuito Neon','#4affbd',600,'Épica'],['Dedé Ronin da Lua','#cbb4ff',850,'Mítica'],['Dedé Imperador Solar','#ffe07c',1100,'Lendária']
+].map(([name,color,price,tier],i)=>({name,id:41,i,key:(i?'dede'+i:'base')+':41',price,color,tier,currency:'gems'}));
 A.looksAll=A.rosterHeroes().flatMap(h=>A.looks(h.id));
 
 A.evoPrice=2000
@@ -181,7 +183,8 @@ A.evoForms=[
  ['Arquivo de Almas','horn','#b3a4ff','drain','reset'],
  ['Rainha Boreal','plume','#ff99e7','prism','squad'],
  ['Colosso de Titânio','tower','#70ffe0','slam','refuge'],
- ['Senhor das Almas','halo','#8bffe8','phantom','requiem']
+ ['Senhor das Almas','halo','#8bffe8','phantom','requiem'],
+ ['Ritmo Imbatível','rhythm','#ca90ff','dedeBeat','dedeEcho']
 ]
 A.evoBasics={
  wing:'Dois raios laterais cruzam a mira e ricocheteiam nas paredes.',
@@ -212,6 +215,7 @@ A.evoBasics={
  gust:'Uma rajada perfurante empurra os adversários.',
  shell:'Ganhe proteção por 0,8 s e lance estilhaços ao redor.',
  prism:'Três feixes refletem nas paredes e saem em leque.',
+ dedeBeat:'Dois toques certeiros no mesmo alvo devolvem 1 FIX a cada 3,5 s.',
  phantom:'Ao possuir um rival, ativa temporariamente a evolução completa do Xunk possuído.'
 }
 A.evoSupers={
@@ -235,13 +239,14 @@ A.evoSupers={
  encore:'Três batidas ao redor de você aceleram e curam aliados e ferem rivais.',
  cyclone:'Três espirais de projéteis empurram os adversários para longe.',
  refraction:'Uma estrela de doze raios ricocheteia pelas paredes.',
+ dedeEcho:'O pisão gera 500 de armadura por 3 s e um eco de 450 de dano na posição inicial, sem duplicar o dano do pouso.',
  requiem:'Usa o ataque, o Super, o visual e as habilidades evoluídas do corpo possuído. A vítima recupera sua forma anterior ao sair.'
 }
 
 // O motor local e o servidor executam as mesmas técnicas. Os golpes extras
 // não geram novos créditos de Super ou Gange por projétil adicional.
 A.castEvo=(s,p,u,power=false)=>{
- if(p.hero===A.fantomId||!p.evolved||p.shvActor||p.collectorEcho||(!power&&p.shotIndex%3!==0))return
+ if(p.hero===A.fantomId||p.hero===A.dedeId||!p.evolved||p.shvActor||p.collectorEcho||(!power&&p.shotIndex%3!==0))return
  const form=A.evoForms[p.hero],color=form[2],key=form[power?4:3],a=p.angle
  const scale=A.survival(s.mode)?.56:1
  const at=(distance,angle=a)=>({x:A.clamp(p.x+distance*Math.cos(angle),-s.W+.2,s.W-.2),z:A.clamp(p.z+distance*Math.sin(angle),-s.H+.2,s.H-.2)})

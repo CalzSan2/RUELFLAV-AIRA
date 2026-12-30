@@ -17,6 +17,11 @@ const spectatorFree={active:false,prior:true,x:0,z:0,drag:null,
  move(e){const d=this.drag;if(!this.active||!d||d.id!==e.pointerId)return;this.x=A.clamp(this.x-(e.clientX-d.x)/Math.max(floorScale,1),-activeGame.W,activeGame.W);this.z=A.clamp(this.z-(e.clientY-d.y)/Math.max(floorScale*tilt,1),-activeGame.H,activeGame.H);d.x=e.clientX;d.y=e.clientY;},
  end(e){if(this.drag?.id===e.pointerId)this.drag=null}
 };
+function cameraMove902(x,z){
+ if(!firstPerson902())return {x,z};
+ const a=chase3.yaw,c=Math.cos(a),s=Math.sin(a);
+ return {x:-z*c-x*s,z:-z*s+x*c};
+}
 function input(){
  if(activeGame.spectatorLocal||room?.watch)return {};
  if(activeGame.penalties)return penalty61.command(activeGame)
@@ -31,6 +36,8 @@ function input(){
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
+ const fps=firstPerson902();
+ if(fps){target=chase3.yaw;distance=chase3.range(groundAim);}
  const footballHolder=[2,25].includes(activeGame.mode)&&activeGame.ball.owner===me.id;
  const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
  const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
@@ -42,11 +49,12 @@ function input(){
  if(autoSuper){const q=A.superAutoAim(activeGame,me);target=q.a;distance=q.distance;}
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
  const action=footballHold||quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
- const aimAngle=action?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
- return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
+ const aimAngle=action||fps?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
+ const move=cameraMove902(+down('right')-down('left'),+down('down')-down('up'))
+ return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
-let touchAim709=null,swallowBind709=false,footballPass709=null;
-function clearInput(){footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
+let touchAim709=null,swallowBind709=false,footballPass709=null,lookTouch902=null;
+function clearInput(){lookTouch902=null;footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
 function controlCapture709(){return !!binding&&page==='settings'&&filters58.settings===2;}
 function commitBinding709(token){
  if(!controlCapture709())return false;
@@ -79,7 +87,7 @@ function controlAction709(token){return Object.keys(settings.keys).find(a=>setti
 // aim gestures but their action buttons may use these same action commands.
 function triggerControl709(action){
  if(!controlsActive709()||spectatorFree.active)return false;
- if(action==='aimAttack')pointer.fire=true;
+ if(action==='aimAttack'){pointer.fire=true;if(firstPerson902())view66.state.buttonTime=performance.now();}
  if(action==='quickAttack'||action==='pass'){
    if([2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId){footballPass709=action;return true;}
    if(action==='quickAttack')quickTap=true;
@@ -109,7 +117,7 @@ function releaseControl709(token){
  const held=keys.delete(token),action=controlAction709(token);
  if(!held||!action)return false;
  if(footballPass709===action){footballPass709=null;if(controlsActive709()&&!spectatorFree.active&&[2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId)passClick=true;return true;}
- if(action==='aimAttack'&&pointer.fire){pointer.fire=false;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
+ if(action==='aimAttack'&&pointer.fire){pointer.fire=false;view66.state.buttonTime=null;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
  if(action==='special'&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(controlsActive709()&&!spectatorFree.active)cast=true;}
  return true;
 }
@@ -135,11 +143,25 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{const key=keyToken709(e.key)||e.key.toUpperCase();if(releaseControl709(key))e.preventDefault();});
 function aim(e){pointer.x=e.clientX;pointer.y=e.clientY;}
-el('hud').addEventListener('pointermove',e=>{if(spectatorFree.active)spectatorFree.move(e);else aim(e)});
+el('hud').addEventListener('pointermove',e=>{
+ if(spectatorFree.active){spectatorFree.move(e);return;}
+ if(firstPerson902()&&controlsActive709()&&!room?.watch&&!activeGame.spectatorLocal){
+   if(lookTouch902?.id===e.pointerId){chase3.turn(e.clientX-lookTouch902.x,e.clientY-lookTouch902.y);lookTouch902.x=e.clientX;lookTouch902.y=e.clientY;e.preventDefault();return;}
+   if(e.pointerType==='mouse'){
+     const locked=document.pointerLockElement===el('hud');
+     const dx=locked?e.movementX:(e.movementX||e.clientX-pointer.x),dy=locked?e.movementY:(e.movementY||e.clientY-pointer.y);
+     if(Number.isFinite(dx)&&Number.isFinite(dy))chase3.turn(A.clamp(dx,-90,90),A.clamp(dy,-90,90));
+   }else if(touchAim709===e.pointerId)chase3.turn(e.clientX-pointer.x,e.clientY-pointer.y);
+ }
+ aim(e)
+});
 el('hud').addEventListener('pointerdown',e=>{
  if(spectatorFree.active){spectatorFree.begin(e);return;}
  if(!controlsActive709())return;aim(e);
  if(e.pointerType==='touch'||e.pointerType==='pen'){
+   if(firstPerson902()&&document.body.classList.contains('aira-mobile')){
+     if(lookTouch902||e.button!==0)return;lookTouch902={id:e.pointerId,x:e.clientX,y:e.clientY};try{el('hud').setPointerCapture(e.pointerId)}catch{}e.preventDefault();return;
+   }
    if(touchAim709!==null||e.button!==0)return;
    touchAim709=e.pointerId;pointer.fire=true;e.preventDefault();
  }
@@ -148,7 +170,10 @@ el('hud').addEventListener('pointerdown',e=>{
 // when a second mouse button is pressed while another is held.
 el('hud').addEventListener('mousedown',e=>{
  if(spectatorFree.active||!controlsActive709())return;
- if(pressControl709(mouseToken709(e.button))){aim(e);e.preventDefault();}
+ if(pressControl709(mouseToken709(e.button))){
+   if(firstPerson902()&&document.pointerLockElement!==el('hud'))try{el('hud').requestPointerLock?.()?.catch?.(()=>{})}catch{}
+   aim(e);e.preventDefault();
+ }
 });
 el('hud').addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mouseup',e=>{
@@ -158,6 +183,7 @@ window.addEventListener('mouseup',e=>{
 });
 window.addEventListener('pointerup',e=>{
  if(spectatorFree.active){spectatorFree.end(e);return;}
+ if(lookTouch902?.id===e.pointerId){lookTouch902=null;return;}
  if(touchAim709!==e.pointerId)return;touchAim709=null;aim(e);pointer.fire=false;
  if(controlsActive709()&&superPressTime===null)clicked=true;
 });
@@ -186,7 +212,7 @@ function startGame(s,id){
  penalty61.reset()
  netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
  document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
- chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);follow(s.players[id])
+ chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);applyCamera902();follow(s.players[id])
  beginLineup(s,id)
  if(s.series)el('lineup').insertAdjacentHTML('beforeend','<b class="series54">RANQUEADA • '+s.series.score.join(' × ')+' • Melhor de 3</b>')
  if(s.players[id].skin===8)secretVoice(A.heroes[s.players[id].hero].name+" entrou na arena")

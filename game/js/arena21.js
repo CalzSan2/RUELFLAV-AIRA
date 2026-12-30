@@ -1,5 +1,22 @@
 'use strict'
 let aerial671=true
+// Keep the legacy world-space 2D projection for both overhead views.
+function cameraPreference902(){return ['Aérea','Panorâmica','Primeira pessoa'].includes(settings.camera902)?settings.camera902:'Aérea';}
+function firstPerson902(){return !!renderer&&!aerial671;}
+function panoramic902(){return cameraPreference902()==='Panorâmica';}
+function applyCamera902(){
+ if(typeof renderer==='undefined'&&!activeGame)return;
+ const forceAerial=typeof spectatorFree!=='undefined'&&spectatorFree.active;
+ const next=!renderer||forceAerial||cameraPreference902()!=='Primeira pessoa';
+ const changed=aerial671!==next;aerial671=next;
+ if(typeof view66!=='undefined')view66.state.third=false;
+ if(changed&&typeof clearInput==='function')clearInput();
+ if(changed&&aerial671&&document.pointerLockElement===el('hud'))document.exitPointerLock?.();
+ if(!activeGame||!camera)return;
+ const p=activeGame.players.find(v=>v.id===myId);if(!p)return;
+ if(changed)chase3.reset(p);
+ if(!activeGame.penalties&&el('lineup').hidden){setArenaLens(false,activeGame);follow(p,activeGame);}
+}
 const viewCenter={x:0,z:0}
 
 const chase3={
@@ -44,15 +61,18 @@ const chase3={
  },
 }
 function follow(p,s=activeGame){
- if(renderer&&!aerial671){view66.track(p,s);return}
+ if(firstPerson902()){
+   if((room?.watch||s.spectatorLocal)&&Number.isFinite(p.angle)){if(chase3.id!==p.id)chase3.reset(p);chase3.yaw=p.angle;}
+   view66.track(p,s);return
+ }
 
  const limitX=Math.max(0,s.W-innerWidth/(2*floorScale)+1.1)
  const limitZ=Math.max(0,s.H-innerHeight/(2*floorScale*tilt)+1.25)
  // Aproxima-se dos limites progressivamente, deixando mais espaço à frente.
  const track=(v,limit,max)=>v*.8*limit/max+.2*v+Math.sin(v/max*Math.PI)*Math.min(2.6,limit*.33)
- viewCenter.x=track(p.x,limitX,s.W)
- viewCenter.z=track(p.z,limitZ,s.H)
- camera.position.set(viewCenter.x,34,21+viewCenter.z)
+ viewCenter.x=panoramic902()?Math.max(-limitX,Math.min(limitX,p.x*.76)):track(p.x,limitX,s.W)
+ viewCenter.z=panoramic902()?Math.max(-limitZ,Math.min(limitZ,p.z*.76)):track(p.z,limitZ,s.H)
+ camera.position.set(viewCenter.x,34,21+viewCenter.z);camera.lookAt(viewCenter.x,0,viewCenter.z);camera.updateMatrixWorld(true)
 }
 function radar(s,me,c,w){
  if(s.mode===25)return footballView804.radar(s,me,c,w);

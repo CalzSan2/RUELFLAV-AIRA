@@ -3,7 +3,7 @@
 // untouched; this bus uses its existing unlocked AudioContext and SFX slider.
 // All combat cues come from authoritative events, with an old-server fallback.
 const combatAudio803=(()=>{
- const names=['laser','blaster','seed','flame','arcane','solar','lob','toxin','element','slam','egg','melee','clock','electric','bubble','glitch','bite','splash','shadow','flame','lob','lob','blaster','wave','lob','lob','orbit','needle','drum','wind','slam','lantern','water','crystal','glitch','lob','comet','essence','moth','protein','spectral'];
+ const names=['laser','blaster','seed','flame','arcane','solar','lob','toxin','element','slam','egg','melee','clock','electric','bubble','glitch','bite','splash','shadow','flame','lob','lob','blaster','wave','lob','lob','orbit','needle','drum','wind','slam','lantern','water','crystal','glitch','lob','comet','essence','moth','protein','spectral','dede'];
  const allowed=new Set(['attack','impact','super','land','kick','goal','gear','whistle']);
  let bus=null,master=null,ctx=null,noiseBuffer=null,lastSeq=-1,lastT=-1,legacy=null,rate=[],lastByActor=new Map(),nodeCount=0,countLast=0,countKey=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pitch=(hero)=>1+((Math.max(0,hero)%7)-3)*.035+Math.floor(Math.max(0,hero)/7)*.012;
@@ -37,7 +37,7 @@ const combatAudio803=(()=>{
  ['triangle',1770,410,.088,960,280,.21,4],['sine',960,1250,.115,730,320,.27,4],['triangle',720,360,.124,400,77,.18,2],['triangle',2100,420,.049,540,100,.19,3],
  ['sine',180,66,.12,210,43,.30,4],['sine',260,810,.14,460,125,.28,2],['triangle',150,44,.095,110,36,.35,2],['sine',960,480,.14,740,225,.24,3],
  ['sine',635,240,.106,420,135,.25,2],['triangle',1350,690,.104,1080,190,.27,4],['square',410,1720,.061,500,80,.21,3],['sine',845,310,.11,690,110,.20,2],
- ['triangle',1050,240,.08,520,80,.28,4],['sine',520,90,.148,460,49,.32,3],['sine',1270,410,.087,680,200,.18,2],['triangle',265,65,.071,180,44,.25,3],['sine',610,173,.174,385,58,.36,4],['triangle',540,78,.072,185,43,.31,4]
+ ['triangle',1050,240,.08,520,80,.28,4],['sine',520,90,.148,460,49,.32,3],['sine',1270,410,.087,680,200,.18,2],['triangle',265,65,.071,180,44,.25,3],['sine',610,173,.174,385,58,.36,4],['triangle',790,117,.085,235,49,.28,3]
  ];
  function heroVoice(o,t,e,kind){
   const v=signatures[e.h]||signatures[0],[wave,a,b,d,u,z,du,r]=v;
@@ -81,6 +81,7 @@ const combatAudio803=(()=>{
    case 'lantern':case 'moth':tonal(out,t,'sine',810*p,450*p,.14,.13,.012);noise(out,t,'bandpass',3400,2100,.07,.055,3);break;
    case 'crystal':spark(out,t,p);tonal(out,t,'sine',1510*p,790*p,.12,.085);break;
    case 'comet':whoosh(out,t,p);tonal(out,t,'triangle',830*p,330*p,.13,.10);break;
+   case 'dede':tonal(out,t,'triangle',720*p,215*p,.07,.12);noise(out,t,'bandpass',2400,780,.055,.14,1.2);tonal(out,t+.055,'triangle',585*p,147*p,.072,.115);noise(out,t+.055,'bandpass',2050,540,.056,.13,1.1);break;
    case 'protein':pow(out,t,p,false);noise(out,t,'bandpass',900,2200,.063,.1);break;
    default:pow(out,t,p);break;
   }
@@ -100,7 +101,8 @@ const combatAudio803=(()=>{
   pow(o,t,p,true);noise(o,t+.032,'lowpass',1150,160,.24,.12,.85,.008);if(['crystal','comet','arcane'].includes(n))spark(o,t+.05,p);
  }
  function playSuper(o,t,e){const n=category(e),p=pitch(e.h);
-  if(['water','splash','bubble'].includes(n)){whoosh(o,t,p,true);water(o,t+.055,p,true);pow(o,t+.08,p,true);}
+  if(n==='dede'){whoosh(o,t,p,true);pow(o,t+.04,p,true);pow(o,t+.11,p,true);tonal(o,t+.12,'sine',132*p,39,.28,.145,.008);}
+  else if(['water','splash','bubble'].includes(n)){whoosh(o,t,p,true);water(o,t+.055,p,true);pow(o,t+.08,p,true);}
   else if(['spectral','shadow','essence','arcane','comet','moth','lantern'].includes(n)){ghost(o,t,p,true);pow(o,t+.09,p,true);spark(o,t+.12,p);}
   else if(['electric','glitch','solar','crystal','laser'].includes(n)){spark(o,t,p);noise(o,t+.055,'bandpass',5400,1800,.20,.12,1.2,.01);pow(o,t+.08,p,true);}
   else if(['wind','orbit','needle','wave'].includes(n)){whoosh(o,t,p,true);pow(o,t+.09,p,true);}

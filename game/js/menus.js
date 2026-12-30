@@ -29,11 +29,12 @@ function swapControl709(map,action,key){
  if(other)next[other]=next[action];next[action]=k;
  return {keys:next,other};
 }
-const defaults={music:19,sfx:52,quality:'Alta',res:1920,sensitivity:1,keys:{...controlDefaults709},lang:'pt-BR'};
+const defaults={music:19,sfx:52,quality:'Alta',res:1920,sensitivity:1,keys:{...controlDefaults709},lang:'pt-BR',camera902:'Aérea'};
 let settings=A.load('options',defaults),local=A.roll(A.load('profile',A.profile())),profile=local,online=false,mode=2,map=0,page='',focusId=profile.hero,activeGame=null,myId=0,paused=false,toastTimer;
 if(local.academy60==null)local.academy60=(local.log?.length||local.trophies||local.xp)?'done':0;
 A.ensureIdentity(local);A.save('profile',local);
 settings.keys=normalizeKeys709(settings.keys);
+if(!['Aérea','Panorâmica','Primeira pessoa'].includes(settings.camera902))settings.camera902='Aérea';
 const has=key=>profile.items.includes(key)
 function toast(msg){clearTimeout(toastTimer);el('toast').textContent=msg;el('toast').className='visible';toastTimer=setTimeout(()=>el('toast').className='',3300)}
 function button(action,label,cls='btn',disabled=false){return '<button data-do="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>'}
@@ -254,11 +255,11 @@ function options(){
  if(tab!==2)binding='';
  const named=k=>esc25(keyLabel709(settings.keys[k],true));
  const groups=[
- '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('lang','Idioma',['pt-BR'])+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
+ '<div class="prefs58">'+select('res','Resolução máxima (px)',[960,1280,1920,2560,3840])+select('quality','Qualidade',['Alta','Baixa'])+select('lang','Idioma',['pt-BR'])+select('camera902','Câmera da partida',['Aérea','Panorâmica','Primeira pessoa'])+'<p class="cameraHelp902">Aérea: visão clássica. Panorâmica: mais campo de visão. Primeira pessoa: mire com o mouse ou arraste o campo; use as setas para virar e o movimento acompanha a câmera.</p>'+button('full',(window.nativeFull||document.fullscreenElement)?'Sair da tela cheia':'Tela cheia','btn hot')+'</div>',
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<p role="status" aria-live="polite">'+(binding?'Alterando <strong>'+esc25(controlLabels709[binding])+'</strong>: pressione a tecla ou o botão do mouse desejado. Esc cancela.':'Selecione um controle para remapear pelo teclado ou mouse. Se já estiver em uso, os dois controles trocam de lugar.')+'</p><div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(controlLabels709[k])+'<kbd>'+(binding===k?'Aguardando…':esc25(keyLabel709(v,true)))+'</kbd>',binding===k?'selected':'')).join('')+'</div>'+button('resetKeys709','Restaurar controles padrão','btn'),
  '<div class="quest58"><h3>Como jogar</h3>Segure '+named('aimAttack')+' para mirar e solte para atacar. '+named('quickAttack')+' usa o ataque rápido. '+named('dodge')+' ativa a esquiva e permite que Fantom saia de uma possessão. As barras de FIX voltam sozinhas. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 9.0.1',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 9.0.2',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -266,9 +267,10 @@ let binding=''
 document.addEventListener('input',e=>{
  const key=e.target.dataset.set
  if(!key)return
- settings[key]=['quality','lang','visualXunk'].includes(key)?e.target.value:+e.target.value
+ settings[key]=['quality','lang','visualXunk','camera902'].includes(key)?e.target.value:+e.target.value
  if(e.target.type==='range')e.target.nextElementSibling.value=settings[key]
  A.save('options',settings)
+ if(key==='camera902'){applyCamera902();}
  if(key==='visualXunk'){
   portraitCache.clear();gallery610.clear()
   if(!activeGame)home()

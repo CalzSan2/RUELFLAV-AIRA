@@ -87,7 +87,8 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=
  const assigned=Array(count).fill(null),humanRoster=Array(count).fill(null)
  for(let id=0;id<count;id++){
    let h=humans[id];if(!h||mode===17&&id>=5)continue
-   if(!A.canJoinHero(h)||bans.includes(h.hero)||A.teamHeroTaken(mode,assigned,id,h.hero))continue;
+   const localRankTrial=practice===true&&id===0&&mode===3&&options.rankTrial902===true&&typeof rankTrial902==='function'&&rankTrial902(h.hero);
+   if((!A.canJoinHero(h)&&!localRankTrial)||bans.includes(h.hero)||A.teamHeroTaken(mode,assigned,id,h.hero))continue;
    humanRoster[id]=h;assigned[id]={id,hero:h.hero}
  }
  for(let id=0;id<count;id++){

@@ -140,12 +140,37 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
 }
 const fantomRawHit705=A.hit; // Exact possession penalty, including timeout.
 
+// Dedé: every volley uses one shared credit ticket. The two/three contact
+// rhythm is per cast, per target/life; evolution refund has a global cooldown.
+A.dedeBasic902=(s,p,gear=false)=>{
+ const h=A.heroes[A.dedeId],triple=gear===true||p.shotIndex%3===0,first=s.shots.length,cast=++s.seq,color=A.looks(41)[p.skin]?.color||h.superColor;
+ volley(s,p,triple?3:2,triple?.24:.135,triple?430:h.damage,21,h.range,false,{color});
+ for(const b of s.shots.slice(first))Object.assign(b,{dedePulse901:true,dedeCast902:cast,dedeLife902:p.deaths,dedeTriple902:triple,r:triple?.33:.30});
+ if(triple){A.fx(s,p,color,1.1);Object.assign(s.fx.at(-1),{time:.35});}
+};
+A.dedeContact902=(s,p,v,b)=>{
+ if(p.hero!==A.dedeId||p.dead||p.shvActor||p.collectorEcho||b.dedeLife902!==p.deaths||v.dead||v.box||v.vault||!s.players.includes(v))return;
+ const m=p.dedeMemory902?.death===p.deaths?p.dedeMemory902:(p.dedeMemory902={death:p.deaths,hits:{},cool:0});
+ for(const k of Object.keys(m.hits))if(m.hits[k].until<s.t)delete m.hits[k];
+ const k=b.dedeCast902+':'+v.id+':'+v.deaths,hit=m.hits[k]??=( {n:0,until:s.t+1.1} );
+ if(++hit.n!==2)return;
+ v.slow=Math.max(v.slow||0,.75);p.haste=Math.max(p.haste||0,.8);
+ A.fx(s,v,b.color||'#ffd259',1.22);
+ if(p.evolved&&m.cool<=s.t){m.cool=s.t+3.5;p.fix=Math.min(3,p.fix+1);p.trait701??={};p.trait701.flash=s.t+1.3;p.trait701.cool=m.cool;A.fx(s,p,'#ca90ff',1.45);A.audioEvent803(s,'gear',p,{hero:41,variant:'rhythm'});}
+};
 A.dedeStomp901=(s,p,boost,u={})=>{
- const d=boost?7.5:6,r=boost?4.25:3.6,a=Number.isFinite(u.a)?u.a:p.angle,from={x:p.x,z:p.z};
- // Move on the ground in substeps, obeying the exact same map/role/wall restrictions as walking.
+ const d=boost?7.5:6,r=boost?4.25:3.6,a=Number.isFinite(u.a)?u.a:p.angle,from={x:p.x,z:p.z},evo=p.hero===A.dedeId&&p.evolved&&!p.shvActor&&!p.collectorEcho;
+ // Ground movement is collision-checked; it cannot phase through a wall.
  for(let i=0;i<Math.ceil(d/.15);i++){const x=p.x,z=p.z,step=Math.min(.15,d-i*.15);A.move(s,p,Math.cos(a)*step,Math.sin(a)*step);if(Math.hypot(p.x-x,p.z-z)<step*.45)break;}
- const col='#ffd259';A.fx(s,p,col,r);Object.assign(s.fx.at(-1),{dedeStomp901:true,fromX:from.x,fromZ:from.z,time:.65});
- for(const v of [...A.targets(s,p),...(s.boxes||[])]){if(!A.superVulnerable(v,p)||A.dist(p,v)>r||!A.attackClear(s,p,v))continue;const old=v.hp;A.hit(s,v,p,(boost?1750:1450)*(A.survival(s.mode)?.56:1));if(!v.box&&!v.vault&&!v.dead&&v.hp<old)v.slow=Math.max(v.slow||0,.8);}
+ const col=A.looks(41)[p.hero===41?p.skin:0]?.color||'#ffd259';A.fx(s,p,col,r);Object.assign(s.fx.at(-1),{dedeStomp901:true,fromX:from.x,fromZ:from.z,time:.65});
+ p.guard=Math.max(p.guard||0,.65);const hitSet=new Set(),targets=[...A.targets(s,p),...(s.boxes||[])];
+ for(const v of targets){if(hitSet.has(v)||!A.superVulnerable(v,p)||A.dist(p,v)>r||!A.attackClear(s,p,v))continue;hitSet.add(v);const old=v.hp;A.hit(s,v,p,(boost?1750:1450)*(A.survival(s.mode)?.56:1));if(!v.box&&!v.vault&&!v.dead&&v.hp<old)v.slow=Math.max(v.slow||0,1.1);}
+ if(evo){
+  p.armor67=Math.max(p.armorUntil>s.t?p.armor67||0:0,500);p.armorUntil=Math.max(p.armorUntil||0,s.t+3);
+  if(A.dist(p,from)>1.5){const origin={...p,...from};A.fx(s,origin,'#ca90ff',2.5);Object.assign(s.fx.at(-1),{dedeStomp901:true,fromX:from.x,fromZ:from.z,time:.65});
+   for(const v of targets){if(hitSet.has(v)||!A.superVulnerable(v,p)||A.dist(origin,v)>2.5||!A.attackClear(s,origin,v))continue;hitSet.add(v);A.hit(s,v,p,450*(A.survival(s.mode)?.56:1));if(!v.box&&!v.vault&&!v.dead)v.slow=Math.max(v.slow||0,.65);}
+  }
+ }
  A.audioEvent803(s,'land',p,{hero:41,variant:'blast'});
 };
 
@@ -358,7 +383,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(p.hero===13){const cast=++s.seq;volley(s,p,2,.17,h.damage,16,h.range);for(const b of s.shots.slice(-2))Object.assign(b,{zappBolt:true,zappCast:cast,color:'#e9ffff'});}
    else if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
    else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
-   else if(p.hero===A.dedeId){const first=s.shots.length;volley(s,p,2,.135,h.damage,21,h.range,false,{color:'#ffd259'});for(const b of s.shots.slice(first)){b.dedePulse901=true;b.r=.30;}}
+   else if(p.hero===A.dedeId){A.dedeBasic902(s,p,mod65?.dedeRhythm);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -1052,7 +1077,7 @@ A.step=(s,inputs,dt)=>{
        if(!v.box&&!v.vault&&!v.dead){effect(s,owner,v,'toxin',owner.angle);if(b.boost)effect(s,owner,v,'water',owner.angle)}
        A.fx(s,v,b.color,.8);continue
      }
-     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(owner.evolved&&v.hp<before)A.evoRicochet701(s,owner,b,v);if(b.ticket?.dose702&&v.hp<before)A.doseHit702(s,owner,v,b);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
+     const before=v.hp,damageBefore=owner.damage;A.hit(s,v,owner,b.damage,b.ticket);if(owner.evolved&&v.hp<before)A.evoRicochet701(s,owner,b,v);if(b.ticket?.dose702&&v.hp<before)A.doseHit702(s,owner,v,b);if(b.dedePulse901&&v.hp<before)A.dedeContact902(s,owner,v,b);if(b.zappBolt)A.zappContact(s,owner,v,b,before);if(b.shvMain)A.shvOnHit(s,owner,v,b,before,damageBefore);if(b.felixComet)A.felixOnHit(s,owner,v,b,before,damageBefore);if(b.remote&&!v.box&&!v.vault&&v.hp<before&&!v.dead){owner.remoteTarget=v.id;owner.remoteDeath=v.deaths;}if(!v.vault&&!v.box)effect(s,owner,v,b.effect,Math.atan2(b.vz,b.vx))
      if(v.shield)A.fx(s,b,'#81eaff',.68)
      return false
    }

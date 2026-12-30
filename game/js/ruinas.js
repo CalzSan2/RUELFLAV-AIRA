@@ -8,7 +8,7 @@ function ruinTarget(s,next=false){
  return observedRuin
 }
 function inView(p){
- if(renderer)return Math.hypot(p.x-viewCenter.x,p.z-viewCenter.z)<58
+ if(renderer&&!aerial671)return Math.hypot(p.x-viewCenter.x,p.z-viewCenter.z)<58
  return Math.abs(p.x-viewCenter.x)<innerWidth/(2*floorScale)+4&&Math.abs(p.z-viewCenter.z)<innerHeight/(2*floorScale*tilt)+6
 }
 function ruinStatus(s,me,msg,c,w,h){
@@ -16,7 +16,7 @@ function ruinStatus(s,me,msg,c,w,h){
  if(room?.watch||local.dead)return (room?.watch?'Espectador':local.place+'º lugar')+' • Assistindo a '+cleanName(me.name)+' • Tab para trocar'
  const dist=Math.hypot(me.x,me.z),gap=s.radius-dist
  if(gap<8&&dist>1){
-   const angle=renderer?Math.atan2(-me.z,-me.x)-chase3.yaw-Math.PI/2:Math.atan2(-me.z*tilt,-me.x)
+   const angle=renderer&&!aerial671?Math.atan2(-me.z,-me.x)-chase3.yaw-Math.PI/2:Math.atan2(-me.z*tilt,-me.x)
    c.save();c.translate(w/2+(me.x-viewCenter.x)*floorScale,h/2+(me.z-viewCenter.z)*floorScale*tilt)
    c.rotate(angle);c.translate(Math.min(102,h*.16),0)
    c.beginPath();c.moveTo(14,0);c.lineTo(-9,-11);c.lineTo(-4,0);c.lineTo(-9,11);c.closePath()
