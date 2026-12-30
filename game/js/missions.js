@@ -29,12 +29,12 @@ A.medals=[['Estreante','games',1],['Na mira','kills',20],['Campeão','wins',10],
  ['Sem cair','flawless',5],['Demolidor','damage',100000],['Poder total','supers',50],
  ['Artilharia','kills',100],['Lenda de Aira','wins',100],['Na prorrogação','football',10]]
 A.finish=(p,s,v)=>{
- if(s.teamPractice)return {xp:0,coins:0,trophies:0};
+ if(s.teamPractice||s.practice)return {xp:0,coins:0,trophies:0};
  A.roll(p)
  const win=s.winner===v.team,draw=s.winner===-1
  const ruins=s.mode===16,champion=ruins&&win
  if(champion){p.gems+=100;p.ruinChests+=5}
- const xp=(win?95:50)+v.kills*10,coins=(win?55:25)+v.kills*4,trophies=s.mode===17?(v.robotEarned||0):champion?200:win?10:draw?0:-Math.min(3,p.trophies)
+ const xp=(win?95:50)+v.kills*10,coins=(win?55:25)+v.kills*4,trophies=s.mode===25?(win?200:draw?0:-Math.min(200,p.trophies)):s.mode===17?(v.robotEarned||0):champion?200:win?10:draw?0:-Math.min(3,p.trophies)
  p.xp+=xp;p.passXP+=xp;p.coins+=coins;p.trophies+=s.mode===17?Math.max(0,trophies-(s.robotPaid||0)):trophies
  A.recordProgress(p,s,v)
  const sinalEnergy=A.sinalClanCredit?.(p,s,v)||0

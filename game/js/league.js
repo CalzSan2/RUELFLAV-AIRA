@@ -82,7 +82,7 @@ A.extraSuper=(s,p,id=p.hero,boost=false)=>{
    }
    break
  case 16:{
-   const prey=near(foes.filter(v=>A.dist(p,v)<(boost?6.4:4.8)&&A.attackClear(s,p,v)&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-p.angle)>.24),p)
+   const prey=near(foes.filter(v=>(s.mode!==25||s.ball.owner!==v.id)&&A.dist(p,v)<(boost?6.4:4.8)&&A.attackClear(s,p,v)&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-p.angle)>.24),p)
    if(p.hero===16)p.dentBite={at:s.t,target:prey?.id??-1,x:prey?.x??p.x,z:prey?.z??p.z};
    if(prey){
      if(boost)A.heal(p,1400)
@@ -101,6 +101,21 @@ A.actionPower=(s,p,u)=>{
  }
 
 }
+// Trampolins soltam a bola no ponto de partida, nunca no destino do voo.
+A.trampolineDropFootball804=(s,p,x=p.x,z=p.z)=>{
+ if(s.mode!==2||s.ball.owner!==p.id)return true;
+ const valid=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(x)<s.W-.4&&Math.abs(z)<s.H-.4&&!A.solid(s,x,z,.30);
+ let drop=valid(x,z)?{x,z}:null;
+ for(let r=.25;!drop&&r<=8;r+=.25)for(let i=0;i<24;i++){
+  const X=x+r*Math.cos(i*Math.PI/12),Z=z+r*Math.sin(i*Math.PI/12);
+  if(valid(X,Z)){drop={x:X,z:Z};break;}
+ }
+ // Defensive recovery if a dynamic wall now covers a resumed takeoff point.
+ if(!drop&&valid(s.ball.x,s.ball.z))drop={x:s.ball.x,z:s.ball.z};
+ for(let X=-s.W+1;!drop&&X<s.W-1;X+=1)for(let Z=-s.H+1;Z<s.H-1;Z+=1)if(valid(X,Z)){drop={x:X,z:Z};break;}
+ if(!drop)return false;
+ Object.assign(s.ball,{owner:-1,x:drop.x,z:drop.z,vx:0,vz:0,sender:-1,lock:.12,y:.51,vy:0,air803:false});return true;
+};
 A.tickExtra=(s,p,dt)=>{
  p.charge=p.ultra=0
  if((p.hero===12||p.stolen===12)&&(!p.memory.length||s.t>=p.remember)){
@@ -132,9 +147,9 @@ A.tickExtra=(s,p,dt)=>{
    case 4:if(!p.padCD&&!p.sinalFlight){
      if(q.device800){
        // No ball moves with a flight, and the fixed target is checked again
-       // against dynamically placed doors. Football/basketball stay grounded.
-       if(s.mode===2||s.mode===22||s.mode===23||p.stun||p.bag||p.down||p.fantomHostBy!=null)break;
-       const exit=A.deviceExit800(s,q.tx,q.tz);if(!exit)break;
+       // against dynamically placed doors. Basketball/volleyball stay grounded.
+       if(s.mode===22||s.mode===23||p.stun||p.bag||p.down||p.fantomHostBy!=null)break;
+       const exit=A.deviceExit800(s,q.tx,q.tz);if(!exit||!A.trampolineDropFootball804(s,p))break;
        p.padCD=3.2;p.sinalFlight={at:s.t,x:p.x,z:p.z,tx:exit.x,tz:exit.z};p.vx=p.vz=0;p.walk=false;A.fx(s,q,'#ffdc49',2);
      }else{p.padCD=1;p.haste=1;A.push(s,p,p.walk?Math.atan2(p.vz,p.vx):p.angle,4);A.fx(s,p,'#ffdc49')}
    }break

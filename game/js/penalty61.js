@@ -58,7 +58,7 @@ const penalty61=(()=>{
   // Use the same lifecycle as every other match (input, camera, replay, scale).
   startGame(s,0)
  }
- function stadium(){
+ function stadium(definitive=false){
   const sc=scene3(),cam=new T.PerspectiveCamera(48,1,.08,110)
   const sun=sc.children.find(o=>o.isDirectionalLight&&o.intensity>1)
   if(renderer&&settings.quality==='Alta'&&sun){
@@ -70,7 +70,7 @@ const penalty61=(()=>{
   }
   const resources=[],own=x=>(resources.push(x),x)
   const box=(color,x,y,z,w,h,d,lit=false)=>shape(sc,'box',color,x,y,z,w,h,d,lit)
-  sc.background=new T.Color('#172848');sc.fog=new T.FogExp2('#203764',.022)
+  sc.background=new T.Color(definitive?'#7ecdf1':'#172848');sc.fog=definitive?null:new T.FogExp2('#203764',.022)
   const lamp=new T.DirectionalLight(0x99e8ff,2.45);lamp.position.set(5,7,-7);sc.add(lamp)
   function surface(w,h,material,x,y,z,rx=0,ry=0){
    const m=new T.Mesh(own(new T.PlaneGeometry(w,h)),own(material))
@@ -81,8 +81,8 @@ const penalty61=(()=>{
    const t=own(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t
   }
   const grass=texture(1536,1536,(c,w,h)=>{
-   for(let i=0;i<16;i++){c.fillStyle=i%2?'#14674f':'#1a795c';c.fillRect(0,i*96,w,96)}
-   for(let i=0,n=settings.quality==='Baixa'?18000:settings.quality==='Alta'?60000:36000;i<n;i++){c.fillStyle=i%3?'#72d79039':'#0b29372b';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,4)}
+   for(let i=0;i<16;i++){c.fillStyle=definitive?(i%2?'#36a64b':'#4fba5a'):(i%2?'#14674f':'#1a795c');c.fillRect(0,i*96,w,96)}
+   for(let i=0,n=definitive?1800:settings.quality==='Baixa'?18000:settings.quality==='Alta'?60000:36000;i<n;i++){c.fillStyle=i%3?'#72d79039':'#0b29372b';c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,4)}
    c.translate(w*.5,12*48);c.scale(48,48);c.lineWidth=.082;c.strokeStyle='#e3fff4dc'
    c.strokeRect(-7.5,0,15,10.4);c.strokeRect(-4.68,0,9.36,3.53)
    c.beginPath();c.arc(0,8,4.15,.62,Math.PI-.62);c.stroke()
@@ -90,6 +90,7 @@ const penalty61=(()=>{
    c.fillRect(-15,-.035,30,.07)
   })
   surface(32,32,new T.MeshStandardMaterial({map:grass,roughness:.96,color:'#c9dbd0'}),0,0,4,-Math.PI/2).receiveShadow=true
+  if(!definitive){
   const stands=texture(2048,768,(c,w,h)=>{
    const sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#071433');sky.addColorStop(.44,'#3b568b');sky.addColorStop(.47,'#16274b');sky.addColorStop(1,'#06152f')
    c.fillStyle=sky;c.fillRect(0,0,w,h)
@@ -121,6 +122,7 @@ const penalty61=(()=>{
   for(const [x,z,rot] of [[0,-9,0],[0,19,Math.PI],[-15,5,Math.PI/2],[15,5,-Math.PI/2]]){
    surface(30,11.25,new T.MeshBasicMaterial({map:stands}),x,5.6,z,0,rot)
   }
+  }else {const ground=new T.Mesh(own(new T.PlaneGeometry(100,70)),own(new T.MeshStandardMaterial({color:'#329847',roughness:1})));ground.rotation.x=-Math.PI/2;ground.position.y=-.04;sc.add(ground);}
   const net=new T.Group();sc.add(net)
   const lines=[]
   for(let j=-12;j<=12;j++){
@@ -178,7 +180,7 @@ const penalty61=(()=>{
   const w=innerWidth,h=innerHeight
   const canvas=el('hud'),ctx=canvas.getContext('2d')
   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);ctx.clearRect(0,0,w,h)
-  if(!stage)stage=stadium()
+  if(!stage)stage=stadium(s.mode===25)
   const {sc,cam,net,ball,shadows,rigs}=stage
   const shooter=s.players[q.shooter],goalie=s.players[q.keeper]
   for(const rig of rigs.values())rig.a.visible=false

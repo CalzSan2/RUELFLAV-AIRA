@@ -23,6 +23,7 @@ function drawHUD(s,me,u,team,overview){
      rect(X(x-a/2),Z(z-b/2)-k*.45,a*k,b*k*tilt,m.cap)
    }
 
+   if(s.mode===25)footballView804.fallback(c,s,X,Z,k);
    if(s.mode===2)for(let i of [-1,1])rect(X(i*32.7)-5,Z(-3.3),10,6.6*k*tilt,i<0?'blue':'red')
    for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
      oval(p.x,p.z,.89,team(p));
@@ -38,7 +39,7 @@ function drawHUD(s,me,u,team,overview){
    }
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
-   if(s.mode===2&&s.ball.air803){oval(s.ball.x,s.ball.z,.42,'#755f35');c.save();c.fillStyle='#fc0';c.beginPath();c.arc(X(s.ball.x,s.ball.z),Z(s.ball.z,s.ball.x)-Math.max(0,s.ball.y-.51)*k,.42*k,0,Math.PI*2);c.fill();c.restore()}else if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
+   if((s.mode===2||s.mode===25)&&s.ball.air803){oval(s.ball.x,s.ball.z,.42,'#755f35');c.save();c.fillStyle='#fc0';c.beginPath();c.arc(X(s.ball.x,s.ball.z),Z(s.ball.z,s.ball.x)-Math.max(0,s.ball.y-.51)*k,.42*k,0,Math.PI*2);c.fill();c.restore()}else if(s.mode===2||s.mode===25||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
    // Cosmetic KO finishers use precisely the same bounded particle paths as 3D.
    let skinKOCount800=0;const skinKOLow800=settings.quality==='Baixa';
    for(const f of s.fx)if(f.skinKO800!=null&&(overview||!A.large(s.mode)||inView(f))&&skinKOCount800<(skinKOLow800?3:6)&&A.skinKOVisible800?.(f,me,overview||room?.watch||s.spectatorLocal)){
@@ -72,15 +73,16 @@ function drawHUD(s,me,u,team,overview){
  if(!overview&&s.map===15&&Math.abs(Math.abs(me.x)-13)<1.6&&Math.abs(me.z)<1.6)label('CORRENTE DE AR • PULE',w/2,H/2+75,15,'#baf6ff');
  const gas704=A.gasInfo704?.(s);
  if(gas704?.visible&&!renderer)drawGasCanvas704(c,s,gas704,X,Z,k,w,H);
+ if(s.mode===25&&overview)footballView804.markers(c,s,me,w,H,true);
  if(overview)return
  supply67.vignette(c,s,me,w,H)
- if(third&&s.mode===2){
+ if(third&&(s.mode===2||s.mode===25)){
    for(const side of [-1,1]){
-     const q={x:side*31.45,z:0}
+     const q={x:side*(s.mode===25?s.W-.3:31.45),z:0}
      if(A.dist(me,q)>34||!view66.visible(s,me,q,2.5))continue
      const v=chase3.project(q.x,q.z,3.58)
      if(v.x<40||v.x>w-40||v.y<88||v.y>H*.74)continue
-     const rival=side===(me.team?-1:1)
+     const rival=side===(s.mode===25?(s.defFootball804?.side||1)*(me.team?-1:1):(me.team?-1:1))
      if(rival&&s.ball.owner===me.id)label('GOL',v.x,v.y,14,'#ffd964')
    }
  }else if(s.mode===2){
@@ -111,7 +113,7 @@ function drawHUD(s,me,u,team,overview){
    const aim=A.basketPreview(s,me,u),col=aim.on?'#88ff98':'#ffc56a';
    targetRing(aim,.7,col);label(aim.on?'MIRA • '+aim.points+' PTS':'ARREMESSO',X(aim.x,aim.z),Z(aim.z,aim.x)-19,12,col);
  }
- if(s.mode===2&&s.ball.owner===me.id){
+ if((s.mode===2||s.mode===25)&&s.ball.owner===me.id){
    const mate=A.passTarget(s,me,u.a)
    if(mate)targetRing(mate,1.12,'#6aff81')
  }
@@ -164,7 +166,8 @@ function drawHUD(s,me,u,team,overview){
  for(const q of s.clones)if(q.cannon&&q.life>0&&(!third||view66.visible(s,me,q,1.1))){label("CANHÃO • "+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.7,12,"#ffcf63");}
  drawGuide(s,me,u,c,X,Z,k)
  if(third)view66.reticle(c,s,me,u,w,H)
- for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
+ if(s.mode===25)footballView804.markers(c,s,me,w,H,false);
+ for(let p of s.mode===25?[]:s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
    if(third&&(p.id===me.id||!view66.visible(s,me,p)))continue
    const head=third?chase3.project(p.x,p.z,A.lift(s,p)+(p.flight||p.snFlightUntil>s.t?4.2:p.boss?3.6:2.45)):null
    if(third?(head.x<0||head.x>w||head.y<0||head.y>H):Z(p.z,p.x)<-1.2*k)continue
@@ -218,7 +221,7 @@ function drawHUD(s,me,u,team,overview){
  else if(A.sportsMode?.(s.mode))title+=' • '+(s.sports?.overtime?'PRORROGAÇÃO':'META '+mode.goal);
  else if(s.mode===19&&s.reactor)title+=' • '+(s.reactor.sudden?'MORTE SÚBITA':'ESCOLTA')
  else if(s.mode===2&&s.footballPhase==='golden')title+=' • GOL ÚNICO';
- else if(s.mode!==2&&!A.survival(s.mode))title+='  •  META '+(s.meta||mode.goal)
+ else if(s.mode!==2&&s.mode!==25&&!A.survival(s.mode))title+='  •  META '+(s.meta||mode.goal)
  let msg=s.t<4&&!s.practice?(s.story!=null?'Fase '+(s.story+1)+' • '+A.story[s.story][0]:mode.info):''
  if(Math.max(...s.hold)>0)msg=(s.hold[me.team]?'Aliados':'Rivais')+' fecham o circuito em '+(2-Math.max(...s.hold)).toFixed(1)+' s'
  if(s.goalTime&&s.t-s.goalTime<2)msg=s.lastGoal===me.team?'GOL DA SUA EQUIPE!':'Gol dos rivais'
@@ -235,7 +238,7 @@ function drawHUD(s,me,u,team,overview){
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'
  const touch709=document.body?.classList?.contains('aira-mobile'),hint709=(cmd,other)=>touch709?other:typeof keyLabel709==='function'?keyLabel709(settings.keys[cmd]):settings.keys[cmd]||other;
- if(s.mode===2&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca • segure para cruzar alto'
+ if((s.mode===2||s.mode===25)&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca • segure para cruzar alto'
  if(me.dead&&s.mode===17)msg='Eliminado • aguarde sua equipe';
  else if(me.dead)msg=me.down>0?'Aguarde um aliado • '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
  if(s.mode===3&&!s.practice){
@@ -270,6 +273,7 @@ function drawHUD(s,me,u,team,overview){
    msg=ruinStatus(s,me,msg,c,w,H)
  }
  if(typeof spectatorFree!=='undefined'&&spectatorFree.active)msg='CÂMERA LIVRE • WASD / SETAS / ARRASTE PARA EXPLORAR';
+ if(s.mode===25){title=footballView804.title(s);msg=footballView804.message(s,me,hint709,msg);}
  drawFeedback(s,me,c,X,Z,k,label)
  radar(s,me,c,w)
  supply67.hud(c,s,me,w,H,third)
@@ -293,7 +297,7 @@ function drawHUD(s,me,u,team,overview){
    }
    // Movement and aim instructions remain in the tutorial/settings; keep the arena clear.
  }
- if(s.goalPause>0){
+ if(s.goalPause>0&&s.mode!==25){
    const overtime=!!s.goalOvertime,time=3.6-s.goalPause,celebrate=s.goalPause>2.45,ready=s.goalPause<=.8,col=overtime?'#ffc857':s.lastGoal===0?'#39cfff':'#ff526b';
    const fade=Math.min(1,time/.18,s.goalPause/.18),wide=Math.min(w*.85,490),y=H*.27;
    c.save();c.globalAlpha=fade;c.translate(w/2,y);const pop=celebrate?1+.12*Math.sin(Math.min(1,time/.45)*Math.PI):1;c.scale(pop,pop);

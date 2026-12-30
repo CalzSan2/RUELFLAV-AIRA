@@ -57,6 +57,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(prior)g.players.forEach((p,i)=>{p.bot=prior.players[i].bot;});
    for(const p of m.participants.values())if(!p.watch)g.players[p.slot].bot=!isOpen(p.ws);
    if(m.series)g.series={score:m.series.slice(),bans:m.bans.slice()};
+   if(m.mode===25)g.footballMatch804=m.id;
    g.teamPractice=!!m.rules.teamPractice;g.code=m.code;g.topo=m.topo;if(m.ecos&&!A.ecosTag(g,m.ecos,wallNow()))throw Error('Evento encerrado.');g.countdown=5;prepareDuel(A,g,m.cup);
    m.game=g;m.round++;m.phase='countdown';m.until=now()+5000;m.prev=now();m.acc=0;m.lastSent=-Infinity;m.base=null;m.acks={};m.nextAt=0;
    for(const p of m.participants.values()){p.base=null;p.input={};p.pulse={};p.lastAt=now();}
@@ -70,11 +71,12 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
    if(mode===16||msg.topo||!Number.isInteger(mode)||!A.activeMode(mode)||msg.party&&!A.teamMode(mode)||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
+   if((mode===25)!==(map===22))throw Error('Estádio exclusivo do Futebol Definitivo.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:false,noSuper:!!msg.rules?.noSuper};
    if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
-   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
+   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(mode===25&&(rules.ranked||cup||ecos||rules.rapid||rules.noSuper))throw Error('Regras incompatíveis com Futebol Definitivo.');if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();
    const limit=cup?.bracket?4:mode===17?5:mode===12?3:capacity;
    if(cup?.bracket&&mode!==3)throw Error('Modo de eliminatórias inválido.');
@@ -110,7 +112,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
  }
  function broadcast(m,force=false){
    const time=now(),g=codec.normalize(m.game),frame=++m.frame;
-   const key=force||!m.base||time-m.base.time>=1000||m.game.winner!==null;
+   const key=force||!m.base||time-m.base.time>=1000||m.game.winner!==null||m.mode===25&&m.base.game.defFootball804?.replay?.id!==g.defFootball804?.replay?.id;
    if(key)m.base={frame,game:g,time};
    let full;const fullPacketText=()=>full??=JSON.stringify({kind:'battleState',matchId:m.id,round:m.round,type:'state',frame,game:g,ack:m.acks});
    const delta=key?null:JSON.stringify({kind:'battleState',matchId:m.id,round:m.round,...codec.delta(m.base,g,frame,m.acks)});
@@ -164,6 +166,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    return true;
  }
  function finish(m,time){
+   if(m.mode===25&&(!codec.footballState804(m.game)||m.game.footballMatch804!==m.id))throw Error('Resultado de futebol inválido.');
    broadcast(m,true);
    if(m.series){
      if(m.game.winner===0||m.game.winner===1)m.series[m.game.winner]++;
@@ -198,7 +201,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
        }
        m.acc=Math.max(0,Math.min(m.acc,STEP*2));
        if(m.game.winner!==null){finish(m,time);continue;}
-       const interval=m.engine.A.large(m.mode)?1000/18:1000/24;
+       const interval=m.mode===25?1000/15:m.engine.A.large(m.mode)?1000/18:1000/24;
        if(time-m.lastSent>=interval-8)broadcast(m);
      }catch(e){
        log.error?.('battle failed:',m.id,e.stack||e.message);

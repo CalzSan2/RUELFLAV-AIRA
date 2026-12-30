@@ -378,6 +378,8 @@ function arena(s){
  // Batched painted tile texture.
  const tile=document.createElement('canvas');tile.width=1400;tile.height=800
  const ctx=tile.getContext('2d');ctx.fillStyle=m.ground;ctx.fillRect(0,0,1400,800)
+ if(s.mode===25)footballView804.paint(ctx,s);
+ else {
  pitch62.paint(ctx,s,m)
  for(let i=0;i<2;i++){
    let x=i*1400
@@ -396,10 +398,12 @@ function arena(s){
  ctx.fillStyle=shade;ctx.fillRect(0,0,1400,800)
  if(A.large(s.mode)){ctx.save();ctx.globalAlpha=.22;paintTemple(tile,s,m);ctx.restore()}
  grass61(ctx,s,m)
+ }
  const tex=new T.CanvasTexture(tile);tex.colorSpace=T.SRGBColorSpace
  const floor=new T.Mesh(new T.PlaneGeometry(2*s.W,2*s.H),new T.MeshBasicMaterial({map:tex}))
  floor.rotation.x=-Math.PI/2;floor.position.y=.005;scene.add(floor);cover66.ground(floor,m,scene)
- for(let sign of [-1,1]){
+ if(s.mode===25)footballView804.goals(scene,s,box);
+ else for(let sign of [-1,1]){
    let tc=sign===-1?'#007bff':'#ff2748'
    box(m.cap,0,.09,sign*(s.H+.2),2*s.W+.8,.22,.35)
    if(s.mode!==2)box(tc,sign*(s.W+.15),.14,0,.33,.31,2*s.H+.6);else for(const side of [-1,1])box(tc,sign*(s.W+.15),.14,side*(s.H+3.5)/2,.33,.31,s.H-3.5)
@@ -431,8 +435,7 @@ function arena(s){
    arr.forEach((mesh,i)=>{mesh.updateMatrix();inst.setMatrixAt(i,mesh.matrix);scene.remove(mesh)})
    scene.add(inst)
  }
- cover66.set(scene,s,m)
- pitch62.details(scene,s,m)
+ if(s.mode!==25){cover66.set(scene,s,m);pitch62.details(scene,s,m)}
  walls61(scene,s,m)
  if(typeof toon711!=='undefined')toon711.terrain(scene);
  zone=null;if(renderer)safeFog704.create(scene,s)
@@ -474,6 +477,17 @@ function rvmCrate703(parent){
  return o;
 }
 function render(s,me,u,overview=false,replay=false){
+ if(s.mode===25&&!overview&&!replay&&!s.penalties){
+   const play=footballView804.snapshot(s);
+   if(play){
+     footballView804.replayLens(s,play,camera,innerWidth,innerHeight);
+     const focus=play.frame.players.find(p=>p.id===me.id)||play.frame.players[0]||me;
+     if(renderer){render(play.frame,focus,u,false,true);footballView804.replayHUD(s,play,focus);}
+     else {drawHUD(play.frame,focus,u||{},p=>footballView804.teamColor(p.team),false);footballView804.replayHUD(s,play,focus,true);}
+     return;
+   }
+   footballView804.restoreLens(s,camera);
+ }
  if(s.penalties&&!overview){if(document.pointerLockElement===el("hud"))document.exitPointerLock();return penalty61.draw(s)}
  if(overview){
    setArenaLens(true,s)
@@ -489,7 +503,7 @@ function render(s,me,u,overview=false,replay=false){
  let t=s.t,own=me.team
  const large=A.large(s.mode)
  clock62.value=t
- const team=p=>overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865'
+ const team=p=>s.mode===25?footballView804.teamColor(p.team):overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865'
  const showTeam610=room?.live&&A.roomTeams610(room).length>0
  const seen=new Set()
  function object(id,k,c,x,y,z,r,flat=false){
@@ -526,14 +540,14 @@ function render(s,me,u,overview=false,replay=false){
      const rig=model(scene,p.hero,p.skin,true,p.evolved);o=actors[p.id]={...rig,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved};
    }
    const scale=p.boss?(s.mode===17?2.65:1.82):.98
-   o.a.visible=o.shadow.visible=o.circle.visible=(overview||!large||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
+   o.a.visible=o.shadow.visible=o.circle.visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(overview||!large||inView(p)))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
    o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
    // Hidden/dead actors need no animation, material updates or skill VFX.
    if(!o.a.visible){o.pose=null;continue}
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.shadow.scale.set(1.18,.94,.88);o.shadow.position.x+=.17;o.shadow.position.z-=.13
    const accent610=showTeam610?p.team:room?.live?room.members?.find(m=>m.id===p.id)?.color610:null
-   o.circle.material.color.set(palette610[accent610]?.hex||team(p))
+   o.circle.material.color.set(s.mode===25?team(p):palette610[accent610]?.hex||team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
    if(p.fantomPossession&&o.a.visible){
@@ -1050,6 +1064,7 @@ function render(s,me,u,overview=false,replay=false){
  scene.userData.updateWalls61(s)
  if(s.mode===18)for(const q of s.vaults){const id='vault'+q.team,col=q.team?'#b73549':'#187ac7';object(id,'box',col,q.x,1,q.z,1).scale.set(2.8,2,2.5);const sign=q.team?-1:1,hit=Math.max(0,1-(s.t-(q.lastHit??-10))/.32);object(id+'door','box','#344359',q.x+sign*1.43,1,q.z,1).scale.set(.15,1.65,2.15);object(id+'lock','orb','#ffd34d',q.x+sign*1.57,1,q.z,.6);if(hit>0&&Math.cos((1-hit)*12)>-.35)object(id+'hit','box','#ff172b',q.x,1,q.z,1,true).scale.set(2.85+hit*.2,2.05+hit*.2,2.55+hit*.2);object(id+'base','box','#e4b64d',q.x,.13,q.z,1).scale.set(3.2,.25,2.9);}
  if(s.mode===2)animateBall(s,object,dt)
+ else if(s.mode===25)footballView804.ball(scene,s,dt,replay);
  if(s.evoZones?.length||s.traps701?.length)evoField701(s,object)
  let skinKOCount800=0;const skinKOLow800=settings.quality==='Baixa',skinKOSpectator800=overview||room?.watch||s.spectatorLocal;
  for(const f of s.fx)if(overview||!A.large(s.mode)||inView(f)){

@@ -1,0 +1,23 @@
+/* 11+11 lineup deliberately stays compact even at 1366x768 / mobile. */
+#lineup.football804 .deck{width:17vw;min-width:122px;top:10vh;bottom:7.7vh;display:flex;gap:.28vh;justify-content:flex-start;overflow:hidden}
+#lineup.football804 .deck label{margin:0 0 .3vh;font-size:clamp(10px,1vw,15px);line-height:1.25}
+#lineup.football804.classic .deck .playerTicket{position:relative;min-height:0;height:auto;flex:1 1 0;max-height:7vh;animation:none;transform:none;border-radius:7px;overflow:hidden}
+#lineup.football804.classic .deck .playerTicket div{position:absolute;inset:0 auto 0 0;width:27%;align-items:center;padding:0}
+#lineup.football804.classic .deck .playerTicket div img{width:100%;height:100%;object-fit:cover;margin:0}
+#lineup.football804.classic .deck .playerTicket em{left:4px;top:2px;padding:0 2px;font-size:clamp(9px,.85vw,13px);line-height:1.2}
+#lineup.football804.classic .deck .playerTicket section{position:absolute;left:29%;right:3px;top:8%;bottom:auto;inset-inline-start:29%;padding:0 2px;font-size:clamp(10px,.95vw,14px);line-height:1.2!important;background:none;white-space:nowrap;overflow:hidden}
+#lineup.football804.classic .deck .playerTicket section strong,#lineup.football804.classic .deck .playerTicket section small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#lineup.football804.classic .deck .playerTicket section small{font-size:.70em}
+#lineup.football804.classic .deck .playerTicket b{right:3px;top:auto;bottom:2px;padding:0 3px;font-size:clamp(8px,.68vw,10px);line-height:1.1;color:var(--team);background:#071524d9}
+#lineup.football804 .spawnPin{transform:translate(-50%,-100%);font-size:clamp(8px,.86vw,12px);padding:2px 4px;box-shadow:none}
+#lineup.football804 .spawnPin small{display:none}
+#lineup.football804 header h1{font-size:clamp(20px,4.5vh,44px)}
+#lineup.football804 footer{max-width:62vw;font-size:clamp(9px,1vw,14px)}
+@media(max-width:700px){
+ #lineup.football804 .deck{min-width:0;width:23vw;top:13vh;bottom:10vh}
+ #lineup.football804.classic .deck .playerTicket div{width:24%}
+ #lineup.football804.classic .deck .playerTicket section{left:26%;inset-inline-start:26%;font-size:clamp(7px,1.35vw,10px)}
+ #lineup.football804.classic .deck .playerTicket section small{display:none}
+ #lineup.football804.classic .deck .playerTicket b{font-size:clamp(6px,1vw,9px)}
+ #lineup.football804 footer{max-width:74vw;font-size:9px}
+}

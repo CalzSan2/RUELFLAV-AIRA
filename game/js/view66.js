@@ -115,7 +115,7 @@ const view66=(()=>{
  }
  function reticle(c,s,p,u,w,h){
    if(p.dead||room?.watch)return
-   const cx=w/2,cy=h/2,ball=s.mode===2&&s.ball.owner===p.id,arc=ground(p)&&!ball
+   const cx=w/2,cy=h/2,ball=(s.mode===2||s.mode===25)&&s.ball.owner===p.id,arc=ground(p)&&!ball
    const r=ball?20:(A.form(p)?.range||A.heroes[p.hero].range||10),a=chase3.yaw
    const dx=Math.cos(a),dz=Math.sin(a)
    const obstruction=hit(s,p.x,1,p.z,dx*r,0,dz*r,.12)
@@ -185,7 +185,7 @@ const view66=(()=>{
    return {x:cx+side*d,y:cy-fwd*d,rot:Math.atan2(-fwd,side),distance:range}
  }
  function football(c,s,p,w,h){
-   if(s.mode!==2||s.goalPause>0||s.penalties||p.bag)return
+   if(![2,25].includes(s.mode)||s.goalPause>0||s.penalties||p.bag||s.mode===25&&s.defFootball804?.phase==='replay')return
    const mine=s.ball.owner===p.id
    const tint=mine?'#8fffe4':'#ffdd71'
    c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'

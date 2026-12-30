@@ -15,7 +15,7 @@ function roomPanel610(s,mine,players,ready,rulesText){
  const head='<div class="head610">'+code+'<div class="arena610"><b>'+esc25(A.mode(s.mode).name)+'</b><span>'+esc25(A.maps[s.map].name)+' • '+esc25(rulesText)+'</span></div></div>'
  const card=(id,t)=>{
   const m=players.find(m=>m.id===id)
-  if(!m)return '<div class="seat610 vacant610"><span>＋</span> Vaga livre</div>'
+  if(!m)return '<div class="seat610 vacant610"><span>＋</span> '+(s.mode===25?'Vaga livre • Bot':'Vaga livre')+'</div>'
   const mineCard=m===mine,col=hex(m.color610??t)
   return '<div class="seat610 '+(mineCard?'mine610':'')+'" style="--side:'+col+'" title="'+esc25([m.name,m.accountId,m.clan].filter(Boolean).join(' • '))+'">'+gallery610.art(m.hero,m.skin,col,A.trialForm701(s.rules,m))+'<div><b>'+esc25(m.name)+(mineCard?' <em>Você</em>':'')+'</b><small>'+esc25(A.heroes[m.hero].name)+(m.clan?' · '+esc25(m.clan):'')+'</small><span class="'+(m.ready?'ok610':'')+'">'+(partyDuplicate(s,m)?'Xunk repetido • trocar':m.ready?'✓ Pronto':m.wants610!=null?'⇆ Quer '+name(m.wants610):'• Aguardando')+'</span></div></div>'
  }
@@ -31,9 +31,9 @@ function roomPanel610(s,mine,players,ready,rulesText){
  const request=mine?.wants610
  const teamBar=s.watch?'':'<div class="side610"><strong>'+glyph610('flag')+(teams.length?'Trocar equipe':'Cor do anel')+'</strong>'+choice+'</div>'
  const chat='<section class="talk610"><h4>'+glyph610('chat')+' Chat <span>'+(s.members.length-players.length)+' assistindo</span></h4><select id="audience" aria-label="Destinatário"><option value="all">Toda a sala</option>'+(profile.clan?'<option value="-1">Meu clã</option>':'')+s.members.filter(m=>m.id!==s.me).map(m=>'<option data-pid="'+esc25(m.accountId||m.name)+'" value="'+m.id+'">Só '+esc25(m.name)+'</option>').join('')+'</select><div id="chatLog" aria-live="polite"></div><div><input maxlength="120" id="chatbox" aria-label="Mensagem" placeholder="Mensagem…">'+button('talk',glyph610('send')+'<span>Enviar</span>','send610')+'</div></section>'
- const main='<section class="match610"><div class="teams610 '+(!teams.length?'single610':'')+'">'+blocks+'</div>'+teamBar+'</section>'
+ const main='<section class="match610"><div class="teams610 '+(!teams.length?'single610':'')+' '+(s.mode===25?'footballRoom804':'')+'" '+(s.mode===25?'style="max-height:58vh;overflow:auto;align-content:start"':'')+'>'+blocks+'</div>'+teamBar+'</section>'
  const other=teams.length&&players.find(q=>q!==mine&&q.wants610===current)
- const hint=request!=null?'Time '+name(request)+' cheio. Aguardando troca. Escolha sua cor para cancelar.':other?esc25(other.name)+' quer trocar. Selecione '+name(A.team(s.mode,other.id))+' para aceitar.':players.length<(s.cup?.bracket?4:2)?'Aguardando mais jogadores':s.watch?'Você está assistindo':teams.length?'Começa quando todos estiverem prontos':'A cor do anel não altera os aliados'
+ const hint=request!=null?'Time '+name(request)+' cheio. Aguardando troca. Escolha sua cor para cancelar.':other?esc25(other.name)+' quer trocar. Selecione '+name(A.team(s.mode,other.id))+' para aceitar.':players.length<(s.cup?.bracket?4:2)?'Aguardando mais jogadores':s.watch?'Você está assistindo':s.mode===25?'11 × 11 • Bot nas vagas livres':teams.length?'Começa quando todos estiverem prontos':'A cor do anel não altera os aliados'
  const controls=button('cancel','Sair','leave610')+button('friends','Convidar','invite610')+(s.watch?'<b>Espectador</b>':button('ready',partyDuplicate(s,mine)?'Xunk repetido':mine?.ready?'Cancelar pronto':s.ecos&&!ecosPartyCanReady(s)?'Etapa incompatível':'✓ Pronto','launch610',partyDuplicate(s,mine)||!!s.ecos&&!ecosPartyCanReady(s)))
  const footer='<div id="readyActions" class="go610"><div><b>'+ready+' / '+players.length+' prontos</b><small>'+hint+'</small></div>'+controls+'</div>'
  const event=s.ecos?'<div>'+ecosPartyLabel(s)+' • '+(players.every(m=>A.ecosSame(s.ecos,m.ecosEligible))?'Todos na mesma etapa.':'Aguardando aliados na mesma etapa.')+' '+button('ecosRoomMenu','Ver desafio','btn')+(s.host?button('ecosUnselect','Desmarcar evento (manter equipe)','btn'):'')+'</div>':''

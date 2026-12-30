@@ -90,6 +90,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
      absorbed=Math.min(damage,p.armor67)
      damage-=absorbed;p.armor67-=absorbed
    }
+   if(s.mode===25&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
    const dealt=absorbed+Math.min(damage,p.hp)
    if(dealt>=35){p.snLastDmg=dealt;p.snGroghReady=true;}
    if(dealt>=35){
@@ -106,6 +107,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
    A.onDamage(s,p,k,dealt)
    k.damage+=dealt
  }
+ if(!k&&s.mode===25&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
  if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
  // The occupied actor uses the victim's health pool, never Fantom's. A hit
@@ -419,7 +421,7 @@ A.fireBasic=(s,p,u={})=>{
 // The same speed cap applies to player input, AI and network prediction.
 A.walkSpeed610=(s,p)=>{const h=A.heroes[p.hero];return Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1)}
 function act(s,p,u,dt){
- if(s.mode!==2||s.ball.owner!==p.id||p.dead||p.stun||p.bag||p.flight||p.sinalFlight||p.snTrapUntil>s.t){p.footballCharge803=0;p.footballBotCross803=null;}
+ if((s.mode!==2&&s.mode!==25)||s.ball.owner!==p.id||p.dead||p.stun||p.bag||p.flight||p.sinalFlight||p.snTrapUntil>s.t){p.footballCharge803=0;p.footballBotCross803=null;}
  if(p.fantomHostBy!=null)return;
  if(p.fantomPossession&&u.dodge&&!p.dodge&&(!p.bot||!s.players.some(v=>v.team!==p.team&&v.fantomHostBy==null&&!v.dead&&!v.bench)&&s.t-p.fantomPossession.started>4)){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);p.dodge=3;return;}
 
@@ -772,8 +774,8 @@ function objectives(s,dt){
  }else if(s.mode===2){
    const b=s.ball;
    // Defensive guard for resumed or externally supplied match state.
-   const airOwner=s.map===15&&alive.find(p=>p.id===b.owner&&p.sinalFlight);
-   if(airOwner)A.sinalDropFootball(s,airOwner,airOwner.sinalFlight.x,airOwner.sinalFlight.z);
+   const airOwner=alive.find(p=>p.id===b.owner&&p.sinalFlight);
+   if(airOwner){const f=airOwner.sinalFlight;if(s.map===15)A.sinalDropFootball(s,airOwner,f.x,f.z);else A.trampolineDropFootball804(s,airOwner,f.x,f.z);}
    const owner=alive.find(p=>p.id===b.owner)
    if(owner){b.x=owner.x;b.z=owner.z;b.vx=b.vz=0;b.y=.51;b.vy=0;b.air803=false}
    else{
@@ -782,7 +784,7 @@ function objectives(s,dt){
      const airborne=!!b.air803;A.footballMove(s,b,dt);
      if(!b.air803)A.sinalBallSafe800?.(s);
      const drag=airborne?.48:1.26;b.vx*=1-dt*drag;b.vz*=1-dt*drag
-     if(b.lock<=0&&!b.air803)b.owner=alive.find(p=>!p.flight&&!p.bag&&!(s.map===15&&p.sinalFlight)&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1)?.id??-1
+     if(b.lock<=0&&!b.air803)b.owner=alive.find(p=>!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1)?.id??-1
    }
    if(!b.air803&&Math.abs(b.x)>=s.W+.25&&Math.abs(b.z)<3.05){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
@@ -908,7 +910,7 @@ A.step=(s,inputs,dt)=>{
    let command=p.bot?p.brain||{}:inputs[p.id]||{};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
    if(p.bot&&(p.passBlock&&(command.fire||command.special)||p.hero===22&&p.trigger&&command.fire))command={...command,fire:false,special:false};
-   const aiStart=s.seq;act(s,p,command,dt);
+   const aiStart=s.seq,footballAction=s.mode===25?A.footballBeginAction804?.(s,p):null;act(s,p,command,dt);if(footballAction)A.footballEndAction804?.(s,p,footballAction);
    if(s.seq!==aiStart)A.botStampVolley(s,p,aiStart);
  }
  // Separate overlapping players.

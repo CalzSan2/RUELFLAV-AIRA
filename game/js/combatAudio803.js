@@ -4,7 +4,7 @@
 // All combat cues come from authoritative events, with an old-server fallback.
 const combatAudio803=(()=>{
  const names=['laser','blaster','seed','flame','arcane','solar','lob','toxin','element','slam','egg','melee','clock','electric','bubble','glitch','bite','splash','shadow','flame','lob','lob','blaster','wave','lob','lob','orbit','needle','drum','wind','slam','lantern','water','crystal','glitch','lob','comet','essence','moth','protein','spectral'];
- const allowed=new Set(['attack','impact','super','land','kick','goal','gear']);
+ const allowed=new Set(['attack','impact','super','land','kick','goal','gear','whistle']);
  let bus=null,master=null,ctx=null,noiseBuffer=null,lastSeq=-1,lastT=-1,legacy=null,rate=[],lastByActor=new Map(),nodeCount=0,countLast=0,countKey=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pitch=(hero)=>1+((Math.max(0,hero)%7)-3)*.035+Math.floor(Math.max(0,hero)/7)*.012;
  function context(){try{return typeof ac!=='undefined'?ac:null;}catch{return null;}}
@@ -109,11 +109,11 @@ const combatAudio803=(()=>{
  }
  function playKick(o,t,e){const pass=e.b==='pass',cross=e.b==='cross';tonal(o,t,'sine',pass?115:cross?133:147,pass?70:53,.095,pass?.20:.27);noise(o,t,'bandpass',pass?720:900,255,pass?.064:.089,pass?.20:.28,.68);tonal(o,t+.012,'triangle',pass?170:232,78,.042,.078);if(cross)noise(o,t+.035,'highpass',2000,1400,.075,.06,.6,.015);}
  function playGoal(o,t){pow(o,t,1,true);noise(o,t+.045,'bandpass',700,1500,.24,.11,1.4,.018);tonal(o,t+.065,'sine',420,255,.18,.085,.012);}
- function emit(e,me){if(!enabled())return false;const input=getBus();if(!input)return false;const dist=Math.hypot(e.x-(me?.x??e.x),e.z-(me?.z??e.z)),mine=e.a===me?.id||e.v===me?.id;const audible=mine?1:Math.pow(Math.max(0,1-dist/(e.k==='super'||e.k==='goal'?21:16)),1.1)*.68;if(audible<.07)return false;
+ function emit(e,me){if(!enabled())return false;const input=getBus();if(!input)return false;const dist=Math.hypot(e.x-(me?.x??e.x),e.z-(me?.z??e.z)),mine=e.a===me?.id||e.v===me?.id;const audible=e.k==='whistle'?.78:mine?1:Math.pow(Math.max(0,1-dist/(e.k==='super'||e.k==='goal'?21:16)),1.1)*.68;if(audible<.07)return false;
   const t=ctx.currentTime,actorKey=e.k+'/'+e.a+'/'+(e.k==='impact'?e.v??-1:'');const gate=e.k==='attack'?.065:e.k==='impact'?.085:e.k==='land'?.08:0;const before=lastByActor.get(actorKey)??-10;if(gate&&t-before<gate)return false;
   rate=rate.filter(v=>t-v<.36);if(rate.length>=(mine||e.k==='kick'||e.k==='super'?19:11))return false;rate.push(t);lastByActor.set(actorKey,t);if(lastByActor.size>128)for(const [k,v] of lastByActor)if(t-v>2)lastByActor.delete(k);
   const out=ctx.createGain();out.gain.value=audible;let pan=null;if(typeof ctx.createStereoPanner==='function'){pan=ctx.createStereoPanner();pan.pan.value=mine?0:clamp((e.x-(me?.x??e.x))/12,-.60,.60);out.connect(pan).connect(input);}else out.connect(input);
-  const when=t+.006;if(e.k==='attack'){playAttack(out,when,e);heroVoice(out,when,e,'attack')}else if(e.k==='impact')playImpact(out,when,e);else if(e.k==='land')playLand(out,when,e);else if(e.k==='super'){playSuper(out,when,e);heroVoice(out,when,e,'super')}else if(e.k==='gear')heroVoice(out,when,e,'gear');else if(e.k==='kick')playKick(out,when,e);else if(e.k==='goal')playGoal(out,when);
+  const when=t+.006;if(e.k==='attack'){playAttack(out,when,e);heroVoice(out,when,e,'attack')}else if(e.k==='impact')playImpact(out,when,e);else if(e.k==='land')playLand(out,when,e);else if(e.k==='super'){playSuper(out,when,e);heroVoice(out,when,e,'super')}else if(e.k==='gear')heroVoice(out,when,e,'gear');else if(e.k==='kick')playKick(out,when,e);else if(e.k==='goal')playGoal(out,when);else if(e.k==='whistle'){tonal(out,when,'sine',2300,2700,.19,.16,.008);tonal(out,when+.012,'triangle',3200,3000,.17,.08,.008);noise(out,when,'bandpass',2900,3600,.19,.065,2.6);}
   setTimeout(()=>{try{out.disconnect();pan?.disconnect();}catch{}},650);return true;
  }
  function valid(e){return e&&Number.isSafeInteger(e.i)&&e.i>0&&allowed.has(e.k)&&Number.isFinite(e.t)&&Number.isFinite(e.x)&&Number.isFinite(e.z);}

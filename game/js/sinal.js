@@ -463,7 +463,7 @@ A.sinalRender=(s,sc)=>{
 // Device models are static mesh groups; only their ring/fan rotation changes.
 A.deviceRender800=(s,sc)=>{if(!sc||A.large(s.mode)||[22,23].includes(s.mode))return;
  let cache=sc.userData.devices800;if(!cache){cache=sc.userData.devices800=[];for(const q of (A.maps[s.map].features||[]).filter(f=>f.device800)){
-  if(q.type===4&&s.mode===2)continue;const g=group(sc,q.x,.07,q.z),color=q.type===4?'#ffcf56':'#a782ff';
+  const g=group(sc,q.x,.07,q.z),color=q.type===4?'#ffcf56':'#a782ff';
   shape(g,'cyl','#223149',0,.06,0,2.6,.20,2.6);shape(g,'cyl',color,0,.18,0,2.25,.08,2.25,true);shape(g,'cyl','#283c63',0,.24,0,1.88,.06,1.88);
   const spin=group(g,0,.31,0);if(q.type===5){for(let j=0;j<8;j++){const a=j*Math.PI/4;shape(spin,'gem',color,Math.cos(a)*.95,.07,Math.sin(a)*.95,.23,.36,.23,true)}shape(g,'cyl','#bfacff',0,.035,0,1.45,.015,1.45,true)}else{for(let j=0;j<4;j++){const blade=group(spin);blade.rotation.y=j*Math.PI/2;shape(blade,'box','#fff9c4',0,0,.52,.39,.075,.78,true)}shape(g,'cyl','#ffaa38',0,.37,0,.42,.16,.42,true)}
   cache.push({spin,type:q.type});

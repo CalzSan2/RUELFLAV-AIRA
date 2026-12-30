@@ -31,9 +31,9 @@ function input(){
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
- const footballHolder=activeGame.mode===2&&activeGame.ball.owner===me.id;
+ const footballHolder=[2,25].includes(activeGame.mode)&&activeGame.ball.owner===me.id;
  const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
- const contextPass=quickTap&&((activeGame.mode===2||activeGame.mode===22)&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
+ const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
    const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
@@ -81,7 +81,7 @@ function triggerControl709(action){
  if(!controlsActive709()||spectatorFree.active)return false;
  if(action==='aimAttack')pointer.fire=true;
  if(action==='quickAttack'||action==='pass'){
-   if(activeGame.mode===2&&activeGame.ball.owner===myId){footballPass709=action;return true;}
+   if([2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId){footballPass709=action;return true;}
    if(action==='quickAttack')quickTap=true;
  }
  if(action==='dodge')dodgeTap=true;
@@ -108,7 +108,7 @@ function pressControl709(token,repeat=false){
 function releaseControl709(token){
  const held=keys.delete(token),action=controlAction709(token);
  if(!held||!action)return false;
- if(footballPass709===action){footballPass709=null;if(controlsActive709()&&!spectatorFree.active&&activeGame.mode===2&&activeGame.ball.owner===myId)passClick=true;return true;}
+ if(footballPass709===action){footballPass709=null;if(controlsActive709()&&!spectatorFree.active&&[2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId)passClick=true;return true;}
  if(action==='aimAttack'&&pointer.fire){pointer.fire=false;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
  if(action==='special'&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(controlsActive709()&&!spectatorFree.active)cast=true;}
  return true;
@@ -181,7 +181,7 @@ window.addEventListener('resize',()=>{
 function startGame(s,id){
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
  if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
- spectatorFree.reset();matchPresentation.reset();
+ spectatorFree.reset();matchPresentation.reset();footballView804.reset();
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
  netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
@@ -204,7 +204,7 @@ function pauseGame(){
 }
 function resetGame(){
  if(activeGame?.privateSoloTrial)endPrivateTrial651();
- spectatorFree.reset();matchPresentation.reset();arenaLab6812.reset();
+ spectatorFree.reset();matchPresentation.reset();footballView804.reset();arenaLab6812.reset();
  castHands66.dispose()
  if(document.pointerLockElement===el("hud"))document.exitPointerLock()
  penalty61.reset()

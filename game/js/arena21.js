@@ -55,6 +55,7 @@ function follow(p,s=activeGame){
  camera.position.set(viewCenter.x,34,21+viewCenter.z)
 }
 function radar(s,me,c,w){
+ if(s.mode===25)return footballView804.radar(s,me,c,w);
  const scale=Math.min(2.35,w/500,innerHeight/320)*33/s.W
  const cx=w-s.W*scale-66,cy=13+s.H*scale
  c.save();c.translate(cx,cy);c.scale(scale,scale)
@@ -182,12 +183,12 @@ function beginLineup(s,id){
  let n=0
  const versus62=!event&&new Set(roster.map(p=>p.team)).size===2
  const decks=sides.map((side,i)=>'<div class="deck side'+i+' count'+side.length+(side.length>3?' dense62':'')+'">'+(versus62&&side.length?'<label style="--accent:'+lineupColor(side[0])+'">'+(side.some(q=>q.id===localPlayer)?'SEU TIME':localPlayer<0?(i?'TIME VERMELHO':'TIME AZUL'):'ADVERSÁRIOS')+'</label>':'')+side.map(p=>{
-   const mine=p.id===localPlayer,role=mine?'VOCÊ':p.boss?'CHEFE':p.horde?'FERA':p.bot?'BOT':'ONLINE'
+   const mine=p.id===localPlayer,role=s.mode===25?(mine?'VOCÊ • ':'')+footballView804.role(p):mine?'VOCÊ':p.boss?'CHEFE':p.horde?'FERA':p.bot?'BOT':'ONLINE'
    const color=mine?'#ffe057':event?'#ff6466':lineupColor(p)
    return '<article class="playerTicket '+(mine?'mine':'')+'" data-player="'+p.id+'" style="--team:'+color+'"><em>'+(++n)+'</em><div>'+lineupPortrait712(p.hero,p.skin,p.evolved)+'</div><section><strong>'+cleanName(p.name)+'</strong><small>'+A.heroes[p.hero].name+' • Nv. '+p.level+'</small></section><b>'+role+'</b></article>'
  }).join('')+'</div>').join('')
- board.className=event?'royale':'classic'
- board.innerHTML='<header><div><small>'+A.maps[s.map].name+'　•　'+roster.length+' JOGADORES</small><h1>'+m.name+(event?' • Battle Royale':'')+'</h1></div><aside><small>COMEÇA EM</small><b id="seconds">5</b></aside><i id="countBar"></i></header>'+decks+'<footer><span>OBJETIVO</span>'+m.info.replace(String(A.modes[s.mode].goal),s.meta||m.goal)+'</footer>'
+ board.className=event?'royale':s.mode===25?'classic football804':'classic'
+ board.innerHTML='<header><div><small>'+A.maps[s.map].name+'　•　'+roster.length+' JOGADORES</small><h1>'+m.name+(event?' • Battle Royale':'')+'</h1></div><aside><small>COMEÇA EM</small><b id="seconds">5</b></aside><i id="countBar"></i></header>'+decks+'<footer><span>OBJETIVO</span>'+(s.mode===25?m.info:m.info.replace(String(A.modes[s.mode].goal),s.meta||m.goal))+'</footer>'
  paint()
  board.hidden=false
  previewArena(s,id)
@@ -204,9 +205,9 @@ function previewArena(s,id){
    pin.style.setProperty('--team',card.style.getPropertyValue('--team'))
    pin.style.left=innerWidth/2+p.x*floorScale+'px'
    pin.style.top=innerHeight/2+p.z*tilt*floorScale+'px'
-   const compact=s.mode===16||s.players.some(q=>!q.bench&&q!==p&&Math.abs(q.x-p.x)*floorScale<innerWidth*.105&&Math.abs(q.z-p.z)*tilt*floorScale<innerHeight*.068)
+   const compact=s.mode===25||s.mode===16||s.players.some(q=>!q.bench&&q!==p&&Math.abs(q.x-p.x)*floorScale<innerWidth*.105&&Math.abs(q.z-p.z)*tilt*floorScale<innerHeight*.068)
    if(compact)pin.classList.add('compact')
-   if(compact&&s.mode!==16&&s.mode!==7)pin.classList.add(p.x<0?'rightPin':'leftPin')
+   if(compact&&s.mode!==25&&s.mode!==16&&s.mode!==7)pin.classList.add(p.x<0?'rightPin':'leftPin')
    pin.innerHTML='<b>'+card.querySelector('em').textContent+'</b>'+(compact?'':'<small>'+(p.id===id&&card.classList.contains('mine')?'VOCÊ':cleanName(p.name))+'</small>')
    board.append(pin)
  }

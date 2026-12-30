@@ -33,6 +33,7 @@ function onDedicatedPacket(s,d){
    const fresh=s.matchId!==d.matchId;
    if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile,Date.now(),s.ecos.id)))||typeof d.matchId!=='string'||!A.activeMode(d.mode)||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
    if(d.map===9)try{installMap(d.arenaCode)}catch{return failRoom(s,'Arena personalizada inválida.')}
+   if(d.mode===25&&(d.map!==22||d.me<0||d.me>23))return failRoom(s,'Sala de futebol inválida.');
    if(!A.maps[d.map])return failRoom(s,'Arena indisponível.');
    if(s.privateTrial)interruptPrivateTrial651(s);
    clearTimeout(s.timer);clearTimeout(s.reconnectTimer);
@@ -56,7 +57,7 @@ function onDedicatedPacket(s,d){
  try{
    g=AiraSnapshots.decode(s.netRxBase,d);
    if(!g)return;
-   if(!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
+   if(!AiraSnapshots.footballState804(g)||g.mode===25&&g.footballMatch804!==s.matchId||!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
  }catch(e){console.warn('AIRA invalid state',e);return;}
  const received=performance.now(),newRound=d.round!==s.dedicatedRound;
  if(s.live&&!newRound&&activeGame){
@@ -88,6 +89,7 @@ function startDedicatedClient(s,g,round){
  clearInterval(s.tick);
  s.dedicatedRound=round;s.spinning=false;s.done=false;s.resultOpen=false;s.live=true;s.matchActive=true;
  s.netInputs=[];s.netAck=null;s.netRTT=null;s.lastSnapshotAt=0;s.snapshotGap=0;
+ s.footballMatch804=g.mode===25?s.matchId:null;
  s.bench=!!g.players[s.me]?.bench;mode=s.mode;map=s.map;ranked=!!s.rules.ranked;
  startGame(g,s.watch||s.bench?g.duel?.[0]??0:s.me);
  s.last=performance.now();topoClear();

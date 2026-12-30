@@ -11,13 +11,13 @@ function clock54(){
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function modes54(){
- const groups={'Sobrevivência':[1,7,8],'Esportes':[2,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
+ const groups={'Sobrevivência':[1,7,8],'Esportes':[2,25,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
  const ids=(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]).filter(A.activeMode)
  const cards=ids.map(i=>{
   const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
-  const size=({24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
-  const tag=i===22?'21 PTS • 2:30':i===23?'15 PTS • 3:00':i===2?'2:00 + PRORROGAÇÃO':''
+  const size=({25:'11 × 11',24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
+  const tag=i===25?'2 × 5:00 • 11 × 11':i===22?'21 PTS • 2:30':i===23?'15 PTS • 3:00':i===2?'2:00 + PRORROGAÇÃO':''
   const info=i===22?'Arremesse mirando na cesta. Use o passe para roubar de perto ou toque para um aliado. A posse dura 12 segundos.':i===23?'Use até 3 toques por equipe. Ataque de perto ou levante para um aliado. Ganhe com 2 de vantagem ou ao chegar a 21.':m.info
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')

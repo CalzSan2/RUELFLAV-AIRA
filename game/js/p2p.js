@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=80000;
+const AIRA_PROTOCOL800=80400;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -27,7 +27,7 @@ function broadcastGame(s,game){
  const now=performance.now(),next=AiraSnapshots.normalize(game),frame=s.netFrame=(s.netFrame||0)+1;
  const ack=s.netAcks||{};
  const full={type:'state',game:next,frame,ack};
- const keyframe=!s.netTxBase||now-s.netTxBase.time>=1000||game.winner!==null||s.netTxBase.game.players.length!==next.players.length;
+ const keyframe=!s.netTxBase||now-s.netTxBase.time>=1000||game.winner!==null||s.netTxBase.game.players.length!==next.players.length||game.mode===25&&s.netTxBase.game.defFootball804?.replay?.id!==next.defFootball804?.replay?.id;
  if(keyframe)s.netTxBase={frame,game:next,time:now};
  const base=s.netTxBase;
  let rawFull,rawDelta;
@@ -56,9 +56,9 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
- try{s.peer=new window.Peer(id,{secure:true,debug:0})}catch{return failRoom(s,'Não foi possível iniciar o WebRTC.')}
+ try{s.peer=new (window.AIRA_DEDICATED804&&window.AIRA_RENDER_URL&&window.AiraRenderPeer||window.Peer)(id,{secure:true,debug:0})}catch{return failRoom(s,'Não foi possível iniciar o WebRTC.')}
  const peer=s.peer
- s.renderNet=false;
+ s.renderNet=!!(window.AIRA_DEDICATED804&&window.AIRA_RENDER_URL&&window.AiraRenderPeer);
  peer.on('error',e=>{
    if(room!==s||s.live||s.matchActive)return
    if(host&&s.members.length&&['webrtc','peer-unavailable','connection-closed'].includes(e.type)){toast('Um jogador não conseguiu entrar.');return}
@@ -77,7 +77,9 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
    bindChannel(s,ch)
  })
  peer.on('open',()=>{
-   if(room!==s||s.peerOpened)return
+   if(room!==s)return
+   if(s.renderNet&&s.matchActive&&s.matchId){peer.direct({kind:'battleResume',matchId:s.matchId});return;}
+   if(s.peerOpened)return;
    s.peerOpened=true;
    if(s.renderNet){
      if(!peer.dedicated)return failRoom(s,'Servidor antigo. Publique a atualização no Render.');
@@ -146,7 +148,7 @@ function bindChannel(s,ch){
          if(s.renderNet&&s.matchActive)return rejectPeer(ch,'Partida em andamento. Use o código para reconectar.');
          if(s.live&&!d.watch){const m=s.members.find(m=>m.rejoin===d.rejoin&&m.accountId===d.member?.accountId);if(!m)return rejectPeer(ch,'Partida em andamento.');id=m.key;const old=s.channels.get(id);if(old&&old!==ch){s.channels.delete(id);old.close()}s.channels.set(id,ch);ch.slot=m.id;activeGame.players[m.id].bot=false;ch.last=performance.now();return;}
          if(s.members.filter(m=>d.watch?m.id>=A.capacity(s.mode):m.id<A.capacity(s.mode)).length>=(d.watch?2:s.cup?.bracket?4:s.mode===17?5:s.mode===12?3:A.capacity(s.mode)))return rejectPeer(ch,'Sala cheia')
-         const member=safeMember(d.member);if(s.ecos&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
+         const member=safeMember(d.member);if((s.ecos||s.mode===25)&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
          const limit=A.capacity(s.mode)
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
          const slot=A.roomJoinSlot702(s,member.accountId,d.watch)
@@ -192,7 +194,7 @@ function bindChannel(s,ch){
        s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:false,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
-       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
+       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||d.mode===25&&(d.map!==22||s.rules.ranked||s.rules.rapid||s.rules.noSuper||s.cup||s.ecos)||d.mode!==25&&d.map===22||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
@@ -206,7 +208,7 @@ function bindChannel(s,ch){
        if(Number.isSafeInteger(d.frame)&&d.frame<=(s.netRxFrame||0))return;
        const g=AiraSnapshots.decode(s.netRxBase,d);
        if(!g)return; // a new full snapshot will restore a missed baseline
-       if(!validState(s,g)||g.series&&(!s.rules.ranked||!Array.isArray(g.series.score)||g.series.score.length!==2||!g.series.score.every(x=>x===0||x===1)))throw Error();
+       if(!validState(s,g)||g.mode===25&&(!AiraSnapshots.footballId804(g.footballMatch804)||s.live&&s.footballMatch804!==g.footballMatch804)||g.series&&(!s.rules.ranked||!Array.isArray(g.series.score)||g.series.score.length!==2||!g.series.score.every(x=>x===0||x===1)))throw Error();
        const received=performance.now();
        if(s.lastSnapshotAt&&s.live){const gap=received-s.lastSnapshotAt;s.snapshotGap=s.snapshotGap?0.85*s.snapshotGap+0.15*gap:gap;}
        s.lastSnapshotAt=received;
@@ -234,7 +236,7 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return !!g&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+ return !!g&&AiraSnapshots.footballState804(g)&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
    g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
@@ -252,6 +254,7 @@ function sendLobby(s,m){
 function publish(s){
  if(s!==room||s.live||s.matchActive||s.dedicatedPending)return
  if(s.resultOpen||s.draft611)return;
+ if(s.mode===25){if(s.ecos||s.cup||s.rules.ranked)return failRoom(s,'Futebol Definitivo é um modo independente.');s.rules.rapid=false;s.rules.noSuper=false;s.map=22;}
  if(!A.activeMode(s.mode)||s.party&&!A.teamMode(s.mode))return failRoom(s,'Modo indisponível nesta versão.');
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
  if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile,s.ecos.id)?.pending;s.members[0].ecosOptions=ecosOptions702(s);ecosSyncHelperStage710(s);}
@@ -272,6 +275,7 @@ function publish(s){
    }
    if(s.renderNet)return requestDedicated(s);
    const game=A.configure(A.create(s.mode,s.map,roster,false,A.day(),[],{teamPractice:!!s.rules.teamPractice}),s.rules)
+   if(game.mode===25)game.footballMatch804=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('').replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
    game.teamPractice=!!s.rules.teamPractice;game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
    if(s.cup?.bracket)prepareDuel(game,s.cup)
    startPeer(s,game)
@@ -290,6 +294,7 @@ function lobbyAction(s,key,cmd,target){
 }
 function startPeer(s,game){
  clearInterval(s.tick);s.spinning=false;s.done=s.resultOpen=false;s.inputs={};s.netPendingAcks={};s.netAcks={};s.netInputs=[];s.netAck=null;s.netRTT=null;s.netTxBase=null;s.lastSnapshotAt=0;s.snapshotGap=0;s.live=true;mode=s.mode;map=s.map;ranked=!!s.rules?.ranked
+ s.footballMatch804=game.mode===25?game.footballMatch804:null;
  s.bench=!!game.players[s.me]?.bench
  startGame(game,s.watch||s.bench?game.duel?.[0]??0:s.me)
  let prev=performance.now(),accum=0,sent=0
@@ -324,7 +329,7 @@ function startPeer(s,game){
      A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
    }
    accum=Math.min(accum,1/60);
-   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(A.large(game.mode)?70:50,Math.ceil(s.channels.size*1000/(90)))-4)||game.winner!==null){
+   if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(game.mode===25?85:A.large(game.mode)?70:50,Math.min(game.mode===25?125:Infinity,Math.ceil(s.channels.size*1000/(90))))-4)||game.winner!==null){
      sent=now
      broadcastGame(s,game)
      if(game.winner!==null)finishPeer(s,game)
@@ -335,12 +340,17 @@ function finishPeer(s,game){
  if(s.done||advance54(game,s))return
  topoClear();s.done=true;s.live=false;s.matchActive=false;s.resultOpen=true;clearInterval(s.tick)
  for(const m of s.members){m.ready=false;if(s.ecos){m.ecosEligible=null;m.ecosOptions=[];m.ecosPending=true}}
- const watch=s.watch||s.bench,me=game.players[watch?game.duel?.[0]??0:s.me]
+ // The only result source is the host simulation (P2P) or server-owned
+ // final state. Receipt prevents a retry/rejoin from paying twice locally.
+ const observer=s.watch||s.bench,me=game.players[observer?game.duel?.[0]??0:s.me]
+ const alreadyPaid=!observer&&!game.teamPractice&&game.mode===25&&!AiraSnapshots.footballReceipt804(profile,game,s.footballMatch804);
+ const watch=observer||alreadyPaid;
  let loot={xp:90,coins:30,trophies:0}
  if(!watch&&!game.teamPractice){
    loot=A.finish(profile,game,me)
+   if(game.mode===25)A.save('profile',profile);
  }else if(game.teamPractice)loot={xp:0,coins:0,trophies:0};
- if(!game.teamPractice)recordMatch(s,game)
+ if(!game.teamPractice&&!alreadyPaid)recordMatch(s,game)
  if(s.host&&s.departed?.size)s.members=s.members.filter(m=>!s.departed.has(m.key));
  finishScene(game,me,()=>report(game,me,loot,watch))
 }
