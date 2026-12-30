@@ -12,10 +12,14 @@ const songs=Object.freeze([
  Object.freeze({name:'Ilha do Amanhã',file:'ilha',legacy:true,genre:'Trilha original Protein',bpm:120,scene:'Lobby',color:'#8ddcf0'}),
  Object.freeze({name:'Pulso da Fronteira',file:'pulso',legacy:true,genre:'Trilha original Protein',bpm:140,scene:'Combate',color:'#ffb387'}),
  Object.freeze({name:'Cidade Neon',file:'neon',legacy:true,genre:'Trilha original Protein',bpm:128,scene:'Combate',color:'#ce91ff'}),
- Object.freeze({name:'Farol dos Ventos',file:'farol',legacy:true,genre:'Trilha original Protein',bpm:100,scene:'Lobby',color:'#81e7c6'})
+ Object.freeze({name:'Farol dos Ventos',file:'farol',legacy:true,genre:'Trilha original Protein',bpm:100,scene:'Lobby',color:'#81e7c6'}),
+ Object.freeze({name:'Rota dos Céus',file:'rota-dos-ceus',genre:'Aventura aérea',bpm:112,scene:'Lobby',color:'#7ccfff'}),
+ Object.freeze({name:'Última Investida',file:'ultima-investida',genre:'Batalha eletrônica',bpm:142,scene:'Combate',color:'#ff795b'}),
+ Object.freeze({name:'Ecos de Vidro',file:'ecos-de-vidro',genre:'Fantasia atmosférica',bpm:96,scene:'Lobby',color:'#79e0ca'}),
+ Object.freeze({name:'Giro das Engrenagens',file:'giro-das-engrenagens',genre:'Electrofunk mecânico',bpm:126,scene:'Combate',color:'#eabb65'})
 ])
 let player702,loaded702=-1,blocked702=false,oldScene702=null,serial702=0,pending702=false,error703=false
-const pair702=[[6,0,9,1,2],[7,3,8,4,5]],slot702=[0,0]
+const pair702=[[6,0,9,1,2,10,12],[7,3,8,4,5,11,13]],slot702=[0,0]
 function radioReady703(){
  try{return typeof settings==='object'&&typeof activeGame!=='undefined'}catch{return false}
 }

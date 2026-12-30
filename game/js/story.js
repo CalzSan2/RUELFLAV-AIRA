@@ -45,7 +45,7 @@ A.storyGame=(p,i)=>{
  const roster=[A.member(p)]
  const boss=mode===11
  if(boss)roster[1]={name:A.heroes[speaker].name,hero:speaker}
- const s=A.create(mode,mapId,roster)
+ const s=A.create(mode,mapId,roster,false,A.day(),[],{story:true})
  s.story=i
  if(!p.memories?.includes(i))s.fragment={...s.spots[1+(i*5%8)],found:false}
  if(boss){

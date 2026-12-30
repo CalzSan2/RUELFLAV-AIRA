@@ -1,7 +1,7 @@
 'use strict'
 A.spawn=(s,p)=>{
  if(p.fantomPossession&&s.players?.[p.id]===p)A.fantomRelease?.(s,p);
- p.fantomPhase=p.fantomPossession=p.fantomHostBy=null;p.fantomGraceUntil=0;p.fantomWallSince=null;
+ p.footballCharge803=0;p.footballBotCross803=null;p.fantomPhase=p.fantomPossession=p.fantomHostBy=null;p.fantomGraceUntil=0;p.fantomWallSince=null;
  p.doses702=p.doseUntil702=0;p.jumpAt=null;p.jumpHeld=false;p.rapid701=0;if(p.evolved)p.trait701={}
  p.remoteTarget=null;p.charging=false;p.snCycle=0;p.snLast=null;p.snBlackFire=false;Object.assign(p,{snForm:null,snFormUntil:0,snRepelUntil:0,snAbsorbBubbleUntil:0,snStored:[],snAbsorbHits:0,snAbsorbUntil:0,snAbsorbReady:false,snGhostUntil:0,snFlightUntil:0,snJimmyUntil:0,snSticky:[],snTrapUntil:0,snLavaEscapeUntil:0,snAttackLock:0,snNoDodgeUntil:0,snBlindUntil:0,snLastDmg:0,snGroghReady:false});
  let x=p.team?12.4:-12.4,z=[0,-5.8,5.8][p.id>>1]||0
@@ -34,10 +34,42 @@ A.teamFallback=(mode,rows,slot,bans=[])=>{
  return legal.find(id=>!A.ownerControls?.blocked?.includes(id))??legal[0];
 };
 A.teamLoan=(h,hero)=>({...h,hero,skin:0,evolved:false,trial701:null,level:1,gange:false,hasGear:false,talent:0,gadget:0,secretEntitlement:false});
-A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
+// Balance the generated bot roster once per actual match. Match-only levels
+// and one possible evolution; inventory, training and the human records stay
+// untouched. Existing ranked equalization and scripted/practice rules remain.
+A.balanceBots803=(s,options={},random=Math.random)=>{
+ if(s.practice||options.teamPractice||options.story||options.practiceMatch||s.mode===17)return null;
+ const humans=s.players.filter(p=>!p.bot),bots=s.players.filter(p=>p.bot);
+ if(!humans.length||!bots.length)return null;
+ const levels=humans.map(p=>Number.isInteger(p.level)?A.clamp(p.level,1,11):1);
+ const shuffle=list=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ // Use a full shuffled human-level multiset for every full opponent group.
+ // Smaller groups share a shuffled remainder bag, maintaining the overall
+ // distribution across solo/duo/trio survival without clustering high levels.
+ const groups=new Map();for(const p of bots){if(!groups.has(p.team))groups.set(p.team,[]);groups.get(p.team).push(p)}
+ let remainder=[];const take=()=>{if(!remainder.length)remainder=shuffle(levels);return remainder.pop()};
+ for(const group of groups.values()){
+   const assigned=[];
+   while(assigned.length+levels.length<=group.length)assigned.push(...shuffle(levels));
+   while(assigned.length<group.length)assigned.push(take());
+   shuffle(assigned).forEach((level,i)=>{const p=group[i];p.level=level;p.max=p.hp=Math.round(A.heroes[p.hero].hp*(1+(level-1)*.035));p.evolved=false;delete p.trait701});
+ }
+ // One roll per match, not per NPC. Prefer a purely AI opponent team;
+ // in mixed human-vs-human rooms, the lowest human seat defines the opposing
+ // side. A low-level character can evolve: the real restriction is six
+ // fragments and an eligible Xunk, not level eleven; bots borrow the form.
+ const lead=humans[0],humanTeams=new Set(humans.map(p=>p.team));
+ const opponents=bots.filter(p=>p.team!==lead.team&&A.botHero(p.hero)&&!!A.evoForms?.[p.hero]);
+ const pure=opponents.filter(p=>!humanTeams.has(p.team)),eligible=pure.length?pure:opponents;
+ if(!eligible.length)return null;
+ if(random()>=.20)return null;
+ const chosen=eligible[Math.floor(random()*eligible.length)];chosen.evolved=true;chosen.trait701={};
+ return chosen.id;
+};
+A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=>{
  if(mode===16)map=12
  else if(map===12)map=0
- const s={...A.bounds(mode),ribbons:[],mode,rotation:mode===16?Math.floor(Math.random()*30):mode===7?Math.floor(Math.random()*3):0,map,day,practice,t:0,left:practice?999:A.survival(mode)?90:mode===3?55:120,players:[],storms:[],clones:[],shots:[],drops:[],doors:[],round:1,breakTime:0,score:[0,0],hold:[0,0],tileTime:4,ball:{x:0,z:0,vx:0,vz:0,owner:-1},radius:38,fx:[],winner:null,seq:0}
+ const s={...A.bounds(mode),ribbons:[],mode,rotation:mode===16?Math.floor(Math.random()*30):mode===7?Math.floor(Math.random()*3):0,map,day,practice,t:0,left:practice?999:A.survival(mode)?90:mode===3?55:120,players:[],storms:[],clones:[],shots:[],drops:[],doors:[],round:1,breakTime:0,score:[0,0],hold:[0,0],tileTime:4,ball:{x:0,z:0,vx:0,vz:0,owner:-1,y:.51,vy:0,air803:false},radius:38,fx:[],winner:null,seq:0}
  if(A.large(mode)){s.left=155;s.radius=116}
  if(A.powerMode(mode)&&!practice){
    const plan=A.largeLayout800(s.map,mode);s.walls=plan.walls;s.bushes=plan.bushes;s.boxes=[];s.cubes=[];
@@ -81,12 +113,13 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[])=>{
    if(!h){
      hero=pick(id,hero);assigned[id]={id,hero};current.add(hero)
    }
-   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
+   let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h||options.botSeats?.includes(id)===true,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:0,damage:0,healing:0})
    A.spawn(s,p);s.players.push(p)
  }
  if(!practice)A.previousBotHeroes=current
+ A.balanceBots803(s,options)
  A.prepareMode(s);A.initExpansion(s);s.left=mode===17?0:120;s.footballPhase="regular";if(mode===18)A.initVaults(s)
  A.initLoot67(s)
  return s

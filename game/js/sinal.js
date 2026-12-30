@@ -83,19 +83,19 @@ A.batuqueNoteTick=(s,b,dt)=>{
    const forward=b.reach*Math.sin(Math.PI*u),side=b.noteSide*3*Math.sin(Math.PI*u)+.85*Math.sin(u*Math.PI*2),mix=Math.max(0,2*u-1)**2;
    const nx=A.clamp(b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*forward-Math.sin(b.angle)*side,-s.W+.2,s.W-.2),nz=A.clamp(b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*forward+Math.cos(b.angle)*side,-s.H+.2,s.H-.2);
    b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;
-   if(A.solid(s,nx,nz,.22))continue;A.sinalProjectile(s,b);
+   if(A.solid(s,nx,nz,.22,p.team))continue;A.sinalProjectile(s,b);
    for(const v of [...A.targets(s,p),...(s.boxes||[])]){
-     const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56)||!A.clear(s,b,v))continue;
+     const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56)||!A.attackClear(s,b,v,.14,p.team))continue;
      b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,phase?b.returnTicket:b.ticket);
      if(v.hp<hp&&!v.box&&!v.vault){A.batuqueRhythmHit(s,p,b);if(p.evolved)A.evoBeat701(s,p,b)}
    }
  }
  return b.age<b.duration;
 };
-A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.damageTargets(s,p))if(A.superVulnerable(v,p)&&A.dist(v,p)<=d.r&&A.clear(s,p,v)){A.hit(s,v,p,d.damage);if(!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),1.8)}A.fx(s,p,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false};
+A.sinalPulse=(s,p,d)=>{if(p.dead)return false;for(const v of A.damageTargets(s,p))if(A.superVulnerable(v,p)&&A.dist(v,p)<=d.r&&A.attackClear(s,p,v)){A.hit(s,v,p,d.damage);if(!v.dead)A.push(s,v,Math.atan2(v.z-p.z,v.x-p.x),1.8)}A.fx(s,p,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.65});return false};
 A.sinalNeedleTick=(s,b,dt)=>{const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;b.life-=dt;
  const n=Math.max(1,Math.ceil(dt*100));for(let i=0;i<n;i++){let speed=20*dt/n;if(b.return){const dist=A.dist(b,p);if(dist<speed+.15)return false;b.vx=(p.x-b.x)/dist*20;b.vz=(p.z-b.z)/dist*20}else{b.remaining-=speed;if(b.remaining<=0)b.return=true}
- const x=b.x+b.vx*dt/n,z=b.z+b.vz*dt/n;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.19)){if(b.return)return false;b.return=true;continue}b.x=x;b.z=z;A.sinalProjectile(s,b);
+ const x=b.x+b.vx*dt/n,z=b.z+b.vz*dt/n;if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,.19,p.team)){if(b.return)return false;b.return=true;continue}b.x=x;b.z=z;A.sinalProjectile(s,b);
  for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+(+!!b.return);if(v.dead||v.team===p.team||b.hits[key]||!A.shotAtHeight(s,b,v)||A.dist(b,v)>b.r+.56)continue;b.hits[key]=true;const hp=v.hp;A.hit(s,v,p,b.damage,b.return?b.returnTicket:b.ticket);if(p.evolved&&b.return&&v.hp<hp)A.evoReturn701(s,p,v,b,b.hits[v.id+':0'])}
  }return b.life>0};
 A.sinalProjectile=(s,b)=>{if(!isGarden(s)||Math.abs(b.x)>river)return;for(const [i,v] of (s.sinalBridges||[]).entries()){if(v.until>s.t||Math.abs(b.z-v.z)>bridgeWidth/2||b.sinalBridgeHit?.[i])continue;(b.sinalBridgeHit??={})[i]=true;v.hits++;if(v.hits>=3){v.until=s.t+7;A.fx(s,{x:0,z:v.z},'#a8eaff',3);for(const p of s.players)if(Math.abs(p.x)<river+.5&&Math.abs(p.z-v.z)<bridgeWidth/2+.5){p.x=(p.x<0?-1:1)*(river+1);A.land(s,p)}}}}

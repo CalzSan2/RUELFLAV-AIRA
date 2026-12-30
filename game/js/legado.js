@@ -139,7 +139,8 @@ function advance54(g,net){
  panel('between54','Ranqueada  /  Melhor de três','<div class="mid54"><small>'+(g.winner===-1?'EMPATE • REPETIR PARTIDA':'PLACAR DA SÉRIE')+'</small><h1>'+score.join(' × ')+'</h1><h2>'+A.mode(g.mode).name+'  /  '+A.maps[g.map].name+'</h2>Próxima partida em instantes…</div>',false)
  if(!net||net.host&&!net.dedicated)setTimeout(()=>{
    if(page!=='between54'||net&&room!==net)return
-   const next=A.configure(A.create(g.mode,g.map,g.players,false,g.day,bans),{ranked:true})
+   const botSeats=g.players.filter(p=>net?!net.members.some(m=>m.id===p.id):p.bot).map(p=>p.id)
+   const next=A.configure(A.create(g.mode,g.map,g.players,false,g.day,bans,{botSeats}),{ranked:true})
    next.players.forEach((p,i)=>p.bot=g.players[i].bot||!!net&&!net.members.some(m=>m.id===i))
    next.series=g.series
    if(net){next.code=net.code;startPeer(net,next)}else startGame(next,0)

@@ -231,10 +231,11 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
    const lobby=canvas.id==='spinLobby57'
    const animate88=victory===null?signature88.studio(sc,cam,o,id,canvas):null
    let angle=-.25,drag=null,last=0,auto=true,origin=0,rotating=false
-   canvas.onpointerdown=e=>{if(e.button!==0)return;origin=drag=e.clientX;rotating=false;canvas.setPointerCapture(e.pointerId)}
+   const inertia=victory===null&&typeof drag803!=='undefined'?drag803.create(o,id,skin):null
+   canvas.onpointerdown=e=>{if(e.button!==0)return;origin=drag=e.clientX;rotating=false;inertia?.start(performance.now());canvas.setPointerCapture(e.pointerId)}
    canvas.onpointermove=e=>{if(drag===null)return;if(!rotating&&Math.abs(e.clientX-origin)<5)return
-     rotating=true;auto=false;angle+=(e.clientX-drag)*.018;drag=e.clientX;canvas.dataset.turned='1'}
-   canvas.onpointerup=canvas.onpointercancel=()=>{drag=null}
+     rotating=true;auto=false;const dx=e.clientX-drag;angle+=dx*.018;inertia?.move(dx,performance.now());drag=e.clientX;canvas.dataset.turned='1'}
+   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;inertia?.end()}
    canvas.onclick=e=>{if(rotating){e.preventDefault();e.stopPropagation();rotating=false}}
    canvas.ondblclick=()=>auto=true
    function frame(now){
@@ -262,7 +263,7 @@ function turntable(canvas,id,skin,victory=null,evolved=A.evolved(profile,id)){
        canvas.width=width88;cam.right=cam.top*width88/res88;cam.left=-cam.right;cam.updateProjectionMatrix()
      }
      if(r.domElement.width!==width88||r.domElement.height!==res88)r.setSize(width88,res88,false)
-     r.render(sc,cam);ctx.clearRect(0,0,width88,res88);ctx.drawImage(r.domElement,0,0)
+     try{inertia?.apply(now);r.render(sc,cam);ctx.clearRect(0,0,width88,res88);ctx.drawImage(r.domElement,0,0)}finally{inertia?.restore()}
    }
    requestAnimationFrame(frame)
  }catch{portrait(canvas,id,skin)}

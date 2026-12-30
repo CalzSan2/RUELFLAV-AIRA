@@ -271,7 +271,7 @@ function publish(s){
      if(ch)ch.slot=m.id
    }
    if(s.renderNet)return requestDedicated(s);
-   const game=A.configure(A.create(s.mode,s.map,roster),s.rules)
+   const game=A.configure(A.create(s.mode,s.map,roster,false,A.day(),[],{teamPractice:!!s.rules.teamPractice}),s.rules)
    game.teamPractice=!!s.rules.teamPractice;game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
    if(s.cup?.bracket)prepareDuel(game,s.cup)
    startPeer(s,game)

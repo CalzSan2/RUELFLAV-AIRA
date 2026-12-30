@@ -194,7 +194,7 @@ const view66=(()=>{
      c.translate(w*.5,aerial671?h*.72:h*.5+49)
      c.fillStyle='#091728e8';c.strokeStyle=tint;c.lineWidth=1.5
      c.beginPath();c.roundRect(-67,-13,134,26,13);c.fill();c.stroke()
-     c.fillStyle=tint;c.fillText('BOLA COM VOCÊ',0,0)
+     c.fillStyle=tint;c.fillText(p.footballCharge803>0?'CHUTE ALTO '+Math.round(p.footballCharge803*100)+'%':'BOLA COM VOCÊ',0,0)
    }else{
      const {x,y,rot,distance}=ballArrow(s,p,w,h)
      c.translate(x,y);c.save();c.rotate(rot)

@@ -398,10 +398,14 @@ function tailor60(o,id,skin,low){
  return o
 }
 function frameHero60(o,sc,cam){
- const box=new T.Box3().setFromObject(o.a),c=box.getCenter(new T.Vector3()),v=box.getSize(new T.Vector3())
- const size=Math.max(v.y,v.x*.94,2.12)
- cam.zoom=(cam.top-cam.bottom)/(size*1.14)
- cam.position.y=c.y+(o.mesh?.16:.94);cam.lookAt(0,c.y,0);cam.updateProjectionMatrix()
+ // Three's setFromObject includes invisible geometry. Removed old costume
+ // meshes must not influence the view. Fit the visible silhouette instead.
+ let box=new T.Box3().setFromObject(o.a);
+ if(o.skinFrame803){const visible=new T.Box3().makeEmpty();o.a.updateMatrixWorld(true);o.a.traverseVisible(m=>{if(m.isMesh&&m.geometry&&!m.userData?.toonOutline711){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(!m.geometry.boundingBox.isEmpty())visible.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});if(!visible.isEmpty())box=visible;}
+ const c=box.getCenter(new T.Vector3()),v=box.getSize(new T.Vector3());
+ const size=o.skinFrame803?Math.max(v.y,Math.hypot(v.x,v.z)*.92,2.12):Math.max(v.y,v.x*.94,2.12);
+ cam.zoom=(cam.top-cam.bottom)/(size*(o.skinFrame803?1.24:1.14));
+ cam.position.y=c.y+(o.mesh?.16:.94);cam.lookAt(o.skinFrame803?c.x:0,c.y,o.skinFrame803?c.z:0);cam.updateProjectionMatrix()
  const rim=new T.DirectionalLight(0xa5dcff,o.mesh?.48:.7)
  rim.position.set(3,3,-4);sc.add(rim)
 }

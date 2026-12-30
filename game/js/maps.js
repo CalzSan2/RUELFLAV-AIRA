@@ -57,7 +57,7 @@ A.controls=u=>{
    if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){Object.assign(pen61,A.penaltyAim(pick.x,pick.y))}
    return {pen61}
  }
- return {pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
+ return {pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,footballHold:!!u?.footballHold,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
 }
 A.blocked=(map,x,z,r)=>(A.maps[map].near?.(x,z,r)??A.maps[map].blocks).some(b=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.h/2+r)
 A.wallList=s=>s.walls??=A.maps[s.map].blocks.map((b,i)=>({...b,id:i}));
@@ -71,7 +71,7 @@ A.bounds=mode=>A.large(mode)?{W:95,H:66}:{W:A.W,H:A.H}
 A.large=mode=>[1,7,8,16].includes(mode);
 A.powerMode=mode=>[1,7,8].includes(mode);
 const wallCache=new WeakMap();
-A.solid=(s,x,z,r)=>{const walls=A.wallList(s);let grid=wallCache.get(walls);if(!grid){grid=new Map();for(const b of walls)for(let i=Math.floor((b.x-b.w/2-3)/8);i<=Math.floor((b.x+b.w/2+3)/8);i++)for(let j=Math.floor((b.z-b.h/2-3)/8);j<=Math.floor((b.z+b.h/2+3)/8);j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)}wallCache.set(walls,grid)}return (r>3?walls:grid.get(Math.floor(x/8)+','+Math.floor(z/8))||[]).some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)||!!s.doors?.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)};
+A.solid=(s,x,z,r,attackTeam=null)=>{const walls=A.wallList(s);let grid=wallCache.get(walls);if(!grid){grid=new Map();for(const b of walls)for(let i=Math.floor((b.x-b.w/2-3)/8);i<=Math.floor((b.x+b.w/2+3)/8);i++)for(let j=Math.floor((b.z-b.h/2-3)/8);j<=Math.floor((b.z+b.h/2+3)/8);j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)}wallCache.set(walls,grid)}return (r>3?walls:grid.get(Math.floor(x/8)+','+Math.floor(z/8))||[]).some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)||!!s.doors?.some(b=>!(attackTeam!=null&&b.pulsoBarrier&&b.team===attackTeam)&&Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)};
 A.modes[7].info='Cinco duplas. Reanime seu aliado em 2 s.';A.modes[8].info='Cinco trios. Salve seus aliados.';A.modes[1].info='10 jogadores. Seja o último vivo!';
 
 // Jump timing is authoritative. Snapshots only need the takeoff time.

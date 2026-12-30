@@ -5,7 +5,7 @@ if(!A.pulsoHero){
  A.pulsoHero=id=>ids.includes(id);
  const data=[
   {id:29,name:'Nimbo',rarity:3,role:'Algoz',hp:4400,speed:6.75,damage:720,delay:.64,range:12.5,count:2,attack:'Rajada Cruzada',superName:'Corredor de Vento',special:'Avança rapidamente e deixa uma corrente de vento por 4 s. Aliados na corrente recebem velocidade extra.',price:1900,color:'#70d9ff',coat:'#2474ac',superColor:'#8aefff',skin:'Tempestade',bio:'Piloto das nuvens, Nimbo costura o campo com jatos de vento e abre atalhos para a equipe.'},
-  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Enrola-se em uma bola e rola até 8 m; empurra o primeiro rival até 6 m para longe, sem atravessar paredes, e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
+  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Enrola-se em uma bola e rola até 8 m; causa dano ao atingir e empurra o primeiro rival até 6 m para longe, sem atravessar paredes, e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
   {id:31,name:'Lúmina',rarity:5,role:'Suporte',hp:4600,speed:5.9,damage:980,delay:.69,range:13,count:1,attack:'Faísca Guiada',superName:'Farol Vivo',special:'Instala um farol destrutível com 2100 PV por 5 s. Cura aliados próximos e ilumina rivais visíveis, nunca através de muros.',price:4500,color:'#ffdd8a',coat:'#8762b8',superColor:'#ffe38d',skin:'Nebulosa',bio:'Lúmina leva a luz da floresta para as arenas. Sua lanterna ajuda companheiros e afasta rivais.'}
  ];
  data.push({id:32,name:'Coral',rarity:3,role:'Suporte',hp:4900,speed:5.95,damage:590,delay:.77,range:11,count:3,attack:'Leque de Maré',superName:'Onda Viva',special:'Restaura 1700 PV de aliados e de Coral num raio de 8 metros.',price:1900,color:'#ff8176',coat:'#188e9e',superColor:'#63ffdb',skin:'Abissal',bio:'Guardiã dos recifes de Âmbar. Sua voz acalma as marés.'},
@@ -92,10 +92,10 @@ if(!A.pulsoHero){
    if(id===30){
      const ticket={},range=h.range+(mod?.reach||0),damage=scaled(s,p,h.damage*(mod?.damage||1));let landed=false;
      impact(s,p,color,range,{dcPhase:1,angle,time:.42});
-     for(const v of [...A.targets(s,p),...(s.boxes||[])])if(rival(s,p,v)&&A.dist(v,p)<=range+(v.vault?1:0)&&arc(p,v,angle)&&A.clear(s,p,v)){
+     for(const v of [...A.targets(s,p),...(s.boxes||[])])if(rival(s,p,v)&&A.dist(v,p)<=range+(v.vault?1:0)&&arc(p,v,angle)&&A.attackClear(s,p,v)){
        const hit=actualHit(s,p,v,damage,ticket);if(hit&&!v.vault&&!v.box&&!v.pulsoFarol)landed=true;
      }
-     if(s.mode===9&&A.dist(p,s.target)<=range&&arc(p,s.target,angle)&&A.clear(s,p,s.target))A.droneHit(s,p);
+     if(s.mode===9&&A.dist(p,s.target)<=range&&arc(p,s.target,angle)&&A.attackClear(s,p,s.target))A.droneHit(s,p);
      if(landed&&p.hero===30){
        p.pulsoArmHits=(p.pulsoArmHits||0)+1;
        if(p.pulsoArmHits>=3){p.pulsoArmHits=0;p.pulsoPlate=950;p.pulsoPlateUntil=s.t+3.5;impact(s,p,'#dfbbff',1.55);}
@@ -133,7 +133,7 @@ if(!A.pulsoHero){
      if(A.dist(p,before)<step*.6){stop=true;break;}
      if(q.kind===30){
        const v=s.players.filter(v=>rival(s,p,v)&&A.dist(v,p)<1.18&&arc(p,v,q.angle,0)&&A.clear(s,p,v,.05)).sort((a,b)=>A.dist(a,p)-A.dist(b,p)||a.id-b.id)[0];
-       if(v){A.tatuiKnockback710(s,v,q.angle,6);impact(s,v,'#dab6ff',1.2);stop=true;break;}
+       if(v){A.hit(s,v,p,q.boost?2000:1600);if(!v.dead)A.tatuiKnockback710(s,v,q.angle,6);impact(s,v,'#dab6ff',1.2);stop=true;break;}
      }
    }
    q.remaining=Math.max(0,q.remaining-dist);
@@ -337,7 +337,7 @@ A.shvCloneTick=(s,q,dt)=>{
  const d=A.dist(p,dest);if(d>.55)A.move(s,p,(dest.x-p.x)/d*Math.min(d,dt*4.3),(dest.z-p.z)/d*Math.min(d,dt*4.3));
  p.cd=Math.max(0,p.cd-dt);
  if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.shvCloneId===q.id)?0:1;p.reload=0;}
- else if(p.fix<3&&(p.cd===0||p.hero===19)){p.reload+=dt/A.fixTime(p);if(p.reload>=1){p.fix++;p.reload=p.hero===19&&p.fix<3?p.reload-1:0;}}
+ else if(p.fix<3){p.reload+=dt/A.fixTime(p);if(p.reload>=1){p.fix++;p.reload=p.fix<3?p.reload-1:0;}}
  if(!target||p.cd>0)return true;
  p.angle=Math.atan2(target.z-p.z,target.x-p.x);
  // KITAA's marked-target second press is part of the basic attack, not a Super.
@@ -367,8 +367,8 @@ A.tolCast=(s,p,power,u={},boost=false,mod=null)=>{
 A.tolImpact=(s,p,d)=>{
  if(!p)return false;
  if(s.mode===9&&A.dist(d,s.target)<d.r)A.droneHit(s,p);
- for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.clear(s,d,v))A.hit(s,v,p,d.damage,d.ticket);
- for(const q of s.clones)if(!q.shvClone&&!q.pulsoFarol&&q.life>0&&s.players[q.owner]?.team!==p.team&&A.dist(d,q)<=d.r&&A.clear(s,d,q)){if(q.cannon||q.terminal||q.genteNode){q.hp-=d.damage;if(q.hp<=0)q.life=0;}else q.life=0;}
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.attackClear(s,d,v,.14,p.team))A.hit(s,v,p,d.damage,d.ticket);
+ for(const q of s.clones)if(!q.shvClone&&!q.pulsoFarol&&q.life>0&&s.players[q.owner]?.team!==p.team&&A.dist(d,q)<=d.r&&A.attackClear(s,d,q,.14,p.team)){if(q.cannon||q.terminal||q.genteNode){q.hp-=d.damage;if(q.hp<=0)q.life=0;}else q.life=0;}
  if(d.shvCloneId==null||A.attackActor(s,d,true)){
   const fields=s.storms.filter(b=>b.tolGlue&&A.attackSourceKey(b)===A.attackSourceKey(d));if(fields.length>=6)s.storms=s.storms.filter(b=>b!==fields[0]);
   s.storms.push({id:++s.seq,x:d.x,z:d.z,owner:d.owner,team:p.team,tolGlue:true,life:d.glueLife,duration:d.glueLife,r:d.glueRadius,color:d.color,power:d.power,...A.shvSourceFields(d)});
@@ -504,7 +504,7 @@ A.collectorCast=(s,p,power,u={},boost=false)=>{
 };
 A.collectorBurstImpact=(s,p,d)=>{
  if(!p)return false;
- for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.clear(s,d,v))A.hit(s,v,p,d.damage,d.ticket);
+ for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.attackClear(s,d,v,.14,p.team))A.hit(s,v,p,d.damage,d.ticket);
  if(s.mode===9&&A.dist(s.target,d)<d.r)A.droneHit(s,p);
  A.fx(s,d,d.color,d.r);Object.assign(s.fx.at(-1),{dcPhase:3,time:.7});return false;
 };

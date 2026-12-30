@@ -52,7 +52,7 @@ const penalty61=(()=>{
  window.addEventListener('blur',()=>{stroke=null})
  function practice(){
   if(activeGame||room?.party||room?.live)return toast('Saia da equipe antes de treinar.')
-  const s=A.create(2,0,[A.member(profile)])
+  const s=A.create(2,0,[A.member(profile)],false,A.day(),[],{practiceMatch:true})
   s.practice=true;s.penaltyPractice=true
   A.startPenalties(s)
   // Use the same lifecycle as every other match (input, camera, replay, scale).

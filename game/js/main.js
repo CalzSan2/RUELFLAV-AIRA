@@ -31,6 +31,8 @@ function input(){
  let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
+ const footballHolder=activeGame.mode===2&&activeGame.ball.owner===me.id;
+ const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
  const contextPass=quickTap&&((activeGame.mode===2||activeGame.mode===22)&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
@@ -39,12 +41,12 @@ function input(){
  }
  if(autoSuper){const q=A.superAutoAim(activeGame,me);target=q.a;distance=q.distance;}
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
- const action=quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
+ const action=footballHold||quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
  const aimAngle=action?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
- return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:contextPass||passClick||down('pass'),form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
+ return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:+down('right')-down('left'),z:+down('down')-down('up'),a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
-let touchAim709=null,swallowBind709=false;
-function clearInput(){superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
+let touchAim709=null,swallowBind709=false,footballPass709=null;
+function clearInput(){footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
 function controlCapture709(){return !!binding&&page==='settings'&&filters58.settings===2;}
 function commitBinding709(token){
  if(!controlCapture709())return false;
@@ -78,7 +80,10 @@ function controlAction709(token){return Object.keys(settings.keys).find(a=>setti
 function triggerControl709(action){
  if(!controlsActive709()||spectatorFree.active)return false;
  if(action==='aimAttack')pointer.fire=true;
- if(action==='quickAttack')quickTap=true;
+ if(action==='quickAttack'||action==='pass'){
+   if(activeGame.mode===2&&activeGame.ball.owner===myId){footballPass709=action;return true;}
+   if(action==='quickAttack')quickTap=true;
+ }
  if(action==='dodge')dodgeTap=true;
  if(action==='wake')wakeTap=true;
  if(action==='pass')passClick=true;
@@ -103,6 +108,7 @@ function pressControl709(token,repeat=false){
 function releaseControl709(token){
  const held=keys.delete(token),action=controlAction709(token);
  if(!held||!action)return false;
+ if(footballPass709===action){footballPass709=null;if(controlsActive709()&&!spectatorFree.active&&activeGame.mode===2&&activeGame.ball.owner===myId)passClick=true;return true;}
  if(action==='aimAttack'&&pointer.fire){pointer.fire=false;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
  if(action==='special'&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(controlsActive709()&&!spectatorFree.active)cast=true;}
  return true;
@@ -235,6 +241,7 @@ function loop(now){
 
  const dt=Math.min(.12,(now-previous)/1000);previous=now
  chase3.step(dt)
+ if(!activeGame&&typeof combatAudio803!=='undefined')combatAudio803.reset();
  if(activeGame&&!paused&&!updateLineup(activeGame,now)){
    const s=activeGame,p=s.players.find(p=>p.id===myId);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
@@ -242,9 +249,9 @@ function loop(now){
      let steps=0;while(acc>=1/60&&steps++<4){quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
    }
    if(s.mode===17&&!online&&p.robotEarned>(s.robotPaid||0)){profile.trophies+=p.robotEarned-(s.robotPaid||0);s.robotPaid=p.robotEarned;A.save('profile',profile);tone(660,.18,false,990)}
-   if(p.cd>lastSound)tone(430,.12,false,74)
+   if(typeof combatAudio803!=='undefined')combatAudio803.observe(s,p);
+   else{if(p.cd>lastSound)tone(430,.12,false,74);if(p.casts>lastUlt)tone(188,.45,false,920);}
    if(p.skin===8&&p.casts>lastUlt)secretVoice(A.heroes[p.stolen??p.hero].superName)
-   if(p.casts>lastUlt)tone(188,.45,false,920)
    lastSound=p.cd;lastUlt=p.casts
    const visual=s.penalties?s:visualGame(s,p,u,dt)
    const focus=!spectatorFree.active&&s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId

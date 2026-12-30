@@ -8,6 +8,7 @@ A.clear=(s,a,b,r=.14)=>{
  for(let t=.28;t<d;t+=.35)if(A.solid(s,a.x+(b.x-a.x)*t/d,a.z+(b.z-a.z)*t/d,r))return false
  return true
 }
+A.attackClear=(s,a,b,r=.14,team=a?.team)=>{const d=A.dist(a,b);if(!Number.isFinite(d))return false;for(let t=.28;t<d;t+=.35)if(A.solid(s,a.x+(b.x-a.x)*t/d,a.z+(b.z-a.z)*t/d,r,team))return false;return true};
 function graph(map){
  if(graphs.has(map))return graphs.get(map)
  const {W:halfW,H:halfH}=A.bounds(map===12?16:0)
@@ -79,7 +80,7 @@ A.botStampVolley=(s,p,seq)=>{
 A.botAimShot=(s,p,u,random=Math.random)=>{
  if(!p.bot||!Number.isInteger(u.botAimTarget))return u;
  const target=A.targets(s,p).find(v=>v.id===u.botAimTarget&&!v.dead&&v.team!==p.team);
- if(!target||target.vault)return u; // objective and supporting fire remain tactical
+ if(!target||target.vault||!A.canSee(p,target))return u; // objective and supporting fire remain tactical
  const h=A.heroes[p.hero],f=A.forms[p.hero]?.[p.form]||h,d=A.dist(p,target);
  const lob=[6,20,21,24,25,A.tolId].includes(p.hero),melee=f.range<=5.1;
  const lead=lob?.55:Math.min(.64,d/(f.speed&&p.hero>=7?f.speed:p.hero===4?23:16));
@@ -104,7 +105,7 @@ function avoid(s,p,vx,vz){
  if(mem.dir&&mem.until>s.t)return {...mem.dir,danger:true};
  const threats=[];
  for(let b of s.shots){
-   if(b.pulsoDelay>0)continue;
+   if(b.pulsoDelay>0||A.dist(p,b)>12||!A.clear(s,p,b,.08))continue;
    const owner=s.players.find(v=>v.id===b.owner),speedSq=b.vx*b.vx+b.vz*b.vz;
    if(!owner||owner.team===p.team||!Number.isFinite(speedSq)||speedSq<.01)continue;
    const t=((p.x-b.x)*b.vx+(p.z-b.z)*b.vz)/speedSq;
@@ -112,7 +113,7 @@ function avoid(s,p,vx,vz){
    const x=b.x+t*b.vx,z=b.z+t*b.vz;
    if(Math.hypot(x-p.x,z-p.z)<1.7)threats.push({x,z,t,r:b.r+.77,vx:b.vx,vz:b.vz,source:b});
  }
- for(const b of s.drops)if(b.life<=.8&&A.dist(b,p)<Math.max(2.5,(b.r||0)+1)&&s.players.some(v=>v.id===b.owner&&v.team!==p.team))threats.push({...b,t:b.life,vx:0,vz:0,source:b});
+ for(const b of s.drops)if(b.life<=.8&&A.clear(s,p,b,.08)&&A.dist(b,p)<Math.max(2.5,(b.r||0)+1)&&s.players.some(v=>v.id===b.owner&&v.team!==p.team))threats.push({...b,t:b.life,vx:0,vz:0,source:b});
  if(!threats.length||p.shield>0||p.dodgeUntil>s.t)return {x:vx,z:vz,danger:false};
  const accepted=threats.filter(q=>{const entry=A.botThreatDecision(s,p,q.source);return entry.react&&!entry.handled;});
  if(!accepted.length)return {x:vx,z:vz,danger:false};
@@ -175,11 +176,11 @@ function segmentGap705(a,b,v){
  return Math.hypot(v.x-a.x-t*dx,v.z-a.z-t*dz);
 }
 function footballPlanner705(s,p,foes,active,urgent){
- const state=footballObserve705(s),t=state.teams[p.team],b=s.ball,o=s.players.find(v=>v.id===b.owner&&!v.dead),sign=p.team?-1:1;
+ const state=footballObserve705(s),t=state.teams[p.team],learn=A.tacticWeights803(s.mode),b=s.ball,o=s.players.find(v=>v.id===b.owner&&!v.dead),sign=p.team?-1:1;
  const point=(x,z)=>({x:A.clamp(x,-s.W+1,s.W-1),z:A.clamp(z,-s.H+1,s.H-1)});
  const pressure=q=>Math.min(16,...foes.map(v=>A.dist(q,v)));
  const open=(a,c)=>A.clear(s,a,c,.32)&&foes.every(v=>segmentGap705(a,c,v)>1.1);
- let g,kick=false,pass=false,angle=null;
+ let g,kick=false,pass=false,angle=null,footballHold=false;
  if(o===p){
    if(t.lane===null||s.t>=t.nextPick){
      const rated=[0,1,2].map(l=>{
@@ -196,30 +197,42 @@ function footballPlanner705(s,p,foes,active,urgent){
    const shots=[0,-1.5,1.5].map(z=>({x:goal.x,z})).filter(q=>open(p,q)).sort((a,b)=>A.dist(p,a)-A.dist(p,b));
    const passOption=active.some(v=>A.dist(p,v)>2&&A.dist(p,v)<19&&pressure(v)>3&&open(p,v)&&(v.x-p.x)*sign>-2);
    const shotRestricted=t.actionFail.shot>1.1&&passOption&&d>7;
-   if(d<15&&shots.length&&!shotRestricted){kick=true;angle=Math.atan2(shots[0].z-p.z,goal.x-p.x);t.planned='shot';}
+   if(d<(urgent?19:15)&&shots.length&&!shotRestricted){kick=true;angle=Math.atan2(shots[0].z-p.z,goal.x-p.x);t.planned='shot';}
    else{
      const mates=active.filter(v=>A.dist(p,v)>2&&A.dist(p,v)<19&&pressure(v)>2&&open(p,v));
      const merit=v=>(v.x-p.x)*sign*.48+(pressure(v)-pressure(p))*.75-Math.abs(v.z-laneZ705(s,lane))*(shotRestricted?.07:.22)+Math.abs(v.z-p.z)*.14;
      const mate=mates.sort((a,b)=>merit(b)-merit(a)||a.id-b.id)[0];
-     const blocked=t.fail[lane]>1.1||pressure(g)<3.1||t.actionFail.dribble>1.1||shotRestricted;
-     if(mate&&merit(mate)>(blocked?.15:1.8)+t.actionFail.pass*.6&&(blocked||pressure(p)<5||(mate.x-p.x)*sign>4||p.hp<p.max*.38)){
+     const blocked=t.fail[lane]>1.1||pressure(g)<3.1||t.actionFail.dribble>1.1||shotRestricted||urgent;
+     if(mate&&merit(mate)>(blocked?.15:1.8)+t.actionFail.pass*.6-learn.pass*.85&&(blocked||pressure(p)<5||(mate.x-p.x)*sign>4||p.hp<p.max*.38)){
        pass=true;angle=Math.atan2(mate.z-p.z,mate.x-p.x);t.planned='pass';
      }else t.planned='dribble';
    }
+   if(p.footballBotCross803||(!kick&&!pass&&pressure(p)<4.2&&(p.x*sign<-s.W*.25||Math.abs(p.z)>s.H*.44))){
+     if(!p.footballBotCross803){
+       const options=active.filter(v=>A.dist(p,v)>7&&A.dist(p,v)<25&&(v.x-p.x)*sign>2&&pressure(v)>3).sort((a,b)=>pressure(b)-pressure(a)||a.id-b.id);
+       const dest=options[0]||point(p.x+sign*21,p.z*.45);
+       p.footballBotCross803={a:Math.atan2(dest.z-p.z,dest.x-p.x),at:s.t};
+     }
+     angle=p.footballBotCross803.a;pass=false;t.planned='pass';
+     if((p.footballCharge803||0)<.7){footballHold=true;kick=false;g=point(p.x,p.z);}
+     else {kick=true;p.footballBotCross803=null;}
+   }
  }else if(o?.team===p.team){
+   p.footballBotCross803=null;
    // The nearer ally becomes the outlet on the preferred lane, the second
    // opens a different corridor. Both remain legal human-ball positions.
    const rank=[p,...active].filter(v=>v!==o).sort((a,b)=>A.dist(a,o)-A.dist(b,o)||a.id-b.id),r=rank.indexOf(p);
    const lane=t.lane??1,far=lane===1?(o.z>0?0:2):2-lane,l=r===0?lane:far;
-   g=point(o.x+sign*(r===0?5:3),laneZ705(s,l)+(l===1?(r===0?2:-2):0));
+   g=point(o.x+sign*(r===0?(urgent?7:5):(urgent?5:3)),laneZ705(s,l)+(l===1?(r===0?2:-2):0));
  }else{
+   p.footballBotCross803=null;
    const predict=o||point(b.x+(b.vx||0)*.25,b.z+(b.vz||0)*.25);
    const rank=[p,...active].sort((a,b)=>A.dist(a,predict)-A.dist(b,predict)||a.id-b.id),r=rank.indexOf(p);
    if(r===0)g=predict;
    else if(r===1)g=point(predict.x-sign*(urgent?4:7),predict.z*.55);
-   else g=point(predict.x-sign*10,-predict.z*.6);
+   else g=point(predict.x-sign*(urgent?7:10),-predict.z*.6);
  }
- return {goal:g,kick,pass,angle,lane:t.lane,plan:t.planned};
+ return {goal:g,kick,pass,footballHold,angle,lane:t.lane,plan:t.planned};
 }
 A.footballTactics705=footballPlanner705;
 // A second-stage position scorer balances range, line of fire, local pressure,
@@ -247,6 +260,73 @@ function combatPosition705(s,p,e,foes,active,f,urgent,clear){
  return best;
 }
 A.combatPosition705=combatPosition705;
+// 8.0.3: score, known positions and actual objective state drive risk decisions.
+// No hidden enemy or input access, no additional damage, speed or reaction rolls.
+// Bounded inter-match learning. Only coarse outcomes (passes retained, goals,
+// objective progress) are retained. No commands, identities, coordinates or
+// opponent data are saved. In a dedicated engine this stays process-local;
+// browser offline play stores only the local profile's numeric aggregates.
+const tacticMatches803=new WeakMap(),tacticBanks803=new Map();
+function tacticBank803(){let key='server',store=null;try{if(typeof window!=='undefined'&&typeof profile!=='undefined'&&profile?.accountId&&typeof localStorage!=='undefined'){key='aira.tactics803.'+profile.accountId;store=localStorage;}}catch{}
+ let bank=tacticBanks803.get(key);if(bank){const today=Math.floor(Date.now()/86400000),age=Math.min(30,Math.max(0,today-bank.day));if(age){for(const v of Object.values(bank.modes)){v.pace*=Math.pow(.97,age);v.pass*=Math.pow(.97,age);}bank.day=today;}return bank;}
+ let raw=null;try{raw=store&&JSON.parse(store.getItem(key));}catch{}
+ const modes={};for(const [id,v] of Object.entries(raw?.modes||{}))if(/^\d{1,2}$/.test(id))modes[id]={pace:A.clamp(Number(v.pace)||0,-1,1),pass:A.clamp(Number(v.pass)||0,-1,1),matches:A.clamp(Number(v.matches)||0,0,500)};
+ const day=Math.floor(Date.now()/86400000),age=Math.min(30,Math.max(0,day-(Number(raw?.day)||day)));for(const v of Object.values(modes)){v.pace*=Math.pow(.97,age);v.pass*=Math.pow(.97,age);}
+ bank={key,store,day,modes};tacticBanks803.set(key,bank);return bank;
+}
+A.tacticWeights803=(mode)=>{const v=tacticBank803().modes[mode];return v?{...v}:{pace:0,pass:0,matches:0};};
+A.tacticObserve803=s=>{
+ if(!s||s.practice||s.school60||s.story!=null||!Array.isArray(s.players))return;
+ let q=tacticMatches803.get(s);if(!q){q={score:[...(s.score||[0,0])],owner:s.ball?.owner??-1,last:-1,passGood:0,passBad:0,paceGood:0,paceBad:0,done:false,pending:null,targets:null};tacticMatches803.set(s,q);}
+ if(q.done)return;
+ if(s.t-q.last>=.10||s.winner!==null){q.last=s.t;const football=s.mode===2||s.mode===22,owner=s.players.find(p=>p.id===s.ball?.owner),old=s.players.find(p=>p.id===q.owner),humans=s.players.filter(p=>!p.bot&&!p.dead&&!p.bench);
+  if(football&&old&&!old.bot&&owner!==old){q.pending={team:old.team,from:old.id,until:s.t+3};}
+  if(q.pending&&owner){if(owner.team===q.pending.team&&owner.id!==q.pending.from)q.passGood++;else q.passBad++;q.pending=null;}
+  else if(q.pending&&s.t>q.pending.until){q.passBad++;q.pending=null;}
+  for(let team=0;team<2;team++){const gain=(s.score[team]||0)-(q.score[team]||0);if(gain<.005||!humans.some(p=>p.team===team))continue;
+   const publicTargets=s.mode===5?(q.targets||s.pair):s.mode===13?s.forts:s.mode===19?[s.reactor]:s.mode===18?[s.vaults?.[1-team]]:null;
+   const contributing=publicTargets?.some(t=>t&&humans.some(p=>p.team===team&&!p.hidden&&A.dist(p,t)<(s.mode===18?12:5.5)))||football||s.mode===3||s.mode===20||s.mode===24;
+   if(contributing)q.paceGood+=Math.min(1,gain);else q.paceBad+=Math.min(1,gain);
+  }
+  if(A.survival(s.mode)&&humans.some(v=>v.cubes>0))q.paceGood=Math.min(5,q.paceGood+.025);
+  q.owner=owner?.id??-1;q.score=[...(s.score||[0,0])];if(s.mode===5&&s.pair)q.targets=s.pair.map(v=>({x:v.x,z:v.z}));
+ }
+ if(s.winner===null||s.t<8)return;q.done=true;
+ if(!s.players.some(p=>!p.bot))return;
+ const bank=tacticBank803(),v=bank.modes[s.mode]||{pace:0,pass:0,matches:0};
+ const revise=(old,good,bad)=>good+bad>0?A.clamp(old*.78+(good-bad)/(good+bad+1)*.22,-1,1):old;
+ bank.modes[s.mode]={pace:revise(v.pace,q.paceGood,q.paceBad),pass:revise(v.pass,q.passGood,q.passBad),matches:Math.min(500,v.matches+1)};
+ try{bank.store?.setItem(bank.key,JSON.stringify({day:bank.day,modes:bank.modes}));}catch{}
+};
+A.comeback803=(s,p,allies=[],foes=[])=>{
+ if(A.survival(s.mode))return false;const gap=(s.score[1-p.team]||0)-(s.score[p.team]||0);
+ const goal=s.meta||A.modes[s.mode]?.goal||10,learn=A.tacticWeights803(s.mode);
+ const late=50+learn.pace*9;
+ if(s.mode===3)return gap>0&&s.left<45||foes.length>allies.length+1&&s.left<32;
+ if(s.mode===18)return gap>0&&(s.left<70||gap>11000)||s.vaults?.[p.team]?.hp<28000;
+ if(s.mode===19)return gap>0&&(s.left<65||gap>40)||!!s.reactor?.sudden;
+ return gap>0&&(s.left<late||gap>=Math.max(1,goal*.23));
+};
+A.teamCombatGoal803=(s,p,e,foes,allies,f,goal,urgent)=>{
+ if(p.flight||p.boss||p.horde||p.bench||p.retreat||![1,3,7,8,24].includes(s.mode))return null;
+ const safe=q=>q&&Math.abs(q.x)<s.W-1&&Math.abs(q.z)<s.H-1&&!A.solid(s,q.x,q.z,.52)&&(!A.gasInfo704?.(s)?.visible||Math.hypot(q.x,q.z)<A.gasInfo704(s).radius-1);
+ if(!e){
+   if(A.survival(s.mode)&&(Math.hypot(goal.x,goal.z)>.1||Math.hypot(p.x,p.z)>s.radius-2))return null;
+   // Search distinct lanes rather than standing in the same centre bush.
+   // On survival, stick near a living partner and stay inside the safe circle.
+   const mate=allies.slice().sort((a,b)=>A.dist(p,a)-A.dist(p,b)||a.id-b.id)[0];
+   if(mate&&A.survival(s.mode)&&A.dist(p,mate)>8){const a=Math.atan2(mate.z-p.z,mate.x-p.x),q={x:mate.x-Math.cos(a)*4,z:mate.z-Math.sin(a)*4};if(safe(q))return q;}
+   if(A.survival(s.mode)&&s.cubes?.some(q=>A.dist(p,q)<20))return null;
+   const r=Math.max(1.5,Math.min(10,(A.gasInfo704?.(s)?.radius||s.H)-2,s.H*.48)),a=(Math.floor(s.t/7)+p.id*2)%8*Math.PI/4,q={x:Math.cos(a)*r,z:Math.sin(a)*r};return safe(q)?q:null;
+ }
+ if(allies.length&&A.dist(p,e)>f.range*.9){
+   const wounded=allies.filter(v=>v.hp/v.max<.42&&foes.some(a=>A.dist(a,v)<6)).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0];
+   if(wounded&&A.dist(p,wounded)<10&&p.hp>p.max*.55&&p.fix>0){const enemy=foes.filter(a=>A.dist(a,wounded)<7).sort((a,b)=>A.dist(a,wounded)-A.dist(b,wounded))[0];const a=Math.atan2(enemy.z-wounded.z,enemy.x-wounded.x),q={x:wounded.x+Math.cos(a)*3,z:wounded.z+Math.sin(a)*3};if(safe(q))return q;}
+ }
+ // An advantaged team holds crossfire; while behind attack together, not one-by-one.
+ if(urgent&&allies.length&&A.dist(p,e)>f.range){const ready=allies.filter(a=>a.hp>a.max*.42&&a.fix>0&&!a.retreat).sort((a,b)=>A.dist(a,e)-A.dist(b,e));if(ready.length&&A.dist(p,ready[0])>10&&A.dist(ready[0],e)>f.range*.8){const ally=ready[0],a=Math.atan2(e.z-ally.z,e.x-ally.x),q={x:ally.x-Math.cos(a)*2.5,z:ally.z-Math.sin(a)*2.5};if(safe(q))return q;}}
+ return null;
+};
 A.think=(s,p)=>{
  // A phasing bot obeys the same four-second suffocation limit as humans.
  if(A.fantomCanPhase(p)&&!p.dead&&!p.bench&&Number.isFinite(p.fantomWallSince)&&s.t-p.fantomWallSince>=1.7&&A.solid(s,p.x,p.z,.24)){
@@ -267,17 +347,25 @@ A.think=(s,p)=>{
    }
  }
  const near=arr=>arr.slice().sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]
- const foes=[...s.players,...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone)&&q.life>0&&q.hp>0&&A.dist(p,q)<9)].filter(o=>!o.dead&&!o.flight&&!o.bag&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
+ const foes=[...s.players,...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone)&&q.life>0&&q.hp>0&&A.dist(p,q)<9)].filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.bench&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
  const allies=s.players.filter(o=>o.team===p.team&&o.id!==p.id)
  const active=allies.filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.down&&!o.bench)
- const trailing=(s.score[1-p.team]||0)>(s.score[p.team]||0)
- const urgent=trailing&&(s.mode===18?s.vaults[p.team].hp<90000:s.left<35)
+ const trailing=(s.score[1-p.team]||0)>(s.score[p.team]||0);
+ const urgent=A.comeback803(s,p,active,foes);
  const support=e=>active.filter(a=>A.dist(a,e)<9&&a.hp>a.max*.25).length
  const threatened=active.filter(a=>a.hp<a.max*.45&&foes.some(e=>A.dist(a,e)<6))
  const centre={x:0,z:0},low=p.hp<p.max*.38
- const rate=e=>A.dist(p,e)*.65+e.hp/e.max*16-support(e)*2.8+foes.filter(f=>f!==e&&!f.pulsoFarol&&!f.shvClone&&A.dist(f,e)<6.5).length*2.6-(threatened.some(a=>A.dist(a,e)<6)?4:0)+((e.shield>0||e.spawnShield>0||e.dash)?16:0)+(e.cd>.42||e.fix===0?-3:0)-(e.carrying?3:0)-(s.ball.owner===e.id?7:0)+((p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.dist(p,e)>15||A.clear(s,p,e)?0:5)
- let e,best=Infinity
- for(let enemy of foes){let score=rate(enemy);if(score<best){e=enemy;best=score}}
+ const rate=e=>A.dist(p,e)*.65+e.hp/e.max*16-support(e)*2.8+foes.filter(f=>f!==e&&!f.pulsoFarol&&!f.shvClone&&A.dist(f,e)<6.5).length*2.6-(threatened.some(a=>A.dist(a,e)<6)?4:0)+((e.shield>0||e.spawnShield>0||e.dash)?16:0)+(e.cd>.42||e.fix===0?-3:0)-(e.carrying?3:0)-(s.ball.owner===e.id?7:0)-(s.mode===20&&e.captain683?12:0)-(s.mode===19&&s.reactor&&A.dist(e,s.reactor)<s.reactor.r?7:0)-(s.mode===5&&s.pair?.some(q=>A.dist(q,e)<3)?8:0)+((p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.dist(p,e)>15||A.clear(s,p,e)?0:5)
+ let e,best=Infinity;
+ // Free-for-all: strictly evaluate nearby combat opportunities, identically for
+ // human and AI. Don't march across the arena towards a weak remote target
+ // while another rival is within weapon range. Never read rival commands.
+ const solo=s.mode===1,mem=botState(p),realRange=(A.forms[p.hero]?.[p.form]||A.heroes[p.hero]).range;
+ const local=solo?foes.filter(q=>A.dist(p,q)<=Math.max(15,realRange+5)):foes;
+ const soloRate=q=>{const distance=A.dist(p,q),open=A.attackClear(s,p,q,.17)||[6,20,21,24,25,A.tolId,A.fantomId].includes(p.hero);const reach=distance<=realRange+.8;return distance*1.6+(reach?-9:0)+(open?0:5)+(q.hp/q.max)*5+((q.shield>0||q.spawnShield>0||q.dash)?12:0)-(q.id===mem.target803&&s.t<(mem.targetUntil803||0)?2:0)+(q.cubes||0)*.5;};
+ for(const enemy of local){const score=solo?soloRate(enemy):rate(enemy);if(score<best){e=enemy;best=score}}
+ if(solo&&e&&e.id!==mem.target803){mem.target803=e.id;mem.targetUntil803=s.t+.95;}
+
  const d=e?A.dist(p,e):100,h=A.heroes[p.hero],weak=e&&(e.hp/e.max<.36||e.cd>.42)
  let form=p.form
  if(p.hero===30&&!A.pulsoHero(p.hero))form=p.snAbsorbReady||d<7?0:1;
@@ -289,9 +377,9 @@ A.think=(s,p)=>{
  const lead=(snLob||p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))?.55:Math.min(.64,d/(f.speed&&p.hero>=7?f.speed:p.hero===4?23:16))
  let aim=e?{x:e.x+(e.vx||0)*lead*.84,z:e.z+(e.vz||0)*lead*.84}:centre
  if(e&&p.hero!==6&&p.hero!==24&&p.hero!==25&&(!A.clear(s,p,aim)||A.solid(s,aim.x,aim.z,.2)))aim=e
- const clear=!!e&&((snLob||p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.clear(s,p,aim))
+ const clear=!!e&&((snLob||p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.attackClear(s,p,aim))
  let angle=Math.atan2(aim.z-p.z,aim.x-p.x)
- let g=e||centre,kick=false,pass=false,droneFire=false
+ let g=e||centre,kick=false,pass=false,droneFire=false,footballHold=false
  if(e&&!p.boss){
    const flank=Math.sin(p.id*3+s.t*2)>=0?1:-1
    const desired=p.hero===7&&!low?2.25:weak?2.5:Math.min(s.mode===3||s.mode===6?4.6:6.4,f.range*.59)
@@ -348,11 +436,11 @@ A.think=(s,p)=>{
  }
  if(A.survival(s.mode)){
    const ally=near(allies.filter(v=>v.down>2&&Math.hypot(v.x,v.z)<s.radius-.6))
-   if(ally&&A.dist(p,ally)<11&&(!weak||d>4))g=ally
+   if(ally&&A.dist(p,ally)<13&&(!weak||d>4)&&foes.every(v=>A.dist(v,ally)>3.5)&&[p,...active].sort((a,b)=>A.dist(a,ally)-A.dist(b,ally)||a.id-b.id)[0]===p)g=ally
    if(Math.hypot(p.x,p.z)>s.radius-1.4||Math.hypot(g.x,g.z)>s.radius)g=centre
  }
  if(s.mode===2){
-   const plan=footballPlanner705(s,p,foes,active,urgent);g=plan.goal;kick=plan.kick;pass=plan.pass;
+   const plan=footballPlanner705(s,p,foes,active,urgent);g=plan.goal;kick=plan.kick;pass=plan.pass;footballHold=plan.footballHold;
    if(Number.isFinite(plan.angle))angle=plan.angle;
  }
  if(p.flight&&e&&!A.survival(s.mode)||p.flight&&e&&Math.hypot(e.x,e.z)<s.radius-1)g=e
@@ -375,9 +463,10 @@ A.think=(s,p)=>{
    if(urgent&&weak&&clear&&d<f.range*.75&&p.hp>p.max*.20)g={x:p.x,z:p.z};
  }
  if(s.mode===18){const plan=A.vaultPlan(s,p,foes,active,f);if(plan){g=plan.goal;if(plan.attack){aim=plan.attack;angle=Math.atan2(aim.z-p.z,aim.x-p.x);droneFire=plan.fire;}p.vaultAttack=!!plan.attack;p.vaultSiege=!!plan.attack?.vault;}else p.vaultAttack=p.vaultSiege=false;}
- if(s.cubes&&d>f.range&&Math.hypot(p.x,p.z)<s.radius-5){const cube=near(s.cubes.filter(q=>Math.hypot(q.x,q.z)<s.radius-2));const box=near(s.boxes.filter(q=>!q.dead&&Math.hypot(q.x,q.z)<s.radius-2));if(cube&&A.dist(p,cube)<20)g=cube;else if(box){g=box;if(A.dist(p,box)<f.range&&A.clear(s,p,box)){aim=box;angle=Math.atan2(box.z-p.z,box.x-p.x);droneFire=true;}}}
+ if(s.cubes&&d>f.range&&Math.hypot(p.x,p.z)<s.radius-5){const cube=near(s.cubes.filter(q=>Math.hypot(q.x,q.z)<s.radius-2));const box=near(s.boxes.filter(q=>!q.dead&&Math.hypot(q.x,q.z)<s.radius-2));if(cube&&A.dist(p,cube)<20)g=cube;else if(box){g=box;if(A.dist(p,box)<f.range&&A.attackClear(s,p,box)){aim=box;angle=Math.atan2(box.z-p.z,box.x-p.x);droneFire=true;}}}
 
  const gas=A.gasInfo704?.(s);if(gas?.visible&&!gas.survival&&(Math.hypot(p.x,p.z)>gas.radius-1.8||Math.hypot(g.x,g.z)>gas.radius-1))g=A.gasSafeGoal704(s,p,gas)||g;
+ const teamGoal=A.teamCombatGoal803(s,p,e,foes,active,f,g,urgent);if(teamGoal)g=teamGoal;
  const w=p.flight?g:A.route(s,p,g),move=avoid(s,p,w.x-p.x,w.z-p.z)
  let special=[clear&&d<9,(move.danger||low)&&d<9,[p,...allies].some(a=>!a.dead&&!a.poison&&a.hp<a.max*.67&&A.dist(p,a)<6),d<4.9,clear&&d<12,d<7,clear&&d<11,d<5.35,d<7,d>3.9&&d<8&&(low||move.danger||p.cd>.43),d<7||low,d<6,low,d<7,d<4.8,d<11,d<4.5&&clear,d<8,d<4.5][p.stolen??p.hero]
  const superId=p.stolen??p.hero;
@@ -398,7 +487,7 @@ A.think=(s,p)=>{
  else if(superId>=27){const r=(superId===28&&!A.sinalHero(superId))?A.snPower(p).superRange:A.snById[superId]?.superRange||12;special=!!e&&d<r-.7&&([27,31,35,37,40,46,47,48,53].includes((superId===28&&!A.sinalHero(superId))?A.snPower(p).id:superId)||clear);}
  if([3,7,13,14,19,23,24].includes(superId)){
    const limits={3:7.5,7:10,13:8.5,14:8,19:7,23:6.5,24:9.5};
-   special=!!e&&d<limits[superId]&&([13,23,24].includes(superId)||A.clear(s,p,e));
+   special=!!e&&d<limits[superId]&&([13,23,24].includes(superId)||A.attackClear(s,p,e));
  }
  // When no immediate enemy is threatening Jone, actively aim at wounded allies.
  if(p.hero===7&&!kick&&!pass&&!p.vaultAttack&&!p.retreat&&p.id!==s.ball.owner&&(!e||d>6)){
@@ -409,6 +498,6 @@ A.think=(s,p)=>{
    const ally=active.filter(v=>!v.poison&&v.hp<v.max-420&&A.dist(v,p)<h.range&&A.clear(s,p,v)).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
    if(ally){aim=ally;angle=Math.atan2(aim.z-p.z,aim.x-p.x);droneFire=true;}
  }
- return {botAimTarget:!kick&&!pass?(p.vaultAttack&&!p.vaultSiege&&foes.includes(aim)?aim.id:!droneFire&&!p.vaultAttack&&e?e.id:null):null,wake:p.gange&&p.energy===12&&d<10,dodge:!p.horde&&!p.boss&&!p.flight&&!p.dodge&&s.ball.owner!==p.id&&!!move.danger,gear:low||p.cd>.43,pass,x:move.x,z:move.z,form,distance:A.dist(p,aim),a:angle+(kick?0:(Math.random()-.5)*.054),
+ return {botAimTarget:!kick&&!pass?(p.vaultAttack&&!p.vaultSiege&&foes.includes(aim)?aim.id:!droneFire&&!p.vaultAttack&&e?e.id:null):null,wake:p.gange&&p.energy===12&&d<10,dodge:!p.horde&&!p.boss&&!p.flight&&!p.dodge&&s.ball.owner!==p.id&&!!move.danger,gear:low||p.cd>.43,pass,footballHold,x:move.x,z:move.z,form,distance:A.dist(p,aim),a:angle+(kick?0:(Math.random()-.5)*.054),
    fire:kick||droneFire||(!p.vaultAttack&&(p.id!==s.ball.owner&&(!p.retreat||d<2.5||(weak&&d<f.range*.8))&&clear&&d<f.range+.15&&Math.max(e.shield||0,e.spawnShield||0,e.dash||0)<lead+.05)),special:!!(p.vaultSiege?droneFire&&[0,3,4,5,6,7,8,19,20,21,22,23,25,26].includes(p.hero):(special??(clear&&d<Math.min(f.range,8))))&&p.ult===0}
 }

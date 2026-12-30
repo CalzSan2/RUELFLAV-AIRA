@@ -38,7 +38,7 @@ function drawHUD(s,me,u,team,overview){
    }
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
-   if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
+   if(s.mode===2&&s.ball.air803){oval(s.ball.x,s.ball.z,.42,'#755f35');c.save();c.fillStyle='#fc0';c.beginPath();c.arc(X(s.ball.x,s.ball.z),Z(s.ball.z,s.ball.x)-Math.max(0,s.ball.y-.51)*k,.42*k,0,Math.PI*2);c.fill();c.restore()}else if(s.mode===2||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
    // Cosmetic KO finishers use precisely the same bounded particle paths as 3D.
    let skinKOCount800=0;const skinKOLow800=settings.quality==='Baixa';
    for(const f of s.fx)if(f.skinKO800!=null&&(overview||!A.large(s.mode)||inView(f))&&skinKOCount800<(skinKOLow800?3:6)&&A.skinKOVisible800?.(f,me,overview||room?.watch||s.spectatorLocal)){
@@ -235,7 +235,7 @@ function drawHUD(s,me,u,team,overview){
  if(me.hero===24&&!me.dead){const n=s.clones.filter(q=>q.terminal&&q.owner===me.id&&q.life>0).length;msg='CD • '+n+'/3 terminais • Lançamento: 0,8 s • Conexão: 7 m • Super '+(7-me.ult)+'/7';}
  if(me.flight)msg='REVOADA  •  Imune por '+me.flight.toFixed(1)+' s  •  '+me.eggs+' / 14 ovos'
  const touch709=document.body?.classList?.contains('aira-mobile'),hint709=(cmd,other)=>touch709?other:typeof keyLabel709==='function'?keyLabel709(settings.keys[cmd]):settings.keys[cmd]||other;
- if(s.mode===2&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca'
+ if(s.mode===2&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca • segure para cruzar alto'
  if(me.dead&&s.mode===17)msg='Eliminado • aguarde sua equipe';
  else if(me.dead)msg=me.down>0?'Aguarde um aliado • '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
  if(s.mode===3&&!s.practice){
@@ -274,6 +274,9 @@ function drawHUD(s,me,u,team,overview){
  radar(s,me,c,w)
  supply67.hud(c,s,me,w,H,third)
  hud63(s,me,c,w,H,title,score,clock,msg)
+ const countdown803=typeof combatAudio803!=='undefined'?combatAudio803.countdownNumber(s):0;
+ if(countdown803){c.save();c.translate(w/2,H*.31);const size=Math.min(90,H*.19,w*.15);c.font='900 '+size+'px Lucky,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.strokeStyle='#10152c';c.lineWidth=Math.max(3,size*.075);c.fillStyle=countdown803<=2?'#ff9861':'#fff5d0';c.shadowColor='#0009';c.shadowBlur=8;c.strokeText(String(countdown803),0,0);c.fillText(String(countdown803),0,0);c.restore();}
+
  if(renderer){
    view66.football(c,s,me,w,H)
    if(me.inBush&&!me.dead&&!room?.watch&&!room?.bench&&!s.goalPause){

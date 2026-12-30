@@ -126,17 +126,39 @@ A.objectiveRole=(s,p)=>{
  const rank=(q)=>team.slice().sort((a,b)=>A.dist(a,q)-A.dist(b,q)||a.id-b.id);
  const coord=(x,z)=>({x:clamp(x,-s.W+1,s.W-1),z:clamp(z,-s.H+1,s.H-1)});
  const foes=s.players.filter(q=>q.team!==p.team&&isAlive(q)&&A.canSee(p,q));
+ const urgent=A.comeback803(s,p,team.filter(q=>q!==p),foes);
  const assignment=(points)=>{const used=new Set();for(const v of team){const sorted=points.slice().sort((a,b)=>A.dist(v,a)-A.dist(v,b));const best=sorted.find(q=>!used.has(q))||sorted[0];used.add(best);if(v===p)return best}return null};
  if(s.mode===0&&s.target){if(p.carrying)return s.target;const carrier=team.find(v=>v.carrying);if(carrier&&role===team.length-1)return coord(carrier.x+side*2,carrier.z+3);return s.bases[p.team];}
  if(s.mode===2){const b=s.ball,owner=s.players[b.owner];if(owner===p)return null;const order=rank(b),r=order.indexOf(p);if(owner?.team===p.team)return coord(owner.x+side*(r===0?4:6),owner.z+(r===0?-5:5));if(r===0)return b;return coord(b.x-side*(r===1?6:10),b.z+(r===1?-4:4));}
  if(s.mode===4){const choices=s.tiles.filter(q=>q.owner!==p.team);return assignment(choices.length?choices:s.tiles);}
- if(s.mode===5&&s.pair){if(team.length<2)return rank(s.pair[0])[0]===p?s.pair[0]:s.pair[1];if(role<2)return s.pair[role];const pressure=q=>foes.filter(v=>A.dist(v,q)<7).length;return pressure(s.pair[0])>pressure(s.pair[1])?s.pair[0]:s.pair[1];}
+ if(s.mode===5&&s.pair){
+  if(team.length<2)return s.pair.slice().sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0];
+  // Two distinct anchors, minimized travel, third denies the more threatened point.
+  let best=null,cost=Infinity;for(const a of team)for(const b of team)if(a!==b){const weight=(v,q)=>A.dist(v,q)+(v.retreat?9:0)+(v.hp/v.max<.28?6:0)-(A.dist(v,q)<2.1?5:0);const n=weight(a,s.pair[0])+weight(b,s.pair[1]);if(n<cost){cost=n;best=[a,b];}}
+  if(p===best[0])return s.pair[0];if(p===best[1])return s.pair[1];
+  const pressure=q=>foes.filter(v=>A.dist(v,q)<8).length+foes.filter(v=>A.dist(v,q)<3).length;const i=pressure(s.pair[0])>=pressure(s.pair[1])?0:1,q=s.pair[i];return coord(q.x-side*2.3,q.z+(i?2.5:-2.5));
+ }
  if(s.mode===6&&s.target)return coord(s.target.x+(role===0?0:side*1.6),s.target.z+(role===0?0:role===1?-1.8:1.8));
  if(s.mode===9&&s.target){if(rank(s.target)[0]===p)return s.target;return coord(s.target.x-side*(role===0?4:2),s.target.z+(role===0?-4:4));}
- if(s.mode===13&&s.forts?.length){const free=s.forts.filter(q=>q.owner!==p.team||foes.some(v=>A.dist(v,q)<5));return assignment(free.length?free:s.forts);}
- if(s.mode===19&&s.reactor){const r=s.reactor;return coord(r.x-side*(role===0?.5:1.2),r.z+(role===0?0:role===1?-2.2:2.2));}
+ if(s.mode===13&&s.forts?.length){
+  // Split captures and cover already-earned points. No enemy locations from fog.
+  const sign=p.team?1:-1,owned=s.forts.filter(q=>q.owner===p.team).length,lead=(s.score[p.team]||0)>(s.score[1-p.team]||0);
+  const used=new Set(),cost=(v,q)=>A.dist(v,q)*.64+(q.owner===p.team?(lead&&owned>=2?1:9):0)+(q.owner===1-p.team?-.8:0)+foes.filter(e=>A.dist(e,q)<5).length*(urgent?.5:2)-(q.control||0)*sign*2-(A.dist(v,q)<2.8?2.5:0);
+  const sorted=team.slice().sort((a,b)=>Math.min(...s.forts.map(q=>cost(a,q)))-Math.min(...s.forts.map(q=>cost(b,q)))||a.id-b.id);
+  for(const v of sorted){const choices=s.forts.filter(q=>!used.has(q));const q=(choices.length?choices:s.forts).slice().sort((a,b)=>cost(v,a)-cost(v,b))[0];used.add(q);if(v===p)return q;}return null;
+ }
+ if(s.mode===19&&s.reactor){const r=s.reactor,order=rank(r),i=order.indexOf(p),n=foes.filter(v=>A.dist(v,r)<r.r+2).length;
+  // Closest is a guaranteed pusher; others occupy legal edges for crossfire.
+  // A trailing/disputed team sends its support into the push radius.
+  const dx=urgent||n>0?1.4:2.5,z=i===0?0:(i===1?-1:1)*Math.min(r.r*.64,2.8);return coord(r.x-side*(i===0?.35:dx),r.z+z);}
+
  if(s.mode===18&&s.vaults){const own=s.vaults[p.team],enemy=s.vaults[1-p.team];if(foes.some(v=>A.dist(v,own)<8)&&rank(own)[0]===p)return coord(own.x+side*3,own.z);if(!p.vaultAttack&&foes.every(v=>A.dist(v,p)>10))return coord(enemy.x-side*5,enemy.z+(role===0?-3:role===1?0:3));return null;}
- if(s.mode===20){const crown=foes.find(v=>v.captain683);if(crown&&!p.captain683&&A.dist(crown,p)>7)return coord(crown.x,crown.z+(role===0?-2:role===1?0:2));}
+ if(s.mode===20){const crown=foes.find(v=>v.captain683),own=team.find(v=>v.captain683);
+  if(p.captain683){if(own&&foes.some(v=>A.dist(v,p)<8)&&p.hp<p.max*.60){const guard=team.filter(v=>v!==p&&!v.retreat).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];if(guard)return coord(guard.x-side*3,guard.z);}return null;}
+  const guards=team.filter(v=>v!==own).sort((a,b)=>A.dist(a,own||p)-A.dist(b,own||p)||a.id-b.id),guard=guards[0]===p;
+  if(own&&guard&&(foes.some(v=>A.dist(v,own)<10)||own.hp<own.max*.60)&&(!urgent||own.hp<own.max*.35))return coord(own.x+side*2,own.z+(p.id%2?2:-2));
+  if(crown)return coord(crown.x-side*Math.min(4,A.heroes[p.hero].range*.6),crown.z+(role===0?-2:role===1?0:2));
+ }
  if(s.mode===21&&p.revenge683!=null){const target=foes.find(v=>v.id===p.revenge683);if(target&&A.dist(p,target)>7)return target;}
  if([11,12,17].includes(s.mode)&&!p.boss&&!p.horde){const boss=foes.find(q=>q.boss);if(boss&&A.dist(p,boss)>12)return coord(boss.x-side*5,boss.z+(role===0?-3:role===1?0:3));}
  // Survival/revive/zone and other combat modes retain the established
@@ -144,13 +166,17 @@ A.objectiveRole=(s,p)=>{
  return null;
 };
 A.objectiveBot=(s,p,base)=>{
- if(s.mode===2||!base||base.dodge||p.retreat||p.flight||p.boss||p.horde||p.bench)return base;
- const goal=A.objectiveRole(s,p);if(!goal||!Number.isFinite(goal.x)||!Number.isFinite(goal.z))return base;
- const distance=A.dist(p,goal);if(distance<1.4)return base;
+ if(s.mode===2||!base||base.dodge||p.flight||p.boss||p.horde||p.bench)return base;
+ const urgent=A.comeback803(s,p),critical=[5,13,19].includes(s.mode)&&urgent&&p.hp>p.max*.29;
+ if(p.retreat&&!critical)return base;const goal=A.objectiveRole(s,p);if(!goal||!Number.isFinite(goal.x)||!Number.isFinite(goal.z))return base;
+ const gas=A.gasInfo704?.(s);if(gas?.visible&&(Math.hypot(goal.x,goal.z)>gas.radius-1||Math.hypot(p.x,p.z)>gas.radius-1.5))return base;
+ const distance=A.dist(p,goal),hold=[5,13,19].includes(s.mode);
+ if(distance<1.25){if(!hold)return base;return {...base,x:(base.x||0)*.10,z:(base.z||0)*.10};}
  const step=A.route(s,p,goal),dx=step.x-p.x,dz=step.z-p.z,len=Math.hypot(dx,dz)||1;
- // While in firing range, still strafe and fight as before; otherwise advance.
- const amount=(base.fire||base.special) ? .36 : .85;
- return {...base,x:A.clamp((base.x||0)*(1-amount)+dx/len*amount,-1,1),z:A.clamp((base.z||0)*(1-amount)+dz/len*amount,-1,1)};
+ // Keep objective occupancy; fights may strafe but cannot abandon the circle.
+ const learned=A.tacticWeights803(s.mode).pace;const amount=hold?(critical?.97:A.clamp(.84+learned*.07,.75,.94)):(base.fire||base.special ? .55 : .91);
+ const nx=(base.x||0)*(1-amount)+dx/len*amount,nz=(base.z||0)*(1-amount)+dz/len*amount;
+ return {...base,x:A.clamp(nx,-1,1),z:A.clamp(nz,-1,1)};
 };
 A.think=(s,p)=>{
  if(!A.sportsMode(s.mode))return A.objectiveBot(s,p,oldThink(s,p));
@@ -158,6 +184,7 @@ A.think=(s,p)=>{
  let x=b.x,z=b.z,fire=false,pass=false,jump=false,a=Math.atan2(h.z-p.z,h.x-p.x),distance=18,base=null;
  if(s.mode===BASKET){
   base=oldThink(s,p);const ally=s.players.filter(q=>q.team===p.team&&q.id!==p.id&&isAlive(q)),foes=s.players.filter(q=>q.team!==p.team&&isAlive(q)&&A.canSee(p,q)),owner=s.players[b.owner],pressure=q=>Math.min(30,...foes.map(v=>A.dist(v,q)));
+  const urgent=A.comeback803(s,p,ally,foes),learn=A.tacticWeights803(s.mode);
   const rank=ally.concat(p).sort((a,b)=>A.dist(a,s.ball)-A.dist(b,s.ball)||a.id-b.id),role=rank.indexOf(p);
   if(owner===p){
    x=h.x+side*9;z=clamp(((p.id>>1)-1)*4,-8,8);
@@ -166,20 +193,20 @@ A.think=(s,p)=>{
    const candidates=ally.filter(q=>A.dist(p,q)>2.3&&A.dist(p,q)<19&&!(q.id===p.basketLastPasser&&s.t-(p.basketReceivedAt||0)<3.4));
    const merit=q=>(distance-A.dist(q,h))*.85+(pressure(q)-near)*.75+(pressure(q)>3?1.5:0)-A.dist(p,q)*.045;
    const mate=candidates.sort((a,b)=>merit(b)-merit(a))[0];
-   if(ready&&held>.30&&mate&&pressure(mate)>1.8&&(merit(mate)>2.0&&(distance>9||near<4)||held>3.4&&merit(mate)>.3)){pass=true;p.basketPassTarget=mate.id;a=Math.atan2(mate.z-p.z,mate.x-p.x);distance=A.dist(p,mate);}
-   else if(ready&&distance<19&&(near>3.1||distance<8||held>5.5)&&held>.3){fire=true;
+   if(ready&&held>.30&&mate&&pressure(mate)>1.8&&(merit(mate)>(urgent?1.0:2.0)-learn.pass*.80&&(distance>9||near<4)||held>3.4&&merit(mate)>.3)){pass=true;p.basketPassTarget=mate.id;a=Math.atan2(mate.z-p.z,mate.x-p.x);distance=A.dist(p,mate);}
+   else if(ready&&distance<(urgent?20:19)&&(near>(urgent?2.5:3.1)||distance<8||held>(urgent?4.0:5.5))&&held>.3){fire=true;
     // Same 50% aim calibration philosophy: imperfect distance/angle can miss.
     if(Math.random()<.5){a+=(Math.random()<.5?-1:1)*(.035+Math.random()*.06);distance+=Math.random()*2-1;}
    }
   }else if(owner?.team===p.team){
-   if(role===1){x=clamp(owner.x-side*6,-s.W+2,s.W-2);z=clamp(owner.z+((p.id>>1)-1)*6,-s.H+2,s.H-2);}
-   else{x=clamp(owner.x-side*3,-s.W+2,s.W-2);z=clamp(owner.z+(role===0?-6:6),-s.H+2,s.H-2);}
+   if(role===1){x=clamp(owner.x-side*(urgent?8:6),-s.W+2,s.W-2);z=clamp(owner.z+((p.id>>1)-1)*6,-s.H+2,s.H-2);}
+   else{x=clamp(owner.x-side*(urgent?5:3),-s.W+2,s.W-2);z=clamp(owner.z+(role===0?-6:6),-s.H+2,s.H-2);}
   }else if(owner){
    if(role===0){x=owner.x;z=owner.z;pass=A.dist(p,owner)<1.4&&s.t-sp.heldAt>.7;}
    else{x=clamp(owner.x+side*(role===1?5:9),-s.W+1,s.W-1);z=clamp(owner.z+(role===1?4:-4),-s.H+1,s.H-1);}
   }else if(role===0){x=b.x+b.vx*.15;z=b.z+b.vz*.15;}
   else{x=clamp(b.x-side*6,-s.W+1,s.W-1);z=clamp(b.z+(role===1?-5:5),-s.H+1,s.H-1);}
-  if(owner!==p){fire=base.fire;a=base.a;distance=base.distance;if(p.retreat&&role!==0&&!pass)return base;}
+  if(owner!==p){fire=base.fire;a=base.a;distance=base.distance;if(p.retreat&&role!==0&&!pass&&(!urgent||p.hp<p.max*.3))return base;}
  }else{
   base=oldThink(s,p);a=(p.team?Math.PI:0)+Math.sin(s.t*.7+p.id*2.1)*.72;
   const t=b.owner>=0?0:Math.max(0,Math.min(1.65,(b.vy+Math.sqrt(Math.max(0,b.vy*b.vy+2*GRAV*Math.max(0,b.y-1.3))))/GRAV));
@@ -225,3 +252,6 @@ A.sinalRender=(s,sc)=>{oldRender?.(s,sc);if(!A.sportsMode(s.mode)||!sc)return;
 
 };
 }
+
+// Observe after the normal authoritative simulation step; no new controls.
+const tacticalStep803=A.step;A.step=(s,...args)=>{const result=tacticalStep803(s,...args);A.tacticObserve803(s);return result;};

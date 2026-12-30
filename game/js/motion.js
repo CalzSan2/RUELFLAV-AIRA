@@ -331,7 +331,7 @@ function animateBall(s,object,dt){
  const v=Math.hypot(b.vx,b.vz)
  const state=motion.roll??={x:0,z:0}
  state.x+=b.vz*dt*2;state.z-=b.vx*dt*2
- const h=carried?.56+.17*Math.abs(Math.sin(motion.time*9)):.51+Math.min(.31,v*.017)*Math.abs(Math.sin(motion.time*16))
+ const h=carried?.56+.17*Math.abs(Math.sin(motion.time*9)):b.air803?Math.max(.51,b.y||.51):.51+Math.min(.31,v*.017)*Math.abs(Math.sin(motion.time*16))
  const shell=object('ball','orb','#ffac0c',b.x,h,b.z,1.04)
  shell.rotation.set(state.x,0,state.z)
  const stripe=object('stripe','orb','#fff8ad',b.x,h,b.z,1.078,true)

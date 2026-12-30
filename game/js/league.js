@@ -82,7 +82,7 @@ A.extraSuper=(s,p,id=p.hero,boost=false)=>{
    }
    break
  case 16:{
-   const prey=near(foes.filter(v=>A.dist(p,v)<(boost?6.4:4.8)&&A.clear(s,p,v)&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-p.angle)>.24),p)
+   const prey=near(foes.filter(v=>A.dist(p,v)<(boost?6.4:4.8)&&A.attackClear(s,p,v)&&Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-p.angle)>.24),p)
    if(p.hero===16)p.dentBite={at:s.t,target:prey?.id??-1,x:prey?.x??p.x,z:prey?.z??p.z};
    if(prey){
      if(boost)A.heal(p,1400)
@@ -97,6 +97,7 @@ A.actionPower=(s,p,u)=>{
  if(u.gear&&p.hasGear&&!p.gear){
    p.gear=16;p.gearReady65=s.t+8
    A.useGear56(s,p)
+   A.audioEvent803?.(s,'gear',p)
  }
 
 }
@@ -157,7 +158,7 @@ A.tickWorld=(s,dt)=>{
    if(b.pulsoCorridor)return A.pulsoCorridorTick(s,b,dt);
    if(b.superKind)return A.tickReworkedField(s,b,p,dt);
    if(b.valPool){b.life-=dt;b.next=(b.next||0)-dt;const owner=s.players.find(p=>p.id===b.owner);if(owner&&b.next<=0&&b.life>0){b.next=.6;for(const v of s.players)if(!v.dead&&v.team!==owner.team&&A.dist(v,b)<=b.r&&!v.shield&&!v.spawnShield&&!v.dash&&!v.flight&&!v.bag){v.slow=Math.max(v.slow||0,.8);if(b.valPhase===1){const dist=A.dist(v,b);if(dist>.7)A.push(s,v,Math.atan2(b.z-v.z,b.x-v.x),Math.min(.55,dist-.7));}}}return b.life>0;}
-   if(b.collapse){const step=Math.min(dt,b.life);b.life-=step;const targets=A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&!v.shield&&v.team!==p.team&&A.dist(v,b)<=b.r&&A.clear(s,b,v));for(const v of targets){const d=A.dist(v,b);if(d>.65){const pull=Math.min(d-.65,step*4.5);A.move(s,v,(b.x-v.x)/d*pull,(b.z-v.z)/d*pull);}}if(b.life>1e-8)return true;for(const v of targets)A.hit(s,v,p,3200);A.fx(s,b,b.color,b.r);return false;}
+   if(b.collapse){const step=Math.min(dt,b.life);b.life-=step;const targets=A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&!v.shield&&v.team!==p.team&&A.dist(v,b)<=b.r&&A.attackClear(s,b,v,.14,p.team));for(const v of targets){const d=A.dist(v,b);if(d>.65){const pull=Math.min(d-.65,step*4.5);A.move(s,v,(b.x-v.x)/d*pull,(b.z-v.z)/d*pull);}}if(b.life>1e-8)return true;for(const v of targets)A.hit(s,v,p,3200);A.fx(s,b,b.color,b.r);return false;}
    if(b.numeral===7){const step=Math.min(dt,b.life);b.life-=step;b.next-=step;while(b.next<=1e-8){b.next+=.25;for(const v of A.damageTargets(s,p))if(!v.dead&&v.team!==p.team&&!A.brothers(v,p)&&A.dist(v,b)<=b.r){A.hit(s,v,p,b.trap?150:100);if(b.trap)v.slow=Math.max(v.slow||0,.45);}}return b.life>1e-8;}
    if(b.foster){
      const step=Math.min(dt,b.life);b.life-=step;
@@ -167,7 +168,7 @@ A.tickWorld=(s,dt)=>{
    }
    if(b.astral){
      const step=Math.min(dt,b.life);b.life-=step;b.next-=step;
-     const targets=()=>A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&!v.shield&&!v.dash&&v.team!==p.team&&A.dist(v,b)<=b.r&&A.clear(s,b,v));
+     const targets=()=>A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&!v.shield&&!v.dash&&v.team!==p.team&&A.dist(v,b)<=b.r&&A.attackClear(s,b,v,.14,p.team));
      for(const v of targets()){
        const d=A.dist(v,b);v.astralSlowUntil=s.t+.12;
        if(d>.65){const pull=Math.min(d-.65,step*3.8);A.move(s,v,(b.x-v.x)/d*pull,(b.z-v.z)/d*pull);}
@@ -193,7 +194,7 @@ A.tickWorld=(s,dt)=>{
    if(q.terminal||q.genteNode)return true;
    if(q.cannon){if(q.life<=0||q.hp<=0)return false;const target=A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.dist(q,v)<=(A.ownerControls?.kitaa?.range??7)*(q.boost?1.2:1)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0];q.cd=Math.max(0,q.cd-dt);if(target&&q.cd<=0){q.cd=(A.ownerControls?.kitaa?.interval??1.5)*(q.boost?.85:1);s.drops.push({id:++s.seq,owner:p.id,x:target.x,z:target.z,fromX:q.x,fromZ:q.z,life:.65,duration:.65,r:1.45,damage:A.ownerControls?.kitaa?.damage??800,color:A.looks(22)[q.skin]?.color||'#bd65ff',cannon:true,skin:q.skin});}return true;}
    if(p.dead||(q.life-=dt)<=0)return false
-   const target=A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.clear(s,q,v)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0]
+   const target=A.damageTargets(s,p).filter(v=>!v.dead&&!v.bag&&!v.flight&&v.team!==p.team&&A.attackClear(s,q,v,.14,p.team)).sort((a,b)=>A.dist(q,a)-A.dist(q,b))[0]
    const dest=p.angle+(q.side===0?Math.PI:q.side*1.57)
    A.move(s,q,A.clamp(p.x+2*Math.cos(dest)-q.x,-dt*5,dt*5),A.clamp(p.z+2*Math.sin(dest)-q.z,-dt*5,dt*5))
    if((q.cd-=dt)<=0&&target&&A.dist(q,target)<13){
@@ -265,7 +266,7 @@ A.gear56=[
 A.useGear56=(s,p)=>{
  if(!p.hasGear)return
  const buff=(v,key,t)=>v[key]=Math.max(v[key]||0,t)
- const targets=r=>s.players.filter(v=>!v.bench&&A.superVulnerable(v,p)&&A.dist(p,v)<=r&&A.clear(s,p,v))
+ const targets=r=>s.players.filter(v=>!v.bench&&A.superVulnerable(v,p)&&A.dist(p,v)<=r&&A.attackClear(s,p,v))
  const hit=(v,n)=>A.hit(s,v,p,n),heal=(v,n)=>A.heal(v,n,p)
  const act={p,s,buff,hit,heal,clean:v=>{v.poison=v.burn=v.slow=0},guard:t=>buff(p,'guard',t),shield:t=>buff(p,'shield',t),speed:t=>buff(p,'haste',t),slow:(v,t)=>buff(v,'slow',t),stun:(v,t)=>buff(v,'stun',t),
    boostShot:n=>{p.cd=0;p.frenzyUntil=Math.max(p.frenzyUntil||0,s.t+n*1.5)},

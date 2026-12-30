@@ -3,9 +3,9 @@ const {randomUUID}=require('node:crypto');
 const {createEngine}=require('./battle-engine');
 const codec=require('./game/js/net-snapshot');
 const STEP=1/60,roomCode=/^AIRA-[A-Z0-9]{3}\.[A-Z0-9]{3}$/;
-const roomPeer=code=>'ruelflav-v23-'+code.toLowerCase().replace('.','-');
+const roomPeer=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-');
 const cleanName=n=>String(n||'').replace(/[^\p{L}\d _-]/gu,'').slice(0,16).trim()||'Jogador';
-const flags=['jump','fire','special','superAuto','dodge','wake','gear','ultra','pass'];
+const flags=['jump','fire','special','superAuto','dodge','wake','gear','pass'];
 const isOpen=ws=>ws?.readyState===1;
 
 function member(A,m,verified=false){
@@ -51,7 +51,9 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    const A=m.engine.A,roster=[];
    if(prior){for(const player of prior.players)roster[player.id]=player;}
    else for(const p of m.participants.values())if(!p.watch)roster[p.slot]=p.member;
-   const g=A.configure(A.create(m.mode,m.map,roster,false,A.day(),m.bans),m.rules);
+   const humanSlots=new Set([...m.participants.values()].filter(p=>!p.watch).map(p=>p.slot));
+   const botSeats=prior?prior.players.filter(p=>!humanSlots.has(p.id)).map(p=>p.id):[];
+   const g=A.configure(A.create(m.mode,m.map,roster,false,A.day(),m.bans,{botSeats,teamPractice:!!m.rules.teamPractice}),m.rules);
    if(prior)g.players.forEach((p,i)=>{p.bot=prior.players[i].bot;});
    for(const p of m.participants.values())if(!p.watch)g.players[p.slot].bot=!isOpen(p.ws);
    if(m.series)g.series={score:m.series.slice(),bans:m.bans.slice()};
@@ -61,7 +63,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
  }
  function start(ws,msg){
    const code=msg.code;
-   if(typeof code!=='string'||!roomCode.test(code)||![roomPeer(code),roomPeer(code).replace('v23','p689r1')].includes(ws.airaId))throw Error('Somente o líder da sala pode iniciar.');
+   if(typeof code!=='string'||!roomCode.test(code)||ws.airaId!==roomPeer(code))throw Error('Somente o líder da sala pode iniciar.');
    const existing=rooms.get(code);
    if(existing&&!existing.ended)throw Error('A sala já está em partida.');
    if([...matches.values()].filter(m=>!m.ended).length>=maxMatches)throw Error('Servidor cheio. Tente novamente em instantes.');
@@ -70,7 +72,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(mode===16||msg.topo||!Number.isInteger(mode)||!A.activeMode(mode)||msg.party&&!A.teamMode(mode)||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
-   const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:!!msg.rules?.power,noSuper:!!msg.rules?.noSuper};
+   const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:false,noSuper:!!msg.rules?.noSuper};
    if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
    const cup=readCup(msg.cup),ecos=msg.ecos||null;if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();

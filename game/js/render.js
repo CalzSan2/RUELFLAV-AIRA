@@ -1215,6 +1215,7 @@ function burnedFoster(a,body,head){
  for(const d of [-1,1]){m(head,'box','#ff8b42',d*.19,.04,.36,.24,.075,.035,true).rotation.z=-d*.3;m(body,'cyl','#302723',d*.43,1.03,0,.14,.67,.14).rotation.z=d*.62;m(body,'orb','#493b32',d*.62,.79,.05,.25,.27,.26);const l=group(a,d*.18,.42,0);legs.push(l);m(l,'cyl','#302723',0,-.1,0,.15,.54,.16);m(l,'box','#211d1b',0,-.34,.09,.29,.18,.43);}
  m(head,'box','#100d0c',0,-.22,.36,.25,.045,.04).rotation.z=.13;m(gun,'gem','#ff6225',0,0,0,.25,.32,.25,true);
  const ash=[],smoke=[];for(let i=0;i<16;i++)ash.push(m(a,'gem',i%4===0?'#ff7435':'#9b8e83',0,.2,0,.045,.065,.04,i%4===0));for(let i=0;i<5;i++)smoke.push(m(a,'orb','#625650',-.4,2.5,0,.15,.15,.15));
+ trunk.scale.set(.47,1,.55);head.scale.set(.56,1,.61);
  const rig={a,body,head,legs,gun,ash,smoke};animateBurnedFoster(rig,.7);return rig;
 }
 function animateBurnedFoster(o,t){if(!o.ash)return;o.body.rotation.z=.12+.045*Math.sin(t*3);o.head.rotation.z=.28+.06*Math.sin(t*4);o.ash.forEach((v,i)=>{const f=(t*.65+i/16)%1;v.position.set(-.38+Math.sin(i*2.4+t)*(.12+f*.55),.05+2.3*(1-f),Math.cos(i*2.4)*(.15+f*.45));v.rotation.set(t+i,t*2, i);});o.smoke.forEach((v,i)=>{const f=(t*.42+i/5)%1;v.position.set(-.4-f*.45,2.42+f*.78,Math.sin(t+i)*.12);v.scale.setScalar(.12+f*.22);});}
