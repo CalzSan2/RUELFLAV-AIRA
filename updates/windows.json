@@ -1,10 +1,10 @@
 {
-  "versionCode": 91203,
-  "versionName": "9.1.2",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.2-Void-Retrato-PC-Game.zip",
-  "sha256": "7668525c7c6199d39e9d04cbb9dd87c4ab847e09f2b3e10c37284fc94fac1103",
+  "versionCode": 91300,
+  "versionName": "9.1.3",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.3-MEY-PC-Game.zip",
+  "sha256": "4555e2fa18233e4e86a75e37727548e5fa5261e3a7a0a5aa444d770cac2cc900",
   "mandatory": true,
-  "patchBaseVersionCode": 91202,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.2-Void-Retrato-PC-Patch.zip",
-  "patchSha256": "f53be30363ab4f1477bf25236e225e6b2ac39c4dbd351a6450ac29900910b736"
+  "patchBaseVersionCode": 91203,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.3-MEY-PC-Patch.zip",
+  "patchSha256": "fcb4ddf540ea272003abd32c8d2b5d6cd6e2f9c3371821c58dda11c18510dee1"
 }

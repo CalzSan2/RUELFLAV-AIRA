@@ -203,6 +203,7 @@ A.tickWorld=(s,dt)=>{
  })
  s.clones=s.clones.filter(q=>{
    const p=s.players[q.owner]
+   if(q.meyClone)return q.hp>0&&q.life>0;
    if(q.voidShadow)return A.voidShadowTick(s,q,dt);
    if(q.bitaCannon)return A.bitaTick(s,q,dt);
    if(q.shvClone)return A.shvCloneTick(s,q,dt);

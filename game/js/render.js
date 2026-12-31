@@ -855,8 +855,10 @@ function render(s,me,u,overview=false,replay=false){
    victim.a.visible=true;victim.a.position.set(b.x+(x-b.x)*e,Math.sin(f*Math.PI/2)*1.35,b.z+(z-b.z)*e);
    victim.a.scale.setScalar(Math.max(.02,1-e));victim.a.rotation.y+=f*4;
  }
+ for(const p of s.players){if(p.hero!==A.meyId||!p.meyOrbit||p.meyOrbit.until<=s.t||p.dead||!actors[p.id]?.a.visible)continue;const q=A.meyOrbPoint(p,s.t),key='meyOrbit'+p.id;seen.add(key);const o=objects[key]??=meyStarModel(scene,p.evolved?'#c07aff':'#9ff9ed');o.position.set(q.x,q.y,q.z);o.rotation.y=t*10;o.scale.setScalar(1.05);}
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
+   if(q.meyClone){const rig=objects[k]??=meyRig(scene,q.skin,q.evolved).a;rig.position.set(q.x,.04,q.z);rig.rotation.y=Math.PI/2-q.angle;rig.visible=overview||A.canSee(me,q);rig.scale.setScalar(1);rig.userData.meyPose?.(t,q);const h=object(k+'meyMark','cyl',q.team?'#ff5776':'#53c7ff',q.x,.035,q.z,1,true);h.scale.set(.88,.018,.88);continue;}
    if(q.voidShadow){const o=objects[k]??=model(scene,A.voidId,0,true,false).a;o.position.set(q.x,.05,q.z);o.rotation.y=Math.PI/2-q.angle;o.scale.setScalar(.60+.025*Math.sin(t*7));const h=object(k+'shadowRing','cyl','#5b438b',q.x,.04,q.z,1,true);h.scale.set(.88,.015,.88);continue;}
    if(q.dedeBody909){const obj=objects[k]??=model(scene,A.dedeId,q.skin,true,q.evolved).a;obj.position.set(q.x,0,q.z);obj.rotation.y=Math.PI/2-q.angle;const a=object(k+'bodyAura','orb',q.shield>0?'#caffff':'#a66bff',q.x,.06,q.z,1.0,true);a.scale.set(1.42,.055,1.42);continue;}
    if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
@@ -1025,6 +1027,7 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.meyStar){const key='meyShot'+b.id;seen.add(key);const o=objects[key]??=meyStarModel(scene,b.color);o.position.set(b.x,b.alt??1.25,b.z);o.rotation.y=t*18;o.scale.setScalar(.50);return;}
    // Keep trails aligned with the projectile, including upward and downward casts.
    const aimed=b.alt!=null
    const ownView=!aerial671&&aimed&&!overview&&b.owner===me.id&&view66.first()

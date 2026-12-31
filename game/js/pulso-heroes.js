@@ -272,7 +272,7 @@ A.shvCast=(s,p,power,u={},boost=false)=>{
  const last=p.shvLast,hero=last.hero,skin=A.looks(hero).some(l=>l.i===last.skin)?last.skin:0;
  s.clones=s.clones.filter(c=>!c.shvClone||c.owner!==p.id);
  for(const side of [-1,1]){
-   const q={x:p.x,z:p.z,id:++s.seq,owner:p.id,team:p.team,shvClone:true,copyHero:hero,copySkin:skin,hero,skin,form:last.form||0,fix:hero===26?1:3,reload:0,shotIndex:0,deaths:0,hp:1,max:1,dead:0,shield:0,flight:0,bag:0,life:boost?11:8,cd:.25,side,angle:p.angle,color};
+   const q={x:p.x,z:p.z,id:++s.seq,owner:p.id,team:p.team,shvClone:true,copyHero:hero,copySkin:skin,hero,skin,form:last.form||0,fix:hero===26||hero===A.meyId?1:3,reload:0,shotIndex:0,deaths:0,hp:1,max:1,dead:0,shield:0,flight:0,bag:0,life:boost?11:8,cd:.25,side,angle:p.angle,color};
    A.move(s,q,-Math.sin(p.angle)*side*1.55,Math.cos(p.angle)*side*1.55);A.land(s,q);s.clones.push(q);
  }
  return true;
@@ -336,6 +336,7 @@ A.shvCloneTick=(s,q,dt)=>{
  if(target&&A.dist(target,p)>Math.max(1.2,range*.60)&&A.dist(master,p)<10){const a=Math.atan2(target.z-p.z,target.x-p.x);dest={x:target.x-Math.cos(a)*Math.max(1.1,range*.52),z:target.z-Math.sin(a)*Math.max(1.1,range*.52)};}
  const d=A.dist(p,dest);if(d>.55)A.move(s,p,(dest.x-p.x)/d*Math.min(d,dt*4.3),(dest.z-p.z)/d*Math.min(d,dt*4.3));
  p.cd=Math.max(0,p.cd-dt);
+ if(p.hero===A.meyId){p.fix=Math.min(p.fix,1);}
  if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.shvCloneId===q.id)?0:1;p.reload=0;}
  else if(p.fix<3){p.reload+=dt/A.fixTime(p);if(p.reload>=1-1e-9){p.fix++;p.reload=p.fix<3?Math.max(0,p.reload-1):0;}}
  if(!target||p.cd>0)return true;
@@ -368,7 +369,7 @@ A.tolImpact=(s,p,d)=>{
  if(!p)return false;
  if(s.mode===9&&A.dist(d,s.target)<d.r)A.droneHit(s,p);
  for(const v of [...A.targets(s,p),...(s.boxes||[])])if(v.team!==p.team&&!v.dead&&A.dist(d,v)<=d.r+(v.vault?1.2:0)&&A.attackClear(s,d,v,.14,p.team))A.hit(s,v,p,d.damage,d.ticket);
- for(const q of s.clones)if(!q.shvClone&&!q.pulsoFarol&&q.life>0&&s.players[q.owner]?.team!==p.team&&A.dist(d,q)<=d.r&&A.attackClear(s,d,q,.14,p.team)){if(q.cannon||q.terminal||q.genteNode){q.hp-=d.damage;if(q.hp<=0)q.life=0;}else q.life=0;}
+ for(const q of s.clones)if(!q.shvClone&&!q.pulsoFarol&&!q.meyClone&&q.life>0&&s.players[q.owner]?.team!==p.team&&A.dist(d,q)<=d.r&&A.attackClear(s,d,q,.14,p.team)){if(q.cannon||q.terminal||q.genteNode){q.hp-=d.damage;if(q.hp<=0)q.life=0;}else q.life=0;}
  if(d.shvCloneId==null||A.attackActor(s,d,true)){
   const fields=s.storms.filter(b=>b.tolGlue&&A.attackSourceKey(b)===A.attackSourceKey(d));if(fields.length>=6)s.storms=s.storms.filter(b=>b!==fields[0]);
   s.storms.push({id:++s.seq,x:d.x,z:d.z,owner:d.owner,team:p.team,tolGlue:true,life:d.glueLife,duration:d.glueLife,r:d.glueRadius,color:d.color,power:d.power,...A.shvSourceFields(d)});

@@ -1,7 +1,7 @@
 'use strict';
 // Load the original shared AIRA game engine without DOM, rendering or client saves.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const files=['characters','maps','events','player','enemies','league','legends','sinal','pulso-heroes','trios','expansion','skinfx800','combat','pulso-modes','sports','footballDef804','missions','ecos','luz611','evolution701','traits701','battlepass','void-data','shop','rank901','save','tournament907','void'];
+const files=['characters','maps','events','player','enemies','league','legends','sinal','pulso-heroes','trios','expansion','skinfx800','combat','pulso-modes','sports','footballDef804','missions','ecos','luz611','evolution701','traits701','battlepass','void-data','mey-data','shop','rank901','save','tournament907','void','mey'];
 const dir=path.join(__dirname,'game','js');
 const scripts=files.map(name=>new vm.Script(fs.readFileSync(path.join(dir,name+'.js'),'utf8'),{filename:name+'.js'}));
 const workshop=new vm.Script(fs.readFileSync(path.join(dir,'workshop.js'),'utf8').split('\nloadIsland()')[0],{filename:'workshop-engine.js'});
