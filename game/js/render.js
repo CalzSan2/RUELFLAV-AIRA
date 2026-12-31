@@ -856,9 +856,17 @@ function render(s,me,u,overview=false,replay=false){
    victim.a.scale.setScalar(Math.max(.02,1-e));victim.a.rotation.y+=f*4;
  }
  for(const p of s.players){if(p.hero!==A.meyId||!p.meyOrbit||p.meyOrbit.until<=s.t||p.dead||!actors[p.id]?.a.visible)continue;const q=A.meyOrbPoint(p,s.t),key='meyOrbit'+p.id;seen.add(key);const o=objects[key]??=meyStarModel(scene,p.evolved?'#c07aff':'#9ff9ed');o.position.set(q.x,q.y,q.z);o.rotation.y=t*10;o.scale.setScalar(1.05);}
+ for(const p of s.players){
+   const visible=overview||actors[p.id]?.a.visible;
+   if(p.dead||p.hero!==A.margotId||!visible)continue;
+   const q=p.margotMagnet;
+   if(q&&q.until>s.t){const key='margotField'+q.id;seen.add(key);const o=objects[key]??=margotMagnetModel(scene,p.evolved);o.position.set(q.x,.04+.035*Math.sin(t*6),q.z);o.rotation.y=t*1.5;const rk=key+'circle';seen.add(rk);const rr=objects[rk]??=ring(scene,q.r,p.evolved?'#c77bff':'#ff5f9c',.66,.095);rr.position.set(q.x,.07,q.z);
+     for(let i=0;i<6;i++){const ang=i*Math.PI/3+t*.9,r=q.r*(.35+.55*(.5+.5*Math.sin(t*3+i)));object(key+'spark'+i,'gem',i%2?'#35d9ff':'#ff799d',q.x+Math.cos(ang)*r,.3+.18*Math.sin(t*5+i),q.z+Math.sin(ang)*r,.15,true);}}
+   if(p.margotRepulsorUntil>s.t){const key='margotRepulsor'+p.id+':'+Number(p.evolved);seen.add(key);const o=objects[key]??=margotRepulsorModel(scene,p.evolved);o.position.set(p.x,.04,p.z);o.rotation.y=t*2.4;}
+ }
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
-   if(q.meyClone){const rig=objects[k]??=meyRig(scene,q.skin,q.evolved).a;rig.position.set(q.x,.04,q.z);rig.rotation.y=Math.PI/2-q.angle;rig.visible=overview||A.canSee(me,q);rig.scale.setScalar(1);rig.userData.meyPose?.(t,q);const h=object(k+'meyMark','cyl',q.team?'#ff5776':'#53c7ff',q.x,.035,q.z,1,true);h.scale.set(.88,.018,.88);continue;}
+   if(q.meyClone){const rig=objects[k]??=model(scene,A.meyId,q.skin,true,q.evolved).a;rig.position.set(q.x,.04,q.z);rig.rotation.y=Math.PI/2-q.angle;rig.visible=overview||A.canSee(me,q);rig.scale.setScalar(1);rig.userData.meyPose?.(t,q);const h=object(k+'meyMark','cyl',q.team?'#ff5776':'#53c7ff',q.x,.035,q.z,1,true);h.scale.set(.88,.018,.88);continue;}
    if(q.voidShadow){const o=objects[k]??=model(scene,A.voidId,0,true,false).a;o.position.set(q.x,.05,q.z);o.rotation.y=Math.PI/2-q.angle;o.scale.setScalar(.60+.025*Math.sin(t*7));const h=object(k+'shadowRing','cyl','#5b438b',q.x,.04,q.z,1,true);h.scale.set(.88,.015,.88);continue;}
    if(q.dedeBody909){const obj=objects[k]??=model(scene,A.dedeId,q.skin,true,q.evolved).a;obj.position.set(q.x,0,q.z);obj.rotation.y=Math.PI/2-q.angle;const a=object(k+'bodyAura','orb',q.shield>0?'#caffff':'#a66bff',q.x,.06,q.z,1.0,true);a.scale.set(1.42,.055,1.42);continue;}
    if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
@@ -890,6 +898,7 @@ function render(s,me,u,overview=false,replay=false){
    object(k+'scan','box','#4bffff',q.x,1+.77*Math.sin(t*9),q.z,1,true).scale.set(1.6,.091,1.6)
  }
  // Opaque irregular school-glue splats, not dimensional holes.
+ for(const q of s.storms)if(q.fumCloud&&(overview||inView(q))){const k='fumCloud'+q.id;seen.add(k);const o=objects[k]??=fumCloudModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1.5,q.r);o.rotation.y=t*.15;o.userData.fumCloudAnimate?.(t);const rk=k+'ring';seen.add(rk);const rr=objects[rk]??=ring(scene,q.r,'#a99bce',.45,.08);rr.position.set(q.x,.04,q.z);}
  for(const q of s.storms)if(q.felixField&&(overview||inView(q))){
    const key='felixField'+q.id,col=q.color||'#78e8ff',points=[];
    for(let i=0;i<3;i++){const angle=i*Math.PI*2/3+t*.28,x=q.x+Math.cos(angle)*q.r*.77,z=q.z+Math.sin(angle)*q.r*.77;points.push({x,z});const star=object(key+'star'+i,'gem',col,x,.57+.10*Math.sin(t*5+i),z,.64,true);star.rotation.y=t*2;}
@@ -959,6 +968,8 @@ function render(s,me,u,overview=false,replay=false){
    if(angle!=null){pen.rotation.order='YXZ';pen.rotation.set(Math.PI/2,Math.PI/2-angle,0)}
  }
  for(const d of s.drops){
+   if(d.fumDrop){const k='fumDrop'+d.id;seen.add(k);const f=A.clamp(1-d.life/d.duration,0,1),o=objects[k]??=fumCloudModel(scene,d.color);o.position.set(d.fromX+(d.x-d.fromX)*f,.8+3.4*Math.sin(Math.PI*f),d.fromZ+(d.z-d.fromZ)*f);o.scale.setScalar(.55+.32*f);o.userData.fumCloudAnimate?.(t);const rk=k+'warn';seen.add(rk);const rr=objects[rk]??=ring(scene,d.r,'#a99bce',.65,.08);rr.position.set(d.x,.07,d.z);continue;}
+   if(d.margotMagnet){const k='margotFlight'+d.id;seen.add(k);const f=A.clamp(1-d.life/d.duration,0,1),o=objects[k]??=margotMagnetModel(scene,!!s.players[d.owner]?.evolved);o.position.set(d.fromX+(d.x-d.fromX)*f,1+3.1*Math.sin(Math.PI*f),d.fromZ+(d.z-d.fromZ)*f);o.rotation.z=t*7;const rk=k+'warn';seen.add(rk);const rr=objects[rk]??=ring(scene,d.r,d.color,.65,.08);rr.position.set(d.x,.07,d.z);continue;}
    if(d.superKind){
      if(!overview&&!inView(d)&&!inView({x:d.fromX,z:d.fromZ}))continue;
      const f=A.clamp(1-d.life/d.duration,0,1),k='superDrop'+d.id;
@@ -1027,6 +1038,7 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.blobChunk){const key='blobShot'+b.id;seen.add(key);const o=objects[key]??=blobChunkModel(scene,b.color);o.position.set(b.x,b.alt??1.1,b.z);o.rotation.y=t*7;o.rotation.z=t*4;o.scale.setScalar((b.r||.3)*2.6);return;}
    if(b.meyStar){const key='meyShot'+b.id;seen.add(key);const o=objects[key]??=meyStarModel(scene,b.color);o.position.set(b.x,b.alt??1.25,b.z);o.rotation.y=t*18;o.scale.setScalar(.50);return;}
    // Keep trails aligned with the projectile, including upward and downward casts.
    const aimed=b.alt!=null

@@ -167,6 +167,7 @@ A.tickExtra=(s,p,dt)=>{
 A.tickWorld=(s,dt)=>{
  s.storms=s.storms.filter(b=>{
    const p=A.attackActor(s,b,b.shvCloneId!=null||b.collectorGen!=null);
+   if(b.fumCloud)return A.fumCloudTick(s,b);
    if(b.felixField)return A.felixFieldTick(s,b,dt);
    if(b.tolGlue)return A.tolGlueTick(s,b,dt);
    if(!p)return false;

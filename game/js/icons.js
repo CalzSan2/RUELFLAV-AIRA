@@ -118,7 +118,7 @@ document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="
 function masteryPortrait702(id){
  const m=/^masterAvatar(0|[1-9]\d*)$/.exec(String(id)),n=Number(m?.[1]),h=A.heroes[n];
  if(!m||!h||A.isRetiredHero(n))return '';
- const image=(n===41||n===47||n===48)?'<img src="assets/retratos710/'+n+'.webp'+(n===47?'?v=91203':'')+'" alt="" draggable="false">':n<=34||n===37?'<img src="assets/retratos610/'+n+'.webp" alt="" draggable="false">':'';
+ const image=(n===41||n>=47&&n<=51)?'<img src="assets/retratos710/'+n+'.webp'+(n===47?'?v=91203':'')+'" alt="" draggable="false">':n<=34||n===37?'<img src="assets/retratos610/'+n+'.webp" alt="" draggable="false">':'';
  const special={
    36:'<circle cx="32" cy="32" r="19" fill="#352e87"/><ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-24 32 32)" fill="none" stroke="#a5efff" stroke-width="3"/><path fill="#ffeb83" d="M32 12 37 26 53 32 37 38 32 54 27 38 11 32 27 26Z"/>',
    38:'<path fill="#fff4da" d="M12 49 17 15 32 7 47 15 52 49 32 57Z"/><path fill="#ffc868" d="M32 10 39 22 35 30 49 44 32 52 15 44 29 30 25 22Z"/><circle fill="#203657" cx="32" cy="34" r="8"/><path fill="#fff7b0" d="M32 23 35 31 44 34 35 37 32 45 29 37 20 34 29 31Z"/>',

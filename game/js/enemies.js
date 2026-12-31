@@ -81,8 +81,8 @@ A.botAimShot=(s,p,u,random=Math.random)=>{
  if(!p.bot||!Number.isInteger(u.botAimTarget))return u;
  const target=A.targets(s,p).find(v=>v.id===u.botAimTarget&&!v.dead&&v.team!==p.team);
  if(!target||target.vault||!A.canSee(p,target))return u; // objective and supporting fire remain tactical
- const h=A.heroes[p.hero],f=A.forms[p.hero]?.[p.form]||h,d=A.dist(p,target);
- const lob=[6,20,21,24,25,A.tolId].includes(p.hero),melee=f.range<=5.1;
+ const h=A.heroes[p.hero],f=p.hero===A.blobId?A.form(p):A.forms[p.hero]?.[p.form]||h,d=A.dist(p,target);
+ const lob=[6,20,21,24,25,A.tolId,A.margotId,A.fumId].includes(p.hero),melee=f.range<=5.1;
  const lead=lob?.55:Math.min(.64,d/(f.speed&&p.hero>=7?f.speed:p.hero===4?23:16));
  let aim={x:target.x+(target.vx||0)*lead*.84,z:target.z+(target.vz||0)*lead*.84};
  if(!lob&&(!A.clear(s,p,aim)||A.solid(s,aim.x,aim.z,.2)))aim=target;
@@ -320,7 +320,7 @@ A.footballTactics705=footballPlanner705;
 // friendly spacing, true wall positions and the currently visible gas boundary.
 function combatPosition705(s,p,e,foes,active,f,urgent,clear){
  const d=A.dist(p,e),low=p.hp<p.max*.38,empty=p.fix===0,waiting=empty||p.cd>.43;
- const lob=[6,20,21,24,25,A.tolId].includes(p.hero)||p.hero===A.fantomId;
+ const lob=[6,20,21,24,25,A.tolId,A.margotId,A.fumId].includes(p.hero)||p.hero===A.fantomId;
  const melee=f.range<=5.1;
  const desired=melee?Math.min(f.range-.45,f.range*.72):Math.max(3.5,Math.min(11,f.range*.72));
  const gas=A.gasInfo704?.(s),retreat=(low||empty)&&!urgent;
@@ -471,20 +471,20 @@ A.think=(s,p)=>{
  // Free-for-all: strictly evaluate nearby combat opportunities, identically for
  // human and AI. Don't march across the arena towards a weak remote target
  // while another rival is within weapon range. Never read rival commands.
- const solo=s.mode===1,mem=botState(p),realRange=(A.forms[p.hero]?.[p.form]||A.heroes[p.hero]).range;
+ const solo=s.mode===1,mem=botState(p),realRange=A.form(p).range;
  const local=solo?foes.filter(q=>A.dist(p,q)<=Math.max(15,realRange+5)):foes;
- const soloRate=q=>{const distance=A.dist(p,q),open=A.attackClear(s,p,q,.17)||[6,20,21,24,25,A.tolId,A.fantomId].includes(p.hero);const reach=distance<=realRange+.8;return distance*1.6+(reach?-9:0)+(open?0:5)+(q.hp/q.max)*5+((q.shield>0||q.spawnShield>0||q.dash)?12:0)-(q.id===mem.target803&&s.t<(mem.targetUntil803||0)?2:0)+(q.cubes||0)*.5;};
+ const soloRate=q=>{const distance=A.dist(p,q),open=A.attackClear(s,p,q,.17)||[6,20,21,24,25,A.tolId,A.fantomId,A.margotId,A.fumId].includes(p.hero);const reach=distance<=realRange+.8;return distance*1.6+(reach?-9:0)+(open?0:5)+(q.hp/q.max)*5+((q.shield>0||q.spawnShield>0||q.dash)?12:0)-(q.id===mem.target803&&s.t<(mem.targetUntil803||0)?2:0)+(q.cubes||0)*.5;};
  for(const enemy of local){const score=solo?soloRate(enemy):rate(enemy);if(score<best){e=enemy;best=score}}
  if(solo&&e&&e.id!==mem.target803){mem.target803=e.id;mem.targetUntil803=s.t+.95;}
 
  const d=e?A.dist(p,e):100,h=A.heroes[p.hero],weak=e&&(e.hp/e.max<.36||e.cd>.42)
  let form=p.form
  if(p.hero===30&&!A.pulsoHero(p.hero))form=p.snAbsorbReady||d<7?0:1;
- const snLob=p.hero===A.tolId||!A.pulsoHero(p.hero)&&[31,35,53].includes((p.hero===28&&!A.sinalHero(p.hero))?A.snPower(p).id:p.hero);
+ const snLob=p.hero===A.fumId||p.hero===A.margotId||p.hero===A.tolId||!A.pulsoHero(p.hero)&&[31,35,53].includes((p.hero===28&&!A.sinalHero(p.hero))?A.snPower(p).id:p.hero);
  if(p.hero===11)form=d<4.8?0:1
  if(p.hero===7)form=d<3.68?0:1
  if(p.hero===8)form=low&&d<9?1:d<4&&!weak?3:e&&!e.slow&&d>7?0:d<12?2:3
- const f=(p.hero===28&&!A.sinalHero(p.hero))?{...h,range:A.snPower(p).range}:A.forms[p.hero]?.[form]||h
+ const f=(p.hero===28&&!A.sinalHero(p.hero))?{...h,range:A.snPower(p).range}:p.hero===A.blobId?A.form(p):A.forms[p.hero]?.[form]||h
  const lead=(snLob||p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))?.55:Math.min(.64,d/(f.speed&&p.hero>=7?f.speed:p.hero===4?23:16))
  let aim=e?{x:e.x+(e.vx||0)*lead*.84,z:e.z+(e.vz||0)*lead*.84}:centre
  if(e&&p.hero!==6&&p.hero!==24&&p.hero!==25&&(!A.clear(s,p,aim)||A.solid(s,aim.x,aim.z,.2)))aim=e

@@ -1,10 +1,10 @@
 {
-  "versionCode": 91300,
-  "versionName": "9.1.3",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.3-MEY-PC-Game.zip",
-  "sha256": "4555e2fa18233e4e86a75e37727548e5fa5261e3a7a0a5aa444d770cac2cc900",
+  "versionCode": 91400,
+  "versionName": "9.1.4",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.4-Novos-Xunks-PC-Game.zip",
+  "sha256": "1166bf6c9e5a998c9a6d537ad7dcf9895a09da4675b8a44b178f8c3e68e1d57f",
   "mandatory": true,
-  "patchBaseVersionCode": 91203,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.3-MEY-PC-Patch.zip",
-  "patchSha256": "fcb4ddf540ea272003abd32c8d2b5d6cd6e2f9c3371821c58dda11c18510dee1"
+  "patchBaseVersionCode": 91300,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.4-Novos-Xunks-PC-Patch.zip",
+  "patchSha256": "6758a419adea8da41b2811f86a63ef11148b071c62ffa4ebd52e4884a090b9c8"
 }

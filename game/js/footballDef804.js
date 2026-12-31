@@ -3,7 +3,7 @@
 // power, score, foul, position or replay inputs. Bola Explosiva is untouched.
 (()=>{
  const M=25,MAP=22,W=52.5,H=34,MOUTH=3.9,BAR=3.25;
- const clamp=A.clamp,mode=s=>s?.mode===M,alive=p=>p&&!p.footballKnock911&&!p.dedeSpecter909&&!p.dead&&!p.bench&&!p.bag&&!p.flight&&!p.sinalFlight&&p.fantomHostBy==null;
+ const clamp=A.clamp,mode=s=>s?.mode===M,alive=p=>p&&!A.fumActive?.(p)&&!p.footballKnock911&&!p.dedeSpecter909&&!p.dead&&!p.bench&&!p.bag&&!p.flight&&!p.sinalFlight&&p.fantomHostBy==null;
  A.defFootballMode804=M;A.defFootballMap804=MAP;A.footballGoal804=Object.freeze({halfWidth:MOUTH,height:BAR});
  A.maps[MAP]={name:'Campo Definitivo',ground:'#3b9a50',edge:'#367e43',base:'#438b48',cap:'#e9f3dc',theme:'football804',blocks:[],features:[]};
  A.modes[M]={name:'Futebol 11 contra 11',icon:'ball',goal:999,info:'11 × 11 • 4-3-3. Dois tempos de 5 minutos; prorrogação 2 × 2:30 e pênaltis. Tiro de meta, arremesso lateral, escanteio e impedimento por participação. A posse só termina por chute, passe ou eliminação. Nocaute fora das áreas: atordoamento de 2 s na posição; pênalti por nocaute na área adversária. Chutes altos permitem cabeçadas. +200 / −200 troféus.'};

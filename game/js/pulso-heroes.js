@@ -331,7 +331,7 @@ A.shvTagBasic=(s,p,firstShot,firstDrop)=>{
 A.shvCloneTick=(s,q,dt)=>{
  const master=s.players[q.owner];if(!master||master.dead||q.hp<=0||(q.life-=dt)<=0)return false;
  const p=A.shvActor(s,q);if(!p)return false;
- const range=A.form(p).range,target=s.players.filter(v=>shvClean(s,p,v)&&(A.clear(s,p,v,.14)||[6,20,21,24,25,A.tolId].includes(p.hero))).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
+ const range=A.form(p).range,target=s.players.filter(v=>shvClean(s,p,v)&&(A.clear(s,p,v,.14)||[6,20,21,24,25,A.tolId,A.margotId,A.fumId].includes(p.hero))).sort((a,b)=>A.dist(a,p)-A.dist(b,p))[0];
  let dest={x:master.x-Math.sin(master.angle)*q.side*1.9,z:master.z+Math.cos(master.angle)*q.side*1.9};
  if(target&&A.dist(target,p)>Math.max(1.2,range*.60)&&A.dist(master,p)<10){const a=Math.atan2(target.z-p.z,target.x-p.x);dest={x:target.x-Math.cos(a)*Math.max(1.1,range*.52),z:target.z-Math.sin(a)*Math.max(1.1,range*.52)};}
  const d=A.dist(p,dest);if(d>.55)A.move(s,p,(dest.x-p.x)/d*Math.min(d,dt*4.3),(dest.z-p.z)/d*Math.min(d,dt*4.3));

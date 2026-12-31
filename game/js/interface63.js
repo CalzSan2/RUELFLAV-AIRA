@@ -104,7 +104,7 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  txt(Math.max(0,Math.ceil(me.hp)).toLocaleString('pt-BR')+' / '+safe(me.max).toLocaleString('pt-BR')+' PV',83,-66,13,ivory,122,'left')
  const n=me.hero===26||me.hero===A.meyId?1:3;txt('FIX',222,-67,12,gold,30)
  for(let i=0;i<n;i++)bar(242+i*79/n,-72,79/n-4,9,i<me.fix?1:i===me.fix?clamp(me.reload):0,i<me.fix?gold:aqua)
- const next=A.forms[me.hero],form=next?A.form(me).name:me.hero===51?(A.heroes[me.snForm]?.name||'Forma'):''
+ const next=A.forms[me.hero],form=me.hero===A.blobId?(me.blobMorph?next[me.blobMorph.form].name+' ATIVO':next[me.form||0].name):next?A.form(me).name:me.hero===A.fumId?(me.fumVapor?'VAPOR':'NORMAL'):me.hero===51?(A.heroes[me.snForm]?.name||'Forma'):''
  const gearActive=me.hasGear&&safe(me.gearReady65)>s.t,gearReady=me.hasGear&&!me.gear
  const gearValue=!me.hasGear?'BLOQUEADO':gearActive?'BÁSICO '+secs(me.gearReady65-s.t):gearReady?'PRONTO':secs(me.gear)
  const dodgeReady=!me.dodge,dodgeValue=dodgeReady?'PRONTA':secs(me.dodge)
