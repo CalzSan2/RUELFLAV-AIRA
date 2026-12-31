@@ -25,7 +25,7 @@ function dedicatedDisconnected(s){
 }
 function onDedicatedPacket(s,d){
  if(s!==room)return;
- if(d.kind==='battleMissing'){if(!s.host&&!s.matchActive)openLobbyUplink(s);return;}
+ if(d.kind==='battleMissing'){if(s.friendWatch904)return failRoom(s,'A partida do amigo não está mais disponível.');if(!s.host&&!s.matchActive)openLobbyUplink(s);return;}
  if(d.kind==='battleError'){
    topoClear();return failRoom(s,String(d.message||'Erro no servidor dedicado.').slice(0,180));
  }
@@ -34,6 +34,7 @@ function onDedicatedPacket(s,d){
    if(!A.ecosSame(s.ecos,d.ecos)||s.ecos&&(!A.ecosValid(s.ecos,d.mode)||!A.ecosSame(s.ecos,A.ecosDesc(profile,Date.now(),s.ecos.id)))||typeof d.matchId!=='string'||!A.activeMode(d.mode)||!Number.isInteger(d.me))return failRoom(s,'Resposta de sala inválida.');
    if(d.map===9)try{installMap(d.arenaCode)}catch{return failRoom(s,'Arena personalizada inválida.')}
    if(d.mode===25&&(d.map!==22||d.me<0||d.me>23))return failRoom(s,'Sala de futebol inválida.');
+   if(s.friendWatch904&&(!d.watch||d.me<A.capacity(d.mode)))return failRoom(s,'A partida não está disponível como espectador.');
    if(!A.maps[d.map])return failRoom(s,'Arena indisponível.');
    if(s.privateTrial)interruptPrivateTrial651(s);
    clearTimeout(s.timer);clearTimeout(s.reconnectTimer);
@@ -57,7 +58,7 @@ function onDedicatedPacket(s,d){
  try{
    g=AiraSnapshots.decode(s.netRxBase,d);
    if(!g)return;
-   if(!AiraSnapshots.footballState804(g)||g.mode===25&&g.footballMatch804!==s.matchId||!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.capacity(s.mode)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
+   if(!AiraSnapshots.footballState804(g)||g.mode===25&&g.footballMatch804!==s.matchId||!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.matchCapacity904(s.mode)||!A.keeperRoster904(g)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
  }catch(e){console.warn('AIRA invalid state',e);return;}
  const received=performance.now(),newRound=d.round!==s.dedicatedRound;
  if(s.live&&!newRound&&activeGame){

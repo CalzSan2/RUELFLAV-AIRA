@@ -399,6 +399,7 @@ function arena(s){
  if(A.large(s.mode)){ctx.save();ctx.globalAlpha=.22;paintTemple(tile,s,m);ctx.restore()}
  grass61(ctx,s,m)
  }
+ if(s.mode===2){const q=A.footballGoal904,W=tile.width,H=tile.height,dx=q.areaDepth/(2*s.W)*W,dz=q.areaHalfWidth/s.H*H;ctx.save();ctx.strokeStyle='#effff1cc';ctx.lineWidth=3;ctx.strokeRect(1,(H-dz)/2,dx,dz);ctx.strokeRect(W-dx-1,(H-dz)/2,dx,dz);ctx.restore()}
  const tex=new T.CanvasTexture(tile);tex.colorSpace=T.SRGBColorSpace
  const floor=new T.Mesh(new T.PlaneGeometry(2*s.W,2*s.H),new T.MeshBasicMaterial({map:tex}))
  floor.rotation.x=-Math.PI/2;floor.position.y=.005;scene.add(floor);cover66.ground(floor,m,scene)
@@ -406,15 +407,9 @@ function arena(s){
  else for(let sign of [-1,1]){
    let tc=sign===-1?'#007bff':'#ff2748'
    box(m.cap,0,.09,sign*(s.H+.2),2*s.W+.8,.22,.35)
-   if(s.mode!==2)box(tc,sign*(s.W+.15),.14,0,.33,.31,2*s.H+.6);else for(const side of [-1,1])box(tc,sign*(s.W+.15),.14,side*(s.H+3.5)/2,.33,.31,s.H-3.5)
-   if(s.mode===2){
-     for(let z of [-3.36,3.36])box(tc,sign*32.85,.77,z,.44,1.55,.44)
-     box('#ffffff',sign*32.85,1.5,0,.25,.23,6.92)
-     for(const z of [-3.36,3.36]){box('#ffffff',sign*34,.08,z,2.4,.12,.12);box('#ffffff',sign*35.15,.75,z,.12,1.5,.12)}
-     for(let z=-3.3;z<=3.4;z+=.55){box('#d5e5e5',sign*35.15,.75,z,.045,1.5,.045);box('#d5e5e5',sign*34,1.5,z,2.3,.045,.045)}
-     for(let y=.1;y<=1.5;y+=.28){box('#d5e5e5',sign*35.15,y,0,.045,.045,6.7);for(const z of [-3.36,3.36])box('#d5e5e5',sign*34,y,z,2.3,.045,.045)}
-   }
+   if(s.mode!==2)box(tc,sign*(s.W+.15),.14,0,.33,.31,2*s.H+.6);else for(const side of [-1,1])box(tc,sign*(s.W+.15),.14,side*(s.H+A.footballGoal904.halfWidth)/2,.33,.31,s.H-A.footballGoal904.halfWidth)
  }
+ if(s.mode===2)footballView804.goals(scene,s,box,false);
  for(const q of s.bushes||m.features||[]){
    const c=['','',m.theme==='ice'?'#298bd4':'#128ac0','#196343','#f89d39','#9554f8','#d53457'][q.type]
    if(q.type===3||q.type===2)continue

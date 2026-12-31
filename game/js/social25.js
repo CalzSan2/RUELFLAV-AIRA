@@ -104,13 +104,34 @@ window.airaPresenceStart703=()=>{lastSeenStorage703();lastSeenBeat703(true);last
 setInterval(()=>lastSeenBeat703(),45000);
 window.addEventListener('online',()=>{lastSeenBeat703(true);lastSeenFetch703()});
 
+// Friend-only activity discovery. Room codes are transient, sent on the
+// same nonce-verified mutual-friend presence channel; never saved or broadcast.
+function friendMatchPresence904(){
+ const game=typeof activeGame==='undefined'?null:activeGame,s=typeof room==='undefined'?null:room;
+ const live=!!(s&&!s.watch&&!s.resultOpen&&(s.matchActive||s.live)&&!s.ecos);
+ const playing=!!(game&&!game.practice&&!game.penaltyPractice&&!game.labTraining&&game.winner==null&&!s?.watch)||(live&&!!s.matchActive);
+ const code=playing&&live&&roomKey57(s.code)?s.code:null;
+ return {playing,code};
+}
+function friendWatchCode904(id){
+ if(!A.playerIdValid(id)||!Object.hasOwn(A.load('friendIds',{}),id)||!presenceReady57())return null;
+ const q=presenceCache57.get(id);return q?.state==='playing'&&q.owner===profile.accountId&&Date.now()-q.at<24000&&roomKey57(q.code)?q.code:null;
+}
+function presenceAction904(id){
+ const q=presenceLabel57(id),host=room?.host&&room?.entered&&!room.live&&!room.matchActive&&!room.resultOpen;
+ if(q.state==='playing')return button('s25watch:'+id,'Assistir','primary57',!friendWatchCode904(id));
+ if(!host||room.members.some(m=>m.accountId===id))return '';
+ if(q.state!=='online')return button('s25team:'+id,q.state==='offline'?'Offline':'Consultando presença','soft57',true);
+ return button('s25team:'+id,'＋ Convidar','primary57');
+}
 function presenceLabel57(id){
  const age=lastSeenAge703(id),seen=lastSeenText703(age),exact=[lastSeenActivityExact703(id),lastSeenExact703(id)].filter(Boolean).join(' · ');
  const details=(text)=>exact?text+' · '+exact:text;
  if(!presenceReady57())return {state:'unknown',label:details(seen?'Visto '+seen:'Sem conexão')};
  const q=presenceCache57.get(id);
- if(q&&Date.now()-q.at<24000&&q.state==='online')return {state:'online',label:lastSeenExact703(id)?'Online · '+lastSeenExact703(id):'Online'};
- if(q&&Date.now()-q.at<24000&&q.state==='offline')return {state:'offline',label:details(seen?'Online '+seen:'Offline · sem registro')};
+ if(q&&q.owner===profile.accountId&&Date.now()-q.at<24000&&q.state==='playing')return {state:'playing',label:q.code?'Em partida':'Em partida · sem transmissão'};
+ if(q&&q.owner===profile.accountId&&Date.now()-q.at<24000&&q.state==='online')return {state:'online',label:lastSeenExact703(id)?'Online · '+lastSeenExact703(id):'Online'};
+ if(q&&q.owner===profile.accountId&&Date.now()-q.at<24000&&q.state==='offline')return {state:'offline',label:details(seen?'Online '+seen:'Offline · sem registro')};
  return {state:'unknown',label:details(seen?'Visto '+seen:presenceProbes57.has(id)?'Consultando…':'Sem confirmação')};
 }
 function presencePaint57(){
@@ -119,24 +140,28 @@ function presencePaint57(){
    const q=presenceLabel57(badge.dataset.presence57);
    badge.dataset.state=q.state;badge.textContent=q.label;
  }
+ for(const slot of document.querySelectorAll('[data-friend-action904]')){
+   const html=presenceAction904(slot.dataset.friendAction904);
+   if(slot.dataset.html904!==html){slot.dataset.html904=html;slot.innerHTML=html;}
+ }
 }
 function presenceReply57(ch,d){
- // No response to unknown/nonmutual IDs. Include only the nonce and ID; never
- // disclose the contact's profile, location, match, account or last-seen time.
+ // No response to unknown/nonmutual IDs; the caller verified the peer ID.
  if(!presenceReady57()||typeof d.nonce!=='string'||!/^[a-f0-9]{24}$/.test(d.nonce))return;
  const friends=A.load('friendIds',{});
  if(!Object.hasOwn(friends,d.from))return;
  lastSeenObserve703(d.from);
- ch.send(JSON.stringify({kind:'presence57-pong',from:profile.accountId,nonce:d.nonce}));
+ const info=friendMatchPresence904();
+ ch.send(JSON.stringify({kind:'presence57-pong',from:profile.accountId,nonce:d.nonce,...(info.playing?{playing:true,...(info.code?{watchCode:info.code}:{})}:{})}));
 }
 function presenceProbe57(id){
  if(!presenceReady57()||presenceProbes57.has(id)||!A.playerIdValid(id)||id===profile.accountId)return;
  if(!Object.hasOwn(A.load('friendIds',{}),id))return;
  const peer=socialKey(id),nonce=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
  let ch;try{ch=socialPeer.connect(peer,{reliable:true});}catch{return;}
- let done=false,timer;const finish=state=>{
+ let done=false,timer;const owner=profile.accountId,finish=(state,code=null)=>{
    if(done)return;done=true;clearTimeout(timer);presenceProbes57.delete(id);
-   if(presenceReady57()&&Object.hasOwn(A.load('friendIds',{}),id)){presenceCache57.set(id,{state,at:Date.now()});if(state==='online')lastSeenObserve703(id);}
+   if(profile.accountId===owner&&presenceReady57()&&Object.hasOwn(A.load('friendIds',{}),id)){presenceCache57.set(id,{state,at:Date.now(),owner,code});if(state==='online'||state==='playing')lastSeenObserve703(id);}
    try{ch.close()}catch{}
    presencePaint57()
  };
@@ -145,7 +170,7 @@ function presenceProbe57(id){
  ch.on('open',()=>{try{ch.send(JSON.stringify({kind:'presence57',from:profile.accountId,nonce}))}catch{finish('unknown')}});
  ch.on('data',raw=>{try{
    const q=typeof raw==='string'&&raw.length<512?JSON.parse(raw):null;
-   if(ch.peer===peer&&q?.kind==='presence57-pong'&&q.from===id&&q.nonce===nonce)finish('online')
+   if(ch.peer===peer&&q?.kind==='presence57-pong'&&q.from===id&&q.nonce===nonce)finish(q.playing===true?'playing':'online',q.playing===true&&typeof q.watchCode==='string'&&roomKey57(q.watchCode)?q.watchCode:null)
  }catch{}});
  ch.on('error',()=>finish('unknown'));ch.on('close',()=>finish('unknown'));
 }
@@ -164,7 +189,7 @@ function presenceTick57(){
  if(page!=='friends'||friendTab57!=='people'||!presenceReady57()){presencePaint57();return;}
  // Bound simultaneous WebRTC connections; prioritize currently displayed rows.
  const ids=[...document.querySelectorAll('[data-presence57]')].map(el=>el.dataset.presence57)
-   .filter(id=>!presenceProbes57.has(id)&&(!presenceCache57.has(id)||Date.now()-presenceCache57.get(id).at>=12000))
+   .filter(id=>!presenceProbes57.has(id)&&(!presenceCache57.has(id)||presenceCache57.get(id).owner!==profile.accountId||Date.now()-presenceCache57.get(id).at>=12000))
    .sort((a,b)=>(presenceCache57.get(a)?.at||0)-(presenceCache57.get(b)?.at||0));
  for(const id of ids.slice(0,Math.max(0,5-presenceProbes57.size)))presenceProbe57(id);
  presencePaint57()
@@ -301,7 +326,13 @@ socialAction=function(k,v){
  }
  if(k==='s25inbox'){requestList57();return true}
  if(k==='s25accept'||k==='s25reject'){handleRequest57(+v,k==='s25accept');return true}
+ if(k==='s25watch'){
+   if(room||activeGame||typeof queueRun!=='undefined'&&queueRun){toast('Saia da equipe ou busca atual antes de assistir.');return true;}
+   const code=friendWatchCode904(v);if(!code){toast('A transmissão não está disponível. Consulte novamente.');presenceProbe57(v);return true;}
+   online=true;topoMode=false;openRoom(false,code,true,null,false,null,v);return true;
+ }
  if(k==='s25team'){
+   if(presenceLabel57(v).state==='playing'){toast('Seu amigo está em partida. Use Assistir.');presencePaint57();return true;}
    if(!room?.host||room.live)throw Error('Crie uma equipe para convidar.')
    send25(v,{kind:'team',code:room.code,ecos:room.ecos?{...room.ecos,helperInvite:ecosOnlyHelpers710(room)}:null});
    // Record the recipient on this host's live room only; ordinary code joins stay unchanged.

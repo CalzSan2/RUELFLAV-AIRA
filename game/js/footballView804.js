@@ -56,8 +56,8 @@ const footballView804=(()=>{
    }
   }
  }
- function goals(sc,s,box){
-  reboundBoards(s,box);
+ function goals(sc,s,box,boards=true){
+  if(boards)reboundBoards(s,box);
   const W=s.W,Z=A.footballGoal804.halfWidth,Y=A.footballGoal804.height,depth=2.35;
   for(const side of [-1,1]){
    const x=side*W,back=x+side*depth;

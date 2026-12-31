@@ -148,7 +148,7 @@
 .presence57{display:inline-flex;align-items:center;gap:.35em;font:900 .76rem/1.25 Nunito,system-ui;border-radius:10px;padding:.22rem .45rem;margin-top:.28rem;background:#293d54;color:#d7e2ee;border:1px solid #9aafbd80}
 .presence57:before{content:'';display:inline-block;width:.64em;height:.64em;border-radius:50%;background:#aab8c4}
 .presence57[data-state=online]{background:#123e32;border-color:#69e9ac;color:#91ffc2}.presence57[data-state=online]:before{background:#7bffa7;box-shadow:0 0 .45em #7bffa7}
-.presence57[data-state=offline]{background:#3b2732;border-color:#ef8f9d80;color:#ffbdc4}.presence57[data-state=offline]:before{background:#ec929c}
+.presenceAction904{display:inline-flex}.presence57[data-state=playing]{background:#492d13;border-color:#ffc46e;color:#ffe0a2}.presence57[data-state=playing]:before{background:#ffb64c;box-shadow:0 0 .45em #ffb64c}.presence57[data-state=offline]{background:#3b2732;border-color:#ef8f9d80;color:#ffbdc4}.presence57[data-state=offline]:before{background:#ec929c}
 @media(max-aspect-ratio:1/1){.friends684 .friend57{flex-wrap:wrap}.friends684 .tools57{max-width:none;width:100%;justify-content:flex-end}}
 /* Palace theme is loaded after social57.css and has high-specificity generic
    button backgrounds. Explicitly preserve the friends' contrast states. */

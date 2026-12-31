@@ -1,4 +1,11 @@
 'use strict'
+// Bola Explosiva keeps six player slots plus two server-controlled keepers.
+A.footballGoal904=Object.freeze({halfWidth:3.9,height:3.25,areaDepth:6.5,areaHalfWidth:7.5});
+A.matchCapacity904=mode=>A.capacity(mode)+(mode===2?2:0);
+A.keeper904=p=>p?.goalkeeper904===true;
+A.keeperBounds904=(s,p)=>({sign:p.team?1:-1,min:s.W-A.footballGoal904.areaDepth+.48,max:s.W-.48,z:Math.min(s.H-.48,A.footballGoal904.areaHalfWidth-.48)});
+A.keeperConfine904=(s,p)=>{if(s.mode!==2||!A.keeper904(p)||s.penalties)return;const q=A.keeperBounds904(s,p);p.x=q.sign*A.clamp(q.sign*p.x,q.min,q.max);p.z=A.clamp(p.z,-q.z,q.z);};
+A.keeperRoster904=g=>g?.mode!==2||!!(Array.isArray(g.players)&&g.players.length===8&&g.players.slice(0,6).every(p=>!A.keeper904(p))&&g.players.slice(6).every((p,i)=>p.id===6+i&&p.team===i&&p.bot===true&&A.keeper904(p)&&!g.players.slice(0,6).some(q=>q.team===p.team&&(q.fantomPossession?.base.hero??q.hero)===(p.fantomPossession?.base.hero??p.hero))));
 A.spawn=(s,p)=>{
  A.clearWeyTrail805?.(s,p);
  if(p.fantomPossession&&s.players?.[p.id]===p)A.fantomRelease?.(s,p);
@@ -25,6 +32,7 @@ A.spawn=(s,p)=>{
  }
  A.newSpawn(s,p)
  A.land(s,p)
+ if(s.mode===2&&A.keeper904(p)){const q=A.keeperBounds904(s,p);const choices=[0,-1.4,1.4,-3,3,-5,5].map(z=>({x:q.sign*(s.W-1.35),z}));const at=choices.find(v=>!A.solid(s,v.x,v.z,.52))||choices[0];Object.assign(p,at,{angle:p.team?Math.PI:0,footballCharge803:0});A.keeperConfine904(s,p)}
 }
 // Each team's selected Xunks are unique; opposing teams need not differ.
 A.teamHeroTaken=(mode,rows,slot,hero)=>rows.some((q,i)=>q&&Number.isInteger(q.hero)&&(q.fantomPossession?.base.hero??q.hero)===hero&&(q.id??i)!==slot&&(q.id??i)<A.capacity(mode)&&A.team(mode,q.id??i)===A.team(mode,slot));
@@ -60,7 +68,7 @@ A.balanceBots803=(s,options={},random=Math.random)=>{
  // side. A low-level character can evolve: the real restriction is six
  // fragments and an eligible Xunk, not level eleven; bots borrow the form.
  const lead=humans[0],humanTeams=new Set(humans.map(p=>p.team));
- const opponents=bots.filter(p=>p.team!==lead.team&&A.botHero(p.hero)&&!!A.evoForms?.[p.hero]);
+ const opponents=bots.filter(p=>!A.keeper904(p)&&p.team!==lead.team&&A.botHero(p.hero)&&!!A.evoForms?.[p.hero]);
  const pure=opponents.filter(p=>!humanTeams.has(p.team)),eligible=pure.length?pure:opponents;
  if(!eligible.length)return null;
  if(random()>=.20)return null;
@@ -80,19 +88,19 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=
    for(let i=0;i<65;i++){const q=point();if(free(q)&&!s.boxes.some(v=>A.dist(v,q)<2))s.boxes.push({...q,id:1000000+(++s.seq),hp:4500,max:4500,team:-1,box:true});}
  }
 
- const count=practice?2:A.capacity(mode)
+ const count=practice?2:A.matchCapacity904(mode)
  const legal=A.teamBotPool(bans),roster=legal.filter(id=>!A.ownerControls?.blocked?.includes(id))
  // Reserve valid human picks for each team before any bot is appointed. Preserve
  // the earliest selection; repair only impossible/legacy duplicated rosters.
  const assigned=Array(count).fill(null),humanRoster=Array(count).fill(null)
  for(let id=0;id<count;id++){
-   let h=humans[id];if(!h||mode===17&&id>=5)continue
+   let h=humans[id];if(!h||mode===17&&id>=5||mode===2&&id>=6)continue
    const localRankTrial=practice===true&&id===0&&mode===3&&options.rankTrial902===true&&typeof rankTrial902==='function'&&rankTrial902(h.hero);
    if((!A.canJoinHero(h)&&!localRankTrial)||bans.includes(h.hero)||A.teamHeroTaken(mode,assigned,id,h.hero))continue;
    humanRoster[id]=h;assigned[id]={id,hero:h.hero}
  }
  for(let id=0;id<count;id++){
-   if(humanRoster[id]||!humans[id]||mode===17&&id>=5)continue;
+   if(humanRoster[id]||!humans[id]||mode===17&&id>=5||mode===2&&id>=6)continue;
    const h=A.teamLoan(humans[id],A.teamFallback(mode,assigned,id,bans));humanRoster[id]=h;assigned[id]={id,hero:h.hero};
  }
  const previous=A.previousBotHeroes||new Set(),current=new Set()
@@ -113,16 +121,17 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=
    if(mode===17&&id>=5){h=null;hero=id===5?1:[1,13,3][id%3]}
    if(!h&&mode===12&&id>=3)hero=[16,14,3][id-3]
    if(!h){
-     hero=pick(id,hero);assigned[id]={id,hero};current.add(hero)
+     hero=mode===2&&id>=6?([1,30,0,3,5,13,19,24].find(n=>roster.includes(n)&&!A.teamHeroTaken(mode,assigned,id,n))??pick(id,hero)):pick(id,hero);assigned[id]={id,hero};current.add(hero)
    }
    let p={id,entry:h?.entry||0,team:A.team(mode,id),revive:0,down:0,name:h?.name||(mode===16&&A.ruinNames[id])||(['Nina','Leo','Zig','Milo','Jade','Bento'][id]||'Bot '+(id+1)),bot:!h||options.botSeats?.includes(id)===true,rankEntitlement901:A.isRankHero901(hero)&&h?.rankEntitlement901===true,secretEntitlement:A.isSecretHero(hero)&&h?.secretEntitlement===true,evolved:h?.evolved===true&&!!A.evoForms[hero],gange:practice||h?.gange===true,hasGear:practice||h?.hasGear===true,hero,skin:h?.skin||0,emote:h?.emote||'star',effect:h?.effect||0,kills:0,deaths:0,max:A.heroes[hero].hp,ult:7,energy:0,armed:false,casts:0,mood:0}
    p.level=A.clamp(h?.level||1,1,11);p.max=Math.round(p.max*(1+(p.level-1)*.035))
    Object.assign(p,{talent:h?.talent||0,gadget:h?.gadget||0,gear:0,charge:0,damage:0,healing:0})
+   if(mode===2&&!practice&&id>=6){p.goalkeeper904=true;p.name=p.team?'Goleiro Vermelho':'Goleiro Azul';p.bot=true;p.evolved=false;p.gange=false;p.hasGear=false;}
    A.spawn(s,p);s.players.push(p)
  }
  if(!practice)A.previousBotHeroes=current
  A.balanceBots803(s,options)
- A.prepareMode(s);A.initExpansion(s);s.left=mode===17?0:120;s.footballPhase="regular";if(mode===18)A.initVaults(s)
+ A.prepareMode(s);A.initExpansion(s);s.left=mode===17?0:mode===2?300:120;s.footballPhase="regular";if(mode===18)A.initVaults(s)
  A.initLoot67(s)
  return s
 }
@@ -132,6 +141,7 @@ A.move=(s,p,dx,dz,r=.48)=>{
  let x=A.clamp(p.x+dx,-s.W+r,s.W-r),z=A.clamp(p.z+dz,-s.H+r,s.H-r)
  if(A.fantomCanPhase(p)||p.flight||!A.solid(s,x,p.z,r))p.x=x
  if(A.fantomCanPhase(p)||p.flight||!A.solid(s,p.x,z,r))p.z=z
+ A.keeperConfine904(s,p);
 }
 A.prepareMode=s=>{
  const point=(x,z)=>{

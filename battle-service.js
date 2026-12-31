@@ -135,6 +135,10 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    const m=rooms.get(msg.code);
    if(!m||m.ended){send(ws,{kind:'battleMissing'});return;}
    const p=m.participants.get(ws.userId);
+   if(msg.watchFriend904!==undefined){
+     const friend=m.engine.A.playerIdValid(msg.watchFriend904)&&[...m.participants.values()].find(q=>!q.watch&&q.member.accountId===msg.watchFriend904&&isOpen(q.ws));
+     if(!msg.watch||!friend||m.ecos||p&&!p.watch)throw Error('A partida do amigo não está disponível como espectador.');
+   }
    if(p){attach(m,p,ws);return;}
    if(!msg.watch)throw Error('Partida em andamento. Entre como espectador.');
    const cap=m.engine.A.capacity(m.mode),slot=[cap,cap+1].find(i=>![...m.participants.values()].some(p=>p.slot===i&&isOpen(p.ws)));

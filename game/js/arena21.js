@@ -203,7 +203,7 @@ function beginLineup(s,id){
  let n=0
  const versus62=!event&&new Set(roster.map(p=>p.team)).size===2
  const decks=sides.map((side,i)=>'<div class="deck side'+i+' count'+side.length+(side.length>3?' dense62':'')+'">'+(versus62&&side.length?'<label style="--accent:'+lineupColor(side[0])+'">'+(side.some(q=>q.id===localPlayer)?'SEU TIME':localPlayer<0?(i?'TIME VERMELHO':'TIME AZUL'):'ADVERSÁRIOS')+'</label>':'')+side.map(p=>{
-   const mine=p.id===localPlayer,role=s.mode===25?(mine?'VOCÊ • ':'')+footballView804.role(p):mine?'VOCÊ':p.boss?'CHEFE':p.horde?'FERA':p.bot?'BOT':'ONLINE'
+   const mine=p.id===localPlayer,role=s.mode===25?(mine?'VOCÊ • ':'')+footballView804.role(p):mine?'VOCÊ':p.goalkeeper904?'GOLEIRO':p.boss?'CHEFE':p.horde?'FERA':p.bot?'BOT':'ONLINE'
    const color=mine?'#ffe057':event?'#ff6466':lineupColor(p)
    return '<article class="playerTicket '+(mine?'mine':'')+'" data-player="'+p.id+'" style="--team:'+color+'"><em>'+(++n)+'</em><div>'+lineupPortrait712(p.hero,p.skin,p.evolved)+'</div><section><strong>'+cleanName(p.name)+'</strong><small>'+A.heroes[p.hero].name+' • Nv. '+p.level+'</small></section><b>'+role+'</b></article>'
  }).join('')+'</div>').join('')

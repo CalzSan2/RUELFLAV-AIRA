@@ -44,7 +44,7 @@ function friendRows57(){
    else{
      if(rooms)actions=button('invite:'+id,'Entrar','primary57',!!room)
      else{
-       if(host&&!room.members.some(m=>m.accountId===id))actions+=button('s25team:'+id,'＋ Convidar','primary57')
+       actions+='<span class="presenceAction904" data-friend-action904="'+esc25(id)+'">'+presenceAction904(id)+'</span>'
        actions+=button('profile610:'+id,'Perfil','soft57')
        if(profile.clan&&clanData25().leader===profile.accountId&&!clanData25().members[id])actions+=button('s25clan:'+id,'Clã','soft57')
        actions+=button('fav57:'+id,star?'★':'☆','star57 '+(star?'picked':'')).replace('<button','<button aria-label="'+(star?'Desfavoritar':'Favoritar')+' '+safe+'"')
@@ -71,7 +71,7 @@ function friendsMenu(){
  const side='<section class="personal57"><div class="pass57"><div class="own57">'+art(profile.hero,profile.skins[profile.hero])+'</div><small>SEU ID DE JOGADOR</small><h2>'+esc25(profile.name)+'</h2><code>'+esc25(profile.accountId)+'</code>'+button('copy57','Copiar ID','soft57')+'<span id="signal57"></span></div>'+
  '<div class="add57"><h3>'+(roomMode?'Salvar sala':'Adicionar amigo')+'</h3><input id="roomcode" aria-label="'+(roomMode?'Código da sala':'ID do jogador')+'" placeholder="'+(roomMode?'AIRA-XXX.XXX':'AIRA-XXXXX.XXXXX')+'" maxlength="18" autocomplete="off" spellcheck="false">'+
  (roomMode?'':button('request57','＋ Enviar pedido de amizade','primary57 addFriend57'))+'<details '+(roomMode?'open':'')+'><summary>'+(roomMode?'Apelido da sala':'Salvar contato (sem convite)')+'</summary><input id="friendname" aria-label="Apelido" placeholder="Apelido" maxlength="16">'+button('save57','Salvar','soft57')+'</details></div></section>'
- const list='<section class="people57"><nav id="tabs57">'+friendTabs57()+'</nav><input type="search" id="search57" aria-label="Buscar contato" placeholder="Buscar por nome ou código"><div id="list57">'+friendRows57()+'</div><footer><span>'+(room?.host?'Convide amigos da lista.':'Presença confirmada pela rede; convites exigem ambos conectados.')+'</span>'+button('s25room',room?'Ver equipe':'Criar equipe','soft57')+'</footer></section>'
+ const list='<section class="people57"><nav id="tabs57">'+friendTabs57()+'</nav><input type="search" id="search57" aria-label="Buscar contato" placeholder="Buscar por nome ou código"><div id="list57">'+friendRows57()+'</div><footer><span>'+(room?.host?'Convide amigos da lista.':'Veja quem está em partida e assista a amigos online; convide quando estiverem livres.')+'</span>'+button('s25room',room?'Ver equipe':'Criar equipe','soft57')+'</footer></section>'
  panel('friends','Amigos','<div class="social57 friends684">'+side+list+'</div>')
  badge57();presenceTick57()
  el('search57').value=friendQuery57
@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-9.0.3','1')}catch{}
+ try{localStorage.setItem('aira-news-9.0.4','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 9.0.3','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 9.0.4','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){

@@ -328,6 +328,17 @@ A.teamCombatGoal803=(s,p,e,foes,allies,f,goal,urgent)=>{
  return null;
 };
 A.think=(s,p)=>{
+ if(s.mode===2&&A.keeper904(p)){
+   const q=A.keeperBounds904(s,p),b=s.ball,owner=s.players.find(v=>v.id===b.owner&&!v.dead),inArea=v=>q.sign*v.x>=q.min&&Math.abs(v.z)<=q.z;
+   const mates=s.players.filter(v=>v.team===p.team&&!A.keeper904(v)&&!v.dead&&!v.bag&&!v.flight&&v.fantomHostBy==null);
+   if(owner===p){const mate=mates.filter(v=>A.clear(s,p,v,.25)).sort((a,c)=>A.dist(p,a)-A.dist(p,c))[0];
+     return {x:0,z:0,a:mate?Math.atan2(mate.z-p.z,mate.x-p.x):p.team?Math.PI:0,pass:!!mate,fire:!mate};}
+   const towards=owner||b;let z=towards.z;
+   if(!owner&&b.vx*q.sign>.6){const t=A.clamp((q.sign*(s.W-1.35)-b.x)/b.vx,0,.72);z=b.z+b.vz*t;}
+   const targetX=inArea(towards)?A.clamp(q.sign*towards.x,q.min,q.max):s.W-1.65,targetZ=A.clamp(z,-q.z,q.z);
+   const dx=q.sign*targetX-p.x,dz=targetZ-p.z,len=Math.hypot(dx,dz),a=Math.atan2(towards.z-p.z,towards.x-p.x);
+   return {x:len>.30?dx/Math.max(1,len):0,z:len>.30?dz/Math.max(1,len):0,a,fire:!!owner&&owner.team!==p.team&&inArea(owner)&&A.dist(p,owner)<Math.min(5,A.heroes[p.hero].range)&&A.clear(s,p,owner,.18),jump:!owner&&b.air803&&A.dist(p,b)<2.5&&b.y>1.15};
+ }
  // A phasing bot obeys the same four-second suffocation limit as humans.
  if(A.fantomCanPhase(p)&&!p.dead&&!p.bench&&Number.isFinite(p.fantomWallSince)&&s.t-p.fantomWallSince>=1.7&&A.solid(s,p.x,p.z,.24)){
   let exit=null;
@@ -440,7 +451,7 @@ A.think=(s,p)=>{
    if(Math.hypot(p.x,p.z)>s.radius-1.4||Math.hypot(g.x,g.z)>s.radius)g=centre
  }
  if(s.mode===2){
-   const plan=footballPlanner705(s,p,foes,active,urgent);g=plan.goal;kick=plan.kick;pass=plan.pass;footballHold=plan.footballHold;
+   const plan=footballPlanner705(s,p,foes,active.filter(v=>!A.keeper904(v)),urgent);g=plan.goal;kick=plan.kick;pass=plan.pass;footballHold=plan.footballHold;
    if(Number.isFinite(plan.angle))angle=plan.angle;
  }
  if(p.flight&&e&&!A.survival(s.mode)||p.flight&&e&&Math.hypot(e.x,e.z)<s.radius-1)g=e

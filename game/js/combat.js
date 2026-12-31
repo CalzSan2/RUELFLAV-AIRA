@@ -823,9 +823,9 @@ function objectives(s,dt){
      const airborne=!!b.air803;A.footballMove(s,b,dt);
      if(!b.air803)A.sinalBallSafe800?.(s);
      const drag=airborne?.48:1.26;b.vx*=1-dt*drag;b.vz*=1-dt*drag
-     if(b.lock<=0&&!b.air803)b.owner=alive.find(p=>!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1)?.id??-1
+     if(b.lock<=0)b.owner=alive.filter(p=>!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<(A.keeper904(p)?1.27:1)&&(!b.air803||A.keeper904(p)&&b.y<=1.32+A.lift(s,p)*1.25)).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
    }
-   if(!b.air803&&Math.abs(b.x)>=s.W+.25&&Math.abs(b.z)<3.05){
+   if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)+.22<A.footballGoal904.halfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
      if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
      A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
@@ -866,7 +866,7 @@ function objectives(s,dt){
  if(s.mode===2&&!s.practice&&s.left<=0&&s.winner===null&&!s.goalPause){
    if(s.score[0]!==s.score[1])s.winner=+(s.score[1]>s.score[0]);
    else if(s.footballPhase==='regular'){
-     s.footballPhase='golden';s.left=60;s.goalOvertime=true;s.goalPause=3.6;s.goalWinner=null;s.goalScorer=null;s.goalDest=null;
+     s.footballPhase='golden';s.left=90;s.goalOvertime=true;s.goalPause=3.6;s.goalWinner=null;s.goalScorer=null;s.goalDest=null;
      // Release possession before recording original slots and formation.
      A.fantomSync(s);
      s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.evoZones=[];s.traps701=[];
@@ -1089,6 +1089,7 @@ A.step=(s,inputs,dt)=>{
  for(const q of s.clones)if(q.genteNode)q.life-=dt; s.clones=s.clones.filter(q=>!q.genteNode||q.life>0&&q.hp>0);
  A.tickArmor705(s)
  A.fantomWallTick705(s,dt);
+ if(s.mode===2)for(const p of s.players)A.keeperConfine904(s,p);
  A.updateBushVision(s);A.pulsoFarolVision(s);
  objectives(s,dt)
  A.fantomSync(s);
@@ -1104,14 +1105,14 @@ A.startPenalties=s=>{
 }
 A.setupPenalty=s=>{
  const q=s.penalties,side=q.side804??(q.team===0?1:-1),mode25=s.mode===25,one=mode25&&q.single804;
- const roster=team=>s.players.filter(p=>p.team===team&&!p.bench).sort((a,b)=>Number(a.bot)-Number(b.bot)||a.id-b.id);
+ const roster=team=>s.players.filter(p=>p.team===team&&!p.bench&&!(s.mode===2&&A.keeper904(p))).sort((a,b)=>Number(a.bot)-Number(b.bot)||a.id-b.id);
  const all=roster(q.team),others=roster(1-q.team),order=mode25?all.filter(p=>p.footballRole804!=='GK'):all;
  const chosen=one?order.find(p=>p.id===q.taker804&&!p.dead&&!p.bag):null;
  const shooter=(one?(chosen||order.find(p=>!p.dead&&!p.bag&&!p.flight)):order[s.penaltyPractice?0:q.taken[q.team]%order.length])||order[0]||all[0];
  const keeper=mode25?(others.find(p=>p.footballRole804==='GK')||others[0]):(s.penaltyPractice?others[0]:others[q.taken[q.team]%others.length]);
  // A real single penalty suspends the match without healing or replacing the
  // outfield roster. In a shootout all participants start the challenge fresh.
- for(const p of s.players){if(!one||(p===keeper||p===shooter)&&p.dead)A.spawn(s,p);p.x=-side*8;p.z=(p.id-2.5)*3;p.hidden=false;p.walk=false;p.vx=p.vz=0;}
+ for(const p of s.players){if(!one||(p===keeper||p===shooter)&&p.dead)A.spawn(s,p);if(s.mode===2&&A.keeper904(p)){p.x=(p.team?1:-1)*(s.W-1.35);p.z=0;}else{p.x=-side*8;p.z=(p.id-2.5)*3;}p.hidden=false;p.walk=false;p.vx=p.vz=0;}
  const dist=mode25?11:8;
  Object.assign(shooter,{x:side*(s.W-dist),z:0,angle:side===1?0:Math.PI});
  if(!mode25)order.filter(p=>p!==shooter).forEach((p,i)=>Object.assign(p,{x:side*(s.W-10.67),z:side*(i?2.96:-2.65),angle:shooter.angle}));
@@ -1193,8 +1194,8 @@ A.footballMove=(s,b,dt)=>{
  if(air){b.y=Math.max(.51,(b.y||.51)+(b.vy||0)*dt);b.vy=(b.vy||0)-18*dt;}
  const x=b.x+b.vx*dt,z=b.z+b.vz*dt,over=air&&b.y>2.7;
  if(Math.abs(z)>s.H-.25)b.vz*=-.65;else if(over||!A.solid(s,b.x,z,.25))b.z=z;else b.vz*=-.65;
- const mouth=Math.abs(b.z)<3.05;
- if(Math.abs(x)>s.W-.25&&(!mouth||air))b.vx*=-.65;
+ const mouth=Math.abs(b.z)+.22<A.footballGoal904.halfWidth&&(b.y||.51)+.22<A.footballGoal904.height;
+ if(Math.abs(x)>s.W-.25&&!mouth){b.x=Math.sign(x)*(s.W-.25);b.vx*=-.65;}
  else if(over||!A.solid(s,x,b.z,.25))b.x=A.clamp(x,-s.W-1.9,s.W+1.9);else b.vx*=-.65;
  if(air&&b.y<=.51&&b.vy<0){
    Object.assign(b,{y:.51,vy:0,air803:false});

@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=90300;
+const AIRA_PROTOCOL800=90400;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -43,7 +43,7 @@ function broadcastGame(s,game){
    }
  }
 }
-function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
+function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null,friendWatch904=null){
  if(room?.done)disconnectRoom()
  if(room)return
  if(host&&!automatic&&!watch&&!A.teamMode(mode)){if(ecos||cup)return toast('Modo indisponível.');mode=2;map=0;ranked=false;}
@@ -52,7 +52,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
- const s=room={automatic,ecos,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules,power:false},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
+ const s=room={automatic,ecos,friendWatch904:watch&&A.playerIdValid(friendWatch904)?friendWatch904:null,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules,power:false},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
@@ -90,7 +90,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null){
      s.members=[{...safeMember(A.member(profile)),id:0,key:0,ready:s.automatic,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending}]
      waiting(s)
    }else{
-     if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile)});return;}
+     if(s.renderNet){peer.direct({kind:'battleLookup',code:s.code,watch:s.watch,member:A.member(profile),...(s.friendWatch904?{watchFriend904:s.friendWatch904}:{})});return;}
      s.uplink=peer.connect(peerKey(code),{reliable:true,serialization:'binary'})
      bindChannel(s,s.uplink)
    }
@@ -125,7 +125,7 @@ function bindChannel(s,ch){
    }
  }
  ch.on('close',drop);ch.on('error',drop)
- ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',protocol800:AIRA_PROTOCOL800,watch:s.watch,member:A.member(profile),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending,rejoin:topoToken()})})
+ ch.on('open',()=>{if(!s.host)sendPacket(ch,{type:'hello',protocol800:AIRA_PROTOCOL800,watch:s.watch,member:A.member(profile),...(s.friendWatch904?{watchFriend904:s.friendWatch904}:{}),ecos:s.ecos,ecosEligible:ecosPartyEligible(s),ecosOptions:ecosOptions702(s),ecosPending:!!A.ecosState(profile,s.ecos?.id||selectedChallenge702())?.pending,rejoin:topoToken()})})
  ch.on('data',raw=>{
    if(room!==s||closed||typeof raw!=='string'||raw.length>(s.host?1800:700000))return
    try{
@@ -134,6 +134,10 @@ function bindChannel(s,ch){
      if(s.host){
        if(id===null){
          if(d.type!=='hello')return
+         if(d.watchFriend904!==undefined){
+           const target=A.playerIdValid(d.watchFriend904)&&s.members.find(m=>m.accountId===d.watchFriend904&&m.id<A.capacity(s.mode));
+           if(!d.watch||!s.live||!activeGame||activeGame.winner!==null||!target||target.key!==0&&!s.channels.get(target.key)?.open)return rejectPeer(ch,'A partida do amigo não está mais disponível.');
+         }
          if(d.protocol800!==AIRA_PROTOCOL800)return rejectPeer(ch,'Versão diferente. Feche e abra o AIRA para atualizar.');
          if(s.ecos){
            const eligible=memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos);
@@ -236,7 +240,7 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return !!g&&AiraSnapshots.footballState804(g)&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.capacity(s.mode)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+ return !!g&&AiraSnapshots.footballState804(g)&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.matchCapacity904(s.mode)&&A.keeperRoster904(g)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
    g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
@@ -350,7 +354,7 @@ function finishPeer(s,game){
    loot=A.finish(profile,game,me)
    if(game.mode===25)A.save('profile',profile);
  }else if(game.teamPractice)loot={xp:0,coins:0,trophies:0};
- if(!game.teamPractice&&!alreadyPaid)recordMatch(s,game)
+ if(!s.watch&&!game.teamPractice&&!alreadyPaid)recordMatch(s,game)
  if(s.host&&s.departed?.size)s.members=s.members.filter(m=>!s.departed.has(m.key));
  finishScene(game,me,()=>report(game,me,loot,watch))
 }

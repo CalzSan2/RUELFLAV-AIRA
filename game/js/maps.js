@@ -32,7 +32,7 @@ A.maps=[
 A.modes=[
  ['Correio do céu','Pegue uma encomenda na sua base e entregue no alvo dourado. Faça 15 entregas.',15,'star'],
  ['Sobrevivência solo','Fique por último na arena. Fuja da névoa!',1,'skull'],
- ['Bola explosiva','Marque gols em 2 minutos. Empate: prorrogação de 1 minuto com gol decisivo, depois pênaltis.',3,'ball'],
+ ['Bola explosiva','3 jogadores e 1 goleiro bot por equipe. 5 minutos; empate: prorrogação de 1:30 com gol de ouro, depois pênaltis.',3,'ball'],
  ['Mata-mata','3 contra 3. Sem retorno até a próxima rodada. Vença duas rodadas.',2,'swords'],
  ['Mosaico','Pinte o chão. Cada ladrilho da sua cor vale 1 ponto a cada 4 s. Faça 200.',200,'crystal'],
  ['Circuito duplo','Ativem os dois terminais juntos por 2 s. Fechem 4 circuitos.',4,'bolt'],
