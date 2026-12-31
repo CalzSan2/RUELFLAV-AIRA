@@ -133,10 +133,10 @@ const view66=(()=>{
      const q=A.landing(p,{a,distance:chase3.range(true)},s)
      const v=chase3.project(q.x,q.z,.04)
      if(v.x>=0){
-       chase3.ring(c,q,1.5,'#38beff55',1,true);chase3.ring(c,q,1.5,'#38beff')
-       c.fillStyle='#38beff';c.beginPath();c.arc(v.x,v.y,4,0,6.284);c.fill()
+       chase3.ring(c,q,1.5,'#4fffe82b',1,true);chase3.ring(c,q,1.5,'#9bffe4')
+       c.fillStyle='#e5fff6';c.beginPath();c.arc(v.x,v.y,3,0,6.284);c.fill()
        if(pointer.fire||state.scope>.1){
-         c.beginPath();c.setLineDash([5,6]);c.strokeStyle='#38beff';c.lineWidth=3
+         c.beginPath();c.setLineDash([5,6]);c.strokeStyle='#ffefb9';c.lineWidth=2
          for(let j=1;j<=32;j++){
            const k=j/32,pt=chase3.project(p.x+(q.x-p.x)*k,p.z+(q.z-p.z)*k,(1.38+A.lift(s,p))*(1-k)+Math.sin(k*Math.PI)*4.4)
            if(pt.x!==-9000)c.lineTo(pt.x,pt.y)
@@ -146,11 +146,11 @@ const view66=(()=>{
      }
    }
    const kick=Math.min(1,(p.cd||0)/Math.max(.1,A.heroes[p.hero].delay||.5))
-   const gap=5+4*kick-1.7*state.scope,ink=target?(target.shield||target.spawnShield?'#8bdfff':'#20a8ff'):ball?'#38beff':'#57caff'
-   for(const [color,width] of [['#0b111fef',6],[ink,3]]){
+   const gap=5+4*kick-1.7*state.scope,ink=target?(target.shield||target.spawnShield?'#6edbff':'#ff685a'):ball?'#ffda62':'#fffbe7'
+   for(const [color,width] of [['#0b111fc9',4.5],[ink,2]]){
      c.strokeStyle=color;c.lineWidth=width;c.beginPath()
      for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
-       c.moveTo(cx+x*gap,cy+y*gap);c.lineTo(cx+x*(gap+9),cy+y*(gap+9))
+       c.moveTo(cx+x*gap,cy+y*gap);c.lineTo(cx+x*(gap+7),cy+y*(gap+7))
      }
      c.stroke()
    }

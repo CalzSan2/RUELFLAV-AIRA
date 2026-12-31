@@ -438,7 +438,7 @@ function dedeRig901(parent,variant=0,evolved=false){
  ['#e6ac4b','#ffe9a0','#bc762b','#fff3c1','#7f3230','#ffdb47','#513039']
  ];
  const evolvedPalettes=[
- ['#483080','#a675f0','#281d4d','#edcfff','#251c50','#f9c879','#20153f'],
+ ['#412b71','#8b72c0','#241a42','#f3e0b2','#32234e','#f5c85e','#201538'],
  ['#6e224f','#f77c96','#391a3b','#ffe0df','#392148','#fbc374','#25142e'],
  ['#284d8b','#78d5ff','#1b3263','#e7faff','#26346c','#e5c9ff','#151a40'],
  ['#245c72','#65ffe1','#1b2f4d','#ccffec','#292054','#ceb7ff','#182440'],
@@ -448,72 +448,190 @@ function dedeRig901(parent,variant=0,evolved=false){
  const [skin,light,shadow,nail,blue,gold,dark]=(evolved?evolvedPalettes:palettes)[variant]||(evolved?evolvedPalettes:palettes)[0];
  const O=(g,c,x,y,z,w,h,d,lit=false)=>shape(g,'orb',c,x,y,z,w,h,d,lit),C=(g,c,x,y,z,w,h,d)=>shape(g,'cyl',c,x,y,z,w,h,d);
  // A fleshy palm with distinct heel/thenar and raised knuckles.
- O(head,skin,0,.1,0,1.48,1.22,.78);O(head,light,0,.14,.205,1.30,.99,.48);O(head,shadow,-.49,.20,-.03,.44,.84,.62);
+ O(head,skin,0,.10,0,evolved?1.49:1.52,1.26,.84);O(head,light,0,.14,.218,1.30,1.02,.49);O(head,shadow,-.49,.20,-.03,.45,.87,.68);O(head,skin,.46,.18,-.055,.47,.83,.62);
  O(head,skin,0,.83,-.03,.78,.76,.62);C(head,blue,0,.75,-.03,.86,.22,.68);C(head,gold,0,.64,-.03,.89,.065,.71);C(head,gold,0,.86,-.03,.89,.065,.71);
  O(head,light,0,1.03,-.03,.72,.36,.59);O(head,gold,0,.80,.36,.28,.25,.11);shape(head,'gem','#fff0ab',0,.80,.43,.17,.18,.07,true);
  // Thumb bends toward the lower palm, clearly attached to its own base.
- const thumb=group(head,-.58,.21,.06);thumb.rotation.z=-.62;O(thumb,skin,0,-.10,.04,.42,.52,.46);const th=group(thumb,0,-.25,.04);th.rotation.x=-.82;O(th,light,0,-.16,.07,.36,.46,.37);O(th,nail,0,-.23,.24,.22,.25,.075);
+ const thumb=group(head,-.58,.21,.06);thumb.rotation.z=-.62;O(thumb,skin,0,-.10,.04,.42,.52,.46);const th=group(thumb,0,-.25,.04);th.rotation.x=-.82;O(th,light,0,-.16,.07,.36,.46,.37);O(th,nail,0,-.23,.24,.23,.27,.08);O(th,'#fff6e8',-.04,-.19,.28,.075,.085,.022);
  // Ring and pinky folded toward the palm, on the opposite side from thumb.
  for(const [x,size,angle] of [[.39,.33,-.32],[.67,.28,-.46]]){const fold=group(head,x,-.25,-.01);fold.rotation.z=angle;O(fold,skin,0,-.08,.05,size,.42,.34);const curled=group(fold,0,-.12,.08);curled.rotation.x=1.15;O(curled,skin,0,-.11,.08,size*.95,.39,.32);O(curled,light,0,-.20,.16,size*.90,.25,.27);O(curled,nail,0,-.23,.28,size*.58,.18,.06);}
  // Middle finger and index are scaled individual phalanges, with three pivots.
  for(const [side,x,length] of [[-1,-.28,1.03],[1,.12,1.12]]){
-  const hip=group(body,x,1.01,0);hip.name='dede901-finger-'+side;const upper=O(hip,skin,0,-.18,0,.36,.69,.32);
-  const knuckle=group(hip,0,-.37,0);O(knuckle,skin,0,-.11,.01,.32,.52,.30);O(knuckle,shadow,0,-.01,.17,.22,.035,.023);const tip=group(knuckle,0,-.27,0);O(tip,skin,0,-.12,.03,.31,length-.64,.31);O(tip,nail,0,-.13,.18,.20,.25,.055);O(tip,shadow,0,-.27,.03,.27,.12,.28);
+  const hip=group(body,x+(evolved&&variant===0?side*.055:0),1.01,0);hip.name='dede901-finger-'+side;const upper=O(hip,skin,0,-.18,0,.36,.69,.32);
+  const knuckle=group(hip,0,-.37,0);O(knuckle,skin,0,-.11,.01,.32,.52,.30);O(knuckle,shadow,0,-.01,.17,.22,.035,.023);const tip=group(knuckle,0,-.27,0);O(tip,skin,0,-.12,.03,.31,length-.64,.31);O(tip,nail,0,-.13,.18,.23,.28,.071);O(tip,'#fff6e8',-.042,-.11,.218,.073,.094,.020);O(tip,shadow,0,-.27,.03,.27,.12,.28);
   legs.push(hip);joints.push({hip,knuckle,tip});
  }
  // Expressive cartoon face embossed into palm; warm irises and clear eyebrows.
- const eyes=[];for(const side of [-1,1]){const eye=group(head,side*.255,.30,.411);O(eye,'#fff9e9',0,0,0,evolved?.40:.36,evolved?.44:.40,.13);O(eye,variant===3?'#48eec4':variant===2?'#268ec0':variant===4?'#7661b8':'#835b36',side*.025,-.015,.067,.19,.25,.075);O(eye,evolved?'#422074':dark,side*.025,-.015,.106,evolved?.126:.10,evolved?.172:.155,.042);O(eye,'#ffffff',-.02,.055,.13,.052,.07,.022,true);eyes.push(eye);const brow=O(head,dark,side*.25,.54,.453,.36,.093,.065);brow.rotation.z=side*.16;O(head,variant?shadow:'#ef9368',side*.42,.02,.365,.21,.10,.07);}
- O(head,shadow,0,.058,.463,.17,.14,.11);O(head,dark,0,-.105,.432,evolved?.40:.33,evolved?.25:.22,.10);O(head,'#f58b7f',0,-.159,.485,.19,.082,.034);O(head,'#ffefda',0,-.052,.484,.23,.073,.034);
+ const eyes=[];for(const side of [-1,1]){const eye=group(head,side*.255,.30,.431);if(evolved&&variant===0){ // The purple-eyed ascension language already used by Gente Boa/SHV.
+  O(eye,'#390877',0,0,.015,.43,.47,.18,true);O(eye,'#a22cff',0,-.005,.096,.36,.39,.075,true);
+  O(eye,'#efadff',0,-.065,.140,.28,.22,.035,true);O(eye,'#501093',side*.023,.005,.160,.16,.26,.036,true);
+  O(eye,'#fff6ff',-.051,.093,.188,.085,.105,.025,true);
+ }else{O(eye,'#fff9e9',0,0,0,evolved?.42:.40,evolved?.46:.43,.15);O(eye,variant===3?'#48eec4':variant===2?'#268ec0':variant===4?'#7661b8':'#835b36',side*.025,-.015,.067,.19,.25,.075);O(eye,evolved?'#422074':dark,side*.025,-.015,.106,evolved?.126:.10,evolved?.172:.155,.042);O(eye,'#ffffff',-.02,.055,.13,.052,.07,.022,true);}eyes.push(eye);const brow=O(head,dark,side*.25,.54,.453,.36,.093,.065);brow.rotation.z=side*.16;O(head,variant?shadow:'#ef9368',side*.42,.02,.365,.21,.10,.07);}
+ O(head,shadow,0,.058,.478,.17,.14,.11);O(head,dark,0,-.105,.464,evolved?.40:.36,evolved?.25:.23,.10);O(head,'#f58b7f',0,-.159,.515,.19,.082,.034);O(head,'#ffefda',0,-.052,.515,.23,.073,.034);
  // Each costume is fitted around the inverted palm, never a replacement torso.
  const jewel=(g,c,x,y,z,w,h,d,tilt=0)=>{const o=shape(g,'gem',c,x,y,z,w,h,d,true);o.rotation.z=tilt;return o};
  const band=(g,c,y,width=.43)=>C(g,c,0,y,0,width,.105,width*.87);
+ const stroke=(g,c,x,y,z,w,h,d,angle=0)=>{const m=O(g,c,x,y,z,w,h,d);m.rotation.z=angle;return m};
+ if(variant===0){ // Sculpted thenar/palm lines clearly identify a living hand.
+  stroke(head,shadow,-.47,-.07,.265,.075,.33,.06,-.39);
+  stroke(head,shadow,.39,-.23,.245,.065,.23,.075,.55);
+  O(head,gold,-.21,.76,.385,.07,.11,.06);O(head,gold,.21,.76,.385,.07,.11,.06);
+ }
+
  if(variant===1){ // martial sports wraps, stitched across palm and fingers
   for(const y of [.63,.75,.87])C(head,y===.75?'#f2e1b9':'#ba3d36',0,y,-.03,.92,.075,.72);
   for(const {hip,knuckle} of joints){for(const y of [-.10,-.22])band(hip,'#e9d8bc',y,.40);band(knuckle,'#f7ead4',-.13,.35);O(knuckle,'#c6473f',0,-.10,.13,.29,.26,.10);}
   for(const side of [-1,1]){O(head,'#e8b2a3',side*.61,.05,.13,.19,.32,.14);for(let i=0;i<3;i++)shape(head,'box','#f8dbb6',side*.60,.03+i*.07,.221,.12,.024,.02).rotation.z=side*.22;}
+  // Fighter's tied headband with rear hanging ribbons; wraps on the two legs.
+  const tie=group(head,.38,.81,-.33);tie.rotation.z=.28;
+  O(tie,'#ac2b3b',0,0,0,.38,.27,.35);
+  stroke(tie,'#ed5450',.19,-.29,-.08,.23,.70,.14,-.43);stroke(tie,'#f17c60',-.08,-.26,-.17,.20,.59,.13,.27);
+  for(const {hip,knuckle} of joints){O(hip,'#dccba8',0,-.12,.025,.45,.43,.39);for(const y of [-.09,-.24])band(hip,'#f7e7c0',y,.46);O(knuckle,'#b33e3e',0,-.10,.13,.34,.31,.18);}
+
  }else if(variant===2){ // rounded carved ice, crystals on attached knuckles
   for(const side of [-1,1]){jewel(head,'#b8f7ff',side*.59,.78,-.03,.25,.45,.28,side*.34);jewel(head,'#4bd4ff',side*.68,.41,.02,.17,.35,.23,side*.5);}
   C(head,'#e8feff',0,.92,-.03,.88,.11,.73);jewel(head,'#e8ffff',0,.89,.42,.32,.44,.16);
-  for(const {hip,knuckle,tip} of joints){band(hip,'#98e9ff',-.09,.42);jewel(knuckle,'#bdfbff',0,-.10,.16,.25,.24,.13);band(tip,'#dafbff',-.05,.34);}
+  for(const {hip,knuckle,tip} of joints){band(hip,'#98e9ff',-.09,.42);jewel(knuckle,'#bdfbff',0,-.10,.16,.25,.24,.13);band(tip,'#dafbff',-.05,.34);
+   jewel(hip,'#8ce7ff',0,-.22,-.21,.31,.49,.31);jewel(tip,'#e1ffff',0,-.11,.18,.25,.27,.17);}
+  for(const side of [-1,1]){const spike=group(head,side*.42,.65,-.30);spike.rotation.z=-side*.47;
+   jewel(spike,'#3d9bd5',0,.11,0,.29,.62,.34);jewel(spike,'#c4f9ff',0,.40,.01,.23,.43,.25);
+   jewel(head,'#a4f2ff',side*.54,.40,-.36,.26,.39,.27,side*.58);}
+
  }else if(variant===3){ // segmented neon glove, circuitry follows bends
   for(const y of [.63,.81,.94])C(head,'#192539',0,y,-.03,.94,.09,.75);
   for(const side of [-1,1]){for(let i=0;i<3;i++)O(head,i===1?'#ecfffc':'#4affbd',side*(.46+i*.04),.10+i*.11,.37-i*.044,.068,.068,.04,true);}
   O(head,'#1b253d',0,.84,.37,.43,.27,.12);for(let i=-1;i<=1;i++)shape(head,'box','#4affbd',i*.095,.84,.442,.058,.115,.024,true);
-  for(const {hip,knuckle,tip} of joints){band(hip,'#1d2b3e',-.12,.43);band(hip,'#4affbd',-.20,.43);band(knuckle,'#36bfa1',-.20,.38);O(tip,'#a7ffe4',0,-.22,.17,.24,.11,.05,true);}
+  for(const {hip,knuckle,tip} of joints){band(hip,'#1d2b3e',-.12,.43);band(hip,'#4affbd',-.20,.43);band(knuckle,'#36bfa1',-.20,.38);O(tip,'#a7ffe4',0,-.22,.17,.24,.11,.05,true);
+   O(hip,'#20334a',0,-.17,.0,.46,.51,.42);C(hip,'#4affbd',0,-.30,.01,.47,.08,.41);O(knuckle,'#101e32',0,-.11,.17,.28,.33,.18);}
+  const chip=group(head,0,.88,-.41);O(chip,'#172438',0,0,0,.74,.57,.24);O(chip,'#36bfa1',0,0,-.12,.54,.40,.15);O(chip,'#4affbd',0,.08,-.21,.30,.16,.07,true);
+  for(const side of [-1,1]){const antenna=group(head,side*.41,.81,-.29);antenna.rotation.z=-side*.49;C(antenna,'#1c2940',0,.17,0,.105,.43,.105);O(antenna,'#4affbd',0,.39,0,.19,.19,.19,true);}
+
  }else if(variant===4){ // lacquer and cloth, crescent brooch and a tied cuff
   C(head,'#2e213d',0,.75,-.03,.98,.34,.79);C(head,'#dcb477',0,.94,-.03,1,.052,.81);
   for(const side of [-1,1]){const flap=O(head,'#3c2e53',side*.45,.71,-.15,.34,.42,.36);flap.rotation.z=side*.54;O(head,'#bb91d6',side*.38,.66,.30,.16,.08,.06);}
   const crescent=group(head,0,.80,.43);for(let i=0;i<7;i++){const a=-1.25+i*.40;O(crescent,'#ffe1a2',Math.cos(a)*.11-.04,Math.sin(a)*.13,0,.085,.09,.052,true);}
-  for(const {hip,knuckle,tip} of joints){for(const y of [-.08,-.21])band(hip,'#44345b',y,.42);band(knuckle,'#e2bb70',-.10,.36);band(tip,'#604777',-.03,.33);}
+  for(const {hip,knuckle,tip} of joints){for(const y of [-.08,-.21])band(hip,'#44345b',y,.42);band(knuckle,'#e2bb70',-.10,.36);band(tip,'#604777',-.03,.33);O(hip,'#352640',0,-.16,-.035,.47,.49,.44);for(const y of [-.08,-.20])band(hip,'#b68a58',y,.47);}
+  // Samurai crest and shoulder-length cloth lacing wrap the back of the hand.
+  O(head,'#342740',0,.96,-.09,.96,.36,.73);
+  for(const side of [-1,1]){const horn=group(head,side*.35,1.01,.07);horn.rotation.z=-side*.47;
+   stroke(horn,'#e4bf70',0,.12,.13,.22,.44,.23,.08);jewel(horn,'#ffe4a0',0,.30,.14,.16,.30,.17);
+   for(let i=0;i<3;i++)stroke(head,'#3e2d4c',side*(.49+i*.027),.55-i*.15,-.27,.29,.23,.48,-side*.14);}
+
  }else if(variant===5){ // royal solar bracer, inset plates and sculpted crest
   C(head,'#83322e',0,.78,-.03,1.00,.42,.81);for(const y of [.57,.96])C(head,'#ffdb58',0,y,-.03,1.05,.105,.86);
   for(let i=-2;i<=2;i++){const plate=O(head,'#ffd669',i*.19,1.03,-.01,.22,.30+(.13*(2-Math.abs(i))),.34);plate.rotation.z=-i*.12;jewel(head,i===0?'#fff4a1':'#fa9838',i*.19,1.10+(.05*(2-Math.abs(i))),.16,.14,.25,.08,-i*.12);}
   for(const side of [-1,1]){const plate=O(head,'#ffcc59',side*.60,.26,-.04,.22,.55,.62);plate.rotation.z=side*.12;jewel(head,'#f55b3f',side*.64,.33,.16,.15,.23,.10,side*.14);}
-  for(const {hip,knuckle,tip} of joints){band(hip,'#8d342b',-.08,.44);band(hip,'#ffdb61',-.16,.46);O(knuckle,'#ffd86b',0,-.12,.15,.30,.34,.10);jewel(knuckle,'#ff6437',0,-.12,.22,.14,.20,.07);band(tip,'#f9d565',-.04,.35);}
+  for(const {hip,knuckle,tip} of joints){band(hip,'#8d342b',-.08,.44);band(hip,'#ffdb61',-.16,.46);O(knuckle,'#ffd86b',0,-.12,.15,.30,.34,.10);jewel(knuckle,'#ff6437',0,-.12,.22,.14,.20,.07);band(tip,'#f9d565',-.04,.35);O(hip,'#d79535',0,-.15,-.02,.45,.51,.41);}
+  const sundial=group(head,0,.77,-.37);
+  const disk=C(sundial,'#8f3929',0,0,0,.76,.14,.76);disk.rotation.x=Math.PI/2;
+  const disc=C(sundial,'#ffcf56',0,0,-.085,.67,.10,.67);disc.rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;const beam=jewel(sundial,i%2?'#ffb32b':'#fff0a6',Math.sin(a)*.40,Math.cos(a)*.40,-.08,.17,.29,.13,-a);}
+  for(const side of [-1,1])stroke(head,'#d9832e',side*.53,-.12,-.24,.28,.42,.52,side*.19);
+
  }
- if(evolved){ // Ritmo Imbatível: a full crystalline championship gauntlet, articulated joints.
-  const edge='#c884ff',charged='#fff0b5',metal='#54329a',rim='#ffca4b';
-  // A sculpted crown is integrated in the wrist instead of tiny floating accessories.
-  C(head,metal,0,.75,-.03,1.07,.42,.83);C(head,edge,0,.56,-.03,1.09,.105,.85);C(head,rim,0,.96,-.03,1.11,.10,.89);
+ if(evolved&&variant===0){ // Ritmo Imbatível: genuine ascension of a living hand.
+  const ink='#211632',metal='#4a306e',edge='#f4c86a',alloy='#7954a5',lilac='#d58bff',pearl='#fff0cf',energy='#c99aff';
+  // Flowing wrist/palm plates and seams evoke the sculpted normal AIRA ascension
+  // language, not a skin crown. Each part is fixed to the moving palm or digit.
+  const torus=(g,c,x,y,z,r,w,angle=0,start=0,sweep=Math.PI*2,lit=false)=>{
+   const key='dede909-ring-'+r+'-'+w+'-'+sweep;let geo=geometries[key];
+   if(!geo)geo=geometries[key]=new T.TorusGeometry(r,w,8,36,sweep);
+   const m=shape(g,'orb',c,x,y,z,1,1,1,lit);m.geometry=geo;m.rotation.z=angle+start;return m;
+  };
+  const link=(g,c,p,q,r)=>{
+   const start=new T.Vector3(...p),end=new T.Vector3(...q),d=end.clone().sub(start),center=start.clone().add(end).multiplyScalar(.5);
+   const m=O(g,c,center.x,center.y,center.z,r,d.length()+r*.7,r);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;
+  };
+  const cuff=C(head,ink,0,.69,-.075,1.10,.45,.88);cuff.name='dede909:wrist casing';
+  C(head,metal,0,.73,-.07,1.06,.39,.89);C(head,edge,0,.56,-.05,1.12,.079,.94);C(head,edge,0,.94,-.065,1.10,.086,.91);
+  // Sculpted upper wrist: a sweeping curved diadem with two broad pads,
+  // ring resonator, and beveled violet/gold facial inset.
+  O(head,metal,0,.92,-.05,.83,.37,.71);O(head,alloy,0,1.04,-.08,.63,.33,.56);
+  torus(head,ink,0,.78,.43,.195,.050);torus(head,edge,0,.78,.474,.165,.029);
+  O(head,lilac,0,.78,.494,.215,.218,.12,true);O(head,pearl,-.036,.825,.563,.083,.088,.025,true);
   for(const side of [-1,1]){
-   const crown=group(head,side*.36,1.0,-.025);crown.rotation.z=-side*.25;
-   O(crown,metal,0,.08,0,.37,.63,.42);O(crown,edge,0,.24,.04,.34,.47,.35);O(crown,charged,0,.32,.17,.14,.14,.085,true);
-   const cheek=group(head,side*.60,.27,-.025);cheek.rotation.z=side*.23;
-   O(cheek,metal,0,0,0,.32,.70,.59);O(cheek,light,0,.07,.23,.27,.52,.19);O(cheek,rim,0,.04,.32,.14,.14,.09);
-   // Crystalline stripes remain beside the face, leaving the cartoony eyes and mouth readable.
-   O(head,charged,side*.44,.49,.445,.12,.19,.065,true).rotation.z=side*.36;
-   O(head,edge,side*.45,-.17,.37,.19,.12,.09,true);
+   // Rounded palmar armature, stacked in offset rows, open at the eyes.
+   const shoulder=group(head,side*.58,.32,-.05);shoulder.rotation.z=-side*.10;
+   O(shoulder,ink,0,0,0,.43,.79,.70);O(shoulder,metal,side*.04,.025,.04,.40,.73,.61);
+   for(let j=0;j<3;j++){const y=.21-j*.23;
+    const plate=O(shoulder,j===1?edge:alloy,side*.09,y,.16,.33,.34,.53);plate.rotation.z=side*(.33+j*.07);
+    stroke(shoulder,j===1?metal:pearl,side*.135,y+.04,.369,.19,.085,.045,side*.32);
+   }
+   // Large curved crest lobe that grows out of the wrist, continuing into
+   // the resonator's support; the normal palm remains a recognizable hand.
+   const cap=group(head,side*.38,1.03,-.13);cap.rotation.z=-side*.40;
+   O(cap,ink,0,.06,0,.30,.55,.41);O(cap,alloy,0,.13,.065,.24,.48,.34);
+   O(cap,edge,0,.25,.14,.19,.28,.17);O(cap,energy,0,.25,.235,.10,.17,.07,true);
+   link(head,edge,[side*.29,.60,.415],[side*.51,.39,.383],.045);
+   O(head,lilac,side*.45,-.15,.413,.16,.12,.07,true);
   }
-  O(head,rim,0,.81,.49,.37,.39,.21);O(head,charged,0,.84,.61,.23,.23,.085,true);
-  // Each moving digit carries a larger armor shell and clear purple luminous joints.
+  // Two broad luminous resonance arcs at the back, visibly attached through
+  // metallic braces. Unlike crowns in the skins, this evokes a moving dial.
+  const back=group(head,0,.33,-.43);back.name='dede909:resonance frame';back.scale.x=.82;
+  for(const side of [-1,1]){
+   link(back,ink,[side*.18,.46,.08],[side*.70,.50,-.01],.145);
+   link(back,alloy,[side*.24,.42,.10],[side*.72,.48,.02],.10);
+   link(back,metal,[side*.14,-.37,.06],[side*.68,-.30,-.015],.13);
+   const offset=side===1?-1.05:Math.PI-1.05;
+   const arc=torus(back,metal,0,0,-.04,.88,.071,0,offset,2.10);
+   torus(back,edge,0,0,-.008,.885,.032,0,offset,2.10);
+   for(let j=0;j<3;j++){const q=offset+.24+j*.81,px=.88*Math.cos(q),py=.88*Math.sin(q);
+    const tab=O(back,alloy,px,py,-.025,.21,.31,.22);tab.rotation.z=q-Math.PI/2;
+    O(back,energy,px,py,.105,.11,.16,.07,true);
+   }
+  }
+  // Both phalanges now have segmented armor, gold cuffs and luminous pads.
+  // The two digits remain visibly separated and drive the original gait.
   for(const {hip,knuckle,tip} of joints){
-   O(hip,metal,0,-.17,0,.50,.62,.46);O(hip,light,0,-.17,.18,.38,.42,.18);band(hip,edge,-.25,.50);
-   O(knuckle,metal,0,-.105,.015,.43,.39,.42);O(knuckle,charged,0,-.105,.24,.25,.27,.13,true);band(knuckle,rim,-.22,.42);
-   O(tip,metal,0,-.135,.045,.43,.34,.42);O(tip,light,0,-.14,.215,.31,.23,.16);band(tip,edge,-.17,.45);
+   O(hip,ink,0,-.17,0,.44,.64,.43);O(hip,metal,0,-.17,.035,.41,.58,.40);
+   O(hip,alloy,0,-.17,.19,.34,.44,.19);O(hip,edge,0,-.17,.29,.24,.32,.065);
+   band(hip,metal,-.29,.445);C(hip,lilac,0,-.30,.005,.444,.045,.39);
+   O(knuckle,ink,0,-.108,.016,.43,.39,.41);O(knuckle,metal,0,-.108,.08,.39,.36,.35);
+   O(knuckle,edge,0,-.11,.25,.29,.30,.12);O(knuckle,lilac,0,-.10,.326,.18,.19,.058,true);
+   band(knuckle,edge,-.24,.415);
+   O(tip,ink,0,-.136,.055,.43,.36,.42);O(tip,metal,0,-.14,.09,.40,.33,.40);
+   O(tip,edge,0,-.14,.25,.29,.25,.16);O(tip,pearl,-.052,-.107,.338,.10,.10,.045,true);
+   C(tip,'#6b4b95',0,-.21,.06,.40,.065,.35);
+  }
+ }else if(evolved){ // Ascensão 909: the living hand transforms into a champion's armored gauntlet.
+  const styles=[
+   ['#342478','#ad73f2','#ffc554','#fff1c6'],['#491f67','#f47baf','#ffd177','#fff0c8'],
+   ['#243b7b','#70dfff','#c6b0ff','#e9ffff'],['#1a3b58','#57ffe8','#b695ff','#e6fffa'],
+   ['#41246e','#bb9aff','#f1c26c','#fff0d0'],['#792d54','#ffa354','#ffd867','#fff2a0']
+  ];
+  const [metal,edge,rim,charged]=styles[variant]||styles[0],violet='#c281ff',ink='#28183f';
+  // Broad angular plates give a transformed silhouette on both sides and
+  // leave eyes/mouth uncovered. Shield panels are attached to the actual head.
+  for(const side of [-1,1]){
+   const shell=group(head,side*.58,.32,-.14);shell.rotation.z=-side*.18;
+   O(shell,ink,0,.01,0,.46,.87,.76);O(shell,metal,side*.075,.06,.05,.40,.75,.63);
+   const facet=shape(shell,'gem',edge,side*.135,.18,.22,.25,.54,.30);facet.rotation.z=side*.16;
+   jewel(shell,rim,side*.12,-.17,.29,.17,.24,.14);
+   const fin=group(head,side*.55,.76,-.29);fin.rotation.z=-side*.55;
+   O(fin,ink,0,.04,0,.34,.60,.46);jewel(fin,edge,0,.24,.01,.34,.68,.38);
+   jewel(fin,charged,0,.36,.15,.16,.35,.14);
+   O(head,violet,side*.41,.43,.477,.10,.16,.06,true);
+  }
+  // A wrist diadem with three real crystal tips, not a flat recolor.
+  C(head,ink,0,.77,-.055,1.13,.46,.89);C(head,metal,0,.79,-.038,1.08,.39,.91);
+  C(head,rim,0,.57,-.035,1.14,.09,.92);C(head,violet,0,.96,-.035,1.13,.10,.90);
+  const crest=group(head,0,.92,-.04);
+  for(let i=-1;i<=1;i++){const prong=group(crest,i*.31,0,0);prong.rotation.z=-i*.31;
+   O(prong,ink,0,.08,0,.29,.47,.33);jewel(prong,i?edge:rim,0,i?.27:.42,.02,i?.29:.34,i?.56:.65,.32);jewel(prong,charged,0,i?.30:.44,.17,.12,i?.29:.36,.11);}
+  const badge=shape(head,'gem',rim,0,.81,.48,.40,.44,.19);jewel(head,charged,0,.83,.60,.23,.26,.07);
+  // Wide but still separated, angular articulated finger armor and luminous
+  // knuckles distinguish the new gait while preserving the actual two legs.
+  for(const {hip,knuckle,tip} of joints){
+   O(hip,ink,0,-.18,.00,.51,.64,.46);O(hip,metal,0,-.17,.035,.48,.61,.44);
+   jewel(hip,edge,0,-.18,.22,.29,.43,.15);band(hip,violet,-.29,.49);
+   O(knuckle,ink,0,-.105,.012,.44,.40,.43);O(knuckle,metal,0,-.105,.085,.43,.38,.40);
+   jewel(knuckle,charged,0,-.104,.29,.25,.28,.13);band(knuckle,rim,-.23,.43);
+   O(tip,ink,0,-.136,.05,.44,.35,.44);O(tip,edge,0,-.14,.12,.38,.31,.43);
+   jewel(tip,charged,0,-.09,.29,.21,.27,.10);band(tip,violet,-.18,.43);
   }
  }
  gun.visible=false;
- const pose=(t,p={})=>{const moving=!!p.walk||p.preview800,casting=p.casting||0,stomping=p.burst>0&&p.cast54?.id===41,swing=moving?.58:.075,phase=t*(moving?10:2);body.rotation.set(0,0,Math.sin(phase)*swing*.085);body.position.y=stomping?.22*Math.sin(Math.PI*Math.max(0,p.burst)/.42):moving?.045*Math.abs(Math.sin(phase)):0;head.rotation.set(0,0,Math.sin(phase*.5)*.025);joints.forEach(({hip,knuckle,tip},i)=>{const f=Math.sin(phase+i*Math.PI),tap=casting>0?Math.sin(Math.min(1,casting/.48)*Math.PI+i*.7):0;hip.rotation.x=f*swing-tap*.30;hip.rotation.z=(i?1:-1)*.045;knuckle.rotation.x=Math.max(0,-f*swing*.65)+tap*.50;tip.rotation.x=-Math.max(0,-f*swing*.33);});const blink=(t%4.6)>4.46?.15:1;for(const eye of eyes)eye.scale.y=blink;thumb.rotation.x=.12*Math.sin(t*3.1);};
+ const pose=(t,p={})=>{const moving=!!p.walk||p.preview800,casting=p.casting||0,stomping=p.burst>0&&p.cast54?.id===41,swing=moving?.58:.075,phase=t*(moving?10:2);body.rotation.set(0,0,Math.sin(phase)*swing*.085);body.position.y=stomping?.22*Math.sin(Math.PI*Math.max(0,p.burst)/.42):moving?.045*Math.abs(Math.sin(phase)):0;head.rotation.set(0,0,Math.sin(phase*.5)*.025);joints.forEach(({hip,knuckle,tip},i)=>{const f=Math.sin(phase+i*Math.PI),tap=casting>0?Math.sin(Math.min(1,casting/.48)*Math.PI+i*.7):0;hip.rotation.x=f*swing-tap*.30;hip.rotation.z=(i?1:-1)*(evolved?.070:.045);knuckle.rotation.x=Math.max(0,-f*swing*.65)+tap*.50;tip.rotation.x=-Math.max(0,-f*swing*.33);});const blink=(t%4.6)>4.46?.15:1;for(const eye of eyes)eye.scale.y=blink;thumb.rotation.x=.12*Math.sin(t*3.1);};
  return {a,body,head,gun,legs,dede901:true,detailMotion800:pose,animate701:t=>pose(t,{preview800:true})};
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){

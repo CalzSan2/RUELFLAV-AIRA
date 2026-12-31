@@ -37,7 +37,7 @@ A.value=p=>p.damage+.8*p.healing+p.kills*900-120*p.deaths
 A.award=(p,s,v)=>{
  if(s.teamPractice)return {mastery:0,delta:0};
  const a=A.train(p,v.hero),won=s.winner===v.team,draw=s.winner===-1
- const mastery=(won?40:22)+Math.min(v.kills,8)*3
+ const mastery=s.forfeit909?0:(won?40:22)+Math.min(v.kills,8)*3
  const delta=s.ranked?(draw?0:won?32:-Math.min(18,p.ladder)):0
  p.ladder+=delta
  const title=a.mastery<300&&a.mastery+mastery>=300

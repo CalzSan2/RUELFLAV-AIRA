@@ -45,7 +45,7 @@ function input(){
  const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
  const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
-   const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
+   const candidates59=[...activeGame.players.filter(p=>!p.dedeSpecter909),...(activeGame.clones||[]).filter(p=>p.dedeBody909)].filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
    const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.canSee(me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
    if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
  }
@@ -70,6 +70,27 @@ function commitBinding709(token){
  clearInput();binding='';settings.keys=result.keys;A.save('options',settings);options();
  toast(result.other?'Controles trocados e salvos':'Controle salvo');return true;
 }
+// F5 is an explicit surrender; only the abandoning player receives a defeat.
+function forfeitGame909(){
+ const live=activeGame;
+ if(!live||live.winner!=null||live.practice||live.teamPractice||live.spectatorLocal||live.school60||live.story!=null||room?.watch||room?.bench||live.forfeit909)return false;
+ const me=live.players.find(p=>p.id===myId);if(!me||me.bot||me.bench)return false;
+ const rival=live.players.find(p=>p.team!==me.team&&!p.bench),winner=rival?.team;
+ if(!Number.isInteger(winner))return false;
+ live.forfeit909=true;
+ const result={...live,winner,forfeit909:true};
+ if(result.series&&result.ranked){const score=[...result.series.score];score[winner]=2;result.series={...result.series,score};}
+ if(result.tournament907){result.score=[0,0];result.score[winner]=1;}
+ clearInput();if(room){room.done=true;disconnectRoom();}
+ const loot=A.finish(profile,result,me);
+ report(result,me,loot);toast('Partida abandonada • derrota registrada');
+ return true;
+}
+window.addEventListener('keydown',e=>{
+ if(e.key.toUpperCase()!=='F5')return;
+ if(e.repeat){if(activeGame||page==='result')e.preventDefault();return;}
+ if(forfeitGame909()){e.preventDefault();e.stopImmediatePropagation();}
+},true);
 // Capture at window level so remapping a key/mouse press cannot also trigger
 // the lobby shortcut, open a settings row, or perform a combat action.
 window.addEventListener('keydown',e=>{
@@ -215,7 +236,7 @@ function startGame(s,id){
  if(s.tournament907&&!room?.watch&&!room?.bench){if(!A.tournament907.begin(profile,s,id)){if(room)return failRoom(room,'Entrada na Copa indisponível. Confira seu saldo e campanha.');return tournamentRoom907()}A.save('profile',profile);}
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
  if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
- spectatorFree.reset();matchPresentation.reset();footballView804.reset();
+ spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
  netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
@@ -238,7 +259,7 @@ function pauseGame(){
 }
 function resetGame(){
  if(activeGame?.privateSoloTrial)endPrivateTrial651();
- spectatorFree.reset();matchPresentation.reset();footballView804.reset();arenaLab6812.reset();
+ spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;arenaLab6812.reset();
  castHands66.dispose()
  if(document.pointerLockElement===el("hud"))document.exitPointerLock()
  penalty61.reset()

@@ -77,24 +77,38 @@ const felix801=(()=>{
   if(v===4){for(const side of [-1,1]){tube(dress,'snow-embroidery-'+side,[[side*.14,.69,.49],[side*.26,.60,.43],[side*.19,.47,.41]],spec.outer,.022,false);}}
   return dress;
  }
- // Approved base 8.0.0 front remains literally untouched. Use the exact
- // outer boundary of its original gold front hem as the first fabric ring.
- function baseOutline(){const q=new T.Shape();q.moveTo(0,.79);q.bezierCurveTo(.33,.74,.61,.45,.70,.08);q.bezierCurveTo(.76,-.31,.64,-.57,.29,-.63);q.bezierCurveTo(.04,-.69,-.28,-.67,-.44,-.58);q.bezierCurveTo(-.72,-.43,-.73,-.14,-.64,.19);q.bezierCurveTo(-.54,.48,-.27,.76,0,.79);q.closePath();return q.getSpacedPoints(64);}
- function baseRow(p,u){const rows=[[0,1,1,.385,0,0],[.15,1.035,1.035,.22,-.025,.025],[.35,1.06,1.07,-.03,-.075,.055],[.54,1.00,1.04,-.32,-.12,.04],[.73,.79,.82,-.55,-.10,.015],[.91,.35,.42,-.72,-.04,0],[1,0,0,-.77,0,0]];let a=rows[0],b=rows[1];for(let i=1;i<rows.length;i++)if(u<=rows[i][0]){a=rows[i-1];b=rows[i];break;}const f=(u-a[0])/(b[0]-a[0]),m=i=>a[i]+(b[i]-a[i])*f,up=Math.max(0,p.y/.79),crease=.022*Math.sin(Math.atan2(p.y,p.x)*5)*Math.sin(u*PI);return [p.x*(m(1)+crease)+m(4)*up**3,.07+p.y*(m(2)+crease)+m(5)*up**4,m(3)-.11*up**4*Math.sin(u*PI)];}
- function baseShell(){const points=baseOutline(),N=points.length-1,M=26,verts=[],idx=[];for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){verts.push(...baseRow(points[i],j/M));if(j&&i){const b=j*(N+1)+i;idx.push(b,b-1,b-N-1,b-1,b-N-2,b-N-1);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();return geo;}
+ // Base 909: the gold opening is a sewn trim on one deep fabric shell,
+ // not the old flat extruded plate. The upper cloth reaches the forehead star.
+ function baseOpening909(t){
+  const c=Math.cos(t),s=Math.sin(t),up=Math.max(0,c);
+  return [s*(.635-.035*up*up),.065+c*.57+.118*up**5,.638+.093*up**3-.017*Math.max(0,-c)];
+ }
+ function baseRow909(v,t){
+  if(v===0)return baseOpening909(t);if(v===1)return [-.025,.15,-.78];
+  const c=Math.cos(t),s=Math.sin(t),up=Math.max(0,c),fold=(Math.sin(t*5+.4)*.024+Math.sin(t*3-.6)*.014)*Math.sin(v*PI);
+  // Slightly forward and wider at the cheek before flowing back. At the brow
+  // the fabric crest leans back naturally instead of projecting a flat lid.
+  const R=[[0,.635,.57,.638,.065,.118,0],[.12,.735,.66,.565,.09,.18,-.01],[.29,.81,.729,.304,.13,.185,-.044],[.47,.775,.745,.01,.15,.23,-.085],[.65,.68,.64,-.32,.15,.155,-.10],[.82,.49,.46,-.59,.14,.07,-.045],[.94,.23,.25,-.733,.15,.03,-.028],[1,0,0,-.78,.15,0,-.025]];
+  let a=R[0],b=R[1];for(let i=1;i<R.length;i++)if(v<=R[i][0]){a=R[i-1];b=R[i];break;}
+  const t0=(v-a[0])/(b[0]-a[0]),m=i=>a[i]+(b[i]-a[i])*t0;
+  return [s*(m(1)+fold)+m(6)*up**3,m(4)+c*(m(2)+fold)+m(5)*up**5,m(3)+(1-v)*.093*up**3-.017*Math.max(0,-c)*(1-v)-.16*up**5*Math.sin(v*PI)];
+ }
+ function baseShell909(){
+  const N=64,M=30,verts=[],idx=[];for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){verts.push(...baseRow909(j/M,i/N*PI*2));if(j&&i){const b=j*(N+1)+i;idx.push(b,b-1,b-N-1,b-1,b-N-2,b-N-1);}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingBox();return g;
+ }
  function repairBase(rig){
-  // Refuse to guess: this repair only applies to the specifically approved
-  // 800 front. If a different/711 original is supplied, preserve it verbatim.
   const rim=rig.head.children.find(n=>n.isMesh&&n.geometry===geometries.felixHood800Final);
   if(!rim)return false;
-  // The previous back consisted of overlapping ellipsoids and detached
-  // folds. Remove only those rear-facing spheres; keep face, eyes, M crest,
-  // scarf, gold rim and all body/weapon nodes exactly as originally authored.
-  for(const n of [...rig.head.children])if(n.isMesh&&n.geometry===geometries.felixSphere&&n.position.z<-.005)rig.head.remove(n);
-  const hoodRoot=group(rig.head);hoodRoot.name='felix801:base continuous hood';
-  const h=mesh(hoodRoot,'approved-base-shell',baseShell,'#6723ba');h.name='felix801:continuous closed hood';
-  const points=baseOutline();for(const i of [16,32,48]){const line=Array.from({length:13},(_,j)=>{const q=baseRow(points[i],.10+j*.059);return [q[0]*1.009,q[1]+.003,q[2]-.007];});tube(hoodRoot,'base-fabric-seam-'+i,line,'#7735c9',.018,false);}
-  rig.felix801={hood:hoodRoot,baseRepair:true};return true;
+  // Preserve all face, brow, cyan eyes, gold star, scarf, shoulders and weapons.
+  for(const n of [...rig.head.children])if(n.isMesh&&(n.geometry===geometries.felixHood800Final||n.geometry===geometries.felixHoodRim800Final||n.geometry===geometries.felixSphere&&n.position.z<-.005))rig.head.remove(n);
+  const hoodRoot=group(rig.head);hoodRoot.name='felix909:continuous cloth wraps star';
+  const h=mesh(hoodRoot,'base909-shell',baseShell909,'#6723ba');h.name='felix801:continuous closed hood';
+  const points=Array.from({length:64},(_,i)=>baseOpening909(i/64*PI*2));
+  tube(hoodRoot,'base909-binding',points,'#5521a1',.043,false,true).name='felix909:cloth binding';
+  const trim=points.map(([x,y,z])=>[x*.997,.065+(y-.065)*.998,z+.015]);tube(hoodRoot,'base909-trim',trim,'#ffca4a',.026,false,true).name='felix909:sewn gold trim';
+  for(const a of [-PI*.50,PI*.50,PI]){const line=Array.from({length:15},(_,j)=>{const q=baseRow909(.10+j*.056,a);return [q[0]*1.009,q[1]+.004,q[2]-.006];});tube(hoodRoot,'base909-fabric-seam-'+a,line,'#7735c9',.018,false);}
+  rig.felix801={hood:hoodRoot,baseRepair:true,wrap909:true};return true;
  }
  const isSkinNode=o=>o?.userData?.skinGroup800||o?.userData?.skinPart800||o?.name?.startsWith('skin800/');
  function apply(rig,id,skin=0,matchStyle=false,evolved=false){

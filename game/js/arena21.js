@@ -63,7 +63,7 @@ const chase3={
 // Broadcast-style football camera. X remains horizontal; depth compression and
 // the projection scale are shared with mouse targeting, HUD and visibility.
 const stadiumState907={ready:false,x:0,z:0,scale:0,id:null,side:0,stamp:0};
-function stadium907(s){return s?.mode===25&&!firstPerson902();}
+function stadium907(s){return s?.mode===25&&activeGame?.mode===25&&!firstPerson902();}
 function stadiumPlan907(s,p,w,h,wide=false){
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),b=s.ball||p;
  const side=A.footballDirection804(s,p.team),dx=clamp(b.x-p.x,-26,26),dz=clamp(b.z-p.z,-24,24);
@@ -95,6 +95,7 @@ function follow(p,s=activeGame){
  }
 
  if(stadium907(s)){stadiumFollow907(s,p);return;}
+ if(stadiumState907.ready||tilt!==overheadTilt907)setArenaLens(false,s);
  stadiumState907.ready=false;tilt=overheadTilt907;
  const limitX=Math.max(0,s.W-innerWidth/(2*floorScale)+1.1)
  const limitZ=Math.max(0,s.H-innerHeight/(2*floorScale*tilt)+1.25)

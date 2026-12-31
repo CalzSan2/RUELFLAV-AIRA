@@ -312,7 +312,7 @@ function footballPlanner705(s,p,foes,active,urgent){
 const passTarget905Base=A.passTarget;
 A.passTarget=(s,p,a)=>{
  if(s.mode!==2||!p.bot||p.footballPassTarget905==null)return passTarget905Base(s,p,a);
- const q=s.players.find(v=>v.id===p.footballPassTarget905&&v!==p&&v.team===p.team&&!v.dead&&!v.bench&&!v.flight&&!v.bag&&!(v.snFlightUntil>s.t)&&A.canSee(p,v));p.footballPassTarget905=null;
+ const q=s.players.find(v=>v.id===p.footballPassTarget905&&v!==p&&v.team===p.team&&!v.dedeSpecter909&&!v.dead&&!v.bench&&!v.flight&&!v.bag&&!(v.snFlightUntil>s.t)&&A.canSee(p,v));p.footballPassTarget905=null;
  return q||null;
 };
 A.footballTactics705=footballPlanner705;
@@ -454,7 +454,7 @@ A.think=(s,p)=>{
    }
  }
  const near=arr=>arr.slice().sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]
- const foes=[...s.players,...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone)&&q.life>0&&q.hp>0&&A.dist(p,q)<9)].filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.bench&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
+ const foes=[...s.players,...(s.clones||[]).filter(q=>(q.pulsoFarol||q.shvClone||q.dedeBody909)&&q.life>0&&q.hp>0&&A.dist(p,q)<12)].filter(o=>!o.dedeSpecter909&&!o.dead&&!o.flight&&!o.bag&&!o.bench&&A.canSee(p,o)&&o.team!==p.team&&!A.brothers(p,o))
  const allies=s.players.filter(o=>o.team===p.team&&o.id!==p.id)
  const active=allies.filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.down&&!o.bench&&(s.mode!==2||A.canSee(p,o)))
  const trailing=(s.score[1-p.team]||0)>(s.score[p.team]||0);

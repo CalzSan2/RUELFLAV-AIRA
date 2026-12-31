@@ -43,7 +43,7 @@ A.traits701=[
  ['Ângulo perfeito','Acertar após um ricochete devolve 1 FIX e revela o alvo, mesmo nos arbustos, por 3 s. Uma vez por disparo.'],
  ['Revezamento','Ao acertar uma dose reforçada, você recupera 1 FIX e o aliado ferido mais próximo em até 7 m recupera 520 PV.'],
  ['Elo espectral','Contato ampliado para 1,35 m, Eco do Além reforçado. A expulsão continua custando 15% dos PV máximos e congela a vítima por 2 s.'],
- ['Ritmo Imbatível','Acerte duas ondas do mesmo ataque no mesmo rival para recuperar 1 FIX, uma vez a cada 3,5 s. O Super concede 500 de armadura por 3 s e deixa um eco de dano na origem se você realmente avançar, sem atingir duas vezes o mesmo rival.']
+ ['Ritmo Imbatível','Acerte duas ondas do mesmo ataque no mesmo rival para recuperar 1 FIX, uma vez a cada 3,5 s. Projeção Astral dura 10 s; o corpo imóvel fica invulnerável nos primeiros 5 s.']
 ]
 ;(()=>{
  const live=v=>v&&!v.bench&&!v.dead&&!v.bag&&!v.flight

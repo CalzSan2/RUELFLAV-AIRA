@@ -19,7 +19,7 @@ A.create=(...args)=>{if(A.sportsMode(args[0]))args[1]=A.sportsMap(args[0],args[1
  if(s.mode===VOLLEY)A.sportServe(s,0);return s};
 A.move=(s,p,dx,dz,r=.48)=>{if(s.mode!==VOLLEY||p.box||p.vault)return oldMove(s,p,dx,dz,r);const side=p.team?1:-1,x=clamp(p.x+dx,side<0?-s.W+r:1.05,side<0?-1.05:s.W-r);return oldMove(s,p,x-p.x,dz,r)};
 const hoop=(s,team)=>({x:(team===0?1:-1)*(s.W-4.4),z:0,y:3.15});
-const isAlive=p=>!p.dead&&!p.bag&&!p.bench&&!p.flight&&!p.sinalFlight&&!p.tolFall;
+const isAlive=p=>!p.dedeSpecter909&&!p.dead&&!p.bag&&!p.bench&&!p.flight&&!p.sinalFlight&&!p.tolFall;
 const courtHalf=x=>x>=0?1:0;
 function basketDrop(s,p,reason='loose'){
  const b=s.ball,sp=s.sports;Object.assign(b,{owner:-1,x:p.x,z:p.z,y:1.35,vx:0,vz:0,vy:0,sender:-1,lock:.15,kind:'loose',noPickup:p.id,noPickupUntil:s.t+.95});

@@ -3,7 +3,7 @@
 // power, score, foul, position or replay inputs. Bola Explosiva is untouched.
 (()=>{
  const M=25,MAP=22,W=52.5,H=34,MOUTH=3.9,BAR=3.25;
- const clamp=A.clamp,mode=s=>s?.mode===M,alive=p=>p&&!p.dead&&!p.bench&&!p.bag&&!p.flight&&!p.sinalFlight&&p.fantomHostBy==null;
+ const clamp=A.clamp,mode=s=>s?.mode===M,alive=p=>p&&!p.dedeSpecter909&&!p.dead&&!p.bench&&!p.bag&&!p.flight&&!p.sinalFlight&&p.fantomHostBy==null;
  A.defFootballMode804=M;A.defFootballMap804=MAP;A.footballGoal804=Object.freeze({halfWidth:MOUTH,height:BAR});
  A.maps[MAP]={name:'Campo Definitivo',ground:'#3b9a50',edge:'#367e43',base:'#438b48',cap:'#e9f3dc',theme:'football804',blocks:[],features:[]};
  A.modes[M]={name:'Futebol 11 contra 11',icon:'ball',goal:999,info:'11 × 11 • 4-3-3. Dois tempos de 5 minutos; prorrogação 2 × 2:30 e pênaltis. Bola rebate nas linhas; sem impedimento, lateral ou escanteio. A posse só termina por chute, passe ou eliminação. Eliminação fora das áreas; falta apenas por golpe letal dentro da área. +200 / −200 troféus.'};
@@ -38,7 +38,7 @@
  A.footballPosition804=basePos;A.footballDirection804=sign;A.footballRole804=role;
  const statePrivate=new WeakMap(),privateFor=s=>{let q=statePrivate.get(s);if(!q){q={frames:[],lastFrame:-99,steals:new Map(),offside:null,attackSerial:0,attackTickets:new WeakMap(),actions:new WeakMap()};statePrivate.set(s,q);}return q;};
  const clearBall=(s,x=0,z=0)=>{Object.assign(s.ball,{owner:-1,sender:-1,lastTouch804:-1,throws804:null,x,z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});const q=privateFor(s);q.steals.clear();q.offside=null;};
- const clearCombat=s=>{for(const name of ['shots','drops','doors','storms','clones','ribbons','evoZones','traps701'])s[name]=[];A.fantomSync?.(s);};
+ const clearCombat=s=>{for(const p of s.players)if(p.dedeSpecter909)A.dedeReturn909(s,p);for(const name of ['shots','drops','doors','storms','clones','ribbons','evoZones','traps701'])s[name]=[];A.fantomSync?.(s);};
  const oldSpawn=A.spawn;A.spawn=(s,p)=>{const respawn=mode(s)&&s.defFootball804&&(p.dead!==0||p.hp<=0);oldSpawn(s,p);if(mode(s)){Object.assign(p,basePos(s,p),{footballRole804:role(p),footballCharge803:0,spawnShield:respawn?1.25:0});}};
  const oldCreate=A.create;A.create=(id,map,humans,practice,...args)=>{
   if(id!==M)return oldCreate(id,map,humans,practice,...args);
@@ -123,7 +123,7 @@
   while(mem.frames.length>38||mem.frames.length>1&&s.t-mem.frames[0].t>3.1)mem.frames.shift();
  }
  function goal(s,team,side){const f=s.defFootball804;capture(s,true);const mem=privateFor(s);const last=s.players.find(p=>p.id===s.ball.lastTouch804);s.score[team]++;if(last?.team===team)A.credit611(last);f.replay={id:++f.serial,team,side,startedAt:s.t,until:s.t+3.5,frames:mem.frames.slice()};f.phase='replay';f.until=s.t+3.5;f.notice='goal';f.noticeUntil=f.until;f.kickoff=1-team;clearCombat(s);A.audioEvent803?.(s,'goal',last||keeper(s,team),{x:s.ball.x,z:s.ball.z});}
- function stepBall(s,dt){const f=s.defFootball804,b=s.ball,q=privateFor(s);let owner=s.players.find(p=>p.id===b.owner&&!p.dead&&!p.bench);
+ function stepBall(s,dt){const f=s.defFootball804,b=s.ball,q=privateFor(s);let owner=s.players.find(p=>p.id===b.owner&&!p.dedeSpecter909&&!p.dead&&!p.bench);
   if(owner){Object.assign(b,{x:owner.x,z:owner.z,y:.51,vy:0,vx:0,vz:0,air803:false});return;}
   if(b.owner!==-1){b.owner=-1;q.steals.clear();}b.lock=(b.lock||0)-dt;
   const from={x:b.x,z:b.z,y:b.y||.51};b.x+=b.vx*dt;b.z+=b.vz*dt;

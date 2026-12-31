@@ -28,7 +28,7 @@ A.rewards611=[{coins:200},{xp:450},{gems:30},{chests:1},{coins:500},{gems:70},{s
 A.next611=p=>p.light611?.claims?.length||0
 A.ready611=p=>A.next611(p)<7&&(p.light611?.energy||0)>=3
 A.record611=(p,s,v,now=Date.now())=>{
- if(s.teamPractice||s.practice||s.school60||s.story!=null||s.penaltyPractice||v.bench||v.bot||s.winner==null)return null
+ if(s.forfeit909||s.teamPractice||s.practice||s.school60||s.story!=null||s.penaltyPractice||v.bench||v.bot||s.winner==null)return null
  if(!A.open611(now))return null
  const e=p.light611??={claims:[],energy:0}
  if(e.claims.length>=A.day611(now)||e.energy>=3)return null
@@ -51,7 +51,7 @@ const paid611=new WeakMap()
 A.finish=(p,s,v)=>{
  if(paid611.get(s)?.has(p))return paid611.get(s).get(p)
  const loot=finish611(p,s,v)
- if(s.ranked&&!s.practice&&!v.bench&&!v.bot&&s.series&&Math.max(...s.series.score)>=2){
+ if(s.ranked&&!s.forfeit909&&!s.practice&&!v.bench&&!v.bot&&s.series&&Math.max(...s.series.score)>=2){
   const win=s.winner===v.team,coins=win?75:25,xp=win?150:50
   p.coins+=coins;p.xp+=xp;p.passXP+=xp;loot.coins+=coins;loot.xp+=xp
   if(win){p.gems+=10;loot.rankGems=10;loot.gems=(loot.gems||0)+10}

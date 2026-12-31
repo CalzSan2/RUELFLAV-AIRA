@@ -76,11 +76,11 @@ A.newGoals=(s,dt)=>{
    return
  }
  if(m===13)for(const q of s.forts){
-   const n=s.players.reduce((n,p)=>n+(!p.dead&&!p.bag&&!p.flight&&A.dist(q,p)<3?(p.team?1:-1):0),0)
+   const n=s.players.reduce((n,p)=>n+(!p.dead&&!p.dedeSpecter909&&!p.bag&&!p.flight&&A.dist(q,p)<3?(p.team?1:-1):0),0)
    q.control=A.clamp(q.control+dt*n*.63,-1,1)
    if(q.owner===0&&q.control>=0||q.owner===1&&q.control<=0)q.owner=-1
    if(Math.abs(q.control)>=1)q.owner=q.control>0?1:0
-   if(q.owner>=0){s.score[q.owner]+=dt;for(const p of s.players)if(p.team===q.owner&&!p.dead&&!p.bag&&!p.flight&&A.dist(q,p)<3)A.credit611(p,dt)}
+   if(q.owner>=0){s.score[q.owner]+=dt;for(const p of s.players)if(p.team===q.owner&&!p.dead&&!p.dedeSpecter909&&!p.bag&&!p.flight&&A.dist(q,p)<3)A.credit611(p,dt)}
  }
  if(m===15){
    for(const p of s.players)if(!p.dead&&!p.flight&&A.gone(s,p))A.hit(s,p,null,dt*4100)

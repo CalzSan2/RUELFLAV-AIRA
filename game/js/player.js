@@ -7,6 +7,7 @@ A.keeperBounds904=(s,p)=>({sign:p.team?1:-1,min:s.W-A.footballGoal904.areaDepth+
 A.keeperConfine904=(s,p)=>{if(s.mode!==2||!A.keeper904(p)||s.penalties)return;const q=A.keeperBounds904(s,p);p.x=q.sign*A.clamp(q.sign*p.x,q.min,q.max);p.z=A.clamp(p.z,-q.z,q.z);};
 A.keeperRoster904=g=>g?.mode!==2||!!(Array.isArray(g.players)&&g.players.length===8&&g.players.slice(0,6).every(p=>!A.keeper904(p))&&g.players.slice(6).every((p,i)=>p.id===6+i&&p.team===i&&p.bot===true&&A.keeper904(p)&&!g.players.slice(0,6).some(q=>q.team===p.team&&(q.fantomPossession?.base.hero??q.hero)===(p.fantomPossession?.base.hero??p.hero))));
 A.spawn=(s,p)=>{
+ if(p.dedeSpecter909&&s.players?.[p.id]===p)A.dedeReturn909?.(s,p,false);else delete p.dedeSpecter909;
  A.clearWeyTrail805?.(s,p);
  if(p.fantomPossession&&s.players?.[p.id]===p)A.fantomRelease?.(s,p);
  p.footballCharge803=0;p.footballBotCross803=null;p.fantomPhase=p.fantomPossession=p.fantomHostBy=null;p.fantomGraceUntil=0;p.fantomWallSince=null;
@@ -137,7 +138,7 @@ A.create=(mode=0,map=0,humans=[],practice=false,day=A.day(),bans=[],options={})=
 }
 A.fantomCanPhase=p=>p.hero===A.fantomId||p.hero===A.collectorId&&p.collectorEssence?.hero===A.fantomId&&!p.fantomPossession;
 A.move=(s,p,dx,dz,r=.48)=>{
- if(p.vault||p.box||p.pulsoFarol)return;
+ if(p.vault||p.box||p.pulsoFarol||p.dedeBody909)return;
  let x=A.clamp(p.x+dx,-s.W+r,s.W-r),z=A.clamp(p.z+dz,-s.H+r,s.H-r)
  if(A.fantomCanPhase(p)||p.flight||!A.solid(s,x,p.z,r))p.x=x
  if(A.fantomCanPhase(p)||p.flight||!A.solid(s,p.x,z,r))p.z=z
@@ -182,7 +183,7 @@ A.buildDoors=(s,p,boost=false)=>{
 }
 A.passTarget=(s,p,angle)=>{
  const rank=v=>Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-angle)*4-A.dist(v,p)*.06+(A.clear(s,p,v,.26)?2:0)
- return s.players.filter(v=>v.team===p.team&&v.id!==p.id&&!v.bench&&!v.dead&&!v.flight&&!v.bag&&!(v.snFlightUntil>s.t)).sort((a,b)=>rank(b)-rank(a))[0]
+ return s.players.filter(v=>v.team===p.team&&v.id!==p.id&&!v.dedeSpecter909&&!v.bench&&!v.dead&&!v.flight&&!v.bag&&!(v.snFlightUntil>s.t)).sort((a,b)=>rank(b)-rank(a))[0]
 }
 // Estimate the intercept with a moving teammate under the ball's drag.
 A.passPoint=(s,p,mate)=>{

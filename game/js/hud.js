@@ -162,6 +162,7 @@ function drawHUD(s,me,u,team,overview){
    oval(p.x,p.z,1.75,'#16fb9742');targetRing(p,1.75,'#34ff88',p.revive/2)
    label('✚ '+Math.ceil(p.down),X(p.x,p.z),Z(p.z,p.x),16,'#74ffb5')
  }
+ for(const q of s.clones)if(q.dedeBody909&&q.life>0){mark(q,1.05,q.shield>0?'#8ceeff':'#c994ff','CORPO');label('CORPO • '+Math.ceil(q.hp)+(q.shield>0?' • PROTEGIDO':''),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#e8caff');}
  for(const q of s.clones)if(q.bitaCannon&&q.life>0){mark(q,q.r,'#8affb8','120 PV/s');label('CANHÃO • '+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#9bffbe');}
  for(const q of s.clones)if(q.cannon&&q.life>0&&(!third||view66.visible(s,me,q,1.1))){label("CANHÃO • "+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.7,12,"#ffcf63");}
  drawGuide(s,me,u,c,X,Z,k)
@@ -232,6 +233,7 @@ function drawHUD(s,me,u,team,overview){
  if(s.map===17&&s.t<3)msg='CLAREIRAS LUMINOSAS ALTERNAM A CADA 9 S';
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
+ if(me.dedeSpecter909&&!me.dead)msg='ESPECTRO • '+Math.max(0,me.dedeSpecter909.until-s.t).toFixed(1)+' s • '+(s.t<me.dedeSpecter909.protectedUntil?'CORPO PROTEGIDO '+(me.dedeSpecter909.protectedUntil-s.t).toFixed(1)+' s':'PROTEJA O CORPO');
  if(me.hero===A.tolId&&!me.dead){const n=s.storms.filter(q=>q.tolGlue&&q.owner===me.id&&q.shvCloneId==null).length;msg='TOL • '+n+' poça'+(n===1?'':'s')+' de cola';}
  if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?.hero===A.fantomId?'COLETOR • Essência de Fantom • Atravesse paredes; pressione atacar em contato para possuir':me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}
  if(me.hero===A.shvId&&!me.dead){const n=s.clones.filter(q=>q.shvClone&&q.owner===me.id&&q.hp>0&&q.life>0).length;msg=me.shvLast?'SHV • Cópia de '+A.heroes[me.shvLast.hero].name+' • '+n+'/2 cópias vivas':'SHV • Acerte um Xunk para preparar o Espelho de Frequência';}

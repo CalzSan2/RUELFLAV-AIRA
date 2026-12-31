@@ -640,7 +640,8 @@ function render(s,me,u,overview=false,replay=false){
    }
    if(o.snMorph)o.snMorph.body.position.y=.04*Math.sin(t*8);
    if(p.snFlightUntil>s.t)o.a.position.y=2.5+.2*Math.sin(t*6);
-   const ghost=(p.hidden&&p.team===me.team&&!overview)||p.snGhostUntil>s.t;
+   const ghost=!!p.dedeSpecter909||(p.hidden&&p.team===me.team&&!overview)||p.snGhostUntil>s.t;
+   if(p.dedeSpecter909)o.a.position.y+=.24+.12*Math.sin(t*7);
    if(o.ghost!==ghost){
      o.ghost=ghost;
      o.a.traverse(m=>{if(!m.isMesh)return;if(m.userData.toonOutline711){m.visible=!ghost;return;}if(!m.userData.originalMaterial)m.userData.originalMaterial=m.material;
@@ -803,6 +804,7 @@ function render(s,me,u,overview=false,replay=false){
  }
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
+   if(q.dedeBody909){const obj=objects[k]??=model(scene,A.dedeId,q.skin,true,q.evolved).a;obj.position.set(q.x,0,q.z);obj.rotation.y=Math.PI/2-q.angle;const a=object(k+'bodyAura','orb',q.shield>0?'#caffff':'#a66bff',q.x,.06,q.z,1.0,true);a.scale.set(1.42,.055,1.42);continue;}
    if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
    if(q.bitaCannon){
      const k2=k+'healingZone';seen.add(k2);const halo=objects[k2]??=ring(scene,q.r,'#7affb1',.68,.10);halo.position.set(q.x,.06,q.z);
