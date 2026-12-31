@@ -524,7 +524,18 @@ function act(s,p,u,dt){
    A.fx(s,p,A.form(p).color,1.2)
  }
  const h=A.heroes[p.hero],len=Math.hypot(u.x||0,u.z||0)||0
- if(u.dodge&&!p.dodge&&!p.flight&&!(p.snNoDodgeUntil>s.t)&&s.ball.owner!==p.id){
+ const football911=s.mode===25&&s.defFootball804?.phase==='play';
+ const dribbleEdge=!!u.dribble&&!p.dribbleHeld911;p.dribbleHeld911=!!u.dribble;
+ if(football911&&dribbleEdge&&s.ball.owner===p.id&&!p.dash&&!p.flight&&!(p.dribbleCD911>s.t)){
+   const a=len?Math.atan2(u.z||0,u.x||0):u.a??p.angle;
+   const nearest=s.players.filter(v=>v.team!==p.team&&!v.dead&&!v.footballKnock911&&A.dist(p,v)<4).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0];
+   const side=nearest?Math.sign(Math.sin(Math.atan2(nearest.z-p.z,nearest.x-p.x)-a))||1:1;
+   const angle=a-side*.95;p.dribbleCD911=s.t+1.8;p.footballDribble911={until:s.t+.28,angle,side:-side};p.queued=null;A.fx(s,p,'#53caff',1.0);
+ }
+ if(football911&&p.footballDribble911?.until>s.t&&s.ball.owner===p.id){
+   const q=p.footballDribble911;p.walk=true;p.vx=Math.cos(q.angle)*9;p.vz=Math.sin(q.angle)*9;A.move(s,p,p.vx*dt,p.vz*dt);return;
+ }
+ if(u.dodge&&!p.dodge&&!p.flight&&!(p.snNoDodgeUntil>s.t)&&(s.ball.owner!==p.id||s.mode===2||s.mode===25)){
    p.dodge=3;p.dash=.18;p.dashAngle=len?Math.atan2(u.z||0,u.x||0):u.a??p.angle
    p.queued=null;A.fx(s,p,'#90f8ff',1.3);if(p.evolved)A.evoDodge701(s,p)
  }
@@ -534,7 +545,7 @@ function act(s,p,u,dt){
  }
  p.walk=len>.04;p.vx=p.vz=0
  if(p.walk){
-   const speed=A.walkSpeed610(s,p)*(p.dedeSpecter909?.boost?1.15:1)*dt/Math.max(len,.4)
+   const speed=A.walkSpeed610(s,p)*(p.dedeSpecter909?.boost?1.15:1)*(football911&&u.sprint?1.30:1)*dt/Math.max(len,.4)
    const x=p.x,z=p.z;A.move(s,p,(u.x||0)*speed,(u.z||0)*speed);p.vx=(p.x-x)/dt;p.vz=(p.z-z)/dt
  }
  if(Number.isFinite(u.a))p.angle=u.a
@@ -854,7 +865,7 @@ function objectives(s,dt){
      }
    }
  }else if(s.mode===2){
-   const b=s.ball;
+   const b=s.ball;captureClassic911(s);
    // Defensive guard for resumed or externally supplied match state.
    const airOwner=alive.find(p=>p.id===b.owner&&p.sinalFlight);
    if(airOwner){const f=airOwner.sinalFlight;if(s.map===15)A.sinalDropFootball(s,airOwner,f.x,f.z);else A.trampolineDropFootball804(s,airOwner,f.x,f.z);}
@@ -879,10 +890,12 @@ function objectives(s,dt){
    if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
      if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
+     const frames=captureClassic911(s,true).slice();
+     s.classicReplay911=frames.length>=2?{id:s.t,team:scorer,side:Math.sign(b.x),shooter:last.id,startedAt:s.t+1,until:s.t+7,frames}:null;classicReplay911.delete(s);
      A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
      A.audioEvent803(s,'goal',last,{x:b.x,z:b.z});
      s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.goalTime=s.t;s.lastGoal=b.x>0?0:1
-     Object.assign(b,{owner:-1,vx:0,vz:0,y:.51,vy:0,air803:false});s.goalPause=3.6;s.goalScorer=last.id;s.goalDest=null;s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:b.x,z:b.z};
+     Object.assign(b,{owner:-1,vx:0,vz:0,y:.51,vy:0,air803:false});s.goalPause=s.classicReplay911?9.45:3.6;s.goalScorer=last.id;s.goalDest=null;s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:b.x,z:b.z};
    }
  }else if(s.mode===4){
    const tick=s.t>=s.tileTime
@@ -927,6 +940,15 @@ function objectives(s,dt){
    else A.startPenalties(s);
  }
 }
+const classicReplay911=new WeakMap();
+function captureClassic911(s,force=false){
+ let fs=classicReplay911.get(s);if(!fs){fs=[];classicReplay911.set(s,fs)}
+ if(!force&&fs.length&&s.t-fs.at(-1).t<1/15)return fs;
+ const n=v=>Math.round((Number(v)||0)*1000)/1000;
+ const t=n(s.t);if(fs.at(-1)?.t===t){if(!force)return fs;fs.pop()}
+ fs.push({t,ball:{x:n(s.ball.x),z:n(s.ball.z),y:n(s.ball.y||.51)},players:s.players.map(p=>({id:p.id,x:n(p.x),z:n(p.z),angle:n(p.angle),walk:!!p.walk,jumpAt:p.jumpAt==null?null:n(p.jumpAt),hero:p.hero,skin:p.skin,evolved:!!p.evolved,dead:p.dead||0,bag:p.bag||0,dash:p.dash||0,vx:n(p.vx),vz:n(p.vz),flight:p.flight||null,sinalFlight:p.sinalFlight||null,shield:p.shield||0,stun:p.stun||0}))});
+ while(fs.length>55||fs.length>1&&s.t-fs[0].t>3.5)fs.shift();return fs;
+}
 A.step=(s,inputs,dt)=>{
  if(s.audio803?.length&&s.t-s.audio803[0].t>.85)s.audio803=s.audio803.filter(q=>s.t-q.t<=.85);
  A.dedeSync909(s);
@@ -951,7 +973,7 @@ A.step=(s,inputs,dt)=>{
      }
    }
    if(s.goalDest){const u=A.clamp((2.45-s.goalPause)/1.65,0,1),v=u*u*(3-2*u);s.players.forEach((p,i)=>{const dest=s.goalDest[i],from=s.goalFrom[i],x=from.x+(dest.x-from.x)*v,z=from.z+(dest.z-from.z)*v;p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.walk=Math.hypot(p.vx,p.vz)>.25;if(p.walk)p.angle=Math.atan2(p.vz,p.vx);else p.angle=dest.angle;p.x=x;p.z=z;});s.ball.x=s.goalBall.x*(1-v);s.ball.z=s.goalBall.z*(1-v);}
-   if(!s.goalPause){Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2,y:.51,vy:0,air803:false});A.sinalKickoff800?.(s);for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;s.goalOvertime=false;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
+   if(!s.goalPause){delete s.classicReplay911;classicReplay911.delete(s);Object.assign(s.ball,{x:0,z:0,vx:0,vz:0,owner:-1,sender:-1,lock:.2,y:.51,vy:0,air803:false});A.sinalKickoff800?.(s);for(const p of s.players){const dest=s.goalDest[p.id];A.spawn(s,p);if(dest)Object.assign(p,dest);}s.goalDest=null;s.goalOvertime=false;if(s.goalWinner!=null){s.winner=s.goalWinner;s.goalWinner=null;}}
    return;
  }
  if(s.breakTime>0){
@@ -1000,14 +1022,19 @@ A.step=(s,inputs,dt)=>{
      p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&s.tournament907?(A.keeper904(p)?.09:.055+(p.id%3)*.005):s.mode===2&&A.keeper904(p)?.11:A.large(s.mode)?.35+(p.id%11)*.017:.12)
    }
    let command=p.bot?p.brain||{}:{...(inputs[p.id]||{}),fireClicks906};
+   if(s.mode===25&&p.bot&&p.footballRole804!=='GK'&&!command.footballHold&&(Math.hypot(command.x||0,command.z||0)>.8)&&A.dist(p,s.ball)>3)command={...command,sprint:true};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
    if(p.bot&&(p.passBlock&&(command.fire||command.special)||p.hero===22&&p.trigger&&command.fire))command={...command,fire:false,special:false};
+   if(s.mode===25&&p.bot&&!p.footballKnock911&&s.ball.owner<0&&s.ball.air803&&s.ball.y>=1.15&&s.ball.y<=3.05&&A.dist(p,s.ball)<1.4&&A.footballDirection804){
+     const goal={x:A.footballDirection804(s,p.team)*s.W,z:Math.max(-2.8,Math.min(2.8,-p.z*.16))};
+     if(A.dist(p,goal)<18)command={...command,fire:true,a:Math.atan2(goal.z-p.z,goal.x-p.x),special:false};
+   }
    const aiStart=s.seq,footballAction=s.mode===25?A.footballBeginAction804?.(s,p):null;act(s,p,command,dt);if(footballAction)A.footballEndAction804?.(s,p,footballAction);
    if(s.seq!==aiStart)A.botStampVolley(s,p,aiStart);
  }
  // Separate overlapping players.
  for(const p of s.players)for(const q of s.players){
-   if(p.dedeSpecter909||q.dedeSpecter909||A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.sinalFlight||q.sinalFlight||p.id>=q.id)continue
+   if(p.footballKnock911||q.footballKnock911||p.dedeSpecter909||q.dedeSpecter909||A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.sinalFlight||q.sinalFlight||p.id>=q.id)continue
    const d=A.dist(p,q),min=p.boss||q.boss?1.48:1.04
    if(d>=min)continue
    const ratio=(min-d)*.48/(d||1),dx=(d?p.x-q.x:1)*ratio,dz=(p.z-q.z)*ratio
@@ -1263,15 +1290,16 @@ A.footballMove=(s,b,dt)=>{
  }
 }
 
-// Visibility is individual, not shared by teammates.
-A.canSee=(observer,target)=>!!target&&(!target.hidden||!!observer&&(observer.id===target.id||!!observer.dead));
+// Visibility is individual. A map block spans two world units.
+A.bushSight911=2;
+A.canSee=(observer,target)=>!!target&&(!target.hidden||!!observer&&(observer.id===target.id||!!observer.dead||(!observer.bench&&!observer.bag&&Math.hypot(observer.x-target.x,observer.z-target.z)<=A.bushSight911)));
 A.updateBushVision=s=>{
  const bushes=(s.bushes||A.maps[s.map].features||[]).filter(q=>q.type===3);
  for(const p of s.players){
   const inside=!p.dead&&!p.flight&&!(p.snFlightUntil>s.t)&&!p.bag&&!p.bench&&A.lift(s,p)<.36&&bushes.some(q=>Math.abs(q.x-p.x)<1.35&&A.dist(p,q)<1.35);
   if(!inside){p.bushWitnesses=[];p.bushEntered=null;p.inBush=false;p.hidden=false;continue;}
   if(!p.inBush||p.bushEntered==null)p.bushEntered=s.t;
-  p.inBush=p.hidden=true;p.bushWitnesses=[];
+  p.inBush=p.hidden=true;p.bushWitnesses=s.players.filter(q=>q!==p&&!q.dead&&!q.bench&&!q.bag&&Math.hypot(q.x-p.x,q.z-p.z)<=A.bushSight911).map(q=>q.id);
  }
 };
 

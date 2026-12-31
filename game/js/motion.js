@@ -39,7 +39,7 @@ function visualGame(s,me,u,dt){
    const len=Math.hypot(cmd.x||0,cmd.z||0);
    if(len<=.04)return;
    const h=A.heroes[p.hero];
-   const speed=A.walkSpeed610(s,p);
+   const speed=A.walkSpeed610(s,p)*(s.mode===25&&cmd.sprint?1.30:1);
    const sign=p.invertUntil>s.t?-1:1;
    // Substeps avoid skipping walls when replaying several delayed commands.
    for(let left=Math.min(time,.42);left>1e-6;left-=1/60){
@@ -51,7 +51,7 @@ function visualGame(s,me,u,dt){
    if(p!==me||room.watch)return sample(p,'p'+p.id);
    const roll=room.roll63,rollAge=roll?(now-roll.at)/1000:99
    const predicting=rollAge<.18&&(p.dash||room.netAck==null||room.netAck<roll.seq)
-   if(!u||p.dead||p.bench||p.stun||p.bag||p.flight||p.sinalFlight||p.dash&&!predicting&&rollAge>.55||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
+   if(!u||p.dead||p.bench||p.footballDribble911?.until>s.t||p.stun||p.bag||p.flight||p.sinalFlight||p.dash&&!predicting&&rollAge>.55||p.vault||p.down||p.box||p.snTrapUntil>s.t||topoBlocked||s.countdown>0||s.goalPause>0||s.breakTime>0||s.penalties||s.winner!==null||now-room.last>400){
      motion.local=null;return sample(p,'p'+p.id);
    }
    let q=motion.local;

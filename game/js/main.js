@@ -5,6 +5,7 @@ let fireEpoch906=Date.now()*1000+Math.floor(Math.random()*1000),fireSeq906=0,fir
 function markAttack906(){firePending906=Math.min(3,firePending906+1);}
 
 const superHoldMs=160;
+let dribbleTap911=false;
 let dodgeTap=false,wakeTap=false,gearTap=false,ultraTap=false,passClick=false,selectedForm=0,clicked=false,cast=false
 let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
 // Camera only: keep the actual dead player's authoritative position untouched.
@@ -58,10 +59,10 @@ function input(){
  combatAudio803.dryAttempt(activeGame,actual,!footballHold&&!superAiming&&!cast&&!contextPass&&(quickTap||clicked||down('quickAttack')));
  const fire=!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked);
  if(firePending906){if(fire&&!cast&&activeGame.ball.owner!==me.id){fireCount906=firePending906;fireSeq906+=firePending906;}else fireCount906=0;firePending906=0;}
- return {fireEpoch906,fireSeq906,fireCount906:fire?fireCount906:0,jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire,special:cast,mood:down('mood')}
+ return {fireEpoch906,fireSeq906,fireCount906:fire?fireCount906:0,jump:false,dodge:dodgeTap,sprint:activeGame.mode===25&&(down("dodge")||keys.has("SHIFT")),dribble:activeGame.mode===25&&dribbleTap911,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire,special:cast,mood:down('mood')}
 }
 let touchAim709=null,swallowBind709=false,footballPass709=null,lookTouch902=null;
-function clearInput(){firePending906=0;fireCount906=0;lookTouch902=null;footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
+function clearInput(){dribbleTap911=false;firePending906=0;fireCount906=0;lookTouch902=null;footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
 function controlCapture709(){return !!binding&&page==='settings'&&filters58.settings===2;}
 function commitBinding709(token){
  if(!controlCapture709())return false;
@@ -167,6 +168,7 @@ window.addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  if(!page&&activeGame&&['ARROWUP','ARROWDOWN','ARROWLEFT','ARROWRIGHT'].includes(key)){keys.add(key);e.preventDefault();return;}
+ if(key==='SHIFT'&&activeGame?.mode===25&&controlsActive709()){if(!keys.has('SHIFT')&&!e.repeat)dodgeTap=true;keys.add('SHIFT');e.preventDefault();return;}
  if(pressControl709(keyToken709(e.key),e.repeat))e.preventDefault();
 });
 window.addEventListener('keyup',e=>{const key=keyToken709(e.key)||e.key.toUpperCase();if(releaseControl709(key))e.preventDefault();});
@@ -198,6 +200,7 @@ el('hud').addEventListener('pointerdown',e=>{
 // when a second mouse button is pressed while another is held.
 el('hud').addEventListener('mousedown',e=>{
  if(spectatorFree.active||!controlsActive709())return;
+ if(activeGame.mode===25&&e.button===1){dribbleTap911=true;aim(e);e.preventDefault();return;}
  if(pressControl709(mouseToken709(e.button))){
    if(firstPerson902()&&document.pointerLockElement!==el('hud'))try{el('hud').requestPointerLock?.()?.catch?.(()=>{})}catch{}
    aim(e);e.preventDefault();
@@ -301,7 +304,7 @@ function loop(now){
    const s=activeGame,p=s.players.find(p=>p.id===myId);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
      acc+=dt
-     let steps=0;while(acc>=1/60&&steps++<4){quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
+     let steps=0;while(acc>=1/60&&steps++<4){dribbleTap911=false;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
    }
    if(s.mode===17&&!online&&p.robotEarned>(s.robotPaid||0)){profile.trophies+=p.robotEarned-(s.robotPaid||0);s.robotPaid=p.robotEarned;A.save('profile',profile);tone(660,.18,false,990)}
    if(typeof combatAudio803!=='undefined')combatAudio803.observe(s,p);

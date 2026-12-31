@@ -356,8 +356,50 @@ function preparePrimitiveBatches702(g,items){
    for(const {mesh} of primitiveBatches702.values())mesh.visible=false
  }
 }
+// Presentation only: fade the last visible pose as the character slips into
+// foliage. No live hidden coordinates, HP, name, shadow or marker are exposed.
+function restoreBush911(o){
+ const f=o.bushFade911;if(!f)return;
+ for(const row of f.rows){row.m.material=row.material;row.m.visible=row.visible;}
+ for(const m of f.materials.values())m.dispose();
+ o.bushFade911=null;
+}
+function bushPresentation911(sc,o,p,visible,hiddenByBush,now){
+ if(visible){
+   restoreBush911(o);if(o.a.parent!==sc)sc.add(o.a);
+   o.bushHidden911=false;o.bushLast911={vx:p.vx||0,vz:p.vz||0};
+   return false;
+ }
+ if(!hiddenByBush){
+   restoreBush911(o);if(o.a.parent!==sc)sc.add(o.a);o.a.visible=false;
+   o.bushHidden911=false;o.bushLast911=null;return false;
+ }
+ if(!o.bushHidden911&&o.bushLast911&&o.a.parent===sc){
+   const f={at:now,pos:o.a.position.clone(),vx:o.bushLast911.vx,vz:o.bushLast911.vz,rows:[],materials:new Map()};
+   o.a.traverse(m=>{
+     if(!m.isMesh||!m.material)return;
+     f.rows.push({m,material:m.material,visible:m.visible});
+     if(m.userData.toonOutline711){m.visible=false;return;}
+     const fade=mat=>{if(!f.materials.has(mat)){const q=mat.clone();q.transparent=true;q.depthWrite=false;f.materials.set(mat,q);}return f.materials.get(mat);};
+     m.material=Array.isArray(m.material)?m.material.map(fade):fade(m.material);
+   });o.bushFade911=f;
+ }
+ o.bushHidden911=true;
+ const f=o.bushFade911,age=f?Math.max(0,now-f.at):1,span=.14;
+ // Continue only the previous visible movement, bounded to half a world unit.
+ if(f&&age<span){
+   const opacity=1-age/span,travel=Math.min(age,.08),dx=f.vx*travel,dz=f.vz*travel,len=Math.hypot(dx,dz),k=len>.5?.5/len:1;
+   o.a.position.copy(f.pos);o.a.position.x+=dx*k;o.a.position.z+=dz*k;
+   for(const [original,material] of f.materials)material.opacity=(original.opacity??1)*opacity;
+   o.a.visible=true;return true;
+ }
+ restoreBush911(o);o.a.visible=false;
+ if(o.a.parent===sc)sc.remove(o.a); // No stale detached rig can be drawn.
+ return true;
+}
 let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
+ for(const o of Object.values(actors||{})){restoreBush911(o);if(scene&&o.a&&o.a.parent!==scene)scene.add(o.a);}
  const m=A.maps[s.map]
  clearPrimitiveBatches702(scene)
  if(scene)safeFog704.dispose(scene)
@@ -541,7 +583,7 @@ function tournamentJersey907(o,color){
 }
 function render(s,me,u,overview=false,replay=false){
  if(!s.penalties&&!overview&&!replay)penalty61.leave();
- if(s.mode===25&&!overview&&!replay&&!s.penalties){
+ if((s.mode===25||s.mode===2)&&!overview&&!replay&&!s.penalties){
    const play=footballView804.snapshot(s);
    if(play){
      footballView804.replayLens(s,play,camera,innerWidth,innerHeight);
@@ -600,21 +642,24 @@ function render(s,me,u,overview=false,replay=false){
  for(const p of s.players){
    let o=actors[p.id];
    if(o.renderHero705!=null&&(o.renderHero705!==p.hero||o.renderSkin705!==p.skin||o.renderEvolved705!==p.evolved)){
-     const {shadow,circle,shield}=o;scene.remove(o.a);disposeTransientRenderObject(o.a);
+     const {shadow,circle,shield}=o;restoreBush911(o);scene.remove(o.a);disposeTransientRenderObject(o.a);
      const rig=model(scene,p.hero,p.skin,true,p.evolved);o=actors[p.id]={...rig,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved};
    }
    o.jerseyHero907=p.hero;tournamentJersey907(o,tournamentTeamColor907(s,p.team));
    const scale=p.boss?(s.mode===17?2.65:1.82):.98
-   o.a.visible=o.shadow.visible=o.circle.visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(overview||!large||inView(p)))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
-   o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
-   // Hidden/dead actors need no animation, material updates or skill VFX.
-   if(!o.a.visible){o.pose=null;continue}
+   const obscured=!!p.hidden&&!replay&&!overview&&!room?.watch&&!s.spectatorLocal&&!A.canSee(me,p)&&!p.dead&&!p.bag;
+   const visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(replay||overview||!large||inView(p)))&&!p.dead&&!p.bag&&!obscured;
+   o.shadow.visible=o.circle.visible=visible;o.shield.visible=visible&&(p.shield>0||p.stun>0);
+   if(bushPresentation911(scene,o,p,visible,obscured,motion.time)){o.pose=null;continue;}
+   o.a.visible=visible;
+   if(!visible){o.pose=null;continue}
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.shadow.scale.set(1.18,.94,.88);o.shadow.position.x+=.17;o.shadow.position.z-=.13
    const accent610=showTeam610?p.team:room?.live?room.members?.find(m=>m.id===p.id)?.color610:null
    o.circle.material.color.set((s.mode===25||s.mode===2&&s.tournament907)?team(p):palette610[accent610]?.hex||team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
+   if(s.mode===25&&p.footballDribble911?.until>s.t){const q=p.footballDribble911;o.a.rotation.y+=q.side*.75*Math.sin(Math.PI*(q.until-s.t)/.28);}
    if(p.fantomPossession&&o.a.visible){
      const key='fantomPossessed'+p.id,col=A.fantomColor(p);for(let j=0;j<3;j++){const angle=t*2+j*2.094;object(key+j,'gem',col,p.x+.61*Math.cos(angle),2.73+.14*Math.sin(t*4+j),p.z+.61*Math.sin(angle),.19,true).rotation.y=t;}
    }

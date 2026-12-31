@@ -102,7 +102,7 @@ A.traits701=[
   case 15:{
    const q=s.clones.filter(c=>c.owner===p.id&&c.side!=null&&!c.shvClone&&c.life>0).sort((a,b)=>A.dist(b,p)-A.dist(a,p))[0]
    const old={x:p.x,z:p.z}
-   if(warp(s,p,q)){q.life=0;pulse(s,p,old,2.7,465,1.6)}
+   if(warp(s,p,q)){q.life=0;pulse(s,p,old,2.7,348.75,1.6)}
    break
   }
   case 24:{

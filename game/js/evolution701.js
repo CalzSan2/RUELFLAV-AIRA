@@ -248,7 +248,7 @@ A.evoSupers={
 A.castEvo=(s,p,u,power=false)=>{
  if(p.hero===A.fantomId||p.hero===A.dedeId||!p.evolved||p.shvActor||p.collectorEcho||(!power&&p.shotIndex%3!==0))return
  const form=A.evoForms[p.hero],color=form[2],key=form[power?4:3],a=p.angle
- const scale=A.survival(s.mode)?.56:1
+ const scale=(A.survival(s.mode)?.56:1)*(p.hero===15?.75:1)
  const at=(distance,angle=a)=>({x:A.clamp(p.x+distance*Math.cos(angle),-s.W+.2,s.W-.2),z:A.clamp(p.z+distance*Math.sin(angle),-s.H+.2,s.H-.2)})
  const aim=at(A.clamp(Number.isFinite(u.distance)?u.distance:6,0,power?10:A.heroes[p.hero].range))
  const bolt=(angle,damage,kind='',bounce=false,delay=0,origin=p,range=12)=>{

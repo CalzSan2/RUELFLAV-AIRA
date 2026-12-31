@@ -57,7 +57,7 @@ A.controls=u=>{
    if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){Object.assign(pen61,A.penaltyAim(pick.x,pick.y))}
    return {pen61}
  }
- return {fireEpoch906:Number.isSafeInteger(u?.fireEpoch906)&&u.fireEpoch906>0?u.fireEpoch906:undefined,fireSeq906:Number.isSafeInteger(u?.fireSeq906)&&u.fireSeq906>=0?u.fireSeq906:undefined,fireCount906:Number.isSafeInteger(u?.fireCount906)?A.clamp(u.fireCount906,0,3):0,pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,footballHold:!!u?.footballHold,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
+ return {fireEpoch906:Number.isSafeInteger(u?.fireEpoch906)&&u.fireEpoch906>0?u.fireEpoch906:undefined,fireSeq906:Number.isSafeInteger(u?.fireSeq906)&&u.fireSeq906>=0?u.fireSeq906:undefined,fireCount906:Number.isSafeInteger(u?.fireCount906)?A.clamp(u.fireCount906,0,3):0,pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,sprint:!!u?.sprint,dribble:!!u?.dribble,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,footballHold:!!u?.footballHold,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
 }
 A.blocked=(map,x,z,r)=>(A.maps[map].near?.(x,z,r)??A.maps[map].blocks).some(b=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.h/2+r)
 A.wallList=s=>s.walls??=A.maps[s.map].blocks.map((b,i)=>({...b,id:i}));

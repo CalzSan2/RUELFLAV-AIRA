@@ -68,8 +68,8 @@ function stadiumPlan907(s,p,w,h,wide=false){
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),b=s.ball||p;
  const side=A.footballDirection804(s,p.team),dx=clamp(b.x-p.x,-26,26),dz=clamp(b.z-p.z,-24,24);
  const goal=side*s.W,goalDist=Math.abs(goal-p.x);
- const span=(wide?62:53)+Math.min(9,Math.abs(dx)*.27);
- const scale=Math.min(w/span,h/(wide?31:27)),halfX=w/(2*scale),halfZ=h/(2*scale*stadiumTilt907);
+ const span=(wide?58:49.5)+Math.min(9,Math.abs(dx)*.27);
+ const scale=Math.min(w/span,h/(wide?29.5:25.5)),halfX=w/(2*scale),halfZ=h/(2*scale*stadiumTilt907);
  let x=p.x+dx*.40+side*3.8;
  if(goalDist<40)x=side>0?Math.max(x,goal-halfX+4):Math.min(x,goal+halfX-4);
  let z=p.z+dz*.37;

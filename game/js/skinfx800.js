@@ -79,7 +79,7 @@
    if(sight){f.koHidden800=true;f.koTeam800=sight.team;f.koWitnesses800=sight.witnesses}
    return true;
  };
- A.skinKOVisible800=(f,me,overview=false)=>!!me&&(overview||!!me.dead||!f.koHidden800);
+ A.skinKOVisible800=(f,me,overview=false)=>!!me&&(overview||!!me.dead||!f.koHidden800||Math.hypot(me.x-f.x,me.z-f.z)<=(A.bushSight911||2));
  // All shapes use the engine's pooled primitives. Each motion has its own
  // spatial silhouette, not merely a different color. No particle leaves 2.4 m.
  function pose(kind,i,n,t,phase){

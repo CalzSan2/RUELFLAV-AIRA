@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=91000;
+const AIRA_PROTOCOL800=91100;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -322,7 +322,7 @@ function startPeer(s,game){
      const seq=s.netInputSeq=(s.netInputSeq||0)+1;
      sendPacket(s.uplink,{type:'input',u,seq});
      {s.netInputs.push({seq,time:now,u:{...u}});if(s.netInputs.length>120)s.netInputs.shift();}
-     quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
+     dribbleTap911=false;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
      return
    }
    if(game.countdown>0){
@@ -337,7 +337,7 @@ function startPeer(s,game){
    s.inputs[s.me]=u
    for(const ch of s.channels.values())if(now-ch.last>550)s.inputs[ch.slot]={}
    let steps=0;while(accum>=1/60&&steps++<5){
-     A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
+     A.step(game,s.inputs,1/60);Object.assign(s.netAcks,s.netPendingAcks);accum-=1/60;dribbleTap911=false;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false
    }
    accum=Math.min(accum,1/60);
    if(now-sent>=(s.renderNet?Math.max(A.large(game.mode)?67:50,Math.ceil(s.channels.size*1000/85))-5:Math.max(game.mode===25?85:A.large(game.mode)?70:50,Math.min(game.mode===25?125:Infinity,Math.ceil(s.channels.size*1000/(90))))-4)||game.winner!==null){

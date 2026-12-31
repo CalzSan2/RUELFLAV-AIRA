@@ -214,7 +214,7 @@ A.tickWorld=(s,dt)=>{
    A.move(s,q,A.clamp(p.x+2*Math.cos(dest)-q.x,-dt*5,dt*5),A.clamp(p.z+2*Math.sin(dest)-q.z,-dt*5,dt*5))
    if((q.cd-=dt)<=0&&target&&A.dist(q,target)<13){
      q.cd=.86;const a=Math.atan2(target.z-q.z,target.x-q.x)
-     s.shots.push({id:++s.seq,owner:p.id,x:q.x,z:q.z,vx:16*Math.cos(a),vz:16*Math.sin(a),life:.87,r:.19,damage:340,color:'#ff7be3'})
+     s.shots.push({id:++s.seq,owner:p.id,x:q.x,z:q.z,vx:16*Math.cos(a),vz:16*Math.sin(a),life:.87,r:.19,damage:255,color:'#ff7be3'})
    }
    return true
  })
@@ -314,7 +314,7 @@ A.basicGear65=[
  ['Acelera os projéteis em 45% e reduz o intervalo em 30%.',{speed:1.45,delay:.7}],
  ['Choque com 30% mais alcance e 15% mais dano.',{range:1.3,damage:1.15}],
  ['Bolha com o dobro do raio e 15% mais alcance.',{size:2,range:1.15}],
- ['Dois sinais de interferência que causam lentidão.',{pair:100,element:'water'}],
+ ['Dois sinais de interferência que causam lentidão.',{pair:75,element:'water'}],
  ['Mordida 1,3 m mais longa com novo ataque 35% antes.',{reach:1.3,delay:.65}],
  ['Cinco jatos em vez de três. Os dois extras causam 145 de dano.',{pair:145,spread:.34,color:'#ff8ad8'}],
  ['Lança uma garra sombria de 260 de dano, inclusive na forma monstruosa.',{bolt:260,color:'#c370ff'}],

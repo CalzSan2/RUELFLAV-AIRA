@@ -165,6 +165,13 @@ function drawHUD(s,me,u,team,overview){
  for(const q of s.clones)if(q.dedeBody909&&q.life>0){mark(q,1.05,q.shield>0?'#8ceeff':'#c994ff','CORPO');label('CORPO • '+Math.ceil(q.hp)+(q.shield>0?' • PROTEGIDO':''),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#e8caff');}
  for(const q of s.clones)if(q.bitaCannon&&q.life>0){mark(q,q.r,'#8affb8','120 PV/s');label('CANHÃO • '+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#9bffbe');}
  for(const q of s.clones)if(q.cannon&&q.life>0&&(!third||view66.visible(s,me,q,1.1))){label("CANHÃO • "+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.7,12,"#ffcf63");}
+ // Local proximity ring shows the one-block sight radius only to this player.
+ if(me.inBush&&!me.dead&&!overview&&!room?.watch&&!s.goalPause&&!s.penalties){
+   const radius=A.bushSight911||2;c.save();
+   if(third)chase3.ring(c,me,radius,'#b8f7b4bb');
+   else{c.strokeStyle='#b8f7b4bb';c.fillStyle='#a4ed9b13';c.lineWidth=1.5;c.setLineDash([5,5]);c.beginPath();c.ellipse(X(me.x,me.z),Z(me.z,me.x),k*radius,k*radius*tilt,0,0,Math.PI*2);c.fill();c.stroke();}
+   c.restore();
+ }
  drawGuide(s,me,u,c,X,Z,k)
  if(third)view66.reticle(c,s,me,u,w,H)
  if(s.mode===25)footballView804.markers(c,s,me,w,H,false);
@@ -300,11 +307,12 @@ function drawHUD(s,me,u,team,overview){
    // Movement and aim instructions remain in the tutorial/settings; keep the arena clear.
  }
  if(s.goalPause>0&&s.mode!==25){
-   const overtime=!!s.goalOvertime,time=3.6-s.goalPause,celebrate=s.goalPause>2.45,ready=s.goalPause<=.8,col=overtime?'#ffc857':s.lastGoal===0?'#39cfff':'#ff526b';
-   const fade=Math.min(1,time/.18,s.goalPause/.18),wide=Math.min(w*.85,490),y=H*.27;
+   const pause=s.classicReplay911&&s.t<s.classicReplay911.startedAt?3.6-(s.t-(s.classicReplay911.startedAt-1)):s.goalPause;
+   const overtime=!!s.goalOvertime,time=3.6-pause,celebrate=pause>2.45,ready=pause<=.8,col=overtime?'#ffc857':s.lastGoal===0?'#39cfff':'#ff526b';
+   const fade=Math.min(1,Math.max(0,time)/.18,pause/.18),wide=Math.min(w*.85,490),y=H*.27;
    c.save();c.globalAlpha=fade;c.translate(w/2,y);const pop=celebrate?1+.12*Math.sin(Math.min(1,time/.45)*Math.PI):1;c.scale(pop,pop);
    const g=c.createLinearGradient(-wide/2,0,wide/2,0);g.addColorStop(0,'#171918');g.addColorStop(.5,'#4b3d2b');g.addColorStop(1,'#131b21');
-   rect(-wide/2,-57,wide,114,g);rect(-wide/2,-57,wide,5,col);rect(-wide/2,52,wide*Math.max(0,s.goalPause/3.6),5,col);
+   rect(-wide/2,-57,wide,114,g);rect(-wide/2,-57,wide,5,col);rect(-wide/2,52,wide*Math.max(0,Math.min(1,pause/3.6)),5,col);
    label(celebrate?(overtime?'PRORROGAÇÃO':'GOOOOL!'):ready?(overtime?'GOL ÚNICO!':'VAMOS JOGAR!'):'VOLTANDO AO CAMPO',0,-21,celebrate?Math.min(overtime?36:48,wide/(overtime?13:8)):Math.min(27,wide/12),celebrate?'#ffe36b':'#ffffff');
    const name59=cleanName(s.players[s.goalScorer]?.name||'')
    const line59=(overtime?'DE GOL ÚNICO • 1 MINUTO  •  ':name59?'Gol de '+name59+'    •    ':'')+s.score[0]+' × '+s.score[1]

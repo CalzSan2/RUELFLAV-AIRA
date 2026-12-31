@@ -1,7 +1,7 @@
 {
-  "versionCode": 91000,
-  "versionName": "9.1.0",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.0-Android-Atualizador.apk",
-  "sha256": "9c5f9b6216fdedaf19b2193c8d73df3d9afc7ea7b2599257b1a7e81b927a178a",
+  "versionCode": 91100,
+  "versionName": "9.1.1",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.1-Android-Atualizador.apk",
+  "sha256": "217ddfc7f6026f945eaf1be1fe18fd30a884381d64c056d16171b0e555c946c0",
   "mandatory": true
 }
