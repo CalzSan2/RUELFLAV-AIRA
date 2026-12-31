@@ -273,7 +273,7 @@ A.traits701=[
  A.evoRicochet701=(s,p,b,v)=>{
   if(!s.players.includes(v))return
   if(p.hero===38&&b.reflected701&&b.iris611!=null){
-   fix(p);v.hidden=false;v.revealUntil=Math.max(v.revealUntil||0,s.t+3);announce(s,p,v)
+   fix(p);v.hidden=!!v.inBush;v.revealUntil=Math.max(v.revealUntil||0,s.t+3);announce(s,p,v)
   }
   if(p.hero===5&&b.ticket&&!b.evoBolt){
    const marks=b.ticket.sun701??={}

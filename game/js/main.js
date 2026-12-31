@@ -43,7 +43,7 @@ function input(){
  const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=activeGame.players.filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
-   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
+   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.canSee(me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
    if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
  }
  if(autoSuper){const q=A.superAutoAim(activeGame,me);target=q.a;distance=q.distance;}
@@ -51,6 +51,8 @@ function input(){
  const action=footballHold||quickTap||pointer.fire||clicked||cast||down('special')||passClick||down('pass')
  const aimAngle=action||fps?target:me.angle+turn*Math.min(1,settings.sensitivity*.63)
  const move=cameraMove902(+down('right')-down('left'),+down('down')-down('up'))
+ // Input-local audio works for offline, host, dedicated and P2P (no bot spam).
+ combatAudio803.dryAttempt(activeGame,actual,!footballHold&&!superAiming&&!cast&&!contextPass&&(quickTap||clicked||down('quickAttack')));
  return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
 }
 let touchAim709=null,swallowBind709=false,footballPass709=null,lookTouch902=null;

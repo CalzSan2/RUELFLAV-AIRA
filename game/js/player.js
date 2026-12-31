@@ -1,6 +1,6 @@
 'use strict'
 // Bola Explosiva keeps six player slots plus two server-controlled keepers.
-A.footballGoal904=Object.freeze({halfWidth:3.9,height:3.25,areaDepth:6.5,areaHalfWidth:7.5});
+A.footballGoal904=Object.freeze({halfWidth:3.36,height:1.55,scoreHalfWidth:3.05,areaDepth:6.5,areaHalfWidth:7.5});
 A.matchCapacity904=mode=>A.capacity(mode)+(mode===2?2:0);
 A.keeper904=p=>p?.goalkeeper904===true;
 A.keeperBounds904=(s,p)=>({sign:p.team?1:-1,min:s.W-A.footballGoal904.areaDepth+.48,max:s.W-.48,z:Math.min(s.H-.48,A.footballGoal904.areaHalfWidth-.48)});

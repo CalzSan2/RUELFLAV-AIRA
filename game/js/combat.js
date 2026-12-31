@@ -359,7 +359,7 @@ A.fireBasic=(s,p,u={})=>{
   const h=A.heroes[A.fantomId];
   // Native spectral bolt uses the same collision, ammo, damage scale and
   // Super credit as other attacks. No shots pass through walls.
-  p.fix--;p.shotIndex++;p.cd=h.delay;p.casting=.42;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;
+  p.fix--;p.shotIndex++;p.cd=h.delay;p.casting=.42;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=!!p.inBush;
   volley(s,p,1,0,h.damage,19,h.range,false,{color:A.looks(A.fantomId)[p.skin]?.color||h.color});
   const bolt=s.shots.at(-1);Object.assign(bolt,{fantomBolt:true,r:.27});
   A.audioEvent803(s,'attack',p,{hero:A.fantomId});
@@ -373,7 +373,7 @@ A.fireBasic=(s,p,u={})=>{
    const mod65=p.gearReady65>s.t?A.basicGear65[p.hero][1]:null,firstShot65=s.shots.length,firstDrop65=s.drops.length
    if(mod65)p.gearReady65=0
    p.fix--;const phase67=2-p.fix
-   p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=false
+   p.shotIndex++;p.spawnShield=0;p.casting=.48;p.revealUntil=s.t+2;p.hidden=!!p.inBush
    if(p.hero===A.proteinId){A.proteinCast702(s,p,false,false,mod65?.scoop702)}
    else if(p.hero===A.irisId){A.irisCast611(s,p,false,false,mod65?.lens611)}
    else if(p.hero===A.collectorId){A.collectorCast(s,p,false,u,false);}
@@ -475,7 +475,7 @@ function act(s,p,u,dt){
  if(u.special&&!s.noSuper&&p.ult<=0&&s.ball.owner!==p.id){if(u.superAuto)u={...u,...A.superAutoAim(s,p)};u={...u,fire:false};}
  const tap=u.fire&&!p.trigger
  p.trigger=!!u.fire
- if(p.stun||p.bag||p.flight||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
+ if(p.stun||p.bag||p.flight||p.fix<=0||p.snTrapUntil>s.t||p.snAttackLock>s.t||p.snFlightUntil>s.t||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
  if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge&&!(p.snNoDodgeUntil>s.t)){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
  if(p.stun||p.bag){p.pulsoDash=null;p.vx=p.vz=0;p.walk=false;return}
  if(A.pulsoDashTick(s,p,dt))return;
@@ -528,23 +528,34 @@ function act(s,p,u,dt){
  if(p.hero===22){
    const target=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);
    if(!target)p.remoteTarget=null;
-   if(target&&tap&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.audioEvent803(s,'land',p,{x:target.x,z:target.z,hero:22,variant:'detonate'});A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=false;return;}
+   if(target&&tap&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.audioEvent803(s,'land',p,{x:target.x,z:target.z,hero:22,variant:'detonate'});A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=!!p.inBush;return;}
    u={...u,fire:tap&&!target};
  }
- // Preserve a quick tap made just before the next shot is ready.
- if(p.hero!==A.fantomId&&tap&&!u.special&&(p.cd>0||p.fix===0))p.queued={until:s.t+.13,angle:p.angle,distance:u.distance,pitch:u.pitch}
- if((p.hero===A.fantomId?(p.bot?u.fire:tap):(u.fire||p.queued))&&p.cd<=0&&p.fix>0){
-   if(!u.fire){p.angle=p.queued.angle;u={...u,distance:p.queued.distance,pitch:p.queued.pitch}}
-   p.queued=null
+ // Discrete rapid taps reserve available FIX, respecting the original cooldown.
+ // The old 130ms queue expired before most Xunks could shoot again.
+ const bufferable=!p.bot&&p.hero!==A.fantomId&&p.hero!==26&&!u.special&&p.fix>0;
+ if(bufferable&&tap&&u.fire&&(p.cd>0||p.queued)){
+   let count=0,tail=null;for(let q=p.queued;q;q=q.next){tail=q;count++;}
+   if(count<Math.min(3,p.fix)){
+     const ready=s.t+Math.max(0,p.cd)+Math.max(.05,h.delay)*count;
+     const q={until:ready+.22,angle:p.angle,distance:u.distance,pitch:u.pitch,next:null};
+     if(tail)tail.next=q;else p.queued=q;
+   }
+ }
+ if(!u.special&&(p.hero===A.fantomId?(p.bot?u.fire:tap):(u.fire||p.queued))&&p.cd<=0&&p.fix>0){
+   const queued=p.queued;
+   if(queued){p.angle=queued.angle;u={...u,distance:queued.distance,pitch:queued.pitch};}
+   p.queued=queued?.next||null;
    if(p.bot){u=A.botAimShot(s,p,u);p.angle=u.a??p.angle;}
-   A.fireBasic(s,p,{...u,fantomContact705:p.bot||tap});
+   A.fireBasic(s,p,{...u,fantomContact705:p.bot||tap&&!queued});
+   if(p.fix<=0)p.queued=null;
    if(p.fantomPossession?.base.hero===h.id)return;
  }
  if(!s.noSuper&&u.special&&p.ult<=0){
    const id=p.stolen??p.hero,boost=p.armed
    if(id===A.shvId&&!A.shvCopyOK(p.shvLast?.hero))return;
    A.clearWeyTrail805?.(s,p);
-   p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
+   p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=!!p.inBush;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    A.audioEvent803(s,'super',p,{hero:id,boost});
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
@@ -820,12 +831,20 @@ function objectives(s,dt){
    else{
      b.lock=(b.lock||0)-dt
      if(!b.air803)A.sinalBallSafe800?.(s);
-     const airborne=!!b.air803;A.footballMove(s,b,dt);
+     const airborne=!!b.air803,from905={x:b.x,z:b.z,y:b.y||.51};A.footballMove(s,b,dt);
      if(!b.air803)A.sinalBallSafe800?.(s);
      const drag=airborne?.48:1.26;b.vx*=1-dt*drag;b.vz*=1-dt*drag
-     if(b.lock<=0)b.owner=alive.filter(p=>!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<(A.keeper904(p)?1.27:1)&&(!b.air803||A.keeper904(p)&&b.y<=1.32+A.lift(s,p)*1.25)).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
+     // Keeper saves are swept against the actual ball path, requiring reachable distance, height and clear line of sight.
+     const vx=b.x-from905.x,vz=b.z-from905.z,den=vx*vx+vz*vz;
+     const keeper=alive.filter(p=>A.keeper904(p)&&!p.flight&&!p.bag&&!p.stun&&!p.sinalFlight&&p.fantomHostBy==null&&(p.id!==b.sender||b.lock<-.29)).map(p=>{
+       const f=den?A.clamp(((p.x-from905.x)*vx+(p.z-from905.z)*vz)/den,0,1):0;
+       const at={x:from905.x+vx*f,z:from905.z+vz*f},y=from905.y+((b.y||.51)-from905.y)*f,d=A.dist(p,at),reach=p.dash>0?1.85:1.51;
+       return {p,d,at,ok:d<=reach&&y<=1.53+A.lift(s,p)*1.15&&A.clear(s,p,at,.10)};
+     }).filter(o=>o.ok).sort((a,c)=>a.d-c.d||a.p.id-c.p.id)[0];
+     if(keeper){const p=keeper.p;Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});p.footballSaves905=(p.footballSaves905||0)+1;p.think=s.t;A.fx(s,p,p.team?'#ff8695':'#83dfff',1);}
+     else if(b.lock<=0)b.owner=alive.filter(p=>!A.keeper904(p)&&!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1&&!b.air803).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
    }
-   if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)+.22<A.footballGoal904.halfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
+   if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
      if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
      A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
@@ -944,7 +963,7 @@ A.step=(s,inputs,dt)=>{
  for(const p of s.players){
    if(p.dead||p.fantomHostBy!=null)continue
    if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
-     p.brain=A.think(s,p);p.think=s.t+(A.large(s.mode)?.35+(p.id%11)*.017:.12)
+     p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&A.keeper904(p)?.065:A.large(s.mode)?.35+(p.id%11)*.017:.12)
    }
    let command=p.bot?p.brain||{}:inputs[p.id]||{};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
@@ -1194,7 +1213,7 @@ A.footballMove=(s,b,dt)=>{
  if(air){b.y=Math.max(.51,(b.y||.51)+(b.vy||0)*dt);b.vy=(b.vy||0)-18*dt;}
  const x=b.x+b.vx*dt,z=b.z+b.vz*dt,over=air&&b.y>2.7;
  if(Math.abs(z)>s.H-.25)b.vz*=-.65;else if(over||!A.solid(s,b.x,z,.25))b.z=z;else b.vz*=-.65;
- const mouth=Math.abs(b.z)+.22<A.footballGoal904.halfWidth&&(b.y||.51)+.22<A.footballGoal904.height;
+ const mouth=Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height;
  if(Math.abs(x)>s.W-.25&&!mouth){b.x=Math.sign(x)*(s.W-.25);b.vx*=-.65;}
  else if(over||!A.solid(s,x,b.z,.25))b.x=A.clamp(x,-s.W-1.9,s.W+1.9);else b.vx*=-.65;
  if(air&&b.y<=.51&&b.vy<0){
@@ -1211,26 +1230,14 @@ A.footballMove=(s,b,dt)=>{
 }
 
 // Visibility is individual, not shared by teammates.
-A.canSee=(observer,target)=>!target.hidden||observer.team===target.team||(target.bushWitnesses||[]).includes(observer.id);
+A.canSee=(observer,target)=>!!target&&(!target.hidden||!!observer&&(observer.id===target.id||!!observer.dead));
 A.updateBushVision=s=>{
  const bushes=(s.bushes||A.maps[s.map].features||[]).filter(q=>q.type===3);
  for(const p of s.players){
-  const inside=!p.dead&&!p.flight&&!(p.snFlightUntil>s.t)&&!p.bag&&!p.bench&&bushes.some(q=>Math.abs(q.x-p.x)<1.35&&A.dist(p,q)<1.35)
-  if(!inside){
-    if(p.inBush){p.bushWitnesses=[];p.bushEntered=null}
-    p.inBush=false;p.hidden=false;continue
-  }
-  if(!p.inBush||p.bushEntered==null)p.bushEntered=s.t
-  p.inBush=true
-  p.hidden=!(p.revealUntil>s.t)&&A.lift(s,p)<.36&&!(s.mode===2&&s.ball.owner===p.id)
-  const entering=s.t-p.bushEntered<.42
-  const witnesses=[]
-  if(p.hidden)for(const q of s.players){
-   if(q.team===p.team||q.dead||q.bag||q.bench)continue
-   const d=A.dist(q,p)
-   if((d<2.35||entering&&d<=15)&&A.clear(s,q,p,.04))witnesses.push(q.id)
-  }
-  p.bushWitnesses=witnesses
+  const inside=!p.dead&&!p.flight&&!(p.snFlightUntil>s.t)&&!p.bag&&!p.bench&&A.lift(s,p)<.36&&bushes.some(q=>Math.abs(q.x-p.x)<1.35&&A.dist(p,q)<1.35);
+  if(!inside){p.bushWitnesses=[];p.bushEntered=null;p.inBush=false;p.hidden=false;continue;}
+  if(!p.inBush||p.bushEntered==null)p.bushEntered=s.t;
+  p.inBush=p.hidden=true;p.bushWitnesses=[];
  }
 };
 
@@ -1487,7 +1494,7 @@ A.fantomTryContact=(s,p,collector=false)=>{
  const v=s.players.filter(v=>A.fantomValidTarget(s,p,v)&&A.dist(p,v)<=range).sort((a,b)=>A.dist(p,a)-A.dist(p,b)||a.id-b.id)[0];
  if(!v)return false;
  if(mod)p.gearReady65=0;
- p.fix--;p.shotIndex++;p.cd=A.heroes[p.hero].delay;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=false;
+ p.fix--;p.shotIndex++;p.cd=A.heroes[p.hero].delay;p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=!!p.inBush;
  return A.fantomPossess(s,p,v,collector);
 };
 A.fantomPossess=(s,p,v,collector=false)=>{

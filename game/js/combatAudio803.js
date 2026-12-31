@@ -134,6 +134,18 @@ const combatAudio803=(()=>{
   list=list.filter(e=>Number.isFinite(e.x)&&Number.isFinite(e.z)).sort((a,b)=>Number(b.a===me?.id||b.v===me?.id||b.k==='kick')-Number(a.a===me?.id||a.v===me?.id||a.k==='kick'));
   if(!enabled())return;for(const e of list.slice(0,10))emit(e,me);
  }
- function reset(){lastSeq=-1;lastT=-1;legacy=null;lastByActor.clear();rate=[];countLast=0;countKey=null;}
- return {observe,reset,category,countdownNumber,signatures};
+ // Local dry-fire feedback: no network events, no CPU/bot clicks.
+ let dryLast=-Infinity,dryHeld=false;
+ function dryAttempt(s,p,attempt){
+  const ready=!!(attempt&&s&&p&&p.fix===0&&!p.dead&&!p.bench&&!p.stun&&!p.bag&&!p.flight&&!p.dash&&!p.passBlock&&p.fantomHostBy==null&&!(p.snAttackLock>s.t)&&!(p.snTrapUntil>s.t)&&!(p.snFlightUntil>s.t)&&s.ball?.owner!==p.id&&!s.penalties&&s.winner==null&&!(p.hero===22&&s.players?.some(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath)));
+  if(!ready){dryHeld=false;return false;}
+  if(!enabled())return false;const out=getBus();if(!out)return false;
+  const t=ctx.currentTime;const gap=dryHeld?.27:.085;dryHeld=true;if(t-dryLast<gap)return false;dryLast=t;
+  // A brief metallic firing-pin snap, not a projectile/explosion.
+  noise(out,t+.004,'bandpass',3300,1550,.033,.20,2.1,.002);
+  tonal(out,t+.004,'triangle',1120,410,.022,.105,.002);
+  noise(out,t+.024,'highpass',4500,2800,.018,.074,.8,.002);return true;
+ }
+ function reset(){lastSeq=-1;lastT=-1;legacy=null;lastByActor.clear();rate=[];countLast=0;countKey=null;dryLast=-Infinity;dryHeld=false;}
+ return {observe,reset,category,countdownNumber,signatures,dryAttempt};
 })();

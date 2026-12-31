@@ -105,7 +105,7 @@ function radar(s,me,c,w){
  const friendly=p=>p.team===me.team?'#48dfff':'#ff556e'
  for(const p of s.players){
    if(p.dead||p.bag||p.id===me.id)continue
-   if(p.team!==me.team&&!room?.watch&&(!A.canSee(me,p)||!s.players.some(q=>q.team===me.team&&!q.dead&&A.dist(q,p)<15&&(!renderer||view66.visible(s,q,p)))))continue
+   if(!room?.watch&&!s.spectatorLocal&&!me.dead&&(!A.canSee(me,p)||p.team!==me.team&&!s.players.some(q=>q.team===me.team&&!q.dead&&A.dist(q,p)<15&&(!renderer||view66.visible(s,q,p)))))continue
    mark(p,friendly(p),p.boss?2:1.27)
  }
  if(s.mode===2){

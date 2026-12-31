@@ -257,7 +257,7 @@ function drawFeedback(s,me,c,X,Z,k,label){
    current.add(f.id)
    if(motion.seen.has(f.id)||f.source!==me.id&&f.target!==me.id)continue
    const victim=s.players.find(v=>v.id===f.target)
-   if(!victim||!A.canSee(me,victim))continue
+   if(!victim||!(A.canSee(me,victim)||room?.watch||s.spectatorLocal))continue
    const outgoing=f.source===me.id
    const col=outgoing?'#ffeb76':'#ff8788'
    const stack=motion.notes.find(n=>n.id===victim.id&&!n.heal&&now-n.start<.18)
@@ -275,7 +275,7 @@ function drawFeedback(s,me,c,X,Z,k,label){
  motion.seen=current
  for(const p of s.players){
    const prior=motion.hp.get(p.id)
-   if(prior&&prior.hp>0&&p.hp-prior.hp>=50&&!p.dead&&p.team===me.team)
+   if(prior&&prior.hp>0&&p.hp-prior.hp>=50&&!p.dead&&p.team===me.team&&(A.canSee(me,p)||room?.watch||s.spectatorLocal))
      motion.notes.push({id:p.id,x:p.x,z:p.z,heal:true,amount:Math.round(p.hp-prior.hp),start:now,col:'#8dff91',side:1})
    if(prior&&prior.hp>0&&p.dead&&!prior.hidden){
      motion.notes.push({x:p.x,z:p.z,ko:true,start:now,col:p.team===me.team?'#79dfff':'#ff667c'})
@@ -283,7 +283,7 @@ function drawFeedback(s,me,c,X,Z,k,label){
    motion.hp.set(p.id,{hp:p.hp,hidden:!A.canSee(me,p)})
  }
  c.save()
- motion.notes=motion.notes.filter(n=>now-n.start<.72)
+ motion.notes=motion.notes.filter(n=>now-n.start<.72&&(n.id==null||room?.watch||s.spectatorLocal||A.canSee(me,s.players.find(p=>p.id===n.id))))
  for(const n of motion.notes){
    if(renderer&&!view66.visible(s,me,n))continue
    const t=(now-n.start)/.72

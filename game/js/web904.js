@@ -23,7 +23,7 @@
  document.documentElement.classList.add('aira-touch904');
  document.body.classList.add('aira-mobile');
  const css=document.createElement('link');css.rel='stylesheet';css.href='web-mobile904.css?v=904';document.head.append(css);
- window.airaScripts.push('js/web-mobile904.js?v=904');
+ window.airaScripts.push('js/web-mobile904.js?v=905');
  const form=document.getElementById('accountForm');
  if(form){const hint=document.createElement('p');hint.id='web904Hint';hint.textContent=apple?'No iPhone: use o Safari, gire o aparelho para a horizontal e, se quiser, toque em Compartilhar > Adicionar à Tela de Início.':'No celular: gire o aparelho para a horizontal. Os controles de toque aparecem na partida.';form.append(hint);}
 })();

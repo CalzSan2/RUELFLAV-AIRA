@@ -24,8 +24,8 @@ function drawHUD(s,me,u,team,overview){
    }
 
    if(s.mode===25)footballView804.fallback(c,s,X,Z,k);
-   if(s.mode===2)for(let i of [-1,1]){const q=A.footballGoal904;rect(X(i*s.W)-5,Z(-q.halfWidth),10,2*q.halfWidth*k*tilt,i<0?'blue':'red');c.save();c.strokeStyle='#effff1cc';c.lineWidth=2;c.strokeRect(X(i<0?-s.W:s.W-q.areaDepth),Z(-q.areaHalfWidth),q.areaDepth*k,2*q.areaHalfWidth*k*tilt);c.restore()}
-   for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
+   if(s.mode===2)for(let i of [-1,1]){const q=A.footballGoal904;rect(X(i*32.7)-5,Z(-3.3),10,6.6*k*tilt,i<0?'blue':'red');c.save();c.strokeStyle='#effff1cc';c.lineWidth=2;c.strokeRect(X(i<0?-s.W:s.W-q.areaDepth),Z(-q.areaHalfWidth),q.areaDepth*k,2*q.areaHalfWidth*k*tilt);c.restore()}
+   for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)){
      oval(p.x,p.z,.89,team(p));
      oval(p.x,p.z,.7,p.flash>0&&Math.cos((.38-p.flash)*20)>-.3?'#ff202b':A.heroes[p.hero].color)
      if(p.hero===A.fantomId){
@@ -167,7 +167,7 @@ function drawHUD(s,me,u,team,overview){
  drawGuide(s,me,u,c,X,Z,k)
  if(third)view66.reticle(c,s,me,u,w,H)
  if(s.mode===25)footballView804.markers(c,s,me,w,H,false);
- for(let p of s.mode===25?[]:s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch)){
+ for(let p of s.mode===25?[]:s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)){
    if(third&&(p.id===me.id||!view66.visible(s,me,p)))continue
    const head=third?chase3.project(p.x,p.z,A.lift(s,p)+(p.flight||p.snFlightUntil>s.t?4.2:p.boss?3.6:2.45)):null
    if(third?(head.x<0||head.x>w||head.y<0||head.y>H):Z(p.z,p.x)<-1.2*k)continue
@@ -284,7 +284,7 @@ function drawHUD(s,me,u,team,overview){
  if(renderer){
    view66.football(c,s,me,w,H)
    if(me.inBush&&!me.dead&&!room?.watch&&!room?.bench&&!s.goalPause){
-     const hidden=me.hidden&&!me.bushWitnesses?.length
+     const hidden=me.hidden
      const remaining=Math.max(0,(me.revealUntil||0)-s.t)
      const tag=hidden?'CAMUFLADO':remaining?'EXPOSTO  '+remaining.toFixed(1).replace('.',',')+' s':me.hidden?'À VISTA':'EXPOSTO'
      const col=hidden?'#a7ef9e':'#ffc784'
