@@ -19,7 +19,7 @@ const gallery610=(()=>{
   const key=id+'-'+skin
   const oldStatic=!skin&&!A.trioLivre702.includes(id)&&framing[id]
   // Actual new outfit renders are generated lazily instead of stale 7.x art.
-  const src=!skin&&!evolved&&id>=0&&(id<=41||id===47)&&id!==35?'assets/retratos710/'+id+'.webp':'';
+  const src=!skin&&!evolved&&id>=0&&(id<=41||id===47)&&id!==35?'assets/retratos710/'+id+'.webp'+(id===47?'?v=91203':''):'';
   const view=src?'<img loading="lazy" decoding="async" class="rig610" data-rig="'+id+'" data-skin="'+skin+'" alt="'+alt+'" src="'+src+'">':'<canvas data-art="'+id+'" data-skin="'+skin+'" data-illustrated '+(evolved?'data-evo701 ':'')+'aria-label="'+alt+'"></canvas>'
   return '<div class="art610" style="--tint:'+col+';--zoom:'+zoom+';--lift:'+lift+'%;--shift:'+shift+'%">'+view+'</div>'
  }
