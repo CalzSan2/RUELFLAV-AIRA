@@ -174,7 +174,7 @@ const footballView804=(()=>{
    const actor=typeof actors!=='undefined'?actors?.[p.id]:null;
    if(!overview&&!replay&&actor&&!actor.a.visible)continue;
    if(!overview&&!replay&&typeof A!=='undefined'&&!A.canSee(me,p)&&!room?.watch)continue;
-   const keeper=p.footballRole804==='GK'||p.id===20||p.id===21;
+   const keeper=(p.footballRole804==='GK'||(!p.footballRole804&&(p.id===20||p.id===21)));
    const y=(p.boss?3.5:2.72)+(typeof A?.lift==='function'?A.lift(s,p):0)+(p.flight?.8:0);
    const q=project(p,w,h,overview,replay,y),x=q.x,v=q.y;
    if(q.off||!finite(x)||!finite(v)||x<5||x>w-5||v<4||v>h-8)continue;
@@ -203,7 +203,7 @@ const footballView804=(()=>{
   c.save();c.translate(x,y);c.beginPath();c.rect(0,0,width,height);c.clip();c.fillStyle='#237b41';c.fillRect(0,0,width,height);
   markings(c,s.W,s.H,width,height);const px=u=>(u+s.W)/(2*s.W)*width,py=v=>(v+s.H)/(2*s.H)*height;
   for(const p of s.players||[]){if(p.dead||p.bag||p.bench)continue;
-   const keeper=p.footballRole804==='GK'||p.id===20||p.id===21;const r=p.id===me.id?3.5:keeper?3.1:2.3;
+   const keeper=(p.footballRole804==='GK'||(!p.footballRole804&&(p.id===20||p.id===21)));const r=p.id===me.id?3.5:keeper?3.1:2.3;
    c.beginPath();c.arc(px(p.x),py(p.z),r,0,Math.PI*2);c.fillStyle=teamColor(p.team);c.fill();c.strokeStyle=p.id===me.id?'white':keeper?GOLD:'#14202d';c.lineWidth=p.id===me.id?1.35:.75;c.stroke();
   }
   if(s.ball){c.beginPath();c.arc(px(s.ball.x),py(s.ball.z),3,0,Math.PI*2);c.fillStyle='#fff5a3';c.fill();c.strokeStyle='#29191f';c.stroke();}
@@ -256,6 +256,6 @@ const footballView804=(()=>{
   c.fillStyle='#fff';c.font='900 22px Segoe UI,Arial';c.fillText('GOL '+teamName(data.team)+'   '+s.score[0]+' × '+s.score[1],w/2,y+39);
   c.fillStyle=teamColor(data.team);c.fillRect(x+10,y+55,(width-20)*data.progress,3);c.restore();
  }
- function role(p){return p.footballRole804==='GK'||p.id===20||p.id===21?'GOLEIRO':p.footballRole804==='DEF'?'DEFESA':p.footballRole804==='MID'?'MEIO':p.footballRole804==='FWD'?'ATAQUE':'JOGADOR';}
+ function role(p){return (p.footballRole804==='GK'||(!p.footballRole804&&(p.id===20||p.id===21)))?'GOLEIRO':p.footballRole804==='DEF'?'DEFESA':p.footballRole804==='MID'?'MEIO':p.footballRole804==='FWD'?'ATAQUE':'JOGADOR';}
  return {MODE,is,teamColor,paint,markings,goals,ball,fallback,title,message,visibleActor,markers,radar,reset,restoreLens,snapshot,replayLens,replayHUD,role};
 })();

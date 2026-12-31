@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=90700;
+const AIRA_PROTOCOL800=90800;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -158,6 +158,7 @@ function bindChannel(s,ch){
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
          const slot=A.roomJoinSlot702(s,member.accountId,d.watch)
          if(slot===undefined)return rejectPeer(ch,'Sala cheia')
+         if(s.mode===25&&!d.watch){const wanted=member.footballSlot908;member.footballSlot908=A.footballFreeSlot908(s.members,slot,wanted);}
          s.members.push({...member,rejoin:d.rejoin,key:id,id:slot,ready:s.automatic,ecosEligible:s.ecos?memberEcos702({ecosEligible:d.ecosEligible||d.ecos,ecosOptions:cleanEcosOptions702(d.ecosOptions)},s.ecos):d.ecosEligible||d.ecos||null,ecosOptions:cleanEcosOptions702(d.ecosOptions),ecosPending:d.ecosPending===true});s.channels.set(id,ch);ch.slot=slot
          if(!d.watch)s.invitedTeam702?.delete(member.accountId)
          if(s.live)sendLobby(s,s.members.at(-1));else publish(s)
@@ -171,7 +172,7 @@ function bindChannel(s,ch){
        }else if(!s.live&&d.type==='ecosStatus'){
  const m=s.members.find(v=>v.key===id);if(m){const q=d.eligible;m.ecosEligible=q&&A.ecosValid(q,A.ecosMode(q))?{id:q.id,stage:q.stage,...(q.replay===true?{replay:true}:{})}:null;m.ecosOptions=cleanEcosOptions702(d.options);m.ecosPending=d.pending===true;m.ready=false;if(!s.resultOpen)publish(s)}
  }else if(!s.live&&d.type==='member'){
- const m=s.members.find(v=>v.key===id);if(m){const change=safeMember(d.member);if(A.teamHeroTaken(s.mode,s.members,m.id,change.hero)){sendPacket(ch,{type:'heroConflict',hero:m.hero,rejected:change.hero,msg:'Esse Xunk já está no seu time.'});return}Object.assign(m,change,{ready:false});publish(s)}
+ const m=s.members.find(v=>v.key===id);if(m){const change=safeMember(d.member);if(s.mode===25&&m.id<22){if(!A.footballSlotValid908(change.footballSlot908))change.footballSlot908=m.footballSlot908;if(A.footballTaken908(s.members,m.id,change.footballSlot908)){sendPacket(ch,{type:'footballSlotConflict908',msg:'Posição ocupada por outro jogador. Escolha outra vaga.'});return;}}if(A.teamHeroTaken(s.mode,s.members,m.id,change.hero)){sendPacket(ch,{type:'heroConflict',hero:m.hero,rejected:change.hero,msg:'Esse Xunk já está no seu time.'});return}Object.assign(m,change,{ready:false});publish(s)}
  }else if(!s.live&&d.type==='social'){
          relaySocial(s,s.members.find(v=>v.key===id),d)
        }else if(!s.live&&d.type==='chat'){
@@ -188,6 +189,7 @@ function bindChannel(s,ch){
      if(d.type==='rankSpin'&&!s.live){showRankSpin(s,d.mode,d.map);return}
      if(d.type==='social'){receiveSocial(s,d);return}
      if(d.type==='chat'){addChat(s,d,d.text);return}
+     if(d.type==='footballSlotConflict908'){toast(String(d.msg||'Posição ocupada').slice(0,100));footballPositionPage908('room');return;}
      if(d.type==='heroConflict'){if(Number.isInteger(d.rejected)&&profile.hero===d.rejected&&Number.isInteger(d.hero)&&A.canUseHero(profile,d.hero)){profile.hero=d.hero;A.save('profile',profile);home()}toast(String(d.msg||'Xunk já selecionado').slice(0,80));return;}
      if(d.type==='error')return failRoom(s,String(d.msg).slice(0,75))
      if(d.type==='lobby'&&!s.live){
@@ -196,7 +198,7 @@ function bindChannel(s,ch){
        const switched=!A.ecosSame(s.ecos,d.ecos);
        if(!s.entered&&d.ecos&&!A.ecosCanJoin(d.ecos,A.ecosEligible(profile,s.code,Date.now(),d.ecos.id)))return failRoom(s,'Você precisa estar na mesma etapa do evento.');
        s.ecos=d.ecos||null;if(s.ecos)selectedEcos702=s.ecos.id;
-       s.automatic=!!d.automatic;s.cup=readCup(d.cup);if(d.cup?.tournament907&&(!s.cup?.tournament907||d.mode!==2||d.rules?.ranked||d.rules?.rapid||d.rules?.noSuper))throw Error();if(s.cup?.tournament907&&!s.watch){const r=s.cup.tournament907,q=A.tournament907.validRun(profile.tournament907Run);if(q&&q.id!==r.id&&A.tournament907.derive(q).status==='active'||r.results.length&&(!q||!A.tournament907.same(q,r)))return failRoom(s,'Conclua sua Copa atual ou entre na etapa correta.');}s.party=!!d.party&&!s.watch&&!s.cup
+       s.automatic=!!d.automatic;s.cup=readCup(d.cup);if(d.cup?.tournament907&&(!s.cup?.tournament907||d.mode!==2||d.rules?.ranked||d.rules?.rapid||d.rules?.noSuper))throw Error();if(s.cup?.tournament907&&!s.watch){const r=s.cup.tournament907,q=A.tournament907.validRun(profile.tournament907Run);if(['poor','blocked'].includes(A.tournament907.entryState(profile,r))||r.results.length&&(!q||!A.tournament907.same(q,r)))return failRoom(s,'Conclua sua Copa atual ou entre na etapa correta.');}s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:false,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
        if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||d.mode===25&&(d.map!==22||s.rules.ranked||s.rules.rapid||s.rules.noSuper||s.cup||s.ecos)||d.mode!==25&&d.map===22||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
@@ -205,6 +207,7 @@ function bindChannel(s,ch){
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()
          ids.add(m.id);return {...safeMember(m),id:m.id,ready:!!m.ready,color610:[0,1,2,3,4].includes(m.color610)?m.color610:undefined,wants610:[0,1,2,3,4].includes(m.wants610)?m.wants610:undefined,ecosEligible:m.ecosEligible||null,ecosOptions:cleanEcosOptions702(m.ecosOptions),ecosPending:m.ecosPending===true}
        })
+       if(d.mode===25&&members.some(m=>m.id<22&&(!A.footballSlotValid908(m.footballSlot908)||A.footballTaken908(members,m.id,m.footballSlot908))))throw Error();
        if(!ids.has(d.me)||s.watch!==(d.me>=A.capacity(d.mode)))throw Error()
        clearTimeout(s.timer)
        Object.assign(s,{me:d.me,mode:d.mode,map:d.map,members,status:'Conectado • P2P'})
@@ -264,6 +267,7 @@ function publish(s){
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
  if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile,s.ecos.id)?.pending;s.members[0].ecosOptions=ecosOptions702(s);ecosSyncHelperStage710(s);}
  if(s.cup?.tournament907){const r=s.cup.tournament907,team=s.members.filter(m=>m.id<A.capacity(2));if(s.mode!==2||team.length>3||team.some(m=>m.id%2!==0)||r.members.length&&team.some(m=>!r.members.includes(m.accountId)))return failRoom(s,'Equipe da Copa inválida.');if(A.tournament907.derive(r).status!=='active'){s.cup.complete=true;waiting(s);return;}if(!r.members.length&&team.length>=2&&team.every(m=>m.ready&&A.playerIdValid(m.accountId))){r.members=team.map(m=>m.accountId).sort();}}
+ if(s.mode===25)A.footballResolveMembers908(s.members);
  for(const m of A.teamHeroConflicts(s.mode,s.members))m.ready=false;
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id

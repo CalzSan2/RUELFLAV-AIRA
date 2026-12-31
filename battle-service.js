@@ -12,7 +12,7 @@ function member(A,m,verified=false,rankedOwned=[]){
  if(!Number.isInteger(m?.hero)||!A.heroes[m.hero])throw Error('Xunk inválido.');
  if(!A.playableHero(m.hero)||A.isSecretHero(m.hero)&&!verified||A.isRankHero901(m.hero)&&!rankedOwned.includes(m.hero))m={...m,hero:0,skin:0,level:1,evolved:false,gange:false,hasGear:false,talent:0,gadget:0};
  // Online already uses equalized character levels (see owner.js).
- return {rankEntitlement901:A.isRankHero901(m.hero)&&rankedOwned.includes(m.hero),secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,evolved:m.evolved===true&&!!A.evoForms[m.hero],gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
+ return {footballSlot908:A.footballSlotValid908(m.footballSlot908)?m.footballSlot908:null,rankEntitlement901:A.isRankHero901(m.hero)&&rankedOwned.includes(m.hero),secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,evolved:m.evolved===true&&!!A.evoForms[m.hero],gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
 }
 function readCup(c,A){
  if(!c)return null;
@@ -93,9 +93,10 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
      const source=socket===ws?msg.member:socket.lobbyMember;
      const data=member(A,source,socket.secretEntitlement===true,socket.rankedOwned901||[]);
      if(data.hero===source.hero&&rules.teamPractice)data.evolved=A.trialForm701(rules,{...data,trial701:source.trial701});
-     slots.add(slot);participants.set(socket.userId,{uid:socket.userId,peerId:socket.airaId,slot,watch,member:data,ws:socket,last:-1,input:{},pulse:{},lastAt:now(),base:null});
+     if(mode===25&&!watch&&row.footballSlot908!=null&&!A.footballSlotValid908(row.footballSlot908))throw Error('Posição inválida.');slots.add(slot);participants.set(socket.userId,{uid:socket.userId,peerId:socket.airaId,slot,watch,position908:mode===25&&A.footballSlotValid908(row.footballSlot908)?row.footballSlot908:null,member:data,ws:socket,last:-1,input:{},pulse:{},lastAt:now(),base:null});
    }
    const players=[...participants.values()].filter(p=>!p.watch);
+   if(mode===25){const entries=players.map(p=>({id:p.slot,footballSlot908:p.position908??p.member.footballSlot908}));A.footballResolveMembers908(entries);for(const p of players)p.member.footballSlot908=entries.find(m=>m.id===p.slot).footballSlot908;}
    if(!participants.has(ws.userId)||participants.get(ws.userId).watch||players.length<(cup?.bracket?4:2)||players.length>limit)throw Error('Quantidade de jogadores inválida.');
    if(cup?.tournament907&&(players.some(p=>p.slot%2!==0)||JSON.stringify(players.map(p=>p.member.accountId).sort())!==JSON.stringify(cup.tournament907.members)))throw Error('Equipe da Copa inválida.');
    if(msg.party&&ecos&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');

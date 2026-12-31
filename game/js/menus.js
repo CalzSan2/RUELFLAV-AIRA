@@ -88,6 +88,37 @@ function paint(){
    portraitObserver56.observe(c)
  })
 }
+// UI selection is lobby-only. The player ID never changes.
+let footballPickPending908=null,footballPickOrigin908='',footballPickBypass908=false;
+function footballRoomMember908(){return room?.mode===25&&!room.watch?room.members?.find(m=>m.id===room.me):null;}
+function footballPositionCurrent908(){const m=footballRoomMember908();return A.footballSlotValid908(m?.footballSlot908)?m.footballSlot908:A.footballSlotValid908(profile.footballSlot908)?profile.footballSlot908:null;}
+function footballAllowed908(i){const m=footballRoomMember908();return A.footballSlotValid908(i)&&(!m||!A.footballTaken908(room.members,m.id,i));}
+function footballPositionPage908(origin='lobby'){
+ if(activeGame||room?.live||room?.spinning||room?.watch)return;
+ if(page!=='footballPosition908'){footballPickOrigin908=origin;const sel=footballPositionCurrent908();footballPickPending908=footballAllowed908(sel)?sel:[8,5,10,7,9,0,1,2,3,4,6].find(footballAllowed908);}
+ const m=footballRoomMember908(),teams=m?room.members.filter(q=>q.id<22&&q.id%2===m.id%2&&q.id!==m.id):[];
+ const card=i=>{const q=A.footballPositions908[i],taken=teams.find(v=>v.footballSlot908===i),sel=footballPickPending908===i;return button('footballPositionPick908:'+i,'<b style="font-size:1.1em">'+q.code+'</b><small style="display:block;margin:.25em 0">'+q.name+'</small><small>'+(taken?'Ocupado: '+esc25(taken.name):sel?'SELECIONADO':'Livre')+'</small>','btn '+(sel?'hot':'')+(taken?' disabled':''),!!taken);};
+ const row=items=>'<div style="display:grid;grid-template-columns:repeat('+items.length+',minmax(0,1fr));gap:.55rem;margin:.55rem 0">'+items.map(card).join('')+'</div>';
+ panel('footballPosition908','Escolher posição · Futebol 11x11','<section style="max-width:900px;margin:0 auto"><h2 style="text-align:center">FORMAÇÃO 4–3–3</h2><p>Escolha o seu posto antes da partida. Os bots completam as outras posições; cada vaga do time é única.</p><div style="padding:1rem;background:linear-gradient(90deg,#23693f,#337d48,#23693f);border:2px solid #b9f8c6;border-radius:1rem">'+row([7,8,9])+row([4,5,6])+row([0,1,2,3])+row([10])+'</div><p style="text-align:center">Sua posição: <b>'+A.footballSlotName908(footballPickPending908)+'</b></p><div class="line">'+button('footballPositionDone908','Confirmar posição','btn hot',!footballAllowed908(footballPickPending908))+'</div></section>');
+}
+function footballPositionAction908(k,v){
+ if(k==='footballPosition908'){footballPositionPage908(page==='room'?'room':'lobby');return true;}
+ if(k==='footballPositionPick908'){if(page==='footballPosition908'&&footballAllowed908(+v)){footballPickPending908=+v;footballPositionPage908(footballPickOrigin908);}return true;}
+ if(k==='footballPositionDone908'){
+   if(page!=='footballPosition908'||!footballAllowed908(footballPickPending908))return true;
+   const i=footballPickPending908,origin=footballPickOrigin908,m=footballRoomMember908();profile.footballSlot908=i;A.save('profile',profile);
+   closePanel();home();
+   if(m){if(room.host){m.footballSlot908=i;m.ready=false;publish(room);}else sendPacket(room.uplink,{type:'member',member:{...A.member(profile),footballSlot908:i}});if(origin==='room')roomDetails(room);toast('Posição escolhida: '+A.footballSlotName908(i)+'. Agora confirme Pronto.');}
+   else if(origin==='play'||origin==='matchsearch'){footballPickBypass908=true;click(origin);}
+   else toast('Posição escolhida: '+A.footballSlotName908(i));
+   return true;
+ }
+ if(footballPickBypass908){footballPickBypass908=false;return false;}
+ if((k==='play'||k==='ready'||k==='matchsearch')&&(room?.mode??mode)===25&&!activeGame&&!room?.watch&&!footballRoomMember908()?.ready&&!A.footballSlotValid908(profile.footballSlot908)){footballPositionPage908(k==='ready'?'room':k);return true;}
+ return false;
+}
+function footballRoleLobbyButton908(){if((room?.mode??mode)!==25||room?.watch)return '';return button('footballPosition908','POSIÇÃO: '+A.footballSlotName908(footballPositionCurrent908()),'btn hot').replace('<button','<button style="position:absolute;left:var(--gap);bottom:16.4vh;width:22vw;height:4.5vh;font-size:clamp(10px,1.55vh,14px);z-index:3"');}
+
 function home(){
  A.roll(profile)
  const p=profile,h=A.heroes[p.hero],m=A.mode(mode)
@@ -103,7 +134,7 @@ function home(){
  '<div class="social">'+button('news','<span class="square">'+sigil62('news')+'</span>Notícias'+(A.balanceUnread()?'<span class="balance-badge">NOVO</span>':''),'small')+button('friends','<span class="square">'+sigil62('friends')+'</span>Amigos<span id="requests57" hidden></span>','small')+button('team','<span class="square">'+sigil62('team')+'</span>Equipe<span id="teamCount57" hidden></span>','small')+button('inbox702','<span class="square">'+sigil62('gift')+'</span>Entrada<span id="gift57" class="giftNum57" hidden></span>','small')+'</div>'+
  '<div class="pick"><button aria-label="Anterior" data-do="cycle:-1" class="arrow prev">'+sigil62('next')+'</button>'+button('heroes',h.name+'<span style="color:'+A.colors[h.rarity]+'">'+A.rarities[h.rarity]+'</span>',(h.name.length>9)?'name long':'name')+'<button aria-label="Próximo" data-do="cycle:1" class="arrow">'+sigil62('next')+'</button></div>'+
  button('modes',icon(ranked?'trophy':m.icon)+'<div>'+(room?.ecos?ecosPartyLabel(room):ranked?'Ranqueada':m.name)+'<small>'+(room?.ecos?m.name+' • Arena aleatória':ranked?'Modo e arena por sorteio':mode===16||A.sportsMode(mode)?A.maps[A.sportsMap(mode,12)].name:'Arena aleatória')+'</small></div>'+sigil62('next'),'mode')+
- '<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
+ footballRoleLobbyButton908()+'<div class="connection">'+button('offline','Offline',online?'':'on')+button('network','Online',online?'on':'')+'</div>'+
  carousel56()+dailyBar701()+button('play',sigil62('play')+(room?.ecos&&!ecosPartyCanReady(room)?'Conferir etapa':room?.party&&room.entered?(room.members.find(m=>m.id===room.me)?.ready?'Cancelar pronto':'Pronto'):(ranked?'Ranqueada':'Jogar')),'play'+(ranked?' competitive':''))
  if(previousLobby?.dataset.rigkey702===rigKey)el('spinLobby57')?.replaceWith(previousLobby)
  el('home').classList.toggle('group56',!!(room?.party&&room.entered&&!room.live));paint();badge57()
@@ -259,7 +290,7 @@ function options(){
  '<div class="prefs58">'+range('music','Música')+range('sfx','Efeitos')+button('jukebox','Abrir Rádio Aira','btn hot')+'</div>',
  range('sensitivity','Sensibilidade da mira',2,.3,.1)+'<p role="status" aria-live="polite">'+(binding?'Alterando <strong>'+esc25(controlLabels709[binding])+'</strong>: pressione a tecla ou o botão do mouse desejado. Esc cancela.':'Selecione um controle para remapear pelo teclado ou mouse. Se já estiver em uso, os dois controles trocam de lugar.')+'</p><div class="keys58">'+Object.entries(settings.keys).map(([k,v])=>button('key:'+k,esc25(controlLabels709[k])+'<kbd>'+(binding===k?'Aguardando…':esc25(keyLabel709(v,true)))+'</kbd>',binding===k?'selected':'')).join('')+'</div>'+button('resetKeys709','Restaurar controles padrão','btn'),
  '<div class="quest58"><h3>Como jogar</h3>Segure '+named('aimAttack')+' para mirar e solte para atacar. '+named('quickAttack')+' usa o ataque rápido. '+named('dodge')+' ativa a esquiva e permite que Fantom saia de uma possessão. As barras de FIX voltam sozinhas. Acerte 7 ataques para carregar o Super e 12 para a Gange. Durante a partida, use Ⅱ para abrir o menu.</div>'+button('credits','Créditos')]
- panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 9.0.7',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
+ panel('settings','Configurações','<section class="page58">'+banner58('PREFERÊNCIAS • AIRA 9.0.8',['Imagem e tela','Áudio','Controles','Ajuda'][tab],'As alterações são salvas automaticamente.')+tabs58('settings',['Vídeo','Som','Controles','Ajuda'])+groups[tab]+'</section>')
 }
 
 const pages={story:storyMenu,club,extras,center,identity,editor,jukebox,chest,profile:account,settings:options,heroes,modes,missions,shop,news,wardrobe,pass,network:networkMenu,friends:friendsMenu,trios:triosMenu}
@@ -297,6 +328,7 @@ async function change(action,v){
 async function click(cmd){
  const [k,...args]=cmd.split(':'),v=args.join(':')
  if(typeof tournamentAction907==='function'&&tournamentAction907(k,v))return;
+ if(footballPositionAction908(k,v))return;
  if(k.startsWith('arenaLab'))return arenaLab6812.action(k,v)
  if(fragmentAction702(k,v))return
  if(actions701(k,v))return
@@ -394,7 +426,7 @@ async function click(cmd){
    break
  case 'modeGroup':modeGroup=v;return modes();
  case 'rankMode':return selectRanked(true);
- case 'mode':if(!A.activeMode(+v))return toast('Modo indisponível.');if(room?.party&&!A.teamMode(+v))return toast('Este modo é solo. Escolha Duplas, Trios ou outro modo de equipe.');if(+v===16||!A.modes[+v])return;if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,ecos:null,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');if(room?.ecos&&!leaveEcosSelection(room))return;ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();break
+ case 'mode':if(!A.activeMode(+v))return toast('Modo indisponível.');if(room?.party&&!A.teamMode(+v))return toast('Este modo é solo. Escolha Duplas, Trios ou outro modo de equipe.');if(+v===16||!A.modes[+v])return;if(room?.party&&!room.host)return toast('Somente o líder escolhe o modo');if(room?.party&&room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,ecos:null,mode:+v,rules:{ranked:false}}).length)return toast('Modo sem vagas suficientes');if(room?.ecos&&!leaveEcosSelection(room))return;ranked=false;mode=+v;map=A.sportsMap(mode,mode===16?12:0);syncPartyMode();closePanel();home();if(mode===25)return footballPositionPage908('mode');break
  case 'map':return toast('Arena escolhida exclusivamente pela roleta');
  case 'won':{
    const item=A.looksAll.find(l=>l.key===v)

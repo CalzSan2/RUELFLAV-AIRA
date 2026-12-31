@@ -212,7 +212,7 @@ window.addEventListener('resize',()=>{
  if(!el('lineup').hidden)previewArena(activeGame,myId)
 })
 function startGame(s,id){
- if(s.tournament907&&A.tournament907.begin(profile,s,id))A.save('profile',profile);
+ if(s.tournament907&&!room?.watch&&!room?.bench){if(!A.tournament907.begin(profile,s,id)){if(room)return failRoom(room,'Entrada na Copa indisponível. Confira seu saldo e campanha.');return tournamentRoom907()}A.save('profile',profile);}
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
  if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
  spectatorFree.reset();matchPresentation.reset();footballView804.reset();

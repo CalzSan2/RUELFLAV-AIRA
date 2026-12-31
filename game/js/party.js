@@ -32,7 +32,7 @@ function unselectEcosTeam(){
  const s=room;if(!s?.ecos||!leaveEcosSelection(s))return;
  ranked=false;mode=s.mode;map=s.map;publish(s);toast('Evento desmarcado. Seu progresso foi mantido.');
 }
-function syncPartyMember(){const s=room;if(!s?.party||!s.entered||s.live)return;const member=A.member(profile);if(s.host){Object.assign(s.members.find(m=>m.key===0),safeMember(member),{ready:false});publish(s)}else sendPacket(s.uplink,{type:'member',member});}
+function syncPartyMember(){const s=room;if(!s?.party||!s.entered||s.live)return;const member=A.member(profile);if(s.mode===25){const prior=s.members.find(m=>m.id===s.me);if(A.footballSlotValid908(prior?.footballSlot908))member.footballSlot908=prior.footballSlot908;}if(s.host){Object.assign(s.members.find(m=>m.key===0),safeMember(member),{ready:false});publish(s)}else sendPacket(s.uplink,{type:'member',member});}
 function syncPartyMode(){const s=room;if(!s?.party||!s.host||s.live||s.ecos)return;if(!A.teamMode(mode)||!A.arrange610(s,mode,ranked))return;s.rules.teamPractice=false;s.map=map;publish(s);}
 
 let soloRankSpin=false;

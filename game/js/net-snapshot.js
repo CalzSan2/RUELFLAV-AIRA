@@ -40,7 +40,7 @@
    if(g?.mode!==25)return true;
    const f=g.defFootball804,point=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
    if(g.map!==22||g.W!==52.5||g.H!==34||!Array.isArray(g.players)||g.players.length!==22||
-     g.players.some((p,i)=>p.id!==i||p.team!==i%2||!point(p))||
+     g.players.some((p,i)=>p.id!==i||p.team!==i%2||!point(p)||!Number.isInteger(p.footballSlot804)||p.footballSlot804<0||p.footballSlot804>10||p.footballRole804!==(p.footballSlot804===10?'GK':p.footballSlot804<4?'DEF':p.footballSlot804<7?'MID':'FWD'))||[0,1].some(t=>new Set(g.players.filter(p=>p.team===t).map(p=>p.footballSlot804)).size!==11)||
      !Array.isArray(g.score)||g.score.length!==2||g.score.some(n=>!Number.isSafeInteger(n)||n<0||n>999)||
      !(g.winner===null||g.winner===0||g.winner===1||g.winner===-1)||
      !f||!Number.isInteger(f.period)||f.period<1||f.period>4||![1,-1].includes(f.side)||

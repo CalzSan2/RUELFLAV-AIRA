@@ -10,7 +10,30 @@
  const oldActive=A.activeMode,oldCapacity=A.capacity,oldBounds=A.bounds,oldArena=A.sinalArena,oldMap=A.sportsMap;
  A.activeMode=id=>id===M||oldActive(id);A.capacity=id=>id===M?22:oldCapacity(id);A.bounds=id=>id===M?{W,H}:oldBounds(id);A.sinalArena=id=>id===M?MAP:oldArena(id);A.sportsMap=(id,map)=>id===M?MAP:oldMap(id,map);
  const slots=[[-34,-22],[-36,-8],[-36,8],[-34,22],[-15,-16],[-13,0],[-15,16],[-5,-24],[-3,0],[-5,24],[-49,0]];
- const idx=p=>p.id>>1,sign=(s,team)=>(team?-1:1)*(s.defFootball804?.side||1),role=p=>idx(p)===10?'GK':idx(p)<4?'DEF':idx(p)<7?'MID':'FWD';
+ // Separate tactical formation slots from immutable input/network player IDs.
+ const labels908=Object.freeze(['Lateral esquerdo','Zagueiro esquerdo','Zagueiro direito','Lateral direito','Meia esquerdo','Meio-campista central','Meia direito','Ponta esquerda','Centroavante','Ponta direita','Goleiro']);
+ const codes908=Object.freeze(['LE','ZAG E','ZAG D','LD','ME','MC','MD','PE','CA','PD','GK']);
+ A.footballPositions908=labels908.map((name,slot)=>Object.freeze({name,slot,code:codes908[slot],role:slot===10?'GK':slot<4?'DEF':slot<7?'MID':'FWD'}));
+ A.footballSlotValid908=n=>Number.isInteger(n)&&n>=0&&n<11;
+ A.footballSlotName908=n=>A.footballSlotValid908(n)?labels908[n]:'Escolher posição';
+ A.footballTaken908=(rows,id,slot)=>A.footballSlotValid908(slot)&&rows.some(m=>m&&m.id>=0&&m.id<22&&m.id!==id&&m.id%2===id%2&&m.footballSlot908===slot);
+ A.footballFreeSlot908=(rows,id,wanted)=>A.footballSlotValid908(wanted)&&!A.footballTaken908(rows,id,wanted)?wanted:!A.footballTaken908(rows,id,id>>1)?id>>1:Array.from({length:11},(_,i)=>i).find(i=>!A.footballTaken908(rows,id,i));
+ A.footballResolveMembers908=rows=>{
+   for(const team of [0,1]){
+    const members=rows.filter(m=>m&&Number.isInteger(m.id)&&m.id>=0&&m.id<22&&m.id%2===team).sort((a,b)=>a.id-b.id),used=new Set(),pending=[];
+    for(const m of members){if(A.footballSlotValid908(m.footballSlot908)&&!used.has(m.footballSlot908)){used.add(m.footballSlot908);}else pending.push(m);}
+    for(const m of pending){const before=m.footballSlot908,preferred=m.id>>1,v=used.has(preferred)?Array.from({length:11},(_,i)=>i).find(i=>!used.has(i)):preferred;m.footballSlot908=v;used.add(v);if(A.footballSlotValid908(before)&&before!==v)m.ready=false;}
+   }return rows;
+ };
+ A.footballAssignSlots908=(s,humans=[])=>{
+   for(const team of [0,1]){
+     const players=s.players.filter(p=>p.team===team),people=players.filter(p=>!p.bot).map(p=>({id:p.id,footballSlot908:humans?.[p.id]?.footballSlot908}));
+     A.footballResolveMembers908(people);const used=new Set(people.map(m=>m.footballSlot908));for(const m of people)s.players.find(p=>p.id===m.id).footballSlot804=m.footballSlot908;
+     const bots=players.filter(p=>p.bot);for(const p of bots){const wanted=p.id>>1;if(!used.has(wanted)){p.footballSlot804=wanted;used.add(wanted);}else p.footballSlot804=null;}
+     for(const p of bots)if(!A.footballSlotValid908(p.footballSlot804)){p.footballSlot804=Array.from({length:11},(_,i)=>i).find(i=>!used.has(i));used.add(p.footballSlot804);}
+   }
+ };
+ const idx=p=>A.footballSlotValid908(p.footballSlot804)?p.footballSlot804:p.id>>1,sign=(s,team)=>(team?-1:1)*(s.defFootball804?.side||1),role=p=>idx(p)===10?'GK':idx(p)<4?'DEF':idx(p)<7?'MID':'FWD';
  const basePos=(s,p)=>{const row=slots[idx(p)]||slots[5],d=sign(s,p.team);return{x:row[0]*d,z:row[1]*d,angle:d===1?0:Math.PI};};
  A.footballPosition804=basePos;A.footballDirection804=sign;A.footballRole804=role;
  const statePrivate=new WeakMap(),privateFor=s=>{let q=statePrivate.get(s);if(!q){q={frames:[],lastFrame:-99,steals:new Map(),offside:null,attackSerial:0,attackTickets:new WeakMap(),actions:new WeakMap()};statePrivate.set(s,q);}return q;};
@@ -19,7 +42,7 @@
  const oldSpawn=A.spawn;A.spawn=(s,p)=>{const respawn=mode(s)&&s.defFootball804&&(p.dead!==0||p.hp<=0);oldSpawn(s,p);if(mode(s)){Object.assign(p,basePos(s,p),{footballRole804:role(p),footballCharge803:0,spawnShield:respawn?1.25:0});}};
  const oldCreate=A.create;A.create=(id,map,humans,practice,...args)=>{
   if(id!==M)return oldCreate(id,map,humans,practice,...args);
-  const s=oldCreate(id,MAP,humans,practice,...args);s.defFootball804={period:1,side:1,phase:'play',clock:0,restart:null,replay:null,serial:0};s.left=300;s.footballPhase='regular';s.walls=[];s.bushes=[];s.players.forEach(p=>Object.assign(p,basePos(s,p),{footballRole804:role(p),spawnShield:0}));clearBall(s);A.footballRestart804(s,'kickoff',0,0,0,1.0);return s;
+  const s=oldCreate(id,MAP,humans,practice,...args);A.footballAssignSlots908(s,humans);s.defFootball804={period:1,side:1,phase:'play',clock:0,restart:null,replay:null,serial:0,penaltiesConceded908:[0,0]};s.left=300;s.footballPhase='regular';s.walls=[];s.bushes=[];s.players.forEach(p=>Object.assign(p,basePos(s,p),{footballRole804:role(p),spawnShield:0}));clearBall(s);A.footballRestart804(s,'kickoff',0,0,0,1.0);return s;
  };
  function keeper(s,team){return s.players.find(p=>p.team===team&&p.footballRole804==='GK'&&alive(p))||s.players.find(p=>p.team===team&&alive(p));}
  function touch(s,p){s.ball.lastTouch804=p.id;s.ball.sender=p.id;privateFor(s).steals.clear();}
@@ -141,7 +164,7 @@
   f.phase='penalties';f.restart=null;f.setPiece=null;f.notice='penalty';f.noticeUntil=s.t+2.5;
   s.penalties={single804:true,side804:sign(s,team),taker804:restart.taker,score:[0,0],taken:[0,0],team,turn:f.penaltyTurn804||0,history:[[],[]]};A.setupPenalty(s);
  };
- A.footballPenaltyScore900=(s,q)=>{if(!mode(s)||!q.single804||q.scored900)return;q.scored900=true;if(q.goal804){s.score[q.team]++;const p=s.players[q.shooter];A.audioEvent803?.(s,'goal',p,{x:s.ball.x,z:s.ball.z});}};
+ A.footballPenaltyScore900=(s,q)=>{if(!mode(s)||!q.single804||q.scored900)return;q.scored900=true;if(q.goal804){s.score[q.team]++;const c=s.defFootball804.penaltiesConceded908??=[0,0];c[1-q.team]++;const p=s.players[q.shooter];A.audioEvent803?.(s,'goal',p,{x:s.ball.x,z:s.ball.z});}};
  A.footballPenaltyResume900=(s,q)=>{
   if(!mode(s)||!q.single804)return;const f=s.defFootball804,prior=singlePenalty900.get(s);singlePenalty900.delete(s);s.penalties=null;f.foulTaker900=null;f.phase='play';
   for(const row of prior?.rows||[]){const p=s.players[row.id];if(p)Object.assign(p,row,{walk:false,vx:0,vz:0});}
@@ -219,7 +242,9 @@
   const dist=target?A.dist(p,target):Infinity,h=A.heroes[p.hero],inside=target&&Math.abs(target.x)>=W-16.5&&Math.abs(target.z)<=20.16;
   // Previous bots refused the finishing blow everywhere; only the painted
   // areas protect players from a lethal blow in the actual rules.
-  const fire=!!target&&dist<h.range-.25&&A.clear(s,p,target)&&!own&&(!inside||target.hp>Math.max(100,h.damage||0));
+  const cautious=(f.penaltiesConceded908?.[p.team]||0)>0,risk=target&&Math.abs(target.x)>=W-18&&Math.abs(target.z)<=22;
+  if(cautious&&risk&&enemy&&target===owner&&rank>=0&&rank<pressCount){g=point(target.x-d*(rank?2.2:1.4),target.z+(rank?2.0:0));}
+  const fire=!!target&&dist<h.range-.25&&A.clear(s,p,target)&&!own&&(!inside||target.hp>Math.max(100,h.damage||0))&&!(cautious&&risk);
   return toward(g,target?Math.atan2(target.z-p.z,target.x-p.x):Math.atan2(b.z-p.z,b.x-p.x),{fire,botAimTarget:fire?target.id:null,distance:dist<50?dist:8,special:false});
  };
 })();

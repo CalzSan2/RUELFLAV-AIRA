@@ -3,7 +3,7 @@
 function requestDedicated(s,bans=[]){
  if(s!==room||s.dedicatedPending)return;
  if(!s.peer?.dedicated)return failRoom(s,'Atualize o servidor Render antes de jogar online.');
- const roster=s.members.map(m=>({slot:m.id,watch:m.id>=A.capacity(s.mode),peer:m.key===0?s.peer.id:s.channels.get(m.key)?.peer}));
+ const roster=s.members.map(m=>({slot:m.id,footballSlot908:s.mode===25?m.footballSlot908:null,watch:m.id>=A.capacity(s.mode),peer:m.key===0?s.peer.id:s.channels.get(m.key)?.peer}));
  if(roster.some(m=>!m.peer))return failRoom(s,'Um jogador saiu antes da partida.');
  s.dedicatedPending=true;s.spinning=true;
  if(!s.peer.direct({kind:'battleStart',code:s.code,mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,cup:s.cup,topo:!!s.topo,ecos:s.ecos,party:!!s.party,bans,roster,member:s.members.find(m=>m.key===0)}))
