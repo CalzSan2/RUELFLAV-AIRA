@@ -106,7 +106,7 @@ A.sportsGoal=(s,dt)=>{const b=s.ball,sp=s.sports;if(!sp)return;
    if(b.kind==='basket'&&b.vy<0&&old.y>=3.15&&b.y<=3.15){const t=(old.y-3.15)/(old.y-b.y||1),x=old.x+(b.x-old.x)*t,z=old.z+(b.z-old.z)*t,h=hoop(s,sp.lastTeam);if(Math.hypot(x-h.x,z-h.z)<.72){point(s,sp.lastTeam,sp.shotPoints||2);return}}
    if(Math.abs(b.x)>s.W-.45){b.x=clamp(b.x,-s.W+.45,s.W-.45);b.vx*=-.58}if(Math.abs(b.z)>s.H-.45){b.z=clamp(b.z,-s.H+.45,s.H-.45);b.vz*=-.58}
    if(b.y<=.42){b.y=.42;b.vy=Math.abs(b.vy)>.9?-b.vy*.48:0;b.vx*=.82;b.vz*=.82;b.kind='loose';}
-   if(!b.lock&&b.y<=(b.kind==='pass'?2.5:1.7)){const p=s.players.filter(isAlive).filter(p=>A.dist(p,b)<(b.kind==='pass'?1.65:1.22)&&!(b.noPickup===p.id&&b.noPickupUntil>s.t)).sort((a,b)=>A.dist(a,s.ball)-A.dist(b,s.ball))[0];if(p)basketOwn(s,p);}
+   if(!b.lock&&b.y<=(b.kind==='pass'?2.5:1.7)){const p=s.players.filter(isAlive).filter(p=>!p.voidPhase&&A.dist(p,b)<(b.kind==='pass'?1.65:1.22)&&!(b.noPickup===p.id&&b.noPickupUntil>s.t)).sort((a,b)=>A.dist(a,s.ball)-A.dist(b,s.ball))[0];if(p)basketOwn(s,p);}
  }else{
    if(old.x<0&&b.x>=0||old.x>0&&b.x<=0){
      // Evaluate the arc at the net, even if a tick lands exactly on x = 0.

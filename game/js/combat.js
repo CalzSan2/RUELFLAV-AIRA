@@ -92,7 +92,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
      absorbed=Math.min(damage,p.armor67)
      damage-=absorbed;p.armor67-=absorbed
    }
-   if(s.mode===25&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
+   if(s.mode===25&&!p.voidPhase&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
    const dealt=absorbed+Math.min(damage,p.hp)
    if(dealt>=35){p.snLastDmg=dealt;p.snGroghReady=true;}
    if(dealt>=35){
@@ -109,7 +109,7 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
    A.onDamage(s,p,k,dealt)
    k.damage+=dealt
  }
- if(!k&&s.mode===25&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
+ if(!k&&s.mode===25&&!p.voidPhase&&A.footballDamage804?.(s,p,k,damage,ticket)===false)return;
  p.hp=Math.max(0,p.hp-damage);p.rest=3.5;p.flash=.38
  if(k?.evolved&&ticket&&damage>0)A.evoContact701(s,k,p,ticket)
  // The occupied actor uses the victim's health pool, never Fantom's. A hit
@@ -413,6 +413,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
    else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
    else if(p.hero===A.dedeId){A.dedeBasic902(s,p,mod65?.dedeRhythm);}
+   else if(p.hero===A.voidId){A.voidBasic(s,p,mod65);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -496,7 +497,7 @@ A.consumeFire906=(p,u)=>{
 function act(s,p,u,dt){
  if((s.mode!==2&&s.mode!==25)||s.ball.owner!==p.id||p.dead||p.stun||p.bag||p.flight||p.sinalFlight||p.snTrapUntil>s.t){p.footballCharge803=0;p.footballBotCross803=null;}
  if(p.fantomHostBy!=null)return;
- if(p.dedeSpecter909){u={...u,special:false};p.request54=0;}
+ if(p.dedeSpecter909||p.hero===A.voidId&&p.voidPhase){u={...u,special:false};p.request54=0;}
  if(p.fantomPossession&&u.dodge&&!p.dodge&&(!p.bot||!s.players.some(v=>v.team!==p.team&&v.fantomHostBy==null&&!v.dead&&!v.bench)&&s.t-p.fantomPossession.started>4)){A.fantomRelease(s,p,true);fantomRawHit705(s,p,null,p.max*.15,undefined,true);p.dodge=3;return;}
 
  if(A.sinalAir(s,p,u))return;
@@ -603,6 +604,7 @@ function act(s,p,u,dt){
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    A.audioEvent803(s,'super',p,{hero:id,boost});
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
+   if(id===A.voidId){A.voidSuper(s,p,boost);return;}
    if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
@@ -879,13 +881,13 @@ function objectives(s,dt){
      const drag=airborne?.48:1.26;b.vx*=1-dt*drag;b.vz*=1-dt*drag
      // Keeper saves are swept against the actual ball path, requiring reachable distance, height and clear line of sight.
      const vx=b.x-from905.x,vz=b.z-from905.z,den=vx*vx+vz*vz;
-     const keeper=alive.filter(p=>A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.stun&&!p.sinalFlight&&p.fantomHostBy==null&&(p.id!==b.sender||b.lock<-.29)).map(p=>{
+     const keeper=alive.filter(p=>!p.voidPhase&&A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.stun&&!p.sinalFlight&&p.fantomHostBy==null&&(p.id!==b.sender||b.lock<-.29)).map(p=>{
        const f=den?A.clamp(((p.x-from905.x)*vx+(p.z-from905.z)*vz)/den,0,1):0;
        const at={x:from905.x+vx*f,z:from905.z+vz*f},y=from905.y+((b.y||.51)-from905.y)*f,d=A.dist(p,at),reach=p.dash>0?1.85:1.51;
        return {p,d,at,ok:d<=reach&&y<=1.53+A.lift(s,p)*1.15&&A.clear(s,p,at,.10)};
      }).filter(o=>o.ok).sort((a,c)=>a.d-c.d||a.p.id-c.p.id)[0];
      if(keeper){const p=keeper.p;Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});p.footballSaves905=(p.footballSaves905||0)+1;p.think=s.t;A.fx(s,p,p.team?'#ff8695':'#83dfff',1);}
-     else if(b.lock<=0)b.owner=alive.filter(p=>!A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1&&!b.air803).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
+     else if(b.lock<=0)b.owner=alive.filter(p=>!p.voidPhase&&!A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.lock<-.29)&&A.dist(p,b)<1&&!b.air803).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
    }
    if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
@@ -1025,7 +1027,7 @@ A.step=(s,inputs,dt)=>{
    if(s.mode===25&&p.bot&&p.footballRole804!=='GK'&&!command.footballHold&&(Math.hypot(command.x||0,command.z||0)>.8)&&A.dist(p,s.ball)>3)command={...command,sprint:true};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
    if(p.bot&&(p.passBlock&&(command.fire||command.special)||p.hero===22&&p.trigger&&command.fire))command={...command,fire:false,special:false};
-   if(s.mode===25&&p.bot&&!p.footballKnock911&&s.ball.owner<0&&s.ball.air803&&s.ball.y>=1.15&&s.ball.y<=3.05&&A.dist(p,s.ball)<1.4&&A.footballDirection804){
+   if(s.mode===25&&p.bot&&!p.voidPhase&&!p.footballKnock911&&s.ball.owner<0&&s.ball.air803&&s.ball.y>=1.15&&s.ball.y<=3.05&&A.dist(p,s.ball)<1.4&&A.footballDirection804){
      const goal={x:A.footballDirection804(s,p.team)*s.W,z:Math.max(-2.8,Math.min(2.8,-p.z*.16))};
      if(A.dist(p,goal)<18)command={...command,fire:true,a:Math.atan2(goal.z-p.z,goal.x-p.x),special:false};
    }
@@ -1034,7 +1036,7 @@ A.step=(s,inputs,dt)=>{
  }
  // Separate overlapping players.
  for(const p of s.players)for(const q of s.players){
-   if(p.footballKnock911||q.footballKnock911||p.dedeSpecter909||q.dedeSpecter909||A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.sinalFlight||q.sinalFlight||p.id>=q.id)continue
+   if((A.voidSame&&!A.voidSame(p,q))||p.footballKnock911||q.footballKnock911||p.dedeSpecter909||q.dedeSpecter909||A.fantomCanPhase(p)||A.fantomCanPhase(q)||p.dead||p.bag||q.bag||p.snGhostUntil>s.t||q.snGhostUntil>s.t||p.snFlightUntil>s.t||q.snFlightUntil>s.t||p.rush||q.rush||q.dead||p.flight||q.flight||p.sinalFlight||q.sinalFlight||p.id>=q.id)continue
    const d=A.dist(p,q),min=p.boss||q.boss?1.48:1.04
    if(d>=min)continue
    const ratio=(min-d)*.48/(d||1),dx=(d?p.x-q.x:1)*ratio,dz=(p.z-q.z)*ratio
@@ -1105,8 +1107,8 @@ A.step=(s,inputs,dt)=>{
      if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
      if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65,owner.team)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65,owner.team))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
-     const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
-     if(clone){if(clone.dedeBody909){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.bitaCannon){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
+     const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&(!A.voidSame||A.voidSame(s.players[q.owner],owner))&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
+     if(clone){if(clone.voidShadow){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.dedeBody909){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.bitaCannon){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
      if(b.pulsoSpark)A.pulsoSparkHeal(s,b,owner);
      if(owner.evolved&&owner.hero===32)A.evoCoral701(s,owner,b)
      // Only Jone's venom attacks have friendly collision. Full-health allies

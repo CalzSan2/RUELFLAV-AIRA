@@ -582,6 +582,7 @@ function tournamentJersey907(o,color){
  o.ghost=null;
 }
 function render(s,me,u,overview=false,replay=false){
+ if(A.voidVisualState)s=A.voidVisualState(s,me,overview||replay||!!room?.watch);
  if(!s.penalties&&!overview&&!replay)penalty61.leave();
  if((s.mode===25||s.mode===2)&&!overview&&!replay&&!s.penalties){
    const play=footballView804.snapshot(s);
@@ -618,6 +619,8 @@ function render(s,me,u,overview=false,replay=false){
    o.position.set(x,y,z);o.scale.set(r,r,r)
    return o
  }
+ if(me.voidPhase&&!overview&&!replay){const v=object('voidPlane','box','#302047',viewCenter.x,.022,viewCenter.z,1,true);v.scale.set(s.W*2.2,.012,s.H*2.2);for(let j=0;j<14;j++){let a=t*.12+j*Math.PI/7;object('voidMist'+j,'gem','#6c539d',me.x+Math.cos(a)*7,.9+.5*Math.sin(t+j),me.z+Math.sin(a)*7,.13,true);}}
+ for(const q of s.voidDomains||[]){if(me.voidPhase&&me.voidPhase!==q.id)continue;const k='voidDomainRing'+q.id;seen.add(k);const r=objects[k]??=ring(scene,q.r,'#7f65cc',.65,.15);r.position.set(q.x,.055,q.z);}
  // Each spawn emits its own soft ring and rising sparks during the camera
  // pan and return; client animation derives from the shared intermission.
  if(s.mode===3&&s.breakTime>0&&s.roundReturn800){
@@ -647,6 +650,8 @@ function render(s,me,u,overview=false,replay=false){
    }
    o.jerseyHero907=p.hero;tournamentJersey907(o,tournamentTeamColor907(s,p.team));
    const scale=p.boss?(s.mode===17?2.65:1.82):.98
+   const voidOther=!overview&&!replay&&!room?.watch&&!s.spectatorLocal&&A.voidSame&&!A.voidSame(me,p);
+   if(voidOther){restoreBush911(o);o.a.visible=o.shadow.visible=o.circle.visible=o.shield.visible=false;o.pose=null;continue;}
    const obscured=!!p.hidden&&!replay&&!overview&&!room?.watch&&!s.spectatorLocal&&!A.canSee(me,p)&&!p.dead&&!p.bag;
    const visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(replay||overview||!large||inView(p)))&&!p.dead&&!p.bag&&!obscured;
    o.shadow.visible=o.circle.visible=visible;o.shield.visible=visible&&(p.shield>0||p.stun>0);
@@ -852,6 +857,7 @@ function render(s,me,u,overview=false,replay=false){
  }
  for(const q of s.clones){
    const k='clone'+q.id;seen.add(k)
+   if(q.voidShadow){const o=objects[k]??=model(scene,A.voidId,0,true,false).a;o.position.set(q.x,.05,q.z);o.rotation.y=Math.PI/2-q.angle;o.scale.setScalar(.60+.025*Math.sin(t*7));const h=object(k+'shadowRing','cyl','#5b438b',q.x,.04,q.z,1,true);h.scale.set(.88,.015,.88);continue;}
    if(q.dedeBody909){const obj=objects[k]??=model(scene,A.dedeId,q.skin,true,q.evolved).a;obj.position.set(q.x,0,q.z);obj.rotation.y=Math.PI/2-q.angle;const a=object(k+'bodyAura','orb',q.shield>0?'#caffff':'#a66bff',q.x,.06,q.z,1.0,true);a.scale.set(1.42,.055,1.42);continue;}
    if(q.shvClone){const obj=objects[k]??=model(scene,q.copyHero,q.copySkin,true).a;obj.position.set(q.x,.07,q.z);obj.rotation.y=Math.PI/2-q.angle;obj.scale.setScalar(.88+Math.sin(t*18)*.025);object(k+"scan",'box','#63ffdf',q.x,1+.70*Math.sin(t*9),q.z,1,true).scale.set(1.45,.055,1.45);continue;}
    if(q.bitaCannon){

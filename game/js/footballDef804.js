@@ -172,7 +172,7 @@
   const drag=b.air803?.45:1.03;b.vx*=Math.max(0,1-dt*drag);b.vz*=Math.max(0,1-dt*drag);
   // The actual keeper may intercept the airborne ball if in reach, using
   // the same jump timing as a normal Xunk (never a scripted guaranteed save).
-  if(b.lock<=0){const candidates=s.players.filter(p=>alive(p)&&!(p.id===b.sender&&b.lock>-.30)&&A.dist(p,b)<(p.footballRole804==='GK'?1.25:1.08)&&b.y<=(p.footballRole804==='GK'?1.30:1.0)+A.lift(s,p)*1.25).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id);
+  if(b.lock<=0){const candidates=s.players.filter(p=>!p.voidPhase&&alive(p)&&!(p.id===b.sender&&b.lock>-.30)&&A.dist(p,b)<(p.footballRole804==='GK'?1.25:1.08)&&b.y<=(p.footballRole804==='GK'?1.30:1.0)+A.lift(s,p)*1.25).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id);
    const p=candidates[0];if(p){
    if(rejectOffside(s,p))return;
    const gk=p.footballRole804==='GK',dir=sign(s,p.team),incoming=Math.hypot(b.vx,b.vz),edge=A.dist(p,b),rival=s.players.find(v=>v.id===b.lastTouch804&&v.team!==p.team);

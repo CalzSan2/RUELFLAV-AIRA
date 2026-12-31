@@ -1,5 +1,6 @@
 'use strict'
 function drawHUD(s,me,u,team,overview){
+ if(A.voidVisualState)s=A.voidVisualState(s,me,overview||!!room?.watch);
  const h=el('hud'),c=h.getContext('2d'),w=innerWidth,H=innerHeight,k=floorScale,r=h.width/w
  c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,H)
  c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
@@ -37,6 +38,7 @@ function drawHUD(s,me,u,team,overview){
        for(let dx of [-.31,0,.31]){c.beginPath();c.ellipse(dx*k,0,.12*k,.61*k*tilt,0,0,Math.PI*2);c.stroke();}c.restore();
      }else oval(p.x+Math.cos(p.angle)*.69,p.z+Math.sin(p.angle)*.69,.23,'#172453')
    }
+   for(const q of s.clones.filter(q=>q.voidShadow))oval(q.x,q.z,.42,'#14101e');
    s.shots.forEach(b=>oval(b.x,b.z,b.r,b.sortep||b.fantomBolt?b.color:'#ff0575'))
    for(const d of s.doors)rect(X(d.x-d.w/2),Z(d.z-d.h/2)-12,d.w*k,d.h*k*tilt+12,d.team?'#ed3859':'#0785ff')
    if((s.mode===2||s.mode===25)&&s.ball.air803){oval(s.ball.x,s.ball.z,.42,'#755f35');c.save();c.fillStyle='#fc0';c.beginPath();c.arc(X(s.ball.x,s.ball.z),Z(s.ball.z,s.ball.x)-Math.max(0,s.ball.y-.51)*k,.42*k,0,Math.PI*2);c.fill();c.restore()}else if(s.mode===2||s.mode===25||A.sportsMode?.(s.mode))oval(s.ball.x,s.ball.z,.42,'#fc0')
@@ -240,6 +242,7 @@ function drawHUD(s,me,u,team,overview){
  if(s.map===17&&s.t<3)msg='CLAREIRAS LUMINOSAS ALTERNAM A CADA 9 S';
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
+ if(me.voidPhase&&!me.dead)msg='DIMENSÃO DO VAZIO • '+Math.max(0,me.voidUntil-s.t).toFixed(1)+' s';
  if(me.dedeSpecter909&&!me.dead)msg='ESPECTRO • '+Math.max(0,me.dedeSpecter909.until-s.t).toFixed(1)+' s • '+(s.t<me.dedeSpecter909.protectedUntil?'CORPO PROTEGIDO '+(me.dedeSpecter909.protectedUntil-s.t).toFixed(1)+' s':'PROTEJA O CORPO');
  if(me.hero===A.tolId&&!me.dead){const n=s.storms.filter(q=>q.tolGlue&&q.owner===me.id&&q.shvCloneId==null).length;msg='TOL • '+n+' poça'+(n===1?'':'s')+' de cola';}
  if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?.hero===A.fantomId?'COLETOR • Essência de Fantom • Atravesse paredes; pressione atacar em contato para possuir':me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}
