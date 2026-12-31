@@ -413,7 +413,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(A.pulsoHero(p.hero)){A.pulsoCast(s,p,p.hero,false,u,false,mod65);}
    else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
    else if(p.hero===A.dedeId){A.dedeBasic902(s,p,mod65?.dedeRhythm);}
-   else if(A.talkHero?.(p.hero)){A.talkCast(s,p,false,u);} else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
+   else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
    else if(p.hero===25){
@@ -494,7 +494,6 @@ A.consumeFire906=(p,u)=>{
  return count;
 };
 function act(s,p,u,dt){
- if(A.talkInput)u=A.talkInput(s,p,u,dt);
  if((s.mode!==2&&s.mode!==25)||s.ball.owner!==p.id||p.dead||p.stun||p.bag||p.flight||p.sinalFlight||p.snTrapUntil>s.t){p.footballCharge803=0;p.footballBotCross803=null;}
  if(p.fantomHostBy!=null)return;
  if(p.dedeSpecter909){u={...u,special:false};p.request54=0;}
@@ -604,7 +603,6 @@ function act(s,p,u,dt){
    A.fx(s,p,A.heroes[id].superColor,boost?3:2);p.burst=.42
    A.audioEvent803(s,'super',p,{hero:id,boost});
    if(p.evolved&&id===p.hero)A.castEvo(s,p,u,true)
-   if(A.talkHero?.(id)){A.talkCast(s,p,true,u);return;}
    if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
@@ -1087,7 +1085,6 @@ A.step=(s,inputs,dt)=>{
  })
  s.shots=s.shots.filter(b=>{
    if(b.consumed701)return false
-   if(b.talkDisk)return A.talkDiskTick(s,b,dt);
    if(b.shvRocket)A.shvSteer(s,b,dt);
    if(b.sinalNeedle)return A.sinalNeedleTick(s,b,dt);
    if(b.batuqueNote)return A.batuqueNoteTick(s,b,dt);
@@ -1122,7 +1119,6 @@ A.step=(s,inputs,dt)=>{
        if(b.superKind==='venom'){b.hits[v.id]=true;continue;}
        return false;
      }
-     if(A.talkShotContact?.(s,b,owner,v))return false;
      if(v.evolved&&v.hero===33&&A.evoReflect701(s,owner,b,v))return false;else if(b.evoBolt){if(A.evoBoltHit(s,b,owner,v))continue;return false}
      if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
      if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}

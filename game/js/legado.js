@@ -12,9 +12,9 @@ function clock54(){
 }
 function modes54(){
  rankStyle901();
- const groups={'Sobrevivência':[1,7,8],'Esportes':[2,25,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18,26,27],'Eventos':[26,27]}
+ const groups={'Sobrevivência':[1,7,8],'Esportes':[2,25,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
  const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
- const ids=[...new Set(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)])].filter(A.activeMode)
+ const ids=(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]).filter(A.activeMode)
  const cards=ids.map(i=>{
   const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
   const size=({25:'11 × 11',24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
@@ -23,7 +23,7 @@ function modes54(){
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('center',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Ver ranqueada ›</b>','rank54')+
- button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id)+tournamentTile907()+talkTiles912():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id)+tournamentTile907():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0

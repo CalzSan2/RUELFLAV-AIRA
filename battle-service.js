@@ -73,7 +73,6 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
    if(mode===16||msg.topo||!Number.isInteger(mode)||!A.activeMode(mode)||msg.party&&!A.teamMode(mode)||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
-   if(A.talkMapValid&&!A.talkMapValid(mode,map))throw Error('Arena incompatível com o modo.');
    if((mode===25)!==(map===22))throw Error('Estádio exclusivo do Futebol Definitivo.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');

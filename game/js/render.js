@@ -618,28 +618,6 @@ function render(s,me,u,overview=false,replay=false){
    o.position.set(x,y,z);o.scale.set(r,r,r)
    return o
  }
- 
- const tq=s.talkObjective,tw=s.talk912;
- if(s.map===23){for(const x of [-8,8]){const o=object('talkRiseWarning'+x,'box',s.talkWallWarning?'#ffcf57':'#715790',x,.05,0,1,true);o.scale.set(6,.035,1.65);for(let j=-1;j<=1;j++)object('talkArrow'+x+j,'gem',s.talkWallWarning?'#fff08b':'#9e85c8',x+j*1.5,.12,0,.35,true);}}
- if(s.map===24){for(const side of [-1,1]){const belt=object('talkBelt'+side,'box','#20475c',0,.025,side*12,1,true);belt.scale.set(59,.03,10);for(let j=-6;j<=6;j++){const x=j*4+((t*1.8)%4)*(-side),z=side*12;const a=object('talkBeltArrow'+side+j,'box','#5fb8c7',x,.065,z-.7,1,true),b=object('talkBeltArrowB'+side+j,'box','#5fb8c7',x,.065,z+.7,1,true);a.scale.set(1.65,.035,.23);b.scale.set(1.65,.035,.23);a.rotation.y=-side*.75;b.rotation.y=side*.75;}}
-  const k='talkMagnet';seen.add(k);const ringMag=objects[k]??=ring(scene,3.3,'#91d5eb',.6,.11);ringMag.position.set(0,.07,0);for(const i of [-1,1]){const p=object('talkMagnetPole'+i,'box',i<0?'#e65c5f':'#62c8f3',i*.65,.35,0,1);p.scale.set(.8,.7,1.6);}}
- if(s.map===25){for(const x of [-19,19]){const floor=object('talkCabinFloor'+x,'box','#4b2948',x,.04,0,1,true);floor.scale.set(13,.025,10);object('talkCabinLamp'+x,'orb',s.t%10>=6?'#ff5151':'#69f9db',x,2.75,-6,.65,true);}}
- if(s.map===26){for(const x of [-20,20]){const dock=object('talkDock'+x,'box','#b97b47',x,.045,0,1,true);dock.scale.set(27,.05,23);for(let j=0;j<8;j++){const beam=object('talkDockPlank'+x+j,'box','#deb17b',x+(j-3.5)*2.8,.08,0,1,true);beam.scale.set(2.7,.025,22.6);}}
-  const bridge=object('talkBridgeFloor','box',s.t%10>=6?'#b26546':'#edb966',0,.07,0,1,true);bridge.scale.set(15,.08,11);const lower=object('talkLowerBridge','box','#a76d41',0,.05,13,1,true);lower.scale.set(29,.06,5);}
- 
- if(tq){
-  const carrier=s.players[tq.carrier],x=carrier?.x??tq.x,z=carrier?.z??tq.z,y=carrier?3.15:.45;
-  if(s.mode===26){const tape=object('talkTape','box','#f8ca49',x,y,z,.75,true);tape.scale.set(1,.48,.7);for(const side of [-1,1])object('tapeReel'+side,'orb','#111e32',x+side*.28,y+.25,z,.27,true);for(const [i,p] of tq.antennas.entries()){const c=i===tq.active?'#5effe2':'#546a88';const pole=object('talkPole'+i,'cone',c,p.x,1.1,p.z,1,true);pole.scale.set(1.2,2.2,1.2);object('talkSignal'+i,'orb',c,p.x,2.35,p.z,.48,true);const k='talkRing'+i;seen.add(k);const r=objects[k]??=ring(scene,2,c,.8,.16);r.position.set(p.x,.1,p.z);r.material.color.set(c);}}
-  else{const k='talkBuoy';seen.add(k);const r=objects[k]??=ring(scene,.5,'#ff6262',1,.22);r.position.set(x,y,z);for(let j=0;j<4;j++)object('buoyMark'+j,'box','#fff8dd',x+.41*Math.cos(j*Math.PI/2),y,z+.41*Math.sin(j*Math.PI/2),.22,true);for(const [i,p] of tq.gates.entries()){const c=i===tq.checkpoint[me.team]?'#ffe36b':'#56d3e9',k='talkGate'+i;seen.add(k);const r=objects[k]??=ring(scene,2.3,c,.8,.14);r.position.set(p.x,.17,p.z);r.material.color.set(c);const marker=object('talkCheckpointFlag'+i,'gem',c,p.x,1.05,p.z,.42,true);marker.rotation.y=t*1.7;}}
- }
- if(tw){
-  for(const q of tw.cables){const c=q.skin?'#fff2d9':'#69eee8',dx=q.ex-q.x,dz=q.ez-q.z,len=Math.hypot(dx,dz);const o=object('talkCable'+q.id,'box',c,q.x+dx/2,.9,q.z+dz/2,1,true);o.scale.set(len,.09,.14);o.rotation.y=-Math.atan2(dz,dx);for(let i=0;i<2;i++){const x=i?q.ex:q.x,z=i?q.ez:q.z;const p=object('talkAnchor'+q.id+i,'cyl','#f6cc58',x,.5,z,.7);p.scale.set(.55,1.1,.55);}}
-  for(const q of tw.echo){const k='talkEcho'+q.id,p=s.players[q.owner];if(!p)continue;seen.add(k);let r=objects[k];if(!r){r=objects[k]=talkRig912(scene,42,p.skin,false).a;r.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.5;m.userData.ghostMaterial=m.material;}});}r.position.set(q.x,0,q.z);r.rotation.y=Math.PI/2-q.angle;}
-  for(const q of tw.beacons){object('talkBeacon'+q.id,'cone','#ffe469',q.x,.6,q.z,1.3,true);for(let j=-2;j<=2;j++){const angle=q.angle+j*.16;const o=object('talkBeam'+q.id+':'+j,'box','#d5b55a',q.x+Math.cos(angle)*5.8,.052,q.z+Math.sin(angle)*5.8,1,true);o.scale.set(11,.016,.19);o.rotation.y=-angle;}}
-  for(const q of tw.seeds)object('talkSeed'+q.id,'gem','#aafa58',q.x,.3,q.z,.5,true);
-  for(const q of tw.orchards){const k='talkOrchard'+q.id;seen.add(k);const o=objects[k]??=ring(scene,q.r,'#82f37b',.7,.13);o.position.set(q.x,.08,q.z);for(let j=0;j<8;j++){let a=j*Math.PI/4;object(k+j,'orb','#ffc256',q.x+Math.cos(a)*q.r,.5,q.z+Math.sin(a)*q.r,.42);}}
- }
- for(const p of s.players)if(p.talkGuard?.until>s.t&&!p.dead){const a=p.talkGuard.angle;for(let j=-2;j<=2;j++){let b=a+j*.27;object('talkGuard'+p.id+j,'gem','#ffd66a',p.x+Math.cos(b)*1.1,1.1,p.z+Math.sin(b)*1.1,.4,true);}}
  // Each spawn emits its own soft ring and rising sparks during the camera
  // pan and return; client animation derives from the shared intermission.
  if(s.mode===3&&s.breakTime>0&&s.roundReturn800){
@@ -711,7 +689,6 @@ function render(s,me,u,overview=false,replay=false){
    if(o.snMorph)o.snMorph.body.position.y=.04*Math.sin(t*8);
    if(p.snFlightUntil>s.t)o.a.position.y=2.5+.2*Math.sin(t*6);
    const ghost=!!p.dedeSpecter909||(p.hidden&&p.team===me.team&&!overview)||p.snGhostUntil>s.t;
-   if(p.talkRide?.until>s.t)o.a.position.y+=1.8*Math.sin(Math.PI*A.clamp(1-(p.talkRide.until-s.t)/p.talkRide.duration,0,1));
    if(p.dedeSpecter909)o.a.position.y+=.24+.12*Math.sin(t*7);
    if(o.ghost!==ghost){
      o.ghost=ghost;

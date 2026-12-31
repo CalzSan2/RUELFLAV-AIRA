@@ -128,7 +128,7 @@ const replay652=(()=>{
   if(!clip||player||page!==(fromArchive?'arenaLabReplays':'result')||activeGame)return
   const box=document.createElement('dialog')
   box.id='replay652'
-  box.innerHTML='<header><div><small>◉　REPLAY　 /　 '+esc25(clip.title)+'</small><h2>'+esc25(clip.label)+'</h2></div><button class="btn" id="back652">Voltar　×</button></header><footer><div class="slider652"><i id="mark652" title="Momento do lance"></i><input id="seek652" type="range" aria-label="Posição do replay" min="0" max="1000" value="0"></div><div><button class="btn" id="back5Talk">−5 s</button><button class="btn" id="forward5Talk">+5 s</button><button class="btn hot" id="play652">Pausar</button><strong id="time652"></strong><button class="btn" id="speed652">0,5×</button><button class="btn" id="angle652"></button></div></footer>'
+  box.innerHTML='<header><div><small>◉　REPLAY　 /　 '+esc25(clip.title)+'</small><h2>'+esc25(clip.label)+'</h2></div><button class="btn" id="back652">Voltar　×</button></header><footer><div class="slider652"><i id="mark652" title="Momento do lance"></i><input id="seek652" type="range" aria-label="Posição do replay" min="0" max="1000" value="0"></div><div><button class="btn hot" id="play652">Pausar</button><strong id="time652"></strong><button class="btn" id="speed652">0,5×</button><button class="btn" id="angle652"></button></div></footer>'
   document.body.append(box);box.prepend(el('field'))
   el('mark652').hidden=clip.kind==='end'
   el('mark652').style.left=(100*clamp((clip.at-clip.start)/clip.length))+'%'
@@ -146,7 +146,6 @@ const replay652=(()=>{
   }
   angle.onclick=()=>{v.high=!v.high;v.dirty=true;label()}
   speed.onclick=()=>{v.speed=v.speed===1?.25:v.speed*2;speed.textContent=String(v.speed).replace('.',',')+'×'}
-  el("back5Talk").onclick=()=>{v.elapsed=Math.max(0,v.elapsed-5);v.dirty=true;label()};el("forward5Talk").onclick=()=>{v.elapsed=Math.min(clip.length,v.elapsed+5);v.dirty=true;label()};
   seek.oninput=()=>{v.elapsed=clip.length*seek.value/1000;v.dirty=true;label()}
   box.showModal();label()
   function tick(now){

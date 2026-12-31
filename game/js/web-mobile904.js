@@ -100,7 +100,7 @@
    if(show){
      const me=activeGame.players.find(p=>p.id===myId)
      const pass=layer.querySelector('[data-mobile=pass]'),form=layer.querySelector('[data-mobile=form]')
-     pass.hidden=![2,22,23,25,26,27].includes(activeGame.mode)&&!activeGame.talk912?.cables?.some(q=>q.team===me.team);form.hidden=!A.forms[me?.hero]
+     pass.hidden=![2,22,23,25].includes(activeGame.mode);form.hidden=!A.forms[me?.hero]
      sticks.super.classList.toggle('ready',me?.ult<=0)
      layer.querySelector('[data-mobile=wake]').classList.toggle('ready',me?.energy>=12)
    }
