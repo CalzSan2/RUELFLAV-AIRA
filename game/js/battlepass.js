@@ -12,6 +12,20 @@ A.calendar=(now=Date.now())=>{
  return {period,start,end:start+A.seasonMs}
 }
 A.tier=p=>Math.min(90,Math.floor(p.passXP/A.tierXP))
+// Permanent, repeatable post-pass reward. Lifetime chest inventory remains;
+ // only this season's credited counter resets on rollover.
+A.passBonusState910=p=>{
+ const period=p.season?.period||A.calendar().period,extra=Math.max(0,Math.floor(Number(p.passXP)||0)-90*A.tierXP);
+ const earned=Math.floor(extra/A.tierXP),credited=p.passBonus910?.period===period?Math.max(0,Math.floor(Number(p.passBonus910.credited)||0)):0;
+ return {period,earned,credited,progress:extra%A.tierXP,remaining:A.tierXP-extra%A.tierXP};
+};
+A.passBonusSync910=(p,period=A.calendar().period)=>{
+ if(!p?.season||p.season.period!==period)return 0;
+ const b=A.passBonusState910(p),delta=Math.max(0,b.earned-b.credited);
+ if(delta){p.ruinChests=(Number(p.ruinChests)||0)+delta;}
+ p.passBonus910={period,credited:Math.max(b.earned,b.credited)};
+ return delta;
+};
 A.pass=Array.from({length:90},(_,i)=>{
  const n=i+1
  const free=({3:'emote:heart',5:'avatar:bolt',8:'avatar:crystal',10:'exclusive:1',30:'limited:2',60:'limited:3'})[n]||
@@ -112,8 +126,9 @@ A.roll=(p,now=Date.now())=>{
  const ids={day,week:Math.floor((day+3)/7),season:calendar.period}
  for(const [key,id] of Object.entries(ids))if(p[key].period!==id){
    p[key]={period:id,claims:[]}
-   if(key==='season'){p.chests={};p.passXP=0;p.premium=false;p.passClaims=[]}
+   if(key==='season'){p.chests={};p.passXP=0;p.premium=false;p.passClaims=[];p.passBonus910={period:id,credited:0}}
  }
+ A.passBonusSync910(p,calendar.period);
  return p
 }
 A.level=p=>1+Math.floor(p.xp/300)

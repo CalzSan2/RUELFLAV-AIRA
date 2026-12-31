@@ -45,7 +45,8 @@ A.finish=(p,s,v)=>{
  p.xp+=xp;p.passXP+=xp;p.coins+=coins;p.trophies+=s.mode===17?Math.max(0,trophies-(s.robotPaid||0)):trophies
  A.recordProgress(p,s,v)
  const sinalEnergy=A.sinalClanCredit?.(p,s,v)||0
- p.log.unshift({sinalEnergy,mode:A.mode(s.mode,s.day).name,map:A.maps[s.map].name,hero:v.hero,kills:v.kills,deaths:v.deaths,xp,coins,trophies,gems:champion?100:0,chests:champion?5:0,place:v.place,result:win?'Vitória':draw?'Empate':'Derrota'})
+ const passBonus910=A.passBonusSync910?.(p)||0;
+ p.log.unshift({passBonus910,sinalEnergy,mode:A.mode(s.mode,s.day).name,map:A.maps[s.map].name,hero:v.hero,kills:v.kills,deaths:v.deaths,xp,coins,trophies,gems:champion?100:0,chests:champion?5:0,place:v.place,result:win?'Vitória':draw?'Empate':'Derrota'})
  p.log.length=Math.min(p.log.length,15)
  return p.log[0]
 }

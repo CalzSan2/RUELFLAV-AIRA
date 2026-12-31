@@ -5,6 +5,7 @@ A.load=(key,defaults)=>{
  try{const saved=JSON.parse(JSON.stringify(window.airaCloud.data[key]||{})||'{}');if(key==='profile'&&saved.items){defaults.calendarVersion=saved.calendarVersion||0;defaults.weyRoster=saved.weyRoster||0;defaults.heroicoOwnership702=saved.heroicoOwnership702||0};return Object.assign(defaults,saved)}catch{return defaults}
 }
 A.save=(key,data)=>{
+ if(key==='profile')A.passBonusSync910?.(data);
  try{window.airaCloud.save(key,data)}
  catch{alert('O navegador bloqueou o salvamento. Permita o armazenamento local.')}
 }

@@ -108,7 +108,7 @@ A.onKO=(s,v,p)=>{
 
 // Cada disparo básico compartilha um bilhete entre todos os projéteis e alvos.
 A.credit=(s,p,ticket)=>{
- if(p.collectorEcho||!ticket||ticket.used||s.noSuper)return
+ if(p.collectorEcho||p.shvActor||!ticket||ticket.used||s.noSuper)return
  ticket.used=true
  p.ult=Math.max(0,p.ult-1)
  if(p.gange&&!p.armed)p.energy=Math.min(12,p.energy+1)

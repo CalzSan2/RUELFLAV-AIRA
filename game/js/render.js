@@ -407,13 +407,16 @@ function arena(s){
  else for(let sign of [-1,1]){
    let tc=sign===-1?'#007bff':'#ff2748'
    box(m.cap,0,.09,sign*(s.H+.2),2*s.W+.8,.22,.35)
-   if(s.mode!==2)box(tc,sign*(s.W+.15),.14,0,.33,.31,2*s.H+.6);else for(const side of [-1,1])box(tc,sign*(s.W+.15),.14,side*(s.H+3.5)/2,.33,.31,s.H-3.5)
+   if(s.mode!==2)box(tc,sign*(s.W+.15),.14,0,.33,.31,2*s.H+.6);else for(const side of [-1,1]){const mouth=A.footballGoal904.halfWidth;box(tc,sign*(s.W+.15),.14,side*(s.H+mouth)/2,.33,.31,s.H-mouth)}
    if(s.mode===2){
-     for(let z of [-3.36,3.36])box(tc,sign*32.85,.77,z,.44,1.55,.44)
-     box('#ffffff',sign*32.85,1.5,0,.25,.23,6.92)
-     for(const z of [-3.36,3.36]){box('#ffffff',sign*34,.08,z,2.4,.12,.12);box('#ffffff',sign*35.15,.75,z,.12,1.5,.12)}
-     for(let z=-3.3;z<=3.4;z+=.55){box('#d5e5e5',sign*35.15,.75,z,.045,1.5,.045);box('#d5e5e5',sign*34,1.5,z,2.3,.045,.045)}
-     for(let y=.1;y<=1.5;y+=.28){box('#d5e5e5',sign*35.15,y,0,.045,.045,6.7);for(const z of [-3.36,3.36])box('#d5e5e5',sign*34,y,z,2.3,.045,.045)}
+     const {halfWidth:Z,height:Y}=A.footballGoal904,front=sign*s.W,depth=2.35,back=front+sign*depth;
+     for(const z of [-Z,Z]){
+       box(tc,front,Y/2,z,.18,Y,.18);
+       box('#ffffff',front+sign*depth/2,.075,z,depth,.15,.14);box('#ffffff',back,Y/2,z,.105,Y,.105);
+     }
+     box('#ffffff',front,Y,0,.18,.18,2*Z+.14);box('#ffffff',back,Y,0,.11,.11,2*Z);
+     for(let j=0;j<=16;j++){const z=-Z+2*Z*j/16;box('#d5e5e5',back,Y/2,z,.045,Y,.045);box('#d5e5e5',front+sign*depth/2,Y,z,depth,.045,.045)}
+     for(let j=1;j<=8;j++){const y=Y*j/8;box('#d5e5e5',back,y,0,.045,.045,2*Z);for(const z of [-Z,Z])box('#d5e5e5',front+sign*depth/2,y,z,depth,.045,.045)}
    }
  }
  for(const q of s.bushes||m.features||[]){

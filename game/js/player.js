@@ -1,6 +1,6 @@
 'use strict'
 // Bola Explosiva keeps six player slots plus two server-controlled keepers.
-A.footballGoal904=Object.freeze({halfWidth:3.36,height:1.55,scoreHalfWidth:3.05,areaDepth:6.5,areaHalfWidth:7.5});
+A.footballGoal904=Object.freeze({halfWidth:3.9,height:3.25,scoreHalfWidth:3.68,areaDepth:6.5,areaHalfWidth:7.5});
 A.matchCapacity904=mode=>A.capacity(mode)+(mode===2?2:0);
 A.keeper904=p=>p?.goalkeeper904===true;
 A.keeperBounds904=(s,p)=>({sign:p.team?1:-1,min:s.W-A.footballGoal904.areaDepth+.48,max:s.W-.48,z:Math.min(s.H-.48,A.footballGoal904.areaHalfWidth-.48)});
@@ -33,7 +33,7 @@ A.spawn=(s,p)=>{
  }
  A.newSpawn(s,p)
  A.land(s,p)
- if(s.mode===2&&A.keeper904(p)){const q=A.keeperBounds904(s,p);const choices=[0,-1.4,1.4,-3,3,-5,5].map(z=>({x:q.sign*(s.W-1.35),z}));const at=choices.find(v=>!A.solid(s,v.x,v.z,.52))||choices[0];Object.assign(p,at,{angle:p.team?Math.PI:0,footballCharge803:0});A.keeperConfine904(s,p)}
+ if(s.mode===2&&A.keeper904(p)){p.keeperShot910=null;const q=A.keeperBounds904(s,p);const choices=[0,-1.4,1.4,-3,3,-5,5].map(z=>({x:q.sign*(s.W-1.35),z}));const at=choices.find(v=>!A.solid(s,v.x,v.z,.52))||choices[0];Object.assign(p,at,{angle:p.team?Math.PI:0,footballCharge803:0});A.keeperConfine904(s,p)}
 }
 // Each team's selected Xunks are unique; opposing teams need not differ.
 A.teamHeroTaken=(mode,rows,slot,hero)=>rows.some((q,i)=>q&&Number.isInteger(q.hero)&&(q.fantomPossession?.base.hero??q.hero)===hero&&(q.id??i)!==slot&&(q.id??i)<A.capacity(mode)&&A.team(mode,q.id??i)===A.team(mode,slot));

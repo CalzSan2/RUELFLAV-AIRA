@@ -304,11 +304,11 @@ A.shvCloneHit=(s,q,p,damage,ticket)=>{
 // Copies are independent actors with the original Xunk's state, but share the
 // real owner's combat credit. All emitted objects name a valid real player in
 // their owner field, and carry the clone identity separately for return paths.
-const shvCreditFields=new Set(['damage','healing','kills','streak','combo','chain','bounty','stolen','ult','charge','energy','gange','armed']);
+const shvCreditFields=new Set(['damage','healing','kills','streak','combo','chain','bounty','stolen']);
 A.shvActor=(s,q)=>{
  const owner=s.players.find(p=>p.id===q.owner);if(!owner)return null;
  return new Proxy(q,{
-  get(t,k){if(k==='id')return owner.id;if(k==='shvActor')return true;if(k==='shvCloneId')return q.id;if(k==='hero')return q.copyHero;if(k==='skin')return q.copySkin;if(k==='bot')return true;if(k==='level'||k==='talent'||k==='effect')return owner[k];if(shvCreditFields.has(k))return owner[k];return t[k];},
+  get(t,k){if(k==='id')return owner.id;if(k==='shvActor')return true;if(k==='shvCloneId')return q.id;if(k==='hero')return q.copyHero;if(k==='skin')return q.copySkin;if(k==='bot')return true;if(k==='level'||k==='talent'||k==='effect')return owner[k];if(k==='ult')return t.ult??7;if(k==='energy'||k==='charge')return t[k]??0;if(k==='gange'||k==='armed')return false;if(shvCreditFields.has(k))return owner[k];return t[k];},
   set(t,k,v){if(shvCreditFields.has(k))owner[k]=v;else if(k!=='id')t[k]=v;return true}
  });
 };

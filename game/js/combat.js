@@ -997,7 +997,7 @@ A.step=(s,inputs,dt)=>{
    const fireClicks906=p.bot?null:A.consumeFire906(p,inputs[p.id]||{});
    if(p.dead||p.fantomHostBy!=null)continue
    if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
-     p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&s.tournament907?(A.keeper904(p)?.050:.055+(p.id%3)*.005):s.mode===2&&A.keeper904(p)?.065:A.large(s.mode)?.35+(p.id%11)*.017:.12)
+     p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&s.tournament907?(A.keeper904(p)?.09:.055+(p.id%3)*.005):s.mode===2&&A.keeper904(p)?.11:A.large(s.mode)?.35+(p.id%11)*.017:.12)
    }
    let command=p.bot?p.brain||{}:{...(inputs[p.id]||{}),fireClicks906};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.

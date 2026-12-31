@@ -36,7 +36,7 @@ A.traits701=[
  ['Farol de resgate','Esquive para chamar o farol até você. Ele ganha 1,5 s de duração e limpa queimadura e veneno da equipe ao redor.'],
  ['Maré solidária','Cada rajada também atravessa e cura aliados no caminho. Ao curar alguém, recupere parte da própria vida.'],
  ['Espelho vivo','Após a esquiva, reflita o primeiro disparo comum que chegar em até 1,2 s, devolvendo parte do dano ao atacante.'],
- ['Cópia de segurança','Quando receber um golpe fatal, sacrifique um clone ativo e assuma o lugar dele com 25% dos PV. Uma vez por Super.'],
+ ['Frequência Ômega','As duas cópias atuam juntas, mas não carregam o Super nem salvam SHV de uma eliminação.'],
  null,
  ['Órbita vinculada','O eco do cometa persegue o alvo atingido. Se acertar, restaura 350 PV do aliado mais ferido em até 6 m da explosão.'],
  ['Extração em vida','Três acertos no mesmo rival em até 5 s roubam a essência sem precisar eliminá-lo. Não funciona contra outro Coletor.'],
@@ -136,13 +136,7 @@ A.traits701=[
     return true
    }
   }
-  if(p.hero===34&&m.savedCast!==p.casts){
-   const q=s.clones.find(c=>c.shvClone&&c.owner===p.id&&c.hp>0&&c.life>0)
-   if(warp(s,p,q)){
-    m.savedCast=p.casts;q.hp=q.life=0;q.dead=1;p.hp=Math.ceil(p.max*.25);p.shield=.58;cleanse(p)
-    return true
-   }
-  }
+
   return false
  }
  // Um único gatilho por ataque, mesmo quando vários projéteis acertam o alvo.

@@ -24,7 +24,7 @@ function drawHUD(s,me,u,team,overview){
    }
 
    if(s.mode===25)footballView804.fallback(c,s,X,Z,k);
-   if(s.mode===2)for(let i of [-1,1]){const q=A.footballGoal904;rect(X(i*32.7)-5,Z(-3.3),10,6.6*k*tilt,i<0?'blue':'red');c.save();c.strokeStyle='#effff1cc';c.lineWidth=2;c.strokeRect(X(i<0?-s.W:s.W-q.areaDepth),Z(-q.areaHalfWidth),q.areaDepth*k,2*q.areaHalfWidth*k*tilt);c.restore()}
+   if(s.mode===2)for(let i of [-1,1]){const q=A.footballGoal904;rect(X(i*s.W)-5,Z(-q.halfWidth),10,2*q.halfWidth*k*tilt,i<0?'blue':'red');c.save();c.strokeStyle='#effff1cc';c.lineWidth=2;c.strokeRect(X(i<0?-s.W:s.W-q.areaDepth),Z(-q.areaHalfWidth),q.areaDepth*k,2*q.areaHalfWidth*k*tilt);c.restore()}
    for(let p of s.players)if((overview||!A.large(s.mode)||inView(p))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)){
      oval(p.x,p.z,.89,team(p));
      oval(p.x,p.z,.7,p.flash>0&&Math.cos((.38-p.flash)*20)>-.3?'#ff202b':A.heroes[p.hero].color)

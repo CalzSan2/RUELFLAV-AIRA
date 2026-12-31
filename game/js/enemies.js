@@ -418,7 +418,11 @@ A.think=(s,p)=>{
    const t=owner||b,shot=!owner&&b.vx*q.sign>2.0&&q.sign*b.x<s.W+.1,close=inArea(t),line=s.W-1.35;
    // Guard the bisector instead of following the attacker all the way to a wing.
    let tx=line,tz=A.clamp(t.z*.24,-goal.scoreHalfWidth*.68,goal.scoreHalfWidth*.68),eta=Infinity,threat=false;
+   if(!shot)p.keeperShot910=null;
    if(shot){
+     const marker=p.keeperShot910;if(!marker||marker.sender!==b.sender||b.lock>.035&&marker.lock<=.035)p.keeperShot910={sender:b.sender,at:s.t,lock:b.lock};else marker.lock=b.lock;
+     // Delay the response to a released shot, preserving reach and goalie attributes.
+     if(s.t-p.keeperShot910.at<.11)return {x:0,z:0,a:Math.atan2(t.z-p.z,t.x-p.x)};
      // Extrapolate only the already-released ball, with drag; no command prediction.
      const drag=b.air803?.48:1.26,forward=b.vx*q.sign,delta=Math.max(0,line-q.sign*b.x);
      const time=delta*drag<forward?(-Math.log(Math.max(.06,1-delta*drag/forward))/drag):Infinity;
