@@ -240,6 +240,9 @@ function drawHUD(s,me,u,team,overview){
  if(s.map===17&&s.t<3)msg='CLAREIRAS LUMINOSAS ALTERNAM A CADA 9 S';
  if(s.mode===4&&s.t>4)msg='Próxima contagem em '+Math.ceil(s.tileTime-s.t)+' s'
  if(s.mode===17)msg=s.robotWarning?'⚠ MÍSSIL: SAIA DA ÁREA!':'Mega Robô: '+Math.ceil(s.players[5].hp/s.players[5].max*100)+'% • Próxima fúria em '+Math.max(0,Math.ceil(s.robotNext-s.t))+'s • Próximo troféu em '+(10-Math.floor(s.t)%10)+'s';
+ if(s.talkObjective){const q=s.talkObjective,c=s.players[q.carrier];msg=(s.mode===26?'ANTENA '+(q.active===0?'NORTE':'SUL')+' • TROCA '+Math.ceil(q.next-s.t)+' s':'CHECKPOINT '+(q.checkpoint[me.team]+1)+'/3')+' • '+(c?'Com '+c.name:'Item livre')+' • Passe para aliado';}
+ if(me.hero===44&&me.talkCharge>0)msg='PUNHO RETRÁTIL • CARGA '+Math.round(me.talkCharge*100)+'%';
+ if(s.talkWallWarning)msg='⚠ COBERTURA / PONTE VAI MUDAR';
  if(me.dedeSpecter909&&!me.dead)msg='ESPECTRO • '+Math.max(0,me.dedeSpecter909.until-s.t).toFixed(1)+' s • '+(s.t<me.dedeSpecter909.protectedUntil?'CORPO PROTEGIDO '+(me.dedeSpecter909.protectedUntil-s.t).toFixed(1)+' s':'PROTEJA O CORPO');
  if(me.hero===A.tolId&&!me.dead){const n=s.storms.filter(q=>q.tolGlue&&q.owner===me.id&&q.shvCloneId==null).length;msg='TOL • '+n+' poça'+(n===1?'':'s')+' de cola';}
  if(me.hero===A.collectorId&&!me.dead){msg=me.collectorEssence?.hero===A.fantomId?'COLETOR • Essência de Fantom • Atravesse paredes; pressione atacar em contato para possuir':me.collectorEssence?'COLETOR • Essência: '+A.heroes[me.collectorEssence.hero].name+(me.collectorBoostUntil>s.t?' • Fusão '+(me.collectorBoostUntil-s.t).toFixed(1)+' s':''):'COLETOR • Elimine um Xunk rival para coletar a essência';}

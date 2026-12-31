@@ -44,7 +44,7 @@ function input(){
  if(fps){target=chase3.yaw;distance=chase3.range(groundAim);}
  const footballHolder=[2,25].includes(activeGame.mode)&&activeGame.ball.owner===me.id;
  const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
- const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
+ const contextPass=quickTap&&((([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.talkObjective?.carrier===me.id)||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
    const candidates59=[...activeGame.players.filter(p=>!p.dedeSpecter909),...(activeGame.clones||[]).filter(p=>p.dedeBody909)].filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
    const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.canSee(me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
