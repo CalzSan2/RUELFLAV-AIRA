@@ -114,9 +114,9 @@ function friendsAction57(k,v){
 }
 
 function news(){
- try{localStorage.setItem('aira-news-9.0.6','1')}catch{}
+ try{localStorage.setItem('aira-news-9.0.7','1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 9.0.6','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ panel('news','Notícias • AIRA 9.0.7','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
 }
 
 function waiting(s){
@@ -191,7 +191,7 @@ async function networkAction(k,v){
  if(k==='talk')return speak(s)
  if(k==='rematch'){
    if(s.lobbyLost){disconnectRoom();home();return onlineHub();}
-   if(s.cup?.complete){disconnectRoom();club();return}
+   if(s.cup?.complete){const cup=s.cup?.tournament907;disconnectRoom();if(cup)return tournamentRoom907();club();return}
    s.resultOpen=false;waiting(s)
    if(!s.watch){
      if(s.host){if(!s.members[0].ready)lobbyAction(s,0,'ready')}

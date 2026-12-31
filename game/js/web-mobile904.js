@@ -13,7 +13,7 @@
  const sticks={move:layer.querySelector('.m683-move'),attack:layer.querySelector('.m683-attack'),super:layer.querySelector('.m683-super')}
  function enabled(){return !!(!editing&&activeGame&&!activeGame.penalties&&!paused&&!page&&el('lineup').hidden&&!room?.watch&&!room?.bench&&activeGame.winner==null)}
  function targetPoint(me,kind){
-   if(kind==='attack'&&activeGame.ball.owner===me.id)return {angle:Math.atan2(-me.z,(me.team===0?activeGame.W:-activeGame.W)-me.x),distance:A.heroes[me.hero].range}
+   if(kind==='attack'&&activeGame.ball.owner===me.id)return {angle:Math.atan2(-me.z,(activeGame.mode===25?A.footballDirection804(activeGame,me.team)*activeGame.W:me.team===0?activeGame.W:-activeGame.W)-me.x),distance:A.heroes[me.hero].range}
    const candidates=activeGame.players.filter(p=>p.id!==me.id&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)&&(kind==='pass'?p.team===me.team:p.team!==me.team)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))
    const p=candidates.find(p=>A.clear(activeGame,me,p))||candidates[0]
    return p?{angle:Math.atan2(p.z-me.z,p.x-me.x),distance:A.dist(p,me)}:{angle:me.angle,distance:A.heroes[me.hero].range}

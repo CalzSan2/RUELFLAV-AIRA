@@ -92,7 +92,7 @@ function report(s,me,loot,watch=false){
  if(!watch&&!s.teamPractice){A.save('profile',profile)}
  resetGame();tone(410,.65,false,victory?1060:119)
  panel('result',title+(s.series?' • Série '+s.series.score.join(' × '):'')+(s.mode===16&&!watch?' • '+me.place+'º lugar':''),seriesPanel()+resultScreen611(s,me,best,loot,medal,watch)+(loot.flare611?button("flare611",loot.flare611,"btn hot"):"")+
- replayButton+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen(Date.now(),s.ecos.id)?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
+ replayButton+(loot.tournament907?tournamentResult907(loot.tournament907):'')+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen(Date.now(),s.ecos.id)?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.tournament907?(room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver Copa':'Continuar torneio','btn hot'):button('tournament907','Continuar torneio','btn hot')):s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,true)
 }
 function launchOffline(){

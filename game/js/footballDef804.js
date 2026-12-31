@@ -152,37 +152,74 @@
   const k=s.players[q.keeper]||keeper(s,1-q.team);if(k){if(k.dead)A.spawn(s,k);Object.assign(k,basePos(s,k),{z:0,shield:0});possess(s,k);}f.notice='play';f.noticeUntil=s.t;
  };
 
- // Role-based 4-3-3. A limited pressing group approaches the current ball;
- // others maintain passing width, protect centre and keep a defensive line.
+ // Role-based 4-3-3, coordinated support and pressing. The motor's existing
+ // movement, damage, ball physics, off-screen visibility and foul rules stay untouched.
  const oldThink=A.think;A.think=(s,p)=>{
-  if(!mode(s))return oldThink(s,p);const f=s.defFootball804,b=s.ball,d=sign(s,p.team),team=s.players.filter(v=>v.team===p.team&&alive(v)),foes=s.players.filter(v=>v.team!==p.team&&alive(v)&&A.canSee(p,v)),owner=s.players.find(v=>v.id===b.owner),own=owner?.team===p.team,enemy=owner&&owner.team!==p.team,base=basePos(s,p),r=role(p);
+  if(!mode(s))return oldThink(s,p);
+  const f=s.defFootball804,b=s.ball,d=sign(s,p.team),team=s.players.filter(v=>v.team===p.team&&alive(v)),foes=s.players.filter(v=>v.team!==p.team&&alive(v)&&A.canSee(p,v)),owner=s.players.find(v=>v.id===b.owner&&alive(v)),own=owner?.team===p.team,enemy=owner&&owner.team!==p.team,base=basePos(s,p),r=role(p);
   if(f.phase!=='play')return {};
   const point=(x,z)=>({x:clamp(x,-W+.65,W-.65),z:clamp(z,-H+.65,H-.65)}),threat=q=>Math.min(30,...foes.map(v=>A.dist(v,q))),toward=(g,a,extra={})=>{const dx=g.x-p.x,dz=g.z-p.z,len=Math.hypot(dx,dz);return {x:len>.65?dx/len:0,z:len>.65?dz/len:0,a,...extra};};
-  const rush=team.filter(v=>role(v)!=='GK').sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id),rank=rush.indexOf(p),urgent=(s.score[1-p.team]>s.score[p.team]&&s.left<100)||(f.period>=4&&s.score[1-p.team]>s.score[p.team]);
+  const deficit=s.score[1-p.team]-s.score[p.team],urgent=deficit>0&&(s.left<115||f.period>=3||deficit>=2),closing=deficit>=0&&s.left<40,pressCount=urgent?3:2;
+  // Predict only from ball velocity that is already visible, never from hidden controls.
+  const speed=Math.hypot(b.vx||0,b.vz||0),flight=b.air803?clamp(Math.max(0,((b.vy||0)+Math.sqrt(Math.max(0,(b.vy||0)**2+36*Math.max(0,(b.y||.51)-.51))))/18),0,1.5):0;
+  const lead=!owner&&speed>2?clamp(flight||.42,.20,1.15):0,intercept=point(b.x+(b.vx||0)*lead*(1-.19*lead),b.z+(b.vz||0)*lead*(1-.19*lead));
+  const pressTarget=owner?{x:owner.x,z:owner.z}:intercept;
+  const rush=team.filter(v=>role(v)!=='GK').sort((a,c)=>A.dist(a,pressTarget)-A.dist(c,pressTarget)||a.id-c.id),rank=rush.indexOf(p);
+  const segment=(from,q,v)=>{const dx=q.x-from.x,dz=q.z-from.z,l=dx*dx+dz*dz||1,t=clamp(((v.x-from.x)*dx+(v.z-from.z)*dz)/l,0,1);return Math.hypot(v.x-from.x-dx*t,v.z-from.z-dz*t);};
+  const gap=(from,q)=>Math.min(10,...foes.map(v=>segment(from,q,v)));
   if(owner===p){
-   const goal={x:d*(W+.25),z:0},distance=A.dist(p,goal),pressure=threat(p),def=pressure<4.5;
-   const segment=(from,q,v)=>{const dx=q.x-from.x,dz=q.z-from.z,l=dx*dx+dz*dz||1,t=clamp(((v.x-from.x)*dx+(v.z-from.z)*dz)/l,0,1);return Math.hypot(v.x-from.x-dx*t,v.z-from.z-dz*t);};
-   const gap=(from,q)=>Math.min(10,...foes.map(v=>segment(from,q,v)));
-   const shotAt=from=>{const spots=[-.76*MOUTH,-.46*MOUTH,.46*MOUTH,.76*MOUTH].map(z=>({x:goal.x,z})),chosen=spots.sort((a,c)=>gap(from,c)-gap(from,a))[0],distance=A.dist(from,goal),opening=gap(from,chosen);return {chosen,distance,opening,value:clamp((27-distance)*.62,-10,15)+clamp(opening,0,6)*1.35-Math.abs(from.z)*.15};};
-   const ownShot=shotAt(p),shoot=distance<24&&Math.abs(p.z)<18&&(ownShot.opening>.95||distance<8),strong=shoot&&ownShot.opening>1.8&&distance<17&&pressure>2.2;
-   const candidates=team.filter(v=>v!==p&&A.dist(v,p)>2.5&&A.dist(v,p)<30&&threat(v)>2.2);
-   const ranked=candidates.map(v=>{const advance=(v.x-p.x)*d,space=threat(v),lane=gap(p,v),next=shotAt(v),gain=next.value-ownShot.value,back=v.id===p.footballLastPasser805&&s.t-(p.footballReceived805||0)<2.6;return {v,advance,space,lane,gain,score:advance*.48+(space-pressure)*.9+clamp(gain,-8,12)*.65+Math.min(lane,5)*.42-A.dist(p,v)*.10-(back?6:0)};}).filter(o=>o.lane>.85&&o.advance>-8).sort((a,c)=>c.score-a.score||a.v.id-c.v.id);
-   const option=ranked[0],mate=option?.v,pass=mate&&(r==='GK'||(!strong&&(option.score>1.7&&(option.advance>2||option.gain>2||option.space-pressure>2.5)||def&&option.score>-.5))||(strong&&option.gain>6&&option.space>5&&option.lane>1.6));
-   const cross=mate&&((Math.abs(p.z)>16&&d*p.x>5&&A.dist(p,mate)>8)||r==='GK'&&A.dist(p,mate)>13);
-   if(p.footballBotCross804){const target=candidates.find(v=>v.id===p.footballBotCross804.target&&gap(p,v)>.7);if(target){const a=Math.atan2(target.z-p.z,target.x-p.x);p.footballPassTarget805=target.id;if((p.footballCharge803||0)<.75)return toward(p,a,{footballHold:true});p.footballBotCross804=null;return toward(p,a,{pass:true});}p.footballBotCross804=null;p.footballCharge803=0;}
-   if(pass||cross&&!strong){const a=Math.atan2(mate.z-p.z,mate.x-p.x);p.footballPassTarget805=mate.id;if(cross){p.footballBotCross804={target:mate.id};return toward(p,a,{footballHold:true});}return toward(p,a,{pass:true});}
+   const goal={x:d*(W+.25),z:0},distance=A.dist(p,goal),pressure=threat(p),def=pressure<4.1;
+   const shotAt=from=>{const spots=[-.81*MOUTH,-.52*MOUTH,-.20*MOUTH,.20*MOUTH,.52*MOUTH,.81*MOUTH].map(z=>({x:goal.x,z})),chosen=spots.sort((a,c)=>gap(from,c)-gap(from,a)||Math.abs(a.z)-Math.abs(c.z))[0],range=A.dist(from,chosen),opening=gap(from,chosen);return {chosen,distance:range,opening,value:clamp((32-range)*.60,-12,17)+clamp(opening,0,6)*1.85-Math.abs(from.z)*.14};};
+   const ownShot=shotAt(p),shoot=r!=='GK'&&ownShot.distance<31&&Math.abs(p.z)<21&&(ownShot.opening>(ownShot.distance>24?2.0:ownShot.distance>17?1.35:.78)||ownShot.distance<7),strong=shoot&&ownShot.opening>1.6&&ownShot.distance<18&&pressure>1.8;
+   const candidates=team.filter(v=>v!==p&&A.dist(v,p)>2.5&&A.dist(v,p)<30.5&&threat(v)>1.9);
+   const wide=Math.abs(p.z)>13&&d*p.x>8;
+   const ranked=candidates.map(v=>{const advance=(v.x-p.x)*d,space=threat(v),lane=gap(p,v),next=shotAt(v),gain=next.value-ownShot.value,dist=A.dist(p,v),back=v.id===p.footballLastPasser805&&s.t-(p.footballReceived805||0)<3.0,central=Math.abs(p.z)-Math.abs(v.z);
+    // A wing cross has time to land towards the centre while a short chip
+    // would overshoot. Ground passes use truly open lanes.
+    const air=dist>=14&&dist<=30.5&&((wide&&central>6&&d*v.x>14&&advance>-4)||r==='GK'&&dist>13);
+    const score=advance*.54+(space-pressure)*.87+clamp(gain,-10,15)*.79+Math.min(lane,5)*.45-dist*.10+(air?Math.max(0,central)*.12+1.55:0)-(back?7:0)-(role(v)==='GK'&&r!=='GK'?5:0)+(v.bot?0:.7);
+    return {v,advance,space,lane,gain,dist,central,air,score};}).filter(o=>(o.lane>.80||o.air&&o.space>3.5)&&o.advance>-9).sort((a,c)=>c.score-a.score||a.v.id-c.v.id);
+   const option=ranked[0],mate=option?.v;
+   if(p.footballBotCross804){const target=candidates.find(v=>v.id===p.footballBotCross804.target&&A.dist(p,v)>12&&threat(v)>1.7);if(target){const a=Math.atan2(target.z-p.z,target.x-p.x);p.footballPassTarget805=target.id;if((p.footballCharge803||0)<.46&&!def)return toward(p,a,{footballHold:true});if((p.footballCharge803||0)>=.38){p.footballBotCross804=null;return toward(p,a,{pass:true});}}p.footballBotCross804=null;p.footballCharge803=0;}
+   const pass=mate&&(r==='GK'||(!strong&&(option.score>1.0&&(option.advance>1.3||option.gain>1.0||option.space-pressure>1.8||option.air)||def&&option.score>-.8))||(strong&&option.gain>5.5&&option.space>4.5&&option.lane>1.5));
+   // A genuinely open long shot is valuable in a comeback or a clear lane:
+   // do not circulate the ball forever instead of actually attempting a goal.
+   const preferShot=shoot&&(!pass||strong&&option.gain<5.5||ownShot.distance>21&&ownShot.opening>2.7&&(!option||option.gain<3.2)&&(urgent||closing||pressure<4)||ownShot.distance<10&&ownShot.opening>1.3&&(!option||option.gain<5));
+   if(preferShot){p.footballPassTarget805=null;const miss=Math.random()<.12?(Math.random()-.5)*4.5:(Math.random()-.5)*.65;return toward(p,Math.atan2(ownShot.chosen.z+miss-p.z,goal.x-p.x),{fire:true});}
+   if(pass){const a=Math.atan2(mate.z-p.z,mate.x-p.x);p.footballPassTarget805=mate.id;if(option.air&&!def){p.footballBotCross804={target:mate.id};return toward(p,a,{footballHold:true});}return toward(p,a,{pass:true});}
    p.footballPassTarget805=null;
-   if(shoot){const miss=Math.random()<.16?(Math.random()-.5)*5:(Math.random()-.5)*.7;return toward(p,Math.atan2(ownShot.chosen.z+miss-p.z,goal.x-p.x),{fire:true});}
-   const wing=(idx(p)===7||idx(p)===9),wide=wing&&d*p.x<30?Math.sign(p.z||base.z)*20:p.z*.76,choices=[wide,p.z,p.z-5,p.z+5].map(z=>point(p.x+d*8,z)),merit=q=>threat(q)*.7-Math.abs(q.z-wide)*.16+(d*q.x)*.1;const g=choices.sort((a,c)=>merit(c)-merit(a))[0];return toward(g,Math.atan2(g.z-p.z,g.x-p.x));}
+   if(shoot){const miss=(Math.random()-.5)*(ownShot.distance>22?1.15:.7);return toward(p,Math.atan2(ownShot.chosen.z+miss-p.z,goal.x-p.x),{fire:true});}
+   const wing=(idx(p)===7||idx(p)===9),idealZ=wing&&d*p.x<24?Math.sign(p.z||base.z)*20:p.z*.70,step=urgent?9:7.5,choices=[idealZ,p.z,p.z-5,p.z+5,p.z*.5].map(z=>point(p.x+d*step,z));
+   const merit=q=>threat(q)*.87+gap(p,q)*.53-Math.abs(q.z-idealZ)*.14+(d*q.x)*.28+(shotAt(q).value*.32);
+   const g=choices.sort((a,c)=>merit(c)-merit(a))[0];return toward(g,Math.atan2(g.z-p.z,g.x-p.x));}
 
   p.footballBotCross804=null;
+  // Keeper movement and real airborne interception are unchanged.
   if(r==='GK'){const gx=-d*(W-1.3),z=clamp(b.z*.35,-3.1,3.1),g=point(gx,z),dist=A.dist(p,b),coming=b.owner<0&&d*b.vx<0&&Math.abs(b.x-gx)<14;
    if(coming){const time=clamp((gx-b.x)/(b.vx||1),0,.5);g.z=clamp(b.z+b.vz*time,-3.4,3.4);}
    const jump=coming&&dist<7&&b.y+Math.max(0,b.vy)*.16>1.2;return toward(g,Math.atan2(b.z-p.z,b.x-p.x),{jump});}
-  let g=point(base.x+clamp(b.x*.33,-18,18)+(own?d*5:0),base.z*.82+clamp(b.z*.20,-6,6));
-  if(own&&owner){const side=p.z>owner.z?1:-1;if(rank<3&&r!=='DEF')g=point(owner.x+d*(7+rank*3),owner.z+side*(5+rank*3));}
-  else if(rank>=0&&rank<(urgent?3:2))g=point(b.x+(owner?0:b.vx*.15),b.z+(owner?0:b.vz*.15));
-  const target=enemy&&A.canSee(p,owner)&&rank<(urgent?3:2)?owner:foes.filter(v=>A.dist(v,p)<Math.min(A.heroes[p.hero].range,6)&&A.clear(s,p,v)).sort((a,c)=>A.dist(a,p)-A.dist(c,p))[0];
-  const dist=target?A.dist(p,target):Infinity,h=A.heroes[p.hero],fire=!!target&&dist<h.range-.3&&A.clear(s,p,target)&&!own&&target.hp>Math.max(100,h.damage||0);return toward(g,target?Math.atan2(target.z-p.z,target.x-p.x):Math.atan2(b.z-p.z,b.x-p.x),{fire,botAimTarget:fire?target.id:null,distance:dist<50?dist:8,special:false});
+  let g=point(base.x+clamp(b.x*.38,-20,20)+(own?d*(urgent?8:5):urgent?d*3:0),base.z*.89+clamp(b.z*.14,-5,5));
+  if(own&&owner){
+   // Two or three short outlets, with each player's assigned lane retained.
+   // Others move in the 4-3-3 structure, keeping defenders behind the ball.
+   const supporters=team.filter(v=>v!==owner&&role(v)!=='GK'&&role(v)!=='DEF').sort((a,c)=>A.dist(a,owner)-A.dist(c,owner)||a.id-c.id),srank=supporters.indexOf(p),wideRole=idx(p)===7||idx(p)===9;
+   if(srank>=0&&srank<(urgent?4:3)){const side=base.z===0?(p.id%4===0?-1:1):Math.sign(base.z),step=srank===2?3:8+srank*3,z=owner.z+side*(srank===2?9:6+srank*4);g=point(owner.x+d*(step+(urgent?3:0)),wideRole?clamp(z,-29,29):z);}
+   else if(r==='FWD'){g=point(Math.max(-W+.65,Math.min(W-.65,d*Math.max(d*g.x,d*owner.x+10))),g.z);}
+   if(r==='DEF'&&d*g.x>d*owner.x-7)g.x=clamp(owner.x-d*7,-W+.65,W-.65);
+   // Move a short distance to make the receiving lane visibly free.
+   const options=[g,point(g.x,g.z-4),point(g.x,g.z+4),point(g.x+d*3,g.z)];
+   const merit=q=>Math.min(threat(q),9)*.65+Math.min(gap(owner,q),5)*.8-A.dist(g,q)*.24;g=options.sort((a,c)=>merit(c)-merit(a))[0];
+  }else if(rank>=0&&rank<pressCount){g=point(pressTarget.x+(rank?d*(rank===1?-1.8:2):0),pressTarget.z+(rank?(rank===1?-1:1)*2.2:0));}
+  else if(enemy&&r==='DEF'){
+   // Cut the dangerous passing lane before the goalkeeper. Keep different
+   // defenders in different zones instead of sending the entire team at the ball.
+   const goalX=-d*(W-3),x=clamp(owner.x-d*9,-W+3,W-3),w=Math.sign(base.z||1);g=point(d*Math.min(d*x,d*g.x+4),clamp(owner.z*.32+base.z*.68,-27,27));if(d*g.x<d*goalX)g.x=goalX;
+  }
+  const target=enemy&&A.canSee(p,owner)&&rank<pressCount?owner:!own&&foes.filter(v=>A.dist(v,p)<Math.min(A.heroes[p.hero].range,6)&&A.dist(v,b)<8&&A.clear(s,p,v)).sort((a,c)=>A.dist(a,p)-A.dist(c,p)||a.id-c.id)[0];
+  const dist=target?A.dist(p,target):Infinity,h=A.heroes[p.hero],inside=target&&Math.abs(target.x)>=W-16.5&&Math.abs(target.z)<=20.16;
+  // Previous bots refused the finishing blow everywhere; only the painted
+  // areas protect players from a lethal blow in the actual rules.
+  const fire=!!target&&dist<h.range-.25&&A.clear(s,p,target)&&!own&&(!inside||target.hp>Math.max(100,h.damage||0));
+  return toward(g,target?Math.atan2(target.z-p.z,target.x-p.x):Math.atan2(b.z-p.z,b.x-p.x),{fire,botAimTarget:fire?target.id:null,distance:dist<50?dist:8,special:false});
  };
 })();

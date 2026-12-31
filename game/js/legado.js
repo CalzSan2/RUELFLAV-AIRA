@@ -23,7 +23,7 @@ function modes54(){
   return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
  }).join('')
  panel('modes','Modos de jogo','<section class="modes59">'+button('center',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Ver ranqueada ›</b>','rank54')+
- button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id):'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
+ button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id)+tournamentTile907():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
  const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
  el('find59').oninput=ev=>{
   let found=0

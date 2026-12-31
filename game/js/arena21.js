@@ -60,12 +60,42 @@ const chase3={
    c.restore()
  },
 }
+// Broadcast-style football camera. X remains horizontal; depth compression and
+// the projection scale are shared with mouse targeting, HUD and visibility.
+const stadiumState907={ready:false,x:0,z:0,scale:0,id:null,side:0,stamp:0};
+function stadium907(s){return s?.mode===25&&!firstPerson902();}
+function stadiumPlan907(s,p,w,h,wide=false){
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),b=s.ball||p;
+ const side=A.footballDirection804(s,p.team),dx=clamp(b.x-p.x,-26,26),dz=clamp(b.z-p.z,-24,24);
+ const goal=side*s.W,goalDist=Math.abs(goal-p.x);
+ const span=(wide?62:53)+Math.min(9,Math.abs(dx)*.27);
+ const scale=Math.min(w/span,h/(wide?31:27)),halfX=w/(2*scale),halfZ=h/(2*scale*stadiumTilt907);
+ let x=p.x+dx*.40+side*3.8;
+ if(goalDist<40)x=side>0?Math.max(x,goal-halfX+4):Math.min(x,goal+halfX-4);
+ let z=p.z+dz*.37;
+ const limitX=Math.max(0,s.W-halfX+5),limitZ=Math.max(0,s.H-halfZ+4);
+ x=clamp(x,-limitX,limitX);z=clamp(z,-limitZ,limitZ);
+ return {x,z,scale,side,halfX,halfZ};
+}
+function stadiumFollow907(s,p){
+ const q=stadiumPlan907(s,p,innerWidth,innerHeight,panoramic902()),c=stadiumState907,now=performance.now();
+ const snap=!c.ready||c.id!==p.id||c.side!==q.side||Math.hypot(q.x-c.x,q.z-c.z)>28;
+ const a=snap?1:1-Math.exp(-Math.max(1,Math.min(120,now-c.stamp))/115);
+ c.x+=(q.x-c.x)*a;c.z+=(q.z-c.z)*a;c.scale+=(q.scale-c.scale)*a;
+ Object.assign(c,{ready:true,id:p.id,side:q.side,stamp:now});
+ tilt=stadiumTilt907;floorScale=c.scale;viewCenter.x=c.x;viewCenter.z=c.z;
+ camera.right=innerWidth/(2*c.scale);camera.left=-camera.right;
+ camera.top=innerHeight/(2*c.scale);camera.bottom=-camera.top;camera.updateProjectionMatrix();
+ camera.position.set(c.x,22,30+c.z);camera.lookAt(c.x,0,c.z);camera.updateMatrixWorld(true);
+}
 function follow(p,s=activeGame){
  if(firstPerson902()){
    if((room?.watch||s.spectatorLocal)&&Number.isFinite(p.angle)){if(chase3.id!==p.id)chase3.reset(p);chase3.yaw=p.angle;}
    view66.track(p,s);return
  }
 
+ if(stadium907(s)){stadiumFollow907(s,p);return;}
+ stadiumState907.ready=false;tilt=overheadTilt907;
  const limitX=Math.max(0,s.W-innerWidth/(2*floorScale)+1.1)
  const limitZ=Math.max(0,s.H-innerHeight/(2*floorScale*tilt)+1.25)
  // Aproxima-se dos limites progressivamente, deixando mais espaço à frente.
@@ -211,11 +241,13 @@ function beginLineup(s,id){
  board.innerHTML='<header><div><small>'+A.maps[s.map].name+'　•　'+roster.length+' JOGADORES</small><h1>'+m.name+(event?' • Battle Royale':'')+'</h1></div><aside><small>COMEÇA EM</small><b id="seconds">5</b></aside><i id="countBar"></i></header>'+decks+'<footer><span>OBJETIVO</span>'+(s.mode===25?m.info:m.info.replace(String(A.modes[s.mode].goal),s.meta||m.goal))+'</footer>'
  paint()
  board.hidden=false
- previewArena(s,id)
  s.countdown??=5
  lineupUntil=performance.now()+s.countdown*1000
+ if(s.mode===25)footballIntro907.reset();
+ previewArena(s,id)
 }
 function previewArena(s,id){
+ if(s.mode===25&&footballIntro907.tick(s,id,el('lineup'),true))return;
  render({...s,t:1},s.players[id],null,true)
  const board=el('lineup')
  for(const pin of board.querySelectorAll('.spawnPin'))pin.remove()
@@ -239,6 +271,7 @@ function updateLineup(s,now){
  if(s.countdown>0){
    el('seconds').textContent=Math.min(5,Math.ceil(s.countdown))
    el('countBar').style.transform='scaleX('+Math.min(1,s.countdown/5)+')'
+   if(s.mode===25)footballIntro907.tick(s,myId,board);
    return true
  }
  setArenaLens(false);follow(s.players[myId])

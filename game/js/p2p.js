@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=90600;
+const AIRA_PROTOCOL800=90700;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -52,7 +52,7 @@ function openRoom(host,code,watch=false,cup=null,automatic=false,ecos=null,frien
 
  if(!window.Peer)throw Error('Use um navegador com suporte a WebRTC.')
  online=true
- const s=room={automatic,ecos,friendWatch904:watch&&A.playerIdValid(friendWatch904)?friendWatch904:null,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules,power:false},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
+ const s=room={automatic,ecos,friendWatch904:watch&&A.playerIdValid(friendWatch904)?friendWatch904:null,topo:ecos?false:topoMode,party:!automatic&&!watch&&!cup, cup,host,code,mode,map,watch,chat:[],rules:cup?.tournament907||ecos?{ranked:false,rapid:false,power:false,noSuper:false}:{ranked,...rules,power:false},me:host?0:null,status:'Conectando…',members:[],channels:new Map(),inputs:{},live:false}
  panel('room',host?'Criando sala':'Entrando na sala','<h2>'+code+'</h2><p>Conectando à rede online…</p>'+button('cancel','Cancelar','btn red'),false)
  s.timer=setTimeout(()=>failRoom(s,'Sem resposta. Verifique a internet e o código da sala.'),24000)
  const id=host?peerKey(code):'aira-guest-'+makeCode().slice(5).replace('.','')+'-'+Date.now()
@@ -152,7 +152,8 @@ function bindChannel(s,ch){
          if(s.renderNet&&s.matchActive)return rejectPeer(ch,'Partida em andamento. Use o código para reconectar.');
          if(s.live&&!d.watch){const m=s.members.find(m=>m.rejoin===d.rejoin&&m.accountId===d.member?.accountId);if(!m)return rejectPeer(ch,'Partida em andamento.');id=m.key;const old=s.channels.get(id);if(old&&old!==ch){s.channels.delete(id);old.close()}s.channels.set(id,ch);ch.slot=m.id;activeGame.players[m.id].bot=false;ch.last=performance.now();return;}
          if(s.members.filter(m=>d.watch?m.id>=A.capacity(s.mode):m.id<A.capacity(s.mode)).length>=(d.watch?2:s.cup?.bracket?4:s.mode===17?5:s.mode===12?3:A.capacity(s.mode)))return rejectPeer(ch,'Sala cheia')
-         const member=safeMember(d.member);if((s.ecos||s.mode===25)&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
+         const member=safeMember(d.member);if(s.cup?.tournament907&&!d.watch){const r=s.cup.tournament907;if(!member.accountId||s.members.some(m=>m.accountId===member.accountId)||r.members.length&&!r.members.includes(member.accountId))return rejectPeer(ch,'Equipe da Copa inválida ou já definida.');}
+         if((s.ecos||s.mode===25)&&(!member.accountId||s.members.some(m=>m.accountId===member.accountId)))return rejectPeer(ch,'Conta inválida ou já presente na equipe.');
          const limit=A.capacity(s.mode)
          id=Array.from({length:limit+1},(_,i)=>i+1).find(v=>!s.channels.has(v))
          const slot=A.roomJoinSlot702(s,member.accountId,d.watch)
@@ -195,7 +196,7 @@ function bindChannel(s,ch){
        const switched=!A.ecosSame(s.ecos,d.ecos);
        if(!s.entered&&d.ecos&&!A.ecosCanJoin(d.ecos,A.ecosEligible(profile,s.code,Date.now(),d.ecos.id)))return failRoom(s,'Você precisa estar na mesma etapa do evento.');
        s.ecos=d.ecos||null;if(s.ecos)selectedEcos702=s.ecos.id;
-       s.automatic=!!d.automatic;s.cup=readCup(d.cup);s.party=!!d.party&&!s.watch&&!s.cup
+       s.automatic=!!d.automatic;s.cup=readCup(d.cup);if(d.cup?.tournament907&&(!s.cup?.tournament907||d.mode!==2||d.rules?.ranked||d.rules?.rapid||d.rules?.noSuper))throw Error();if(s.cup?.tournament907&&!s.watch){const r=s.cup.tournament907,q=A.tournament907.validRun(profile.tournament907Run);if(q&&q.id!==r.id&&A.tournament907.derive(q).status==='active'||r.results.length&&(!q||!A.tournament907.same(q,r)))return failRoom(s,'Conclua sua Copa atual ou entre na etapa correta.');}s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:false,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
        if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||d.mode===25&&(d.map!==22||s.rules.ranked||s.rules.rapid||s.rules.noSuper||s.cup||s.ecos)||d.mode!==25&&d.map===22||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
@@ -240,7 +241,7 @@ function bindChannel(s,ch){
 }
 function validState(s,g){
  const pt=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)
- return !!g&&AiraSnapshots.footballState804(g)&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.matchCapacity904(s.mode)&&A.keeperRoster904(g)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
+ return !!g&&(!g.tournament907&&!s.cup?.tournament907||!!g.tournament907&&!!s.cup?.tournament907&&A.tournament907.validGame(g,s.cup.tournament907))&&AiraSnapshots.footballState804(g)&&!g.power&&!g.loot67?.length&&!!g.teamPractice===!!s.rules.teamPractice&&!A.teamHeroConflicts(g.mode,g.players||[]).length&&A.ecosGameValid(g,s.ecos)&&g?.map===s.map&&g.mode===s.mode&&Array.isArray(g.players)&&g.players.length===A.matchCapacity904(s.mode)&&A.keeperRoster904(g)&&g.W===A.bounds(s.mode).W&&g.H===A.bounds(s.mode).H&&
    g.players.every((p,i)=>pt(p)&&p.id===i&&A.playableHero(p.hero)&&A.looks(p.hero).some(l=>l.i===p.skin)&&
      p.team===(s.cup?.bracket?cupPair(s.cup).indexOf(i):A.team(s.mode,i))&&cleanName(p.name)===p.name&&
      [p.kills,p.deaths].every(n=>Number.isInteger(n)&&n>=0&&n<10000)&&
@@ -262,12 +263,13 @@ function publish(s){
  if(!A.activeMode(s.mode)||s.party&&!A.teamMode(s.mode))return failRoom(s,'Modo indisponível nesta versão.');
  if(s.ecos&&!A.ecosValid(s.ecos,s.mode))return failRoom(s,'Evento ou etapa indisponível.');
  if(s.ecos){s.members[0].ecosEligible=ecosPartyEligible(s);s.members[0].ecosPending=!!A.ecosState(profile,s.ecos.id)?.pending;s.members[0].ecosOptions=ecosOptions702(s);ecosSyncHelperStage710(s);}
+ if(s.cup?.tournament907){const r=s.cup.tournament907,team=s.members.filter(m=>m.id<A.capacity(2));if(s.mode!==2||team.length>3||team.some(m=>m.id%2!==0)||r.members.length&&team.some(m=>!r.members.includes(m.accountId)))return failRoom(s,'Equipe da Copa inválida.');if(A.tournament907.derive(r).status!=='active'){s.cup.complete=true;waiting(s);return;}if(!r.members.length&&team.length>=2&&team.every(m=>m.ready&&A.playerIdValid(m.accountId))){r.members=team.map(m=>m.accountId).sort();}}
  for(const m of A.teamHeroConflicts(s.mode,s.members))m.ready=false;
  for(const m of s.members)if(m.key!==0)sendLobby(s,m)
  s.me=s.members[0].id
  waiting(s)
  const players=s.members.filter(m=>m.id<A.capacity(s.mode))
- if(!s.privateTrial&&!A.teamHeroConflicts(s.mode,players).length&&!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&players.every(m=>m.ready&&(!s.ecos||A.ecosCanJoin(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
+ if(!s.privateTrial&&!A.teamHeroConflicts(s.mode,players).length&&!s.spinning&&!s.matchActive&&!s.dedicatedPending&&players.length>=(s.cup?.bracket?4:2)&&(!s.cup?.tournament907||s.cup.tournament907.members.length===players.length&&s.cup.tournament907.members.every(id=>players.some(m=>m.accountId===id)))&&players.every(m=>m.ready&&(!s.ecos||A.ecosCanJoin(s.ecos,m.ecosEligible)))&&(!s.ecos||ecosPartyCanReady(s))){
    if(!s.rankDrawn){if(s.rules.ranked)return spinRanked(s);s.spinning=true;s.map=s.mode===16?12:A.sinalArena(s.mode);map=s.map;for(const ch of s.channels.values())sendPacket(ch,{type:"rankSpin",mode:s.mode,map:s.map});showRankSpin(s,s.mode,s.map,()=>{s.rankDrawn=true;publish(s)});return;}
    s.rankDrawn=false;
    if(s.rules.ranked)return draft54(s);
@@ -281,6 +283,7 @@ function publish(s){
    const game=A.configure(A.create(s.mode,s.map,roster,false,A.day(),[],{teamPractice:!!s.rules.teamPractice}),s.rules)
    if(game.mode===25)game.footballMatch804=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('').replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
    game.teamPractice=!!s.rules.teamPractice;game.topo=!!s.topo;game.code=s.code;if(s.ecos&&!A.ecosTag(game,s.ecos))return failRoom(s,'Evento encerrado.');
+   if(s.cup?.tournament907&&!A.tournament907.tag(s.cup.tournament907,game))return failRoom(s,'Etapa da Copa inválida.');
    if(s.cup?.bracket)prepareDuel(game,s.cup)
    startPeer(s,game)
  }

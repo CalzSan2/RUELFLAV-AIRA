@@ -86,7 +86,7 @@ A.overtimeTransition=(state,s)=>{if(!s||s.mode!==2||s.penalties||s.footballPhase
 // A sala e o host usam as mesmas vagas. Reservas de chefes, monstros e torneios ficam fora.
 A.roomSlots610=s=>{
  const n=s.cup?.bracket?4:s.mode===12?3:s.mode===17?5:A.capacity(s.mode)
- return s.ecos?[0,2,4]:s.party&&s.rules?.ranked?[0,2,4,1,3,5]:Array.from({length:n},(_,i)=>i)
+ return s.cup?.tournament907||s.ecos?[0,2,4]:s.party&&s.rules?.ranked?[0,2,4,1,3,5]:Array.from({length:n},(_,i)=>i)
 }
 // Explicit social invitations prefer the inviting leader's current side. The
 // host keeps the invite list; a join packet cannot override capacity or team rules.

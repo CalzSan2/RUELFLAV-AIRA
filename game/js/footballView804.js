@@ -155,7 +155,7 @@ const footballView804=(()=>{
    const v=new T.Vector3(p.x,y,p.z).project(camera);
    return {x:(v.x+1)*w/2,y:(1-v.y)*h/2,off:v.z < -1||v.z>1};
   }
-  return {x:w/2+(p.x-viewCenter.x)*floorScale,y:h/2+(p.z-viewCenter.z)*floorScale*tilt-y*floorScale*.55};
+  return {x:w/2+(p.x-viewCenter.x)*floorScale,y:h/2+(p.z-viewCenter.z)*floorScale*tilt-y*floorScale*Math.sqrt(1-tilt*tilt)};
  }
  function visibleActor(p,me,overview,replay){
   if(overview||replay||p.id===me.id||typeof renderer==='undefined'||!renderer)return true;
@@ -178,15 +178,18 @@ const footballView804=(()=>{
    const y=(p.boss?3.5:2.72)+(typeof A?.lift==='function'?A.lift(s,p):0)+(p.flight?.8:0);
    const q=project(p,w,h,overview,replay,y),x=q.x,v=q.y;
    if(q.off||!finite(x)||!finite(v)||x<5||x>w-5||v<4||v>h-8)continue;
-   const color=teamColor(p.team),near=overview||replay||Math.hypot(p.x-me.x,p.z-me.z)<18,carrier=s.ball?.owner===p.id;
-   c.save();c.translate(x,v-7);const width=overview||!near?16:keeper?34:26;
-   c.fillStyle='#091726e8';c.strokeStyle=color;c.lineWidth=1.8;c.beginPath();c.roundRect(-width/2,-10,width,16,5);c.fill();c.stroke();
-   c.fillStyle=color;c.beginPath();c.moveTo(-4,7);c.lineTo(0,13);c.lineTo(4,7);c.closePath();c.fill();
-   c.fillStyle=keeper?GOLD:color;c.font='bold '+(overview?8:10)+'px Arial';
-   c.fillText(keeper?'GK':String((p.id>>1)+1),0,-2);
-   if(carrier||p.id===me.id){c.fillStyle=carrier?GOLD:'#fff';c.beginPath();c.arc(width/2+4,-3,3.3,0,Math.PI*2);c.fill();}
-   if(!overview&&near&&!replay&&finite(p.hp)&&p.max){
-    c.fillStyle='#101b24';c.fillRect(-width/2,8,width,3);c.fillStyle=color;c.fillRect(-width/2,8,width*clamp(p.hp/p.max,0,1),3);
+   const color=teamColor(p.team),carrier=s.ball?.owner===p.id;
+   c.save();c.translate(x,v-7);
+   if(p.bot){
+     c.beginPath();c.arc(0,0,overview?3.5:5,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle='#071826';c.lineWidth=1.6;c.stroke();
+   }else{
+     const name=String(p.name||'Jogador').slice(0,24);
+     c.font='800 '+(overview?9:12)+'px Segoe UI,Arial';
+     const width=Math.max(28,Math.min(w*.42,c.measureText(name).width+21));
+     c.fillStyle='#091726ee';c.strokeStyle=color;c.lineWidth=1.5;c.beginPath();c.roundRect(-width/2,-11,width,19,5);c.fill();c.stroke();
+     c.beginPath();c.arc(-width/2+8,-1,3.5,0,Math.PI*2);c.fillStyle=color;c.fill();
+     c.fillStyle='#fff';c.textAlign='center';c.fillText(name,4,-1,width-16);
+     if(carrier){c.beginPath();c.arc(width/2+4,-1,3,0,Math.PI*2);c.fillStyle=GOLD;c.fill();}
    }
    c.restore();
   }

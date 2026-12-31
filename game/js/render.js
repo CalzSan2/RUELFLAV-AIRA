@@ -457,11 +457,13 @@ function resize(){
 }
 function setArenaLens(overview,s=activeGame){
  const w=innerWidth,h=innerHeight
+ const stadium=!overview&&stadium907(s);
+ stadiumState907.ready=false;tilt=stadium?stadiumTilt907:overheadTilt907;
  floorScale=overview?Math.min(w*.63/(s.W*2+6),h*.76/(s.H*2*tilt+5)):panoramic902()?Math.min(w/60,h/36):Math.min(w/37,h/22)
  camera.right=w/2/floorScale;camera.left=-camera.right
  camera.top=h/2/floorScale;camera.bottom=-camera.top;camera.updateProjectionMatrix()
 }
-const tilt=34/Math.hypot(34,21)
+const overheadTilt907=34/Math.hypot(34,21),stadiumTilt907=22/Math.hypot(22,30);let tilt=overheadTilt907
 // Shared-material RVM supply crate: armored frame, luminous core and hit recoil.
 function rvmCrate703(parent){
  const o=group(parent);
@@ -476,6 +478,63 @@ function rvmCrate703(parent){
  shape(o,'gem','#69f5ab',0,1.13,0,.4,.25,.4,true);
  o.userData.rvmFlash=shape(o,'box','#fff2ad',0,.56,0,1.34,1.15,1.34,true);o.userData.rvmFlash.visible=false;
  return o;
+}
+// Tournament-only team jersey: tint the actual central garment geometry, never
+// heads, hair, weapon, hands, legs or accessories. No new cube covers the rig.
+const jerseyTextures907=new Map(),jerseyMaterials907=new WeakMap();
+function tournamentTeamColor907(s,team){
+ if(s?.mode!==2||!s.tournament907)return null;
+ const c=s.tournament907.colors?.[team];return /^#[0-9a-f]{6}$/i.test(c||'')?c:(team?'#ef4056':'#16b8f0');
+}
+function jerseyTexture907(color){
+ if(jerseyTextures907.has(color))return jerseyTextures907.get(color);
+ const c=parseInt(color.slice(1),16),rgb=[c>>16&255,c>>8&255,c&255],w=32,h=32,bytes=new Uint8Array(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const trim=y===3||y===4||y===26||y===27,side=x<4||x>27,shade=side?.72:y<5||y>26?.86:1;
+   const n=(y*w+x)*4;for(let k=0;k<3;k++)bytes[n+k]=trim?225:Math.round(rgb[k]*shade);bytes[n+3]=255;
+ }
+ const texture=new T.DataTexture(bytes,w,h,T.RGBAFormat);texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearFilter;texture.needsUpdate=true;jerseyTextures907.set(color,texture);return texture;
+}
+function jerseyMaterial907(original,color){
+ let cache=jerseyMaterials907.get(original);if(!cache){cache=new Map();jerseyMaterials907.set(original,cache);}
+ if(cache.has(color))return cache.get(color);
+ const m=original.clone();m.userData={...m.userData,tournamentJersey907:true};
+ if(m.map){m.color.lerp(new T.Color(color),.78);}else{m.map=jerseyTexture907(color);m.color.set('#ffffff');}
+ m.needsUpdate=true;cache.set(color,m);return m;
+}
+function tournamentJersey907(o,color){
+ if(o.jersey907===color)return;
+ if(o.jerseyParts907)for(const q of o.jerseyParts907){q.mesh.material=q.original;q.mesh.userData.originalMaterial=q.original;}
+ o.jerseyParts907=[];o.jersey907=color;if(!color||!o.body||!o.a)return;
+ o.a.updateMatrixWorld(true);
+ const excluded=new Set([o.head,o.gun,...(o.legs||[]),...(o.arms||[]),...(o.wings||[])].filter(Boolean)),inverse=new T.Matrix4().copy(o.a.matrixWorld).invert(),rows=[];
+ o.body.traverse(m=>{
+   if(!m.isMesh||!m.geometry||!m.material?.color||Array.isArray(m.material)||m.material.transparent&&m.material.opacity<.91||m.userData?.toonOutline711||m.material.userData?.hair903||m.userData?.hair903)return;
+   for(let n=m;n&&n!==o.body;n=n.parent)if(excluded.has(n))return;
+   m.geometry.computeBoundingBox();const b=m.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld)),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3());
+   if(![...c.toArray(),...z.toArray()].every(Number.isFinite)||Math.abs(c.x)>.62||c.y<.12||c.y>1.65||z.y<.12||z.x<.06||z.z<.05||z.y>2.1)return;
+   const volume=z.x*z.y*z.z,score=volume/(1+2.5*Math.abs(c.x)+1.4*Math.abs(c.y-.88));rows.push({m,b,c,z,volume,score});
+ });
+ rows.sort((a,b)=>b.score-a.score);
+ // Two object-shaped Xunks have no separate humanoid torso mesh: Protein's
+ // pot hull is the garment surface and Dede has a wrist cuff. Leave all
+ // separate facial features untouched and preserve their exact geometry.
+ if(!rows.length&&[A.proteinId,A.dedeId].includes(o.jerseyHero907)&&o.head){
+   o.head.traverse(m=>{
+     if(!m.isMesh||!m.geometry||!m.material?.color||Array.isArray(m.material)||m.userData?.toonOutline711||m.material.transparent&&m.material.opacity<.91)return;
+     m.geometry.computeBoundingBox();const b=m.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld)),c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3());
+     const protein=o.jerseyHero907===A.proteinId;
+     if(Math.abs(c.x)>.3||Math.abs(c.z)>.3||(protein?!(c.y>.7&&c.y<1.8&&z.x>.85&&z.y>.8&&z.z>.7):!(c.y>1.75&&c.y<3.15&&z.x>.42&&z.y<.62&&z.z>.25)))return;
+     const score=protein?z.x*z.y*z.z:z.x*z.z*(1-Math.min(.9,Math.abs(z.y-.22)));
+     rows.push({m,b,c,z,score});
+   });rows.sort((a,b)=>b.score-a.score);rows.splice(1);
+ }
+ const top=rows[0];if(!top)return;
+ for(const row of rows.filter(q=>q===top||(q.score>top.score*.23&&Math.abs(q.c.y-top.c.y)<.55&&Math.abs(q.c.x)<.35)).slice(0,4)){
+   const m=row.m,original=m.userData.originalMaterial||m.material;
+   m.material=jerseyMaterial907(original,color);m.userData.originalMaterial=m.material;o.jerseyParts907.push({mesh:m,original});
+ }
+ o.ghost=null;
 }
 function render(s,me,u,overview=false,replay=false){
  if(!s.penalties&&!overview&&!replay)penalty61.leave();
@@ -505,7 +564,7 @@ function render(s,me,u,overview=false,replay=false){
  let t=s.t,own=me.team
  const large=A.large(s.mode)
  clock62.value=t
- const team=p=>s.mode===25?footballView804.teamColor(p.team):overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865'
+ const team=p=>s.mode===25?footballView804.teamColor(p.team):tournamentTeamColor907(s,p.team)|| (overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865')
  const showTeam610=room?.live&&A.roomTeams610(room).length>0
  const seen=new Set()
  function object(id,k,c,x,y,z,r,flat=false){
@@ -541,6 +600,7 @@ function render(s,me,u,overview=false,replay=false){
      const {shadow,circle,shield}=o;scene.remove(o.a);disposeTransientRenderObject(o.a);
      const rig=model(scene,p.hero,p.skin,true,p.evolved);o=actors[p.id]={...rig,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved};
    }
+   o.jerseyHero907=p.hero;tournamentJersey907(o,tournamentTeamColor907(s,p.team));
    const scale=p.boss?(s.mode===17?2.65:1.82):.98
    o.a.visible=o.shadow.visible=o.circle.visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(overview||!large||inView(p)))&&!p.dead&&!p.bag&&(A.canSee(me,p)||room?.watch||s.spectatorLocal)
    o.shield.visible=o.a.visible&&(p.shield>0||p.stun>0)
@@ -549,7 +609,7 @@ function render(s,me,u,overview=false,replay=false){
    for(let r of [o.shadow,o.circle,o.shield])r.position.set(p.x,.035,p.z)
    o.shadow.scale.set(1.18,.94,.88);o.shadow.position.x+=.17;o.shadow.position.z-=.13
    const accent610=showTeam610?p.team:room?.live?room.members?.find(m=>m.id===p.id)?.color610:null
-   o.circle.material.color.set(s.mode===25?team(p):palette610[accent610]?.hex||team(p))
+   o.circle.material.color.set((s.mode===25||s.mode===2&&s.tournament907)?team(p):palette610[accent610]?.hex||team(p))
 
    o.a.position.set(p.x,0,p.z);o.a.rotation.y=Math.PI/2-p.angle
    if(p.fantomPossession&&o.a.visible){
@@ -705,6 +765,7 @@ function render(s,me,u,overview=false,replay=false){
        object('burst'+p.id+'_'+i,'gem',A.heroes[p.hero].superColor,p.x+r*Math.cos(a),.24+p.burst,p.z+r*Math.sin(a),.29,true)
      }
    }
+   if(o.greetArm907){o.greetArm907.arm.rotation.x=o.greetArm907.x;o.greetArm907=null;}
    animateXunk(o,p,s,object,dt,p.id===me.id&&u?.aiming);animateClassicRemodel684(o,p);newPose(o,p,s,object);A.pulsoPose?.(o,p,s,t);animateBurnedFoster(o,t);animateSortep3D(o,p,t);if(o.snMorph)animateSortep3D(o.snMorph,p,t)
    o.trio702?.(t,p);o.animate701?.(t);if(o.puppet705)animateFantom705(o,t,p)
 
@@ -715,6 +776,7 @@ function render(s,me,u,overview=false,replay=false){
    if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
+   if(p.greet907){const g=A.clamp(p.greet907,0,1);o.a.rotation.x=.14*g;o.head.rotation.x+=.18*g;const arm=o.arms?.[1];if(arm){o.greetArm907={arm,x:arm.rotation.x};arm.rotation.x-=.86*g;}}
    if(o.jaws){
      const b=p.dentBite,age=b?t-b.at:99,active=age>=0&&age<1.48;
      let open=0;

@@ -176,7 +176,76 @@ function segmentGap705(a,b,v){
  return Math.hypot(v.x-a.x-t*dx,v.z-a.z-t*dz);
 }
 // football905Outfield: objective-first decisions using live visible players and public ball.
+// Tournament only: all decisions are from public ball and visible actors.
+// Formation, pressing and faster thinking do not change speed, ammunition,
+// damage, goalkeeper reach, wall geometry, or football rules.
+function footballTournamentPlan907(s,p,foes,active,urgent){
+ const b=s.ball,sign=p.team?-1:1,visible=v=>v===p||A.canSee(p,v);
+ foes=foes.filter(visible);active=active.filter(v=>visible(v)&&!A.keeper904(v)&&v!==p);
+ const raw=s.players.find(v=>v.id===b.owner&&!v.dead&&!v.flight&&!v.bag),o=raw&&visible(raw)?raw:null;
+ const trailing=s.score[p.team]<s.score[1-p.team],leading=s.score[p.team]>s.score[1-p.team],push=urgent||trailing||s.left<45&&!leading;
+ const point=(x,z)=>({x:A.clamp(x,-s.W+.95,s.W-.95),z:A.clamp(z,-s.H+.95,s.H-.95)});
+ const pressure=q=>Math.min(20,...foes.map(v=>A.dist(q,v))),gap=(a,c,ignore=null)=>Math.min(20,...foes.filter(v=>v!==ignore).map(v=>segmentGap705(a,c,v)));
+ const clear=(a,c)=>A.clear(s,a,c,.25),open=(a,c)=>clear(a,c)&&gap(a,c)>.85;
+ const safe=q=>!A.solid(s,q.x,q.z,.55);
+ const choose=(points,merit)=>points.filter(safe).sort((a,c)=>merit(c)-merit(a))[0]||points.find(safe)||point(p.x,p.z);
+ const goal={x:sign*(s.W+.16),z:0},d=A.dist(p,goal),goalHalf=A.footballGoal904?.scoreHalfWidth||3.05;
+ let g=point(b.x,b.z),kick=false,pass=false,footballHold=false,angle=null,plan='press',press=false;
+ p.footballPassTarget905=null;
+ if(o===p){
+  const keeper=foes.find(A.keeper904),crowd=foes.filter(v=>v!==keeper),at=pressure(p),fromDistance=A.dist(p,goal),lane=(idx=>[-1,0,1][idx])((p.id>>1)%3);
+  const shotOptions=[-.89,-.61,-.26,0,.26,.61,.89].map(f=>({x:goal.x,z:f*(goalHalf-.16)})).filter(q=>A.clear(s,p,q,.16)&&gap(p,q,keeper)>.68).map(q=>{const kg=keeper?segmentGap705(p,q,{x:keeper.x+(keeper.vx||0)*.12,z:keeper.z+(keeper.vz||0)*.12}):5;return{q,kg,len:A.dist(p,q),value:Math.min(kg,5)*2.15+Math.min(4,gap(p,q,keeper))*.6-Math.abs(q.z)*.02};}).sort((a,c)=>c.value-a.value);
+  const shot=shotOptions[0],range=push?19.6:18.2;
+  const shooting=shot&&shot.len<range&&(shot.kg>1.05||shot.len<5.5||at<3.4&&shot.len<12);
+  const strong=shooting&&shot.kg>1.85&&shot.len<12.8;
+  const wide=Math.abs(p.z)>s.H*.34;
+  const mates=active.filter(v=>A.dist(p,v)>2.25&&A.dist(p,v)<23.5).map(v=>{
+   const q=A.passPoint(s,p,v),advance=(q.x-p.x)*sign,space=pressure(q),dest=A.dist(q,goal),dist=A.dist(v,p),laneGap=gap(p,q);
+   const last=b.sender===v.id;
+   const cross=dist>=12&&dist<=23.5&&space>2.9&&advance>-3.2&&((wide&&Math.abs(p.z)-Math.abs(q.z)>4.1&&sign*p.x>0)||sign*p.x< -s.W*.34&&advance>7&&!clear(p,q));
+   return {v,q,advance,space,dest,dist,cross,ground:open(p,q),score:advance*.57+(fromDistance-dest)*.28+(space-at)*.68+space*.41+Math.min(laneGap,5)*.46+(cross?3:0)+(!v.bot?.65:0)-(last?6:0)};
+  }).filter(m=>m.space>1.8&&(m.ground||m.cross)).sort((a,c)=>c.score-a.score||a.v.id-c.v.id);
+  const best=mates[0],goodPass=best&&(best.advance>-4.2&&best.score>(push?1.7:2.4)||at<3.8&&best.ground&&best.space>at+.8);
+  if(p.footballBotCross803){const target=mates.find(m=>m.v.id===p.footballBotCross803.target&&m.space>1.8);if(target&&at>2.1){angle=Math.atan2(target.q.z-p.z,target.q.x-p.x);p.footballPassTarget905=target.v.id;if((p.footballCharge803||0)<.44){footballHold=true;g=point(p.x,p.z);}else{pass=true;p.footballBotCross803=null;}plan='cross';}
+   else{p.footballBotCross803=null;p.footballCharge803=0;}
+  }
+  if(!pass&&!footballHold){
+   if(shooting&&(!goodPass||strong&&best.dest>d-4||shot.len<8||shot.kg>2.2&&shot.len>13&&best.dest>d-6)){
+    kick=true;angle=Math.atan2(shot.q.z-p.z,shot.q.x-p.x);plan='shot';g=point(p.x,p.z);
+   }else if(goodPass){angle=Math.atan2(best.q.z-p.z,best.q.x-p.x);p.footballPassTarget905=best.v.id;g=point(p.x,p.z);
+    if(best.cross&&at>4&&(best.space>=4.0||!best.ground)){p.footballBotCross803={target:best.v.id,a:angle,at:s.t};footballHold=true;plan='cross';}
+    else if(best.ground){pass=true;plan='pass';}
+   }
+   if(!kick&&!pass&&!footballHold&&shooting){kick=true;angle=Math.atan2(shot.q.z-p.z,shot.q.x-p.x);g=point(p.x,p.z);plan='shot';}
+   if(!kick&&!pass&&!footballHold){const ideals=[p.z,p.z*.50,lane*Math.min(s.H*.58,10),p.z-5.0,p.z+5.0];const step=at<3.5?4.5:push?7:6;
+    const choices=ideals.map(z=>point(p.x+sign*step,z)).concat([point(p.x+sign*2.5,p.z+5),point(p.x+sign*2.5,p.z-5)]);
+    const merit=q=>pressure(q)*.92+gap(p,q)*.55+(fromDistance-A.dist(q,goal))*.82-(clear(p,q)?0:2.4)-Math.abs(q.z)*.09;
+    g=choose(choices,merit);plan='dribble';}
+  }
+ }else if(o?.team===p.team){
+  p.footballBotCross803=null;
+  const rank=[p,...active].filter(v=>v!==o).sort((a,c)=>A.dist(a,o)-A.dist(c,o)||a.id-c.id),r=rank.indexOf(p);
+  const side=o.z>=0?-1:1,wide=side*Math.min(s.H*.65,10.5),ahead=r===0?(push?10:8):leading?-3:push?4:2,baseZ=r===0?wide:-wide*.75;
+  const target=point(o.x+sign*ahead,baseZ),alternatives=[target,point(target.x,target.z+3.5),point(target.x,target.z-3.5),point(target.x-sign*4,target.z*.80),point(o.x+sign*(r===0?6:0),r===0?side*5:-side*7)];
+  const merit=q=>Math.min(pressure(q),10)*.78+Math.min(gap(o,q),5)*1.45+(clear(o,q)?2.5:-2.0)-A.dist(q,target)*.25-A.dist(p,q)*.07;
+  g=choose(alternatives,merit);plan='support';
+ }else{
+  p.footballBotCross803=null;
+  // Chase an already travelling ball, not the player's unseen input.
+  const free=b.owner<0,vx=b.vx||0,vz=b.vz||0,speed=Math.hypot(vx,vz),flight=b.air803?Math.max(0,((b.vy||0)+Math.sqrt(Math.max(0,(b.vy||0)**2+36*Math.max(0,(b.y||.51)-.51))))/18):0;
+  const time=free&&speed>1?A.clamp(flight||.36,.18,1.05):0,track=point(b.x+vx*time*(1-.22*time),b.z+vz*time*(1-.22*time));
+  const rank=[p,...active].sort((a,c)=>A.dist(a,track)-A.dist(c,track)||a.id-c.id),r=rank.indexOf(p);
+  if(r===0){g=track;press=true;}
+  else if(r===1&&o&&o.team!==p.team){g=point(track.x-sign*(push?1.2:2.7),track.z+(p.z>=track.z?1:-1)*2.5);press=true;}
+  else if(r===1&&free){g=point(track.x-sign*2.7,track.z+(p.z>=track.z?1:-1)*3.8);}
+  else g=point(track.x-sign*(push?5.5:8.8),track.z*.42);
+  g=choose([g,point(g.x,g.z+2.5),point(g.x,g.z-2.5)],q=>-A.dist(q,g)+Math.min(pressure(q),5)*.15);
+ }
+ return {goal:g,kick,pass,footballHold,angle,lane:null,plan,press};
+}
+
 function footballPlanner705(s,p,foes,active,urgent){
+ if(s.mode===2&&s.tournament907)return footballTournamentPlan907(s,p,foes,active,urgent);
  const state=footballObserve705(s),t=state.teams[p.team],b=s.ball,sign=p.team?-1:1;
  const visible=v=>v===p||A.canSee(p,v);
  foes=foes.filter(visible);active=active.filter(v=>visible(v)&&!A.keeper904(v)&&v!==p);
@@ -389,11 +458,11 @@ A.think=(s,p)=>{
  const allies=s.players.filter(o=>o.team===p.team&&o.id!==p.id)
  const active=allies.filter(o=>!o.dead&&!o.flight&&!o.bag&&!o.down&&!o.bench&&(s.mode!==2||A.canSee(p,o)))
  const trailing=(s.score[1-p.team]||0)>(s.score[p.team]||0);
- const urgent=A.comeback803(s,p,active,foes);
+ const urgent=A.comeback803(s,p,active,foes)||(s.mode===2&&!!s.tournament907&&trailing);
  const support=e=>active.filter(a=>A.dist(a,e)<9&&a.hp>a.max*.25).length
  const threatened=active.filter(a=>a.hp<a.max*.45&&foes.some(e=>A.dist(a,e)<6))
  const centre={x:0,z:0},low=p.hp<p.max*.38
- const rate=e=>A.dist(p,e)*.65+e.hp/e.max*16-support(e)*2.8+foes.filter(f=>f!==e&&!f.pulsoFarol&&!f.shvClone&&A.dist(f,e)<6.5).length*2.6-(threatened.some(a=>A.dist(a,e)<6)?4:0)+((e.shield>0||e.spawnShield>0||e.dash)?16:0)+(e.cd>.42||e.fix===0?-3:0)-(e.carrying?3:0)-(s.ball.owner===e.id?7:0)-(s.mode===20&&e.captain683?12:0)-(s.mode===19&&s.reactor&&A.dist(e,s.reactor)<s.reactor.r?7:0)-(s.mode===5&&s.pair?.some(q=>A.dist(q,e)<3)?8:0)+((p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.dist(p,e)>15||A.clear(s,p,e)?0:5)
+ const rate=e=>A.dist(p,e)*.65+e.hp/e.max*16-support(e)*2.8+foes.filter(f=>f!==e&&!f.pulsoFarol&&!f.shvClone&&A.dist(f,e)<6.5).length*2.6-(threatened.some(a=>A.dist(a,e)<6)?4:0)+((e.shield>0||e.spawnShield>0||e.dash)?16:0)+(e.cd>.42||e.fix===0?-3:0)-(e.carrying?3:0)-(s.ball.owner===e.id?7:0)-(s.mode===2&&s.tournament907&&s.ball.owner===e.id&&A.dist(p,e)<A.heroes[p.hero].range+3?10:0)-(s.mode===20&&e.captain683?12:0)-(s.mode===19&&s.reactor&&A.dist(e,s.reactor)<s.reactor.r?7:0)-(s.mode===5&&s.pair?.some(q=>A.dist(q,e)<3)?8:0)+((p.hero===6||(p.hero===20||p.hero===21||p.hero===24||p.hero===25))||A.dist(p,e)>15||A.clear(s,p,e)?0:5)
  let e,best=Infinity;
  // Free-for-all: strictly evaluate nearby combat opportunities, identically for
  // human and AI. Don't march across the arena towards a weak remote target

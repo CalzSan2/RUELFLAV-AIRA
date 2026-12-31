@@ -23,6 +23,7 @@ function tournament(){
 function seriesPanel(){
  const c=room?.cup
  if(!c)return ''
+ if(c.tournament907)return tournamentCupPanel907(c);
  if(c.bracket){const who=i=>room.members.find(m=>m.id===i)?.name||'Vaga '+(i+1);return '<div class="line"><h3>'+cleanName(c.name)+'</h3><b>'+(c.complete?'Campeão • '+who(c.winners[2]):['Semifinal 1','Semifinal 2','Final'][c.winners.length]+' • '+cupPair(c).map(who).join(' × '))+'</b></div>'}
  return '<div class="line"><h3>'+cleanName(c.name)+'</h3><b>Azul '+c.score[0]+' × '+c.score[1]+' Vermelho</b><small>'+(c.complete?'Campeão • '+(c.score[0]>c.score[1]?'Azul':'Vermelho'):'Melhor de '+c.length)+'</small></div>'
 }
@@ -37,6 +38,7 @@ function recordMatch(s,g){
    row.points+=player.kills+(won?10:g.winner===-1?3:0)
  }
  const c=s.cup
+ if(c?.tournament907){const r=A.tournament907.advance(c.tournament907,g);if(r){c.tournament907=r;c.complete=A.tournament907.derive(r).status!=='active';}saveClub();return;}
  if(c&&g.winner>=0&&g.winner<2&&!c.complete){
    if(c.bracket){
      const id=g.duel[g.winner]
@@ -59,6 +61,7 @@ function recordMatch(s,g){
  saveClub()
 }
 function readCup(c){
+ if(c?.tournament907){const r=A.tournament907.validRun(c.tournament907);if(!r||r.kind!=='team')return null;return {name:'Copa AIRA',length:3,bracket:false,winners:[],score:[0,0],tournament907:r,complete:A.tournament907.derive(r).status!=='active'};}
  if(!c||![3,5].includes(c.length)||!Array.isArray(c.score)||c.score.length!==2||!c.score.every(n=>Number.isInteger(n)&&n>=0&&n<=3))return null
  if(c.bracket&&(!Array.isArray(c.winners)||c.winners.length>3||c.winners.some(i=>!Number.isInteger(i)||i<0||i>3)))return null
  return {bracket:!!c.bracket,winners:c.winners||[],name:cleanName(c.name),length:c.length,score:c.score.slice(),complete:!!c.complete}

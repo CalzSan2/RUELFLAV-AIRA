@@ -58,7 +58,7 @@ function onDedicatedPacket(s,d){
  try{
    g=AiraSnapshots.decode(s.netRxBase,d);
    if(!g)return;
-   if(!AiraSnapshots.footballState804(g)||g.mode===25&&g.footballMatch804!==s.matchId||!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.matchCapacity904(s.mode)||!A.keeperRoster904(g)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
+   if(!!g.tournament907!==!!s.cup?.tournament907||g.tournament907&&!A.tournament907.validGame(g,s.cup.tournament907)||!AiraSnapshots.footballState804(g)||g.mode===25&&g.footballMatch804!==s.matchId||!!g.teamPractice!==!!s.rules.teamPractice||A.teamHeroConflicts(g.mode,g.players||[]).length||!A.ecosGameValid(g,s.ecos)||g.mode!==s.mode||g.map!==s.map||!Array.isArray(g.players)||g.players.length!==A.matchCapacity904(s.mode)||!A.keeperRoster904(g)||g.players.some((p,i)=>p.id!==i||!A.heroes[p.hero]||!Number.isFinite(p.x)||!Number.isFinite(p.z)))throw Error('Estado inválido');
  }catch(e){console.warn('AIRA invalid state',e);return;}
  const received=performance.now(),newRound=d.round!==s.dedicatedRound;
  if(s.live&&!newRound&&activeGame){

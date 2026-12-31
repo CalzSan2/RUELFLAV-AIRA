@@ -14,8 +14,9 @@ function member(A,m,verified=false,rankedOwned=[]){
  // Online already uses equalized character levels (see owner.js).
  return {rankEntitlement901:A.isRankHero901(m.hero)&&rankedOwned.includes(m.hero),secretEntitlement:A.isSecretHero(m.hero)&&verified===true,accountId:A.playerIdValid(m.accountId)?m.accountId:'',clanId:A.clanIdValid(m.clanId)?m.clanId:'',clan:m.clan?cleanName(m.clan):'',entry:[1,2,3].includes(m.entry)?m.entry:0,level:1,talent:0,gadget:0,name:cleanName(m.name),hero:m.hero,evolved:m.evolved===true&&!!A.evoForms[m.hero],gange:m.gange===true,hasGear:m.hasGear===true,skin:A.looks(m.hero).some(l=>l.i===m.skin)?m.skin:0,emote:typeof m.emote==='string'&&Object.hasOwn(A.emotes,m.emote)?m.emote:'star',effect:Number.isInteger(m.effect)&&A.impacts[m.effect]?m.effect:0};
 }
-function readCup(c){
+function readCup(c,A){
  if(!c)return null;
+ if(c.tournament907){const r=A.tournament907.validRun(c.tournament907);if(!r||r.kind!=='team'||A.tournament907.derive(r).status!=='active')throw Error('Copa inválida.');return {name:'Copa AIRA',length:3,bracket:false,score:[0,0],winners:[],complete:false,tournament907:r};}
  if(![3,5].includes(c.length)||!Array.isArray(c.score)||c.score.length!==2||c.score.some(n=>!Number.isInteger(n)||n<0||n>3))throw Error('Torneio inválido.');
  const winners=c.winners||[];
  if(!Array.isArray(winners)||winners.length>2||winners.some(n=>!Number.isInteger(n)||n<0||n>3))throw Error('Eliminatórias inválidas.');
@@ -58,6 +59,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    for(const p of m.participants.values())if(!p.watch)g.players[p.slot].bot=!isOpen(p.ws);
    if(m.series)g.series={score:m.series.slice(),bans:m.bans.slice(),rankId901:m.id};
    if(m.mode===25)g.footballMatch804=m.id;
+   if(m.cup?.tournament907&&!A.tournament907.tag(m.cup.tournament907,g))throw Error('Etapa da Copa inválida.');
    g.teamPractice=!!m.rules.teamPractice;g.code=m.code;g.topo=m.topo;if(m.ecos&&!A.ecosTag(g,m.ecos,wallNow()))throw Error('Evento encerrado.');g.countdown=5;prepareDuel(A,g,m.cup);
    m.game=g;m.round++;m.phase='countdown';m.until=now()+5000;m.prev=now();m.acc=0;m.lastSent=-Infinity;m.base=null;m.acks={};m.nextAt=0;
    for(const p of m.participants.values()){p.base=null;p.input={};p.pulse={};p.lastAt=now();}
@@ -76,9 +78,10 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:false,noSuper:!!msg.rules?.noSuper};
    if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
-   const cup=readCup(msg.cup),ecos=msg.ecos||null;if(mode===25&&(rules.ranked||cup||ecos||rules.rapid||rules.noSuper))throw Error('Regras incompatíveis com Futebol Definitivo.');if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
+   const cup=readCup(msg.cup,A),ecos=msg.ecos||null;if(mode===25&&(rules.ranked||cup||ecos||rules.rapid||rules.noSuper))throw Error('Regras incompatíveis com Futebol Definitivo.');if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();
-   const limit=cup?.bracket?4:mode===17?5:mode===12?3:capacity;
+   const limit=cup?.tournament907?3:cup?.bracket?4:mode===17?5:mode===12?3:capacity;
+   if(cup?.tournament907&&(mode!==2||rules.ranked||rules.rapid||rules.noSuper||rules.teamPractice||ecos))throw Error('Regras da Copa inválidas.');
    if(cup?.bracket&&mode!==3)throw Error('Modo de eliminatórias inválido.');
    for(const row of msg.roster){
      const socket=peers.get(row?.peer);
@@ -94,6 +97,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    }
    const players=[...participants.values()].filter(p=>!p.watch);
    if(!participants.has(ws.userId)||participants.get(ws.userId).watch||players.length<(cup?.bracket?4:2)||players.length>limit)throw Error('Quantidade de jogadores inválida.');
+   if(cup?.tournament907&&(players.some(p=>p.slot%2!==0)||JSON.stringify(players.map(p=>p.member.accountId).sort())!==JSON.stringify(cup.tournament907.members)))throw Error('Equipe da Copa inválida.');
    if(msg.party&&ecos&&(players.length>3||players.some(p=>p.slot%2!==0)))throw Error('Equipe ranqueada inválida.');
    if(!rules.ranked&&A.teamHeroConflicts(mode,players.map(p=>({...p.member,id:p.slot}))).length)throw Error('Xunk repetido no mesmo time.');
    const bans=rules.ranked?[...new Set(Array.isArray(msg.bans)?msg.bans:[])]:[];

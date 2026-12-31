@@ -36,7 +36,7 @@ function input(){
  const superAiming=typeof superPressTime!=='undefined'&&superPressTime!==null&&performance.now()-superPressTime>=160;
  const autoSuper=cast&&typeof superTap!=='undefined'&&superTap;
  const groundAim=basketballHolder||(cast||superAiming?A.aimGround(me,true):A.aimGround(me,false));
- let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
+ let target=Math.atan2((pointer.y-innerHeight/2+(groundAim?0:floorScale*.32*(stadium907(activeGame)?Math.sqrt(1-tilt*tilt)/Math.sqrt(1-overheadTilt907*overheadTilt907):1)))/tilt-(me.z-viewCenter.z)*floorScale,pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale)
  
  let distance=Math.hypot(pointer.x-innerWidth/2-(me.x-viewCenter.x)*floorScale,(pointer.y-innerHeight/2)/tilt-(me.z-viewCenter.z)*floorScale)/floorScale
  const fps=firstPerson902();
@@ -212,6 +212,7 @@ window.addEventListener('resize',()=>{
  if(!el('lineup').hidden)previewArena(activeGame,myId)
 })
 function startGame(s,id){
+ if(s.tournament907&&A.tournament907.begin(profile,s,id))A.save('profile',profile);
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
  if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
  spectatorFree.reset();matchPresentation.reset();footballView804.reset();
