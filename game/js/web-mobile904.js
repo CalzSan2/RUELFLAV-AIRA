@@ -58,7 +58,7 @@
      if(kind!=='move'){
        if(event!=='pointerup'||!enabled()){state.aim=null;return}
        state.aim=makeAim(kind,data,true)
-       if(kind==='attack')clicked=true;else cast=true
+       if(kind==='attack'){clicked=true;markAttack906();}else cast=true
      }
    })
  }

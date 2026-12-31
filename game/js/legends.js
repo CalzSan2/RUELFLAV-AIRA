@@ -156,7 +156,7 @@ for(const [id,name,color,coat,damage,attack,superName,special] of [[20,'Six','#2
 }
 const twinLooks=A.looks;A.looks=id=>id<20?twinLooks(id):(id===20?['Original','Glacial','Samurai Neon','Rei Abissal','Solar Supremo']:['Original','Vespa Tática','Fantasma Lunar','Imperador Rubi','Dragão Celestial']).map((name,i)=>({key:(i?'numeral'+i:'base')+':'+id,id,i,name,tier:['Original','Rara','Épica','Mítica','Lendária'][i],color:(id===20?['#21e5ff','#a8edff','#fa42ce','#916aff','#ffcf48']:['#ffae38','#e7ff39','#b6c9ff','#ff365b','#39ffbc'])[i],price:[0,350,750,1500,2900][i],currency:'coins'}));A.looksAll=A.heroes.flatMap(h=>A.looks(h.id));
 A.brothers=(p,k)=>!!k&&((p.hero===20&&k.hero===21)||(p.hero===21&&k.hero===20))&&A.dist(p,k)<=6;
-const oldFix=A.fixTime;A.fixTime=p=>p.hero>=20?.98:oldFix(p);
+// All Xunks share the one-second FIX refill.
 
 A.heroes.push({id:22,name:'KITAA (>O)',rarity:5,role:'Destruidor',hp:5200,speed:5.2,damage:1200,delay:.65,range:9,count:1,attack:'Detonador',superName:'Canhão Autônomo',special:'Canhão de 5200 HP, alcance 7 m, bombas de 800 a cada 1,5 s até ser destruído.',price:4500,color:'#bd65ff',coat:'#24213c',superColor:'#bd65ff',skin:'Abissal',bio:'Robô blindado que marca inimigos para detonação remota.'});
 A.basicInfo.push('Disparo de 1200 a 9 m. Aperte novamente para detonar a última marca: 1500 de dano.');A.superInfo.push(A.heroes[22].special);A.titles.push('Canhão Autônomo');A.collections.push([]);A.wakes.push(['Singularidade','Canhão autônomo de suporte.']);

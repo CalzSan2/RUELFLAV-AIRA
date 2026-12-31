@@ -1,6 +1,9 @@
 'use strict'
 const keys=new Set(),pointer={x:innerWidth*.8,y:innerHeight*.5,fire:false}
 let quickTap=false,superPressTime=null,superTap=false;
+let fireEpoch906=Date.now()*1000+Math.floor(Math.random()*1000),fireSeq906=0,firePending906=0,fireCount906=0;
+function markAttack906(){firePending906=Math.min(3,firePending906+1);}
+
 const superHoldMs=160;
 let dodgeTap=false,wakeTap=false,gearTap=false,ultraTap=false,passClick=false,selectedForm=0,clicked=false,cast=false
 let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
@@ -53,10 +56,12 @@ function input(){
  const move=cameraMove902(+down('right')-down('left'),+down('down')-down('up'))
  // Input-local audio works for offline, host, dedicated and P2P (no bot spam).
  combatAudio803.dryAttempt(activeGame,actual,!footballHold&&!superAiming&&!cast&&!contextPass&&(quickTap||clicked||down('quickAttack')));
- return {jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire:!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked),special:cast,mood:down('mood')}
+ const fire=!footballHold&&!superAiming&&(quickTap&&!contextPass||clicked);
+ if(firePending906){if(fire&&!cast&&activeGame.ball.owner!==me.id){fireCount906=firePending906;fireSeq906+=firePending906;}else fireCount906=0;firePending906=0;}
+ return {fireEpoch906,fireSeq906,fireCount906:fire?fireCount906:0,jump:false,dodge:dodgeTap,wake:wakeTap,gear:gearTap||down("gear"),pass:!footballHold&&(contextPass||passClick||!footballHolder&&down('pass')),footballHold,form:selectedForm,distance,x:move.x,z:move.z,a:Math.atan2(Math.sin(aimAngle),Math.cos(aimAngle)),aiming:pointer.fire&&!superAiming,superAiming,superAuto:autoSuper,fire,special:cast,mood:down('mood')}
 }
 let touchAim709=null,swallowBind709=false,footballPass709=null,lookTouch902=null;
-function clearInput(){lookTouch902=null;footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
+function clearInput(){firePending906=0;fireCount906=0;lookTouch902=null;footballPass709=null;superPressTime=null;superTap=false;keys.clear();view66.clear();touchAim709=null;pointer.fire=false;quickTap=false;dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;}
 function controlCapture709(){return !!binding&&page==='settings'&&filters58.settings===2;}
 function commitBinding709(token){
  if(!controlCapture709())return false;
@@ -92,7 +97,7 @@ function triggerControl709(action){
  if(action==='aimAttack'){pointer.fire=true;if(firstPerson902())view66.state.buttonTime=performance.now();}
  if(action==='quickAttack'||action==='pass'){
    if([2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId){footballPass709=action;return true;}
-   if(action==='quickAttack')quickTap=true;
+   if(action==='quickAttack'){quickTap=true;markAttack906();}
  }
  if(action==='dodge')dodgeTap=true;
  if(action==='wake')wakeTap=true;
@@ -119,7 +124,7 @@ function releaseControl709(token){
  const held=keys.delete(token),action=controlAction709(token);
  if(!held||!action)return false;
  if(footballPass709===action){footballPass709=null;if(controlsActive709()&&!spectatorFree.active&&[2,25].includes(activeGame.mode)&&activeGame.ball.owner===myId)passClick=true;return true;}
- if(action==='aimAttack'&&pointer.fire){pointer.fire=false;view66.state.buttonTime=null;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)clicked=true;}
+ if(action==='aimAttack'&&pointer.fire){pointer.fire=false;view66.state.buttonTime=null;if(controlsActive709()&&!spectatorFree.active&&superPressTime===null)(clicked=true,markAttack906());}
  if(action==='special'&&superPressTime!==null){superTap=performance.now()-superPressTime<superHoldMs;superPressTime=null;if(controlsActive709()&&!spectatorFree.active)cast=true;}
  return true;
 }
@@ -187,7 +192,7 @@ window.addEventListener('pointerup',e=>{
  if(spectatorFree.active){spectatorFree.end(e);return;}
  if(lookTouch902?.id===e.pointerId){lookTouch902=null;return;}
  if(touchAim709!==e.pointerId)return;touchAim709=null;aim(e);pointer.fire=false;
- if(controlsActive709()&&superPressTime===null)clicked=true;
+ if(controlsActive709()&&superPressTime===null)(clicked=true,markAttack906());
 });
 window.addEventListener('pointercancel',clearInput);
 // Touch devices have the same Super gesture. Tap chooses the closest target;

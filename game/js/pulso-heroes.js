@@ -337,7 +337,7 @@ A.shvCloneTick=(s,q,dt)=>{
  const d=A.dist(p,dest);if(d>.55)A.move(s,p,(dest.x-p.x)/d*Math.min(d,dt*4.3),(dest.z-p.z)/d*Math.min(d,dt*4.3));
  p.cd=Math.max(0,p.cd-dt);
  if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.shvCloneId===q.id)?0:1;p.reload=0;}
- else if(p.fix<3){p.reload+=dt/A.fixTime(p);if(p.reload>=1){p.fix++;p.reload=p.fix<3?p.reload-1:0;}}
+ else if(p.fix<3){p.reload+=dt/A.fixTime(p);if(p.reload>=1-1e-9){p.fix++;p.reload=p.fix<3?Math.max(0,p.reload-1):0;}}
  if(!target||p.cd>0)return true;
  p.angle=Math.atan2(target.z-p.z,target.x-p.x);
  // KITAA's marked-target second press is part of the basic attack, not a Super.

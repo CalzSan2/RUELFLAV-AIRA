@@ -45,7 +45,7 @@ A.forms={
  ]
 }
 A.form=p=>p.hero===28&&!A.sinalHero?.(p.hero)&&A.snPower?{...A.heroes[28],range:A.snPower(p).range,color:A.snPower(p).color}:A.forms[p.hero]?.[p.form]||A.heroes[p.hero]
-A.fixTime=p=>p.boss?.55:[.88,1.04,.74,1.05,1.1,.97,1.18,1.1,1.04,1.2,.9,.86,1,.94,.93,1,1.17,.98,.95,1.6][p.hero]
+A.fixTime=p=>1
 A.superInfo=[
  'Dispara sete raios de 990 de dano em leque na direção da mira.',
  'Bloqueia ataques por 3 segundos. A névoa ainda causa dano.',

@@ -385,7 +385,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(A.sinalHero(p.hero)){A.sinalCast(s,p,p.hero,false,u);}
    else if(p.hero===A.dedeId){A.dedeBasic902(s,p,mod65?.dedeRhythm);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
-   else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1.85,life:1.85,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
+   else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
    else if(p.hero===25){
  const point=A.landing(p,{a:p.angle,distance:u.distance},s);s.drops.push({...point,fromX:p.x,fromZ:p.z,owner:p.id,id:++s.seq,life:.62,duration:.62,ticket:{},waterVal:true,color:A.looks(25)[p.skin]?.color||h.color,r:2.2,damage:1100,valPhase:phase67});
@@ -456,6 +456,14 @@ A.fireBasic=(s,p,u={})=>{
 
 // The same speed cap applies to player input, AI and network prediction.
 A.walkSpeed610=(s,p)=>{const h=A.heroes[p.hero];return Math.min(p.jeyMonsterUntil>s.t?9:7.1,(p.flight?5.9:h.speed)*(p.astralSlowUntil>s.t?.4:p.slow?.62:1)*(p.form===1&&p.hero===11?1.1:1)*(p.rush?1.38:p.haste?1.22:1)*(p.jeyBoost>s.t?1.15:1)*(p.jeyMonsterUntil>s.t?1.25:1))*(s.mode===17&&p.boss?.4:1)}
+// Sequenced combat clicks survive adjacent input frames and repeated network snapshots.
+A.consumeFire906=(p,u)=>{
+ if(!Number.isSafeInteger(u.fireEpoch906)||!Number.isSafeInteger(u.fireSeq906))return null;
+ let count=0;
+ if(p.fireEpoch906!==u.fireEpoch906){count=u.fire?Math.min(3,Math.max(0,u.fireCount906||0)):0;p.fireEpoch906=u.fireEpoch906;p.fireSeq906=u.fireSeq906;}
+ else if(u.fireSeq906>p.fireSeq906){count=Math.min(3,u.fireSeq906-p.fireSeq906);p.fireSeq906=u.fireSeq906;}
+ return count;
+};
 function act(s,p,u,dt){
  if((s.mode!==2&&s.mode!==25)||s.ball.owner!==p.id||p.dead||p.stun||p.bag||p.flight||p.sinalFlight||p.snTrapUntil>s.t){p.footballCharge803=0;p.footballBotCross803=null;}
  if(p.fantomHostBy!=null)return;
@@ -473,7 +481,8 @@ function act(s,p,u,dt){
    if(p.request54>s.t&&p.ult<=0&&!p.flight&&s.ball.owner!==p.id)u={...u,special:true}
  }
  if(u.special&&!s.noSuper&&p.ult<=0&&s.ball.owner!==p.id){if(u.superAuto)u={...u,...A.superAutoAim(s,p)};u={...u,fire:false};}
- const tap=u.fire&&!p.trigger
+ const clicks=u.fireClicks906;
+ const tap=clicks==null?u.fire&&!p.trigger:clicks>0
  p.trigger=!!u.fire
  if(p.stun||p.bag||p.flight||p.fix<=0||p.snTrapUntil>s.t||p.snAttackLock>s.t||p.snFlightUntil>s.t||s.ball.owner===p.id||p.passBlock||u.special||p.queued?.until<s.t)p.queued=null
  if(p.snTrapUntil>s.t){if(u.dodge&&!p.dodge&&!(p.snNoDodgeUntil>s.t)){p.snTrapUntil=0;p.snLavaEscapeUntil=s.t+1.4;p.snFlightUntil=s.t+.65;A.fx(s,p,'#ff9f20',1.4)}else{p.walk=false;p.vx=p.vz=0;return}}
@@ -525,31 +534,25 @@ function act(s,p,u,dt){
  A.wakePower(s,p,u);A.actionPower(s,p,u);
  if(!u.fire&&!u.special)p.passBlock=false
  if(p.passBlock)return
+ if(clicks!=null)u={...u,fire:clicks>0};
  if(p.hero===22){
    const target=s.players.find(v=>v.id===p.remoteTarget&&!v.dead&&v.deaths===p.remoteDeath);
    if(!target)p.remoteTarget=null;
    if(target&&tap&&!u.special){p.spawnShield=0;p.remoteTarget=null;p.queued=null;if(p.evolved)A.evoDetonate701(s,p,target);A.hit(s,target,p,A.ownerControls?.kitaa?.remote??1500);A.audioEvent803(s,'land',p,{x:target.x,z:target.z,hero:22,variant:'detonate'});A.fx(s,target,A.looks(22)[p.skin]?.color||h.color,3+p.skin*.35);p.revealUntil=s.t+2;p.hidden=!!p.inBush;return;}
    u={...u,fire:tap&&!target};
  }
- // Discrete rapid taps reserve available FIX, respecting the original cooldown.
- // The old 130ms queue expired before most Xunks could shoot again.
- const bufferable=!p.bot&&p.hero!==A.fantomId&&p.hero!==26&&!u.special&&p.fix>0;
- if(bufferable&&tap&&u.fire&&(p.cd>0||p.queued)){
-   let count=0,tail=null;for(let q=p.queued;q;q=q.next){tail=q;count++;}
-   if(count<Math.min(3,p.fix)){
-     const ready=s.t+Math.max(0,p.cd)+Math.max(.05,h.delay)*count;
-     const q={until:ready+.22,angle:p.angle,distance:u.distance,pitch:u.pitch,next:null};
-     if(tail)tail.next=q;else p.queued=q;
+ // Manual taps spend available FIX immediately. Bots and legacy held input retain
+ // their normal animation cadence; empty clicks never queue future attacks.
+ p.queued=null;
+ if(!u.special&&p.fix>0){
+   const instant=!p.bot&&(clicks!=null?clicks:tap?1:0);
+   const count=instant?Math.min(3,p.fix,instant):!p.bot&&clicks!=null?0:(p.hero===A.fantomId?(p.bot?u.fire:tap):u.fire)&&p.cd<=0?1:0;
+   for(let i=0;i<count&&p.fix>0;i++){
+     if(p.bot){u=A.botAimShot(s,p,u);p.angle=u.a??p.angle;}
+     if(instant)p.cd=0;
+     A.fireBasic(s,p,{...u,fantomContact705:p.bot||tap});
+     if(p.fantomPossession?.base.hero===h.id)return;
    }
- }
- if(!u.special&&(p.hero===A.fantomId?(p.bot?u.fire:tap):(u.fire||p.queued))&&p.cd<=0&&p.fix>0){
-   const queued=p.queued;
-   if(queued){p.angle=queued.angle;u={...u,distance:queued.distance,pitch:queued.pitch};}
-   p.queued=queued?.next||null;
-   if(p.bot){u=A.botAimShot(s,p,u);p.angle=u.a??p.angle;}
-   A.fireBasic(s,p,{...u,fantomContact705:p.bot||tap&&!queued});
-   if(p.fix<=0)p.queued=null;
-   if(p.fantomPossession?.base.hero===h.id)return;
  }
  if(!s.noSuper&&u.special&&p.ult<=0){
    const id=p.stolen??p.hero,boost=p.armed
@@ -953,19 +956,20 @@ A.step=(s,inputs,dt)=>{
    tickFlight(s,p,dt)
    tickStatus(s,p,dt)
    if(p.dead)continue
-   if(p.hero===26){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}else if(p.fix<3){
-     p.reload+=dt*(p.rapid701>s.t?1.45:1)*(p.talent===0?1.12:1)*(s.rapid?1.65:1)/A.fixTime(p)
-     if(p.reload>=1){p.fix++;p.reload=p.fix<3?p.reload-1:0}
+   if(p.hero===26){const orbit=s.shots.find(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths);p.fix=orbit?0:1;p.reload=orbit?A.clamp(orbit.age/orbit.duration,0,1):0;}else if(p.fix<3){
+     p.reload+=dt/A.fixTime(p)
+     if(p.reload>=1-1e-9){p.fix++;p.reload=p.fix<3?Math.max(0,p.reload-1):0}
    }
    if(!p.rest&&!p.poison&&!p.fantomPossession)A.heal(p,p.max*.063*dt)
  }
  // Todos os efeitos do passo anterior terminam antes de qualquer novo ataque.
  for(const p of s.players){
+   const fireClicks906=p.bot?null:A.consumeFire906(p,inputs[p.id]||{});
    if(p.dead||p.fantomHostBy!=null)continue
    if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
      p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&A.keeper904(p)?.065:A.large(s.mode)?.35+(p.id%11)*.017:.12)
    }
-   let command=p.bot?p.brain||{}:inputs[p.id]||{};
+   let command=p.bot?p.brain||{}:{...(inputs[p.id]||{}),fireClicks906};
    // AI sends a release between KITAA taps, and after passing the ball, just as human controls require.
    if(p.bot&&(p.passBlock&&(command.fire||command.special)||p.hero===22&&p.trigger&&command.fire))command={...command,fire:false,special:false};
    const aiStart=s.seq,footballAction=s.mode===25?A.footballBeginAction804?.(s,p):null;act(s,p,command,dt);if(footballAction)A.footballEndAction804?.(s,p,footballAction);
@@ -1103,7 +1107,7 @@ A.step=(s,inputs,dt)=>{
    return b.life>1e-8
  })
  if(s.shvPending?.length){s.shots.push(...s.shvPending);s.shvPending=[];}
- for(const p of s.players)if(p.hero===26&&!p.dead){p.fix=s.shots.some(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths)?0:1;p.reload=0;}
+ for(const p of s.players)if(p.hero===26&&!p.dead){const orbit=s.shots.find(b=>b.orbit&&b.owner===p.id&&b.death===p.deaths);p.fix=orbit?0:1;p.reload=orbit?A.clamp(orbit.age/orbit.duration,0,1):0;}
  tickCD(s,dt);
  for(const q of s.clones)if(q.genteNode)q.life-=dt; s.clones=s.clones.filter(q=>!q.genteNode||q.life>0&&q.hp>0);
  A.tickArmor705(s)
