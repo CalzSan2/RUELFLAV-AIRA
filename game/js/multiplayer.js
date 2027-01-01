@@ -118,7 +118,7 @@ function news916Card(tag,title,body,art,cmd,label,theme='blue'){
 }
 function news916Open(){
  const title=document.querySelector('#updateTitle')?.textContent||'RUELFLAV AIRA';
- const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.1.7';
+ const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.1.8';
  try{localStorage.setItem('aira-news-'+version,'1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
  const image=(path,alt)=>'<img src="assets/'+path+'" alt="'+alt+'" loading="eager">';
@@ -126,9 +126,9 @@ function news916Open(){
  const detail=notes.length?'<details class="newsNotes916"><summary>Notas completas da atualização</summary>'+notes.map(v=>'<article><h4>'+esc25(v.title)+'</h4><p>'+esc25(v.body)+'</p></article>').join('')+'</details>':'';
  const rotation=news916Card('NOVA ROTAÇÃO','Modos que mudam a cada 3h','Quatro modos, quatro relógios. A cada 45 minutos um cartão troca, sem interromper os demais nem a partida.',image('news916/rotation.webp','Tela real da rotação de modos'),'modes','Ver modos','blue');
  const events=news916Card('EVENTOS','Sua próxima conquista começa aqui','Acompanhe eventos ativos, recompensas, progresso e os prazos de cada desafio.',image('news916/events.webp','Tela de eventos do AIRA'),'modes','Ver eventos','purple');
- const xunks=news916Card('XUNKS','Origami e Pixel chegam à arena','Aviões de papel curvos e a Zona Glitch com mira real. Explore as habilidades e as evoluções.',image('retratos710/52.webp','Origami')+image('retratos710/53.webp','Pixel'),'heroes','Ver Xunks','gold');
- const looks=news916Card('REFINAMENTOS','Blob e MEY renovados','Novo gel translúcido com núcleo interno e a garrafa PET com água aparente.',image('retratos710/49.webp','Blob')+image('retratos710/48.webp','MEY'),'heroes','Ver coleção','mint');
- panel('news','Notícias • AIRA '+version,'<section class="news916"><header class="newsHero916"><div class="newsHero916Text"><span>✦ AIRA NEWS</span><h2>As novidades<br>da arena</h2><p>Descubra as novas atualizações, modos e eventos do AIRA.</p><div><b class="newsLive916">● ATUALIZAÇÃO</b><span>Versão '+version+'</span></div></div><div class="newsHero916Art">'+image('retratos710/52.webp','Origami')+image('retratos710/53.webp','Pixel')+'</div></header><div class="newsSection916"><h3>EM DESTAQUE</h3><span>Últimas novidades</span></div><div class="newsGrid916">'+rotation+events+xunks+looks+'</div>'+detail+'</section>');
+ const xunks=news916Card('XUNKS','Croma e Tremor chegam à arena','Luz refratada, ondas sísmicas e duas novas evoluções.',image('retratos710/54.webp','Croma')+image('retratos710/55.webp','Tremor'),'heroes','Ver Xunks','gold');
+ const looks=news916Card('XUNKS','Carretel e Lacre','Fios que curam e protegem aliados, e fitas que controlam rivais.',image('retratos710/56.webp','Carretel')+image('retratos710/57.webp','Lacre'),'heroes','Ver coleção','mint');
+ panel('news','Notícias • AIRA '+version,'<section class="news916"><header class="newsHero916"><div class="newsHero916Text"><span>✦ AIRA NEWS</span><h2>As novidades<br>da arena</h2><p>Descubra as novas atualizações, modos e eventos do AIRA.</p><div><b class="newsLive916">● ATUALIZAÇÃO</b><span>Versão '+version+'</span></div></div><div class="newsHero916Art">'+image('retratos710/54.webp','Croma')+image('retratos710/55.webp','Tremor')+'</div></header><div class="newsSection916"><h3>EM DESTAQUE</h3><span>Últimas novidades</span></div><div class="newsGrid916">'+rotation+events+xunks+looks+'</div>'+detail+'</section>');
 }
 
 function news(){return news916Open();}

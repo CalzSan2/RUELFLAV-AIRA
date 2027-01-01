@@ -635,6 +635,9 @@ function dedeRig901(parent,variant=0,evolved=false){
  return {a,body,head,gun,legs,dede901:true,detailMotion800:pose,animate701:t=>pose(t,{preview800:true})};
 }
 function model(parent,id,skin=0,matchStyle=false,evolved=false){
+ const newRig918=id===A.prismaId?prismaRig:id===A.tremorId?tremorRig:id===A.carretelId?carretelRig:id===A.lacreId?lacreRig:null;
+ if(newRig918){const o=newRig918(parent,skin,evolved);o.cartoonId903=id;o.cartoonSkin903=skin;if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle,o);return o;}
+
  if(id===A.pixelId){const o=pixelRig(parent,skin,evolved);o.cartoonId903=id;o.cartoonSkin903=skin;if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle,o);return o;}
  if(id===A.origamiId){const o=origamiRig(parent,skin,evolved);o.cartoonId903=id;o.cartoonSkin903=skin;if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle,o);return o;}
  if(id===A.fumId){const o=fumRig(parent,skin,evolved);o.cartoonId903=id;o.cartoonSkin903=skin;if(typeof toon711!=='undefined')toon711.finish(o.a,!!matchStyle||(typeof scene!=='undefined'&&parent===scene)||parent.isGroup,o);return o;}

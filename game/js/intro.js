@@ -2,7 +2,7 @@
 const intro=el('intro'),enter=el('enterGame')
 // Choose only Xunks with actual portrait assets, and avoid the entire
 // previous cast when sufficient alternatives exist. No changes to accounts.
-const openingAssets916=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,47,48,49,50,51,52,53]);
+const openingAssets916=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,47,48,49,50,51,52,53,54,55,56,57]);
 A.openingSelection916=(ids,previous=[],rng=Math.random)=>{
  const pool=[...new Set(ids)],last=new Set(previous),fresh=pool.filter(id=>!last.has(id)),old=pool.filter(id=>last.has(id));
  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -40,7 +40,7 @@ function openCredits(){
  enter.textContent='Voltar';enter.focus()
 }
 const updateNotes=el('updateNotes'),updateContinue=el('updateContinue')
-const updateKey='aira-update-notes-9.1.7';let updateSeen=false
+const updateKey='aira-update-notes-9.1.8';let updateSeen=false
 function showUpdateNotes(){
  try{updateSeen=updateSeen||localStorage.getItem(updateKey)==='1'}catch{}
  if(updateSeen)return false

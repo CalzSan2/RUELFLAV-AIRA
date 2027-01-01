@@ -437,6 +437,10 @@ A.fireBasic=(s,p,u={})=>{
    else if(p.hero===A.fumId){A.fumBasic(s,p,u,mod65);}
    else if(p.hero===A.origamiId){A.origamiBasic(s,p,u,mod65);}
    else if(p.hero===A.pixelId){A.pixelBasic(s,p,u,mod65);}
+   else if(p.hero===A.prismaId){A.prismaBasic(s,p,u,mod65);}
+   else if(p.hero===A.tremorId){A.tremorBasic(s,p,u,mod65);}
+   else if(p.hero===A.carretelId){A.carretelBasic(s,p,u,mod65);}
+   else if(p.hero===A.lacreId){A.lacreBasic(s,p,u,mod65);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -638,6 +642,10 @@ function act(s,p,u,dt){
    if(id===A.fumId){A.fumSuper(s,p,boost);return;}
    if(id===A.origamiId){A.origamiSuper(s,p,boost);return;}
    if(id===A.pixelId){A.pixelSuper(s,p,boost,u);return;}
+   if(id===A.prismaId){A.prismaSuper(s,p,boost,u);return;}
+   if(id===A.tremorId){A.tremorSuper(s,p,boost,u);return;}
+   if(id===A.carretelId){A.carretelSuper(s,p,boost,u);return;}
+   if(id===A.lacreId){A.lacreSuper(s,p,boost,u);return;}
    if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
@@ -684,7 +692,7 @@ function act(s,p,u,dt){
 }
 // Same authority as gameplay: previews execute the native cast on a tiny
 // isolated snapshot. No real damage, cooldown, wall, score or projectile changes.
-A.aimGround=(p,power=false)=>power?([1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero)||(p.stolen??p.hero)===A.pixelId):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId);
+A.aimGround=(p,power=false)=>power?([1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero)||[A.pixelId,A.prismaId,A.tremorId,A.lacreId].includes(p.stolen??p.hero)):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId);
 A.superAutoAim=(s,p)=>{
  const id=p.stolen??p.hero,ground=A.aimGround(p,true);
  const ally=id===1&&(p.evolved||A.bitaHealingSide!=='enemies');
@@ -713,6 +721,13 @@ A.curvedShotGuide914=(s,b,p)=>{
  return {kind:'curve',points,turns,r:b.r,trajectory914:b.pixelShot?'pixel':'origami',wallHit};
 };
 A.aimPlan=(s,p,u={},power=false)=>{
+ const id918=power?(p.stolen??p.hero):p.hero;
+ if(id918===A.prismaId&&typeof A.prismaAim==='function'){const out=A.prismaAim(s,p,u,power);if(Array.isArray(out))return out;}
+ if(power&&id918===A.carretelId)return [{kind:'circle',x:p.x,z:p.z,r:p.evolved?6.5:5.5}];
+ if(power&&id918===A.lacreId&&typeof A.lacreStripTarget==='function'){
+   const q=A.lacreStripTarget(s,p,u);if(q&&[q.x,q.z,q.ex,q.ez].every(Number.isFinite))return [{kind:'line',x:q.x,z:q.z,a:Math.atan2(q.ez-q.z,q.ex-q.x),range:Math.hypot(q.ex-q.x,q.ez-q.z),r:q.width}];
+ }
+
  if(power&&(p.stolen??p.hero)===A.pixelId){const q=A.pixelZoneTarget(s,p,u);return [{kind:'circle',x:q.x,z:q.z,r:p.evolved?4.4:3.6},{kind:'lob',x:p.x,z:p.z,tx:q.x,tz:q.z}];}
  if(power&&(p.stolen??p.hero)===A.origamiId)return [{kind:'circle',x:p.x,z:p.z,r:.85}];
  if(p.hero===A.fantomId){
@@ -1226,6 +1241,7 @@ A.step=(s,inputs,dt)=>{
      const clone=(b.alt==null||b.alt<=2.25+b.r)&&s.clones.find(q=>q.life>0&&(!A.voidSame||A.voidSame(s.players[q.owner],owner))&&s.players[q.owner].team!==owner.team&&A.dist(q,b)<.78)
      if(clone){if(clone.meyClone){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.voidShadow){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.dedeBody909){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.bitaCannon){A.hit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.shvClone){A.shvCloneHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.pulsoFarol){A.pulsoFarolHit(s,clone,owner,b.damage,b.ticket);return false;}if(clone.cannon||clone.terminal||clone.genteNode){clone.hp-=b.damage;if(clone.hp<=0)clone.life=0;}else clone.life=0;A.fx(s,clone,'#ff62d1');return false}
      if(b.pulsoSpark)A.pulsoSparkHeal(s,b,owner);
+     if(b.carretelThread)A.carretelThreadHeal(s,b,owner);
      if(owner.evolved&&owner.hero===32)A.evoCoral701(s,owner,b)
      // Only Jone's venom attacks have friendly collision. Full-health allies
      // do not block a normal shot; the piercing Super heals each ally once.

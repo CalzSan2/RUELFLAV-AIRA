@@ -15,11 +15,12 @@ function ring(g,r,c,alpha=1,width=.075){
  o.userData.ownedRenderRing=true;o.rotation.x=-Math.PI/2;o.position.y=.028;g.add(o);return o
 }
 // Transient effects share most buffers and materials. Only destroy per-object resources.
+function disposeRenderMaterial918(m){for(const mat of Array.isArray(m)?m:[m])mat?.dispose();}
 function disposeTransientRenderObject(root){
  root.traverse(o=>{
    if(o.userData.owned88)o.geometry.dispose()
    if(o.userData.ownedRenderRing){o.geometry.dispose();o.material.dispose()}
-   o.userData.ghostMaterial?.dispose()
+   disposeRenderMaterial918(o.userData.ghostMaterial)
    o.userData.damageMaterial?.dispose()
  })
 }
@@ -517,7 +518,20 @@ function arena(s){
  koDust916.dispose(scene)
  clearPrimitiveBatches702(scene)
  if(scene)safeFog704.dispose(scene)
- if(scene)scene.traverse(o=>{if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
+ if(scene)scene.traverse(o=>{
+   if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}
+   o.skeleton?.dispose();disposeRenderMaterial918(o.userData.ghostMaterial);o.userData.damageMaterial?.dispose();
+   let ownsTexture=false;for(const mat of mats){
+     mat?.userData?.grain66?.dispose();
+     // Multi-material facets expose Array.map(), not a texture. Dispose
+     // only actual owned textures, preserving the shared toon materials.
+     if(mat?.map?.isTexture&&!mat.userData?.shared62){mat.map.dispose();mat.dispose();ownsTexture=true;}
+   }
+   if(ownsTexture&&!o.isSprite)o.geometry?.dispose();
+   if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();for(const mat of mats)mat?.dispose();}
+ })
  primitivePool702.clear();primitiveCount702=0
  scene=scene3();actors={};objects={}
  if(!renderer){
@@ -817,7 +831,7 @@ function render(s,me,u,overview=false,replay=false){
    if(o.wasDamageFlash){o.a.traverse(m=>{if(m.userData.damageBase){m.material=m.userData.damageBase;m.userData.damageBase=null;}});o.wasDamageFlash=false;}
    const morph=(p.hero===51||p.snFormUntil>s.t)&&Number.isInteger(p.snForm)?p.snForm:null;
    if(o.snMorphId!==morph){
-     if(o.snMorph){o.snMorph.a.traverse(m=>{m.skeleton?.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose();}m.userData.ghostMaterial?.dispose();m.userData.damageMaterial?.dispose();});o.a.remove(o.snMorph.a);o.snMorph=null;}
+     if(o.snMorph){o.snMorph.a.traverse(m=>{m.skeleton?.dispose();if(m.geometry?.type==='RingGeometry'){m.geometry.dispose();m.material.dispose();}disposeRenderMaterial918(m.userData.ghostMaterial);m.userData.damageMaterial?.dispose();});o.a.remove(o.snMorph.a);o.snMorph=null;}
      o.snMorphId=morph;
      if(morph!==null){o.snMorph=model(o.a,morph,0);}
      o.body.visible=morph===null;for(const leg of o.legs)leg.visible=morph===null;
@@ -830,7 +844,7 @@ function render(s,me,u,overview=false,replay=false){
    if(o.ghost!==ghost){
      o.ghost=ghost;
      o.a.traverse(m=>{if(!m.isMesh)return;if(m.userData.toonOutline711){m.visible=!ghost;return;}if(!m.userData.originalMaterial)m.userData.originalMaterial=m.material;
-       if(ghost){if(!m.userData.ghostMaterial){const mat=m.userData.originalMaterial.clone();mat.transparent=true;mat.opacity=.45;mat.depthWrite=false;m.userData.ghostMaterial=mat;}m.material=m.userData.ghostMaterial;}
+       if(ghost){if(!m.userData.ghostMaterial){const fade=original=>{const mat=original.clone();mat.transparent=true;mat.opacity=.45;mat.depthWrite=false;return mat;};const original=m.userData.originalMaterial;m.userData.ghostMaterial=Array.isArray(original)?original.map(fade):fade(original);}m.material=m.userData.ghostMaterial;}
        else m.material=m.userData.originalMaterial;
      });
    }
@@ -1034,6 +1048,15 @@ function render(s,me,u,overview=false,replay=false){
    obj.scale.setScalar(.91+Math.sin(t*20)*.049)
    object(k+'scan','box','#4bffff',q.x,1+.77*Math.sin(t*9),q.z,1,true).scale.set(1.6,.091,1.6)
  }
+ // Four original Xunks: bounded transient visuals from the authoritative engine.
+ const all918=overview||replay||!!room?.watch||s.spectatorLocal,canPhase918=q=>all918||((q.voidPhase??q.phase??0)===(me.voidPhase||0));
+ for(const q of s.prismaZones||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='prismaZone918-'+q.id;seen.add(key);if(typeof prismaZoneModel==='function'){const o=objects[key]??=prismaZoneModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1,q.r);o.userData.prismaZoneAnimate?.(t,q.angle+Math.max(0,q.shots-1)*Math.PI/6,s.t-q.start);}}
+ for(const q of s.tremorWaves||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='tremorWave918-'+q.id;seen.add(key);if(typeof tremorWaveModel==='function'){const o=objects[key]??=tremorWaveModel(scene,q);o.userData.tremorWaveAnimate?.(q,t);}}
+ for(const q of s.tremorZones||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='tremorZone918-'+q.id;seen.add(key);if(typeof tremorZoneModel==='function'){const o=objects[key]??=tremorZoneModel(scene,q);o.userData.tremorZoneAnimate?.(q,t);}}
+ for(const q of s.lacreStrips||[]){if(!canPhase918(q)||!all918&&!inView(q)&&!inView({x:(q.x+q.ex)/2,z:(q.z+q.ez)/2})&&!inView({x:q.ex,z:q.ez}))continue;const key='lacreStrip918-'+q.id;seen.add(key);if(typeof lacreStripModel==='function'){const o=objects[key]??=lacreStripModel(scene,q);o.userData.lacreStripAnimate?.(q,t);}}
+ for(const p of s.players){if(!p.carretelLink||!canPhase918(p)||!all918&&!A.canSee(me,p))continue;
+   for(const q of A.carretelConnected?.(s,p)||[]){if(q===p||!all918&&!A.canSee(me,q))continue;const key='carretelLink918-'+p.id+'-'+q.id,dx=q.x-p.x,dz=q.z-p.z,beam=object(key,'box',p.carretelLink.color,(p.x+q.x)/2,.43,(p.z+q.z)/2,1,true);beam.scale.set(Math.hypot(dx,dz),.035,.055);beam.rotation.y=-Math.atan2(dz,dx);}
+ }
  // Opaque irregular school-glue splats, not dimensional holes.
  for(const q of s.pixelZones||[]){if((!overview&&!inView(q))||q.phase!==(me.voidPhase||0)&&!overview)continue;const key='pixelZone'+q.id;seen.add(key);const o=objects[key]??=pixelZoneModel(scene,q.color);o.position.set(q.x,.04,q.z);o.scale.set(q.r,1,q.r);o.userData.pixelZoneAnimate?.(t);}
  for(const q of s.storms)if(q.fumCloud&&(overview||inView(q))){const k='fumCloud'+q.id;seen.add(k);const o=objects[k]??=fumCloudModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1.5,q.r);o.rotation.y=t*.15;o.userData.fumCloudAnimate?.(t);const rk=k+'ring';seen.add(rk);const rr=objects[rk]??=ring(scene,q.r,'#a99bce',.45,.08);rr.position.set(q.x,.04,q.z);}
@@ -1176,6 +1199,9 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.prismaShot&&typeof prismaShotModel==='function'){const k='prismaShot918-'+b.id;seen.add(k);const o=objects[k]??=prismaShotModel(scene,b.color,b.prismaShot);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.userData.prismaShotAnimate?.(t);return;}
+   if((b.lacreTape||b.ticket?.lacreTape)&&typeof lacreShotModel==='function'){const k='lacreShot918-'+b.id;seen.add(k);const o=objects[k]??=lacreShotModel(scene,b.color);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);return;}
+
    if(b.pixelShot){if(b.pixelHidden)return;const key='pixelShot'+b.id;seen.add(key);const o=objects[key]??=pixelShotModel(scene,b.color);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.scale.setScalar(.65);o.userData.pixelShotAnimate?.(t);return;}
    if(b.origamiPlane){const key='origamiPlane'+b.id;seen.add(key);const o=objects[key]??=origamiPlaneModel(scene,b.color);o.position.set(b.x,b.alt??1.2,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.rotation.z=.23*Math.sign(b.origamiTurn);o.scale.setScalar(.65);return;}
    if(b.blobChunk){const key='blobShot'+b.id;seen.add(key);const o=objects[key]??=blobChunkModel(scene,b.color);o.position.set(b.x,b.alt??1.1,b.z);o.rotation.y=t*7;o.rotation.z=t*4;o.scale.setScalar((b.r||.3)*2.6);return;}
