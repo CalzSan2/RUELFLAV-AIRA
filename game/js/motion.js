@@ -239,7 +239,14 @@ function drawGuide(s,me,u,c,X,Z,k){
    if(q.kind==='circle'){ring(q,q.r);continue;}
    if(q.kind==='rectangle'){outline([{x:q.x-q.w/2,z:q.z-q.h/2},{x:q.x+q.w/2,z:q.z-q.h/2},{x:q.x+q.w/2,z:q.z+q.h/2},{x:q.x-q.w/2,z:q.z+q.h/2}],true);continue;}
    if(q.kind==='sector'){const pts=q.half>=Math.PI?[]:[{x:q.x,z:q.z}];for(let i=0;i<=48;i++){const a=q.a-q.half+2*q.half*i/48;let end=0;for(let d=.13;d<=q.r+.13;d+=.13){const r=Math.min(d,q.r),x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;if(A.solid(s,x,z,.08))break;end=r;}pts.push({x:q.x+Math.cos(a)*end,z:q.z+Math.sin(a)*end});}outline(pts,true);continue;}
-   if(q.kind==='curve'){outline(q.points);continue;}
+   if(q.kind==='curve'){
+     if(!q.trajectory914){outline(q.points);continue;}
+     drawPath(q.points);c.strokeStyle='#182340bb';c.lineWidth=6;c.stroke();
+     c.strokeStyle=color;c.lineWidth=3;c.stroke();
+     for(const turn of q.turns||[]){const x=X(turn.x,turn.z),y=Z(turn.z,turn.x);c.fillStyle='#f65bff';c.strokeStyle='#ffffff';c.lineWidth=1.5;c.fillRect(x-4,y-4,8,8);c.strokeRect(x-4,y-4,8,8);}
+     const last=q.points.at(-1);if(last){const x=X(last.x,last.z),y=Z(last.z,last.x);c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle=q.wallHit?'#ff7f84':color;c.fill();c.strokeStyle='#142039';c.lineWidth=1.5;c.stroke();}
+     continue;
+   }
    if(q.kind==='lob'){c.setLineDash([6,5]);outline([{x:q.x,z:q.z},{x:q.tx,z:q.tz}]);c.setLineDash([]);continue;}
    if(q.kind==='line'){
      const dx=Math.cos(q.a),dz=Math.sin(q.a),x=q.x+dx*q.range,z=q.z+dz*q.range,r=q.r||.19;

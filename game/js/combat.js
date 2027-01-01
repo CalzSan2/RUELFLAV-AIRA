@@ -418,6 +418,8 @@ A.fireBasic=(s,p,u={})=>{
    else if(p.hero===A.blobId){A.blobBasic(s,p,mod65);}
    else if(p.hero===A.margotId){A.margotBasic(s,p,u,mod65);}
    else if(p.hero===A.fumId){A.fumBasic(s,p,u,mod65);}
+   else if(p.hero===A.origamiId){A.origamiBasic(s,p,u,mod65);}
+   else if(p.hero===A.pixelId){A.pixelBasic(s,p,u,mod65);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -605,6 +607,7 @@ function act(s,p,u,dt){
    const id=p.stolen??p.hero,boost=p.armed
    if(id===A.meyId&&p.meySplit)return;
    if(id===A.blobId&&p.blobMorph?.until>s.t)return;
+   if(id===A.origamiId&&p.origamiSheet?.until>s.t)return;
    if(id===A.shvId&&!A.shvCopyOK(p.shvLast?.hero))return;
    A.clearWeyTrail805?.(s,p);
    p.spawnShield=0;p.revealUntil=s.t+2;p.hidden=!!p.inBush;p.request54=0;p.cast54={at:s.t,id,boost};p.ult=7;p.armed=false;p.casts++;p.wake=boost?1.15:0
@@ -616,6 +619,8 @@ function act(s,p,u,dt){
    if(id===A.blobId){A.blobSuper(s,p,u,boost);return;}
    if(id===A.margotId){A.margotSuper(s,p);return;}
    if(id===A.fumId){A.fumSuper(s,p,boost);return;}
+   if(id===A.origamiId){A.origamiSuper(s,p,boost);return;}
+   if(id===A.pixelId){A.pixelSuper(s,p,boost,u);return;}
    if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
@@ -662,7 +667,7 @@ function act(s,p,u,dt){
 }
 // Same authority as gameplay: previews execute the native cast on a tiny
 // isolated snapshot. No real damage, cooldown, wall, score or projectile changes.
-A.aimGround=(p,power=false)=>power?[1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId);
+A.aimGround=(p,power=false)=>power?([1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero)||(p.stolen??p.hero)===A.pixelId):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId);
 A.superAutoAim=(s,p)=>{
  const id=p.stolen??p.hero,ground=A.aimGround(p,true);
  const ally=id===1&&(p.evolved||A.bitaHealingSide!=='enemies');
@@ -670,7 +675,29 @@ A.superAutoAim=(s,p)=>{
  const q=id===7?(pool.find(q=>A.dist(p,q)<(p.armed?14:11))||s.players.filter(q=>A.joneHealAble(s,p,q)&&A.dist(p,q)<(p.armed?14:11)&&A.clear(s,p,q)).sort((a,b)=>A.dist(p,a)-A.dist(p,b))[0]||pool[0]):pool[0];
  return q?{a:Math.atan2(q.z-p.z,q.x-p.x),distance:A.dist(p,q)}:{a:p.angle,distance:ally?0:A.heroes[id]?.range||8};
 };
+// The same steering functions and fixed step as the real projectile simulation.
+A.curvedShotGuide914=(s,b,p)=>{
+ const dt=1/60,points=[{x:b.x,z:b.z}],turns=[],fake={fx:[],seq:0};
+ let wallHit=false,hidden=false,n=0;
+ while(b.life>1e-8&&n++<180){
+   if(b.origamiPlane)A.origamiSteer(b,dt);
+   if(b.pixelShot){A.pixelSteer(fake,b,dt);if(b.pixelHidden){if(!hidden)turns.push({x:b.x,z:b.z});hidden=true;b.life=Math.max(0,b.life-dt);continue;}hidden=false;}
+   const travel=Math.min(dt,b.life),steps=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vz,b.vy||0)*travel/.17));
+   b.life-=travel;
+   for(let j=0;j<steps;j++){
+     const x=b.x+b.vx*travel/steps,z=b.z+b.vz*travel/steps;
+     if(Math.abs(x)>s.W||Math.abs(z)>s.H||A.solid(s,x,z,(b.r||.19)*.65,p.team)){wallHit=true;break;}
+     b.x=x;b.z=z;
+     if(b.alt!=null){b.alt+=b.vy*travel/steps;if(b.alt<.05){wallHit=true;break;}}
+     points.push({x,z});
+   }
+   if(wallHit)break;
+ }
+ return {kind:'curve',points,turns,r:b.r,trajectory914:b.pixelShot?'pixel':'origami',wallHit};
+};
 A.aimPlan=(s,p,u={},power=false)=>{
+ if(power&&(p.stolen??p.hero)===A.pixelId){const q=A.pixelZoneTarget(s,p,u);return [{kind:'circle',x:q.x,z:q.z,r:p.evolved?4.4:3.6},{kind:'lob',x:p.x,z:p.z,tx:q.x,tz:q.z}];}
+ if(power&&(p.stolen??p.hero)===A.origamiId)return [{kind:'circle',x:p.x,z:p.z,r:.85}];
  if(p.hero===A.fantomId){
   const a=Number.isFinite(u.a)?u.a:p.angle,reach=A.fantomRange(p,p.gearReady65>s.t?A.basicGear65[p.hero]?.[1]:null);
   if(power)return [{kind:'circle',x:p.x,z:p.z,r:6+(p.armed?1.5:0)}];
@@ -692,6 +719,7 @@ A.aimPlan=(s,p,u={},power=false)=>{
   else A.fireBasic(fake,fakeP,{...u,a});
  }catch{} // Unknown legacy entries retain a generic guide, not a broken frame.
  for(const b of fake.shots){
+  if(b.origamiPlane||b.pixelShot){shapes.push(A.curvedShotGuide914(s,b,p));continue;}
   if(b.orbit||b.batuqueNote){
    const points=[];
    for(let i=0;i<=28;i++){const t=i/28,reach=(b.reach65||b.reach||10)*Math.sin(Math.PI*t),side=b.orbit?b.curve*Math.sin(2*Math.PI*t):b.noteSide*3*Math.sin(Math.PI*t)+.85*Math.sin(2*Math.PI*t),angle=b.angle??a;points.push({x:b.ox+Math.cos(angle)*reach-Math.sin(angle)*side,z:b.oz+Math.sin(angle)*reach+Math.cos(angle)*side});}
@@ -1103,6 +1131,8 @@ A.step=(s,inputs,dt)=>{
  s.shots=s.shots.filter(b=>{
    if(b.consumed701)return false
    if(b.shvRocket)A.shvSteer(s,b,dt);
+   if(b.origamiPlane)A.origamiSteer(b,dt);
+   if(b.pixelShot){A.pixelSteer(s,b,dt);if(b.pixelHidden)return A.pixelHiddenTick(s,b,dt);}
    if(b.sinalNeedle)return A.sinalNeedleTick(s,b,dt);
    if(b.batuqueNote)return A.batuqueNoteTick(s,b,dt);
    if(b.orbit){const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25,p.team))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;const priorHP=v.hp;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);if(p.evolved&&phase&&v.hp<priorHP)A.evoReturn701(s,p,v,b,b.hits[v.id+':0']);}}b.life=b.duration-b.age;return b.age<b.duration;}

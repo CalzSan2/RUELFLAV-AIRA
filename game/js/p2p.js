@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=91400;
+const AIRA_PROTOCOL800=91500;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return

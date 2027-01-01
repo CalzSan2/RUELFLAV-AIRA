@@ -825,6 +825,11 @@ function render(s,me,u,overview=false,replay=false){
 
    if(typeof motion800!=='undefined')motion800.frame(o,t,{...p,aiming:p.id===me.id&&u?.aiming,superAiming:p.id===me.id&&u?.superAiming});
    o.detailMotion800?.(t,p);o.skinMotion800?.(t,p);
+   if(p.origamiSheet&&o.a.visible&&(p.walk||Math.hypot(p.vx||0,p.vz||0)>.15)){
+     const dir=Math.atan2(p.vz||0,p.vx||0),col=p.evolved?'#ffcd72':'#fff2cd';
+     for(let i=0;i<4;i++){const f=(t*4.5+i*.25)%1,r=.45+f*3.1,side=i%2?1:-1;const q=object('origamiSheetTrail'+p.id+':'+i,'box',col,p.x-Math.cos(dir)*r+Math.sin(dir)*side*.25,.10+.27*Math.sin(f*Math.PI),p.z-Math.sin(dir)*r-Math.cos(dir)*side*.25,.30*(1-f),true);q.scale.set(.20*(1-f),.023,.48*(1-f));q.rotation.set(.14*Math.sin(t*9+i),Math.PI/2-dir,.12*side);}
+   }
+
    if(o.snMorph){if(typeof motion800!=='undefined')motion800.frame(o.snMorph,t,p);o.snMorph.detailMotion800?.(t,p);o.snMorph.skinMotion800?.(t,p);}
 
    if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
@@ -898,6 +903,7 @@ function render(s,me,u,overview=false,replay=false){
    object(k+'scan','box','#4bffff',q.x,1+.77*Math.sin(t*9),q.z,1,true).scale.set(1.6,.091,1.6)
  }
  // Opaque irregular school-glue splats, not dimensional holes.
+ for(const q of s.pixelZones||[]){if((!overview&&!inView(q))||q.phase!==(me.voidPhase||0)&&!overview)continue;const key='pixelZone'+q.id;seen.add(key);const o=objects[key]??=pixelZoneModel(scene,q.color);o.position.set(q.x,.04,q.z);o.scale.set(q.r,1,q.r);o.userData.pixelZoneAnimate?.(t);}
  for(const q of s.storms)if(q.fumCloud&&(overview||inView(q))){const k='fumCloud'+q.id;seen.add(k);const o=objects[k]??=fumCloudModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1.5,q.r);o.rotation.y=t*.15;o.userData.fumCloudAnimate?.(t);const rk=k+'ring';seen.add(rk);const rr=objects[rk]??=ring(scene,q.r,'#a99bce',.45,.08);rr.position.set(q.x,.04,q.z);}
  for(const q of s.storms)if(q.felixField&&(overview||inView(q))){
    const key='felixField'+q.id,col=q.color||'#78e8ff',points=[];
@@ -1038,6 +1044,8 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.pixelShot){if(b.pixelHidden)return;const key='pixelShot'+b.id;seen.add(key);const o=objects[key]??=pixelShotModel(scene,b.color);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.scale.setScalar(.65);o.userData.pixelShotAnimate?.(t);return;}
+   if(b.origamiPlane){const key='origamiPlane'+b.id;seen.add(key);const o=objects[key]??=origamiPlaneModel(scene,b.color);o.position.set(b.x,b.alt??1.2,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.rotation.z=.23*Math.sign(b.origamiTurn);o.scale.setScalar(.65);return;}
    if(b.blobChunk){const key='blobShot'+b.id;seen.add(key);const o=objects[key]??=blobChunkModel(scene,b.color);o.position.set(b.x,b.alt??1.1,b.z);o.rotation.y=t*7;o.rotation.z=t*4;o.scale.setScalar((b.r||.3)*2.6);return;}
    if(b.meyStar){const key='meyShot'+b.id;seen.add(key);const o=objects[key]??=meyStarModel(scene,b.color);o.position.set(b.x,b.alt??1.25,b.z);o.rotation.y=t*18;o.scale.setScalar(.50);return;}
    // Keep trails aligned with the projectile, including upward and downward casts.
@@ -1204,6 +1212,7 @@ function render(s,me,u,overview=false,replay=false){
  if(s.evoZones?.length||s.traps701?.length)evoField701(s,object)
  let skinKOCount800=0;const skinKOLow800=settings.quality==='Baixa',skinKOSpectator800=overview||room?.watch||s.spectatorLocal;
  for(const f of s.fx)if(overview||!A.large(s.mode)||inView(f)){
+   if(f.pixelWarp){const key='pixelWarp'+f.id;seen.add(key);const o=objects[key]??=pixelWarpModel(scene,f.color);o.position.set(f.x,.04,f.z);o.userData.pixelWarpAnimate?.(t,1-Math.max(0,f.time)/.48);continue;}
    if(f.skinKO800!=null){
      if(skinKOCount800<(skinKOLow800?3:6)&&A.skinKOVisible800?.(f,me,skinKOSpectator800)&&
        (skinKOSpectator800||aerial671||view66.visible(s,me,f,1.2))&&A.skinKODraw3D800?.(f,object,skinKOLow800))skinKOCount800++;

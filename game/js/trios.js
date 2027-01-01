@@ -7,7 +7,7 @@ A.trios=Object.freeze([
  {key:'frequencia',name:'Frequência Invertida',theme:'Sinal, terminais e circuitos irmãos',color:'#bb91ff',members:[23,24,34],next:[]},
  {key:'numerais',name:'Os Numerais',theme:'Irmãos e símbolos numéricos',color:'#84c6ff',members:[20,21],next:['Um terceiro Xunk inspirado em um número']},
  {key:'napolitano',name:'Família Napolitana',theme:'Misturas, bebidas e laços de família',color:'#ffa2cd',members:[17,18,39],next:[]},
- {key:'atelie',name:'Ateliê das Ilhas',theme:'Desenho, costura e caminhos restaurados',color:'#fce085',members:[6,27],next:['Um Xunk artesão de outra técnica de criação']},
+ {key:'atelie',name:'Ateliê das Ilhas',theme:'Desenho, costura e caminhos restaurados',color:'#fce085',members:[6,27,52],next:[]},
  {key:'forja',name:'Forja Solar',theme:'Fogo, brasas e raios solares',color:'#ff7656',members:[3,5,19],next:[]},
  {key:'astral',name:'Observatório Astral',theme:'Tempo, luz e dimensões',color:'#a8a0ff',members:[4,12,33],next:[]},
  {key:'bosque',name:'Guardiões do Bosque',theme:'Natureza, proteção e luz da floresta',color:'#97e484',members:[16,30,31],next:[]},

@@ -10,7 +10,8 @@ function blobChunkModel(parent,color='#71da64'){
 function blobRig(parent,skin=0,evolved=false){
  const a=group(parent),shell=group(a),body=group(shell),head=group(body,0,1.45,0),gun=group(body),arms=[],legs=[],bubbles=[],tails=[],satellites=[],massPads=[];
  const gel=evolved?'#b9d745':'#19be5b',edge=evolved?'#836628':'#08764a',light=evolved?'#fff2b9':'#b5ff58',dark='#125445',ink='#071e18',ivory='#fff3dc',core=evolved?'#ff8b4d':'#ffc63f',teal=evolved?'#ffe77a':'#35dcce';
- const O=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'orb',c,x,y,z,w,h,d,flat);
+ const gelMaterial=(color,alpha=.52)=>materials['blobClear'+color+alpha]??=new T.MeshPhysicalMaterial({color,transparent:true,opacity:alpha,roughness:.17,metalness:0,clearcoat:1,clearcoatRoughness:.12,depthWrite:false,side:T.FrontSide});
+ const O=(g,c,x,y,z,w,h,d,flat=false)=>{const mesh=shape(g,'orb',c,x,y,z,w,h,d,flat);if(!flat&&[gel,edge,light,teal,'#9ae635','#e9db55'].includes(c)){mesh.material=gelMaterial(c);mesh.userData.blobTranslucent=true;}return mesh;};
  const tube=(g,c,pts,r)=>{
   const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v)));
   const geo=new T.TubeGeometry(curve,Math.max(8,pts.length*5),r,8,false);
@@ -34,7 +35,7 @@ function blobRig(parent,skin=0,evolved=false){
      colors.push(c.r,c.g,c.b);}
    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometries[key]=geo;
  }
- const blob=new T.Mesh(geometries[key],materials['blobGelMaterial'+key]??=new T.MeshStandardMaterial({color:'#ffffff',roughness:.28,vertexColors:true}));blob.scale.z=.86;body.add(blob);
+ const blob=new T.Mesh(geometries[key],materials['blobGelMaterial'+key]??=new T.MeshPhysicalMaterial({color:evolved?'#fff1a1':'#c3ffd1',roughness:.14,vertexColors:true,transparent:true,opacity:.34,emissive:evolved?'#79602b':'#1ca44a',emissiveIntensity:.35,depthWrite:false,clearcoat:1,clearcoatRoughness:.12,side:T.FrontSide}));blob.scale.z=.86;blob.name='Blob translucent gel shell';blob.userData.blobTranslucent=true;body.add(blob);
  // Graphic iris, mouth and jelly-sheen patches are curved against the body itself.
  // Each patch gets densely triangulated before projection, so it hugs the gel rather
  // than looking like a flat round button bolted onto the face.
@@ -65,17 +66,16 @@ function blobRig(parent,skin=0,evolved=false){
     O(q,'#f6ffe5',-.13,.16,.46,.34,.31,.20,true);
     bubbles.push({q,base:q.position.y,phase:i+side});}
  }
- // Organic scalloped dark-green nucleus membrane, with curved tips like the portrait.
- const membrane=new T.Shape();
- for(let i=0;i<=60;i++){const t=i/60*Math.PI*2,r=.37+.075*Math.sin(4*t+.85)+.025*Math.sin(8*t+.5),x=r*Math.cos(t),y=.77+r*Math.sin(t);
-  if(i)membrane.lineTo(x,y);else membrane.moveTo(x,y);
- }membrane.closePath();
- patch(body,evolved?'#916025':'#0c8243',membrane,0,.035);
- patch(body,evolved?'#fff05c':'#b8ef22',ellipse(0,.77,.257,.264,.04),0,.045);
- patch(body,evolved?'#eb7a1c':'#d77d09',ellipse(0,.77,.225,.231,.04),0,.055);
- const nucleus=O(body,core,0,.77,surface(0,.77,.085),.395,.395,.18,true);
- O(body,'#fff4ad',-.070,.865,surface(-.07,.865,.158),.142,.102,.050,true);
- O(body,'#ffaa1e',.088,.688,surface(.088,.688,.162),.065,.058,.028,true);
+ // A real three-dimensional nucleus suspended inside the torso, behind the green skin.
+ const nucleusGroup=group(body,0,.81,.03);
+ const amber=materials['blobInnerAmber'+core]??=new T.MeshStandardMaterial({color:'#ff6914',emissive:'#ff5708',emissiveIntensity:.75,roughness:.21});
+ const nucleus=O(nucleusGroup,core,0,0,0,.58,.61,.54,true);amber.userData.toonPreserve711=true;nucleus.material=amber;nucleus.name='Blob inner amber nucleus';
+ const inner=O(nucleusGroup,'#ffc75a',-.085,.12,.18,.24,.19,.11,true);inner.name='Inner nucleus reflection';
+ for(let j=0;j<6;j++){const t=j*Math.PI/3;const q=O(nucleusGroup,'#ff9f21',Math.cos(t)*.275,Math.sin(t)*.25,.005,.16,.12,.12,true);q.rotation.z=t;}
+ for(const side of [-1,1])for(let j=0;j<3;j++){
+   const q=O(body,'#b9ffd7',side*(.22+.10*j),.48+.38*j,-.09+.10*j,.085+.02*j,.085+.02*j,.085+.02*j,true);
+   q.material=gelMaterial('#b9ffd7',.28);q.name='Gel internal air bubble';
+ }
  // Eyes match the illustrated angular squint: sloped upper edge, rounded bowl.
  // Ink is a genuine silhouette enclosing the white eye, not a separate oval brow.
  for(const side of [-1,1]){
@@ -113,7 +113,7 @@ function blobRig(parent,skin=0,evolved=false){
  const curlGeo=new T.TubeGeometry(curlCurve,32,.125,12,false);
  const cp=curlGeo.attributes.position,center=new T.Vector3();
  for(let i=0;i<cp.count;i++){const ring=Math.floor(i/13),t=ring/32,c=curlCurve.getPointAt(t);center.set(cp.getX(i),cp.getY(i),cp.getZ(i)).sub(c).multiplyScalar(1.32-.70*t).add(c);cp.setXYZ(i,center.x,center.y,center.z);}
- curlGeo.computeVertexNormals();const curl=new T.Mesh(curlGeo,materials['blobCurl'+gel]??=new T.MeshStandardMaterial({color:gel,roughness:.29}));curl.userData.owned88=true;body.add(curl);
+ curlGeo.computeVertexNormals();const curl=new T.Mesh(curlGeo,materials['blobCurl'+gel]??=gelMaterial(gel,.58));curl.userData.owned88=true;body.add(curl);
  O(body,gel,.36,2.29,.07,.152,.15,.15);
  O(body,evolved?'#fff7a6':'#d9ff98',.31,2.50,.08,.19,.055,.10,true).rotation.z=-.08;
  for(const side of [-1,1]){
@@ -151,7 +151,7 @@ function blobRig(parent,skin=0,evolved=false){
    O(mini,ivory,-.14,.58,.38,.18,.13,.055);O(mini,ivory,.14,.58,.38,.18,.13,.055);
    O(mini,'#12382d',-.12,.57,.416,.065,.10,.027,true);O(mini,'#12382d',.16,.57,.416,.065,.10,.027,true);
    O(mini,edge,0,.13,.05,.68,.20,.78);
-   O(mini,core,0,.34,.35,.16,.16,.075,true);
+   O(mini,core,0,.34,.055,.24,.24,.21,true);
    tube(mini,gel,[[0,.91,0],[side*.04,1.06,0],[side*.13,1.09,.04]],.06);
    O(mini,gel,side*.46,.45,0,.28,.37,.26);
    satellites.push(mini);mini.visible=false;
@@ -197,7 +197,7 @@ function blobRig(parent,skin=0,evolved=false){
    massPads.forEach(v=>v.visible=giant);
    tails.forEach((q,i)=>{q.visible=fast;q.rotation.y=.18*Math.sin(t*9+i);q.rotation.x=.14*Math.cos(t*7+i);});
    satellites.forEach((q,i)=>{q.visible=split;const side=i?1:-1;q.position.set(side*(1.35+.06*Math.sin(t*3+i)),.13+.12*Math.abs(Math.sin(t*pace+i)),.08*Math.cos(t*pace+i));q.rotation.z=side*.1*Math.sin(t*pace+i);q.scale.setScalar(.96+.04*Math.sin(t*5+i));});
-   bubbles.forEach(({q,base,phase})=>q.position.y=base+.018*Math.sin(t*3+phase));
+   bubbles.forEach(({q,base,phase})=>q.position.y=base+.018*Math.sin(t*3+phase));nucleusGroup.position.y=.81+.025*Math.sin(t*2.8);
  };
  return {a,body,head,gun,legs,arms,blobRig:true,detailMotion800:pose,animate701:t=>pose(t,{preview800:true})};
 }
