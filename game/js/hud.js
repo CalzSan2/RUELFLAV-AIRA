@@ -161,10 +161,7 @@ function drawHUD(s,me,u,team,overview){
    oval(d.x,d.z,d.r,col+'44');targetRing(d,d.r,col,1-d.life/(d.egg?.32:(d.duration||.62)))
    if(!renderer)label(d.numeral?String(d.numeral):d.egg?'●':'✎',X(d.fromX+(d.x-d.fromX)*Math.min(1,(.62-d.life)/.41)),Z(d.z,d.x)-k*4*Math.sin(d.life/.62*Math.PI),36,'#ffcc00')
  }
- for(const p of s.players)if(p.down>0&&p.team===me.team){
-   oval(p.x,p.z,1.75,'#16fb9742');targetRing(p,1.75,'#34ff88',p.revive/2)
-   label('✚ '+Math.ceil(p.down),X(p.x,p.z),Z(p.z,p.x),16,'#74ffb5')
- }
+ // No ground revival circles: the return timer is shown in the status HUD.
  for(const q of s.clones)if(q.dedeBody909&&q.life>0){mark(q,1.05,q.shield>0?'#8ceeff':'#c994ff','CORPO');label('CORPO • '+Math.ceil(q.hp)+(q.shield>0?' • PROTEGIDO':''),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#e8caff');}
  for(const q of s.clones)if(q.bitaCannon&&q.life>0){mark(q,q.r,'#8affb8','120 PV/s');label('CANHÃO • '+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.8,12,'#9bffbe');}
  for(const q of s.clones)if(q.cannon&&q.life>0&&(!third||view66.visible(s,me,q,1.1))){label("CANHÃO • "+Math.ceil(q.hp),X(q.x,q.z),Z(q.z,q.x)-k*1.7,12,"#ffcf63");}
@@ -253,7 +250,7 @@ function drawHUD(s,me,u,team,overview){
  const touch709=document.body?.classList?.contains('aira-mobile'),hint709=(cmd,other)=>touch709?other:typeof keyLabel709==='function'?keyLabel709(settings.keys[cmd]):settings.keys[cmd]||other;
  if((s.mode===2||s.mode===25)&&s.ball.owner===me.id)msg='Com a bola • '+hint709('aimAttack','ATAQUE')+' chuta • '+hint709('quickAttack','PASSE')+' ou '+hint709('pass','PASSE')+' toca • segure para cruzar alto'
  if(me.dead&&s.mode===17)msg='Eliminado • aguarde sua equipe';
- else if(me.dead)msg=me.down>0?'Aguarde um aliado • '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
+ else if(me.dead)msg=me.down>0?'Renascendo em '+Math.ceil(me.down)+' s':A.survival(s.mode)?'Eliminado • Assistindo à partida':'Voltando em '+Math.ceil(me.dead)
  if(s.mode===3&&!s.practice){
    if(me.dead)msg='Eliminado • Aguarde a próxima rodada'
    if(s.breakTime>0)msg=(s.roundWinner===-1?'Empate • Repetindo rodada':s.roundWinner===me.team?'Rodada vencida!':'Rodada perdida')+'  •  '+Math.ceil(s.breakTime)+' s'
@@ -286,11 +283,23 @@ function drawHUD(s,me,u,team,overview){
    msg=ruinStatus(s,me,msg,c,w,H)
  }
  if(typeof spectatorFree!=='undefined'&&spectatorFree.active)msg='CÂMERA LIVRE • WASD / SETAS / ARRASTE PARA EXPLORAR';
+ const localSurvival917=[7,8].includes(s.mode)&&!room?.watch&&!room?.bench&&!s.spectatorLocal?s.players.find(v=>v.id===myId):null;
+ const hudOwner917=localSurvival917?.dead?localSurvival917:me;
+ if(localSurvival917){
+   if(localSurvival917.dead&&localSurvival917.down>0){
+     const living=A.teamAlive917(s,localSurvival917.team);
+     msg='RENASCENDO EM '+Math.ceil(localSurvival917.down)+' s • '+(me.id!==localSurvival917.id&&!me.dead?'Assistindo '+(A.heroes[me.hero]?.name||me.name):'Sobreviva em equipe')+(s.mode===8&&living.length>1?' • TAB alterna':'');
+   }else if(localSurvival917.dead&&!A.teamAlive917(s,localSurvival917.team).length)msg='EQUIPE ELIMINADA • Sem retorno';
+   else if(!localSurvival917.dead){
+     const pending=s.players.filter(v=>v.id!==me.id&&v.team===me.team&&v.dead&&v.down>0);
+     if(pending.length)msg='ALIADOS RETORNAM: '+pending.map(v=>(A.heroes[v.hero]?.name||'Xunk')+' '+Math.ceil(v.down)+'s').join(' • ')+(pending.length===1?' • Sobreviva!':'');
+   }
+ }
  if(s.mode===25){title=footballView804.title(s);msg=footballView804.message(s,me,hint709,msg);}
  drawFeedback(s,me,c,X,Z,k,label)
  radar(s,me,c,w)
  supply67.hud(c,s,me,w,H,third)
- hud63(s,me,c,w,H,title,score,clock,msg)
+ hud63(s,hudOwner917,c,w,H,title,score,clock,msg)
  const countdown803=typeof combatAudio803!=='undefined'?combatAudio803.countdownNumber(s):0;
  if(countdown803){c.save();c.translate(w/2,H*.31);const size=Math.min(90,H*.19,w*.15);c.font='900 '+size+'px Lucky,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.strokeStyle='#10152c';c.lineWidth=Math.max(3,size*.075);c.fillStyle=countdown803<=2?'#ff9861':'#fff5d0';c.shadowColor='#0009';c.shadowBlur=8;c.strokeText(String(countdown803),0,0);c.fillText(String(countdown803),0,0);c.restore();}
 

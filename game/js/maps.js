@@ -37,8 +37,8 @@ A.modes=[
  ['Mosaico','Pinte o chão. Cada ladrilho da sua cor vale 1 ponto a cada 4 s. Faça 200.',200,'crystal'],
  ['Circuito duplo','Ativem os dois terminais juntos por 2 s. Fechem 4 circuitos.',4,'bolt'],
  ['Eclipse','A cada pulso, cada aliado no abrigo marca 1 ponto. Alcance 12.',12,'crown'],
- ['Sobrevivência duo','Três duplas. Fique perto do aliado caído por 2 s para reanimá-lo.',1,'friends'],
- ['Sobrevivência trio','Dois trios. Salve aliados antes que a névoa feche.',1,'heroes'],
+ ['Sobrevivência duo','Cinco duplas. Renasça em 14 s enquanto um aliado estiver vivo.',1,'friends'],
+ ['Sobrevivência trio','Cinco trios. Renasça em 14 s enquanto um aliado estiver vivo.',1,'heroes'],
  ['Caça aos drones','Atinja o drone antes dos rivais. Cada acerto o teleporta. Faça 20 pontos.',20,'flag']
 ].map(([name,info,goal,icon])=>({name,info,goal,icon}))
 A.activeMode=id=>[1,2,3,5,7,8,13,18,19,20,22,24].includes(id);
@@ -57,7 +57,7 @@ A.controls=u=>{
    if(Number.isFinite(pick.x)&&Number.isFinite(pick.y)){Object.assign(pen61,A.penaltyAim(pick.x,pick.y))}
    return {pen61}
  }
- return {fireEpoch906:Number.isSafeInteger(u?.fireEpoch906)&&u.fireEpoch906>0?u.fireEpoch906:undefined,fireSeq906:Number.isSafeInteger(u?.fireSeq906)&&u.fireSeq906>=0?u.fireSeq906:undefined,fireCount906:Number.isSafeInteger(u?.fireCount906)?A.clamp(u.fireCount906,0,3):0,pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,sprint:!!u?.sprint,dribble:!!u?.dribble,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,footballHold:!!u?.footballHold,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
+ return {spectateAlly917:Number.isInteger(u?.spectateAlly917)&&u.spectateAlly917>=0&&u.spectateAlly917<32?u.spectateAlly917:undefined,fireEpoch906:Number.isSafeInteger(u?.fireEpoch906)&&u.fireEpoch906>0?u.fireEpoch906:undefined,fireSeq906:Number.isSafeInteger(u?.fireSeq906)&&u.fireSeq906>=0?u.fireSeq906:undefined,fireCount906:Number.isSafeInteger(u?.fireCount906)?A.clamp(u.fireCount906,0,3):0,pitch:Number.isFinite(u?.pitch)?A.clamp(u.pitch,-.73,1.17):undefined,jump:!!u?.jump,dodge:!!u?.dodge,sprint:!!u?.sprint,dribble:!!u?.dribble,wake:!!u?.wake,gear:!!u?.gear,pass:!!u?.pass,footballHold:!!u?.footballHold,form:Number.isInteger(u?.form)?u.form:undefined,x:num(u?.x,1),z:num(u?.z,1),a:num(u?.a,10),distance:num(u?.distance,30),aiming:!!u?.aiming,fire:!!u?.fire,special:!!u?.special,superAuto:!!u?.special&&!!u?.superAuto,mood:!!u?.mood}
 }
 A.blocked=(map,x,z,r)=>(A.maps[map].near?.(x,z,r)??A.maps[map].blocks).some(b=>Math.abs(x-b.x)<b.w/2+r && Math.abs(z-b.z)<b.h/2+r)
 A.wallList=s=>s.walls??=A.maps[s.map].blocks.map((b,i)=>({...b,id:i}));
@@ -72,7 +72,7 @@ A.large=mode=>[1,7,8,16].includes(mode);
 A.powerMode=mode=>[1,7,8].includes(mode);
 const wallCache=new WeakMap();
 A.solid=(s,x,z,r,attackTeam=null)=>{const walls=A.wallList(s);let grid=wallCache.get(walls);if(!grid){grid=new Map();for(const b of walls)for(let i=Math.floor((b.x-b.w/2-3)/8);i<=Math.floor((b.x+b.w/2+3)/8);i++)for(let j=Math.floor((b.z-b.h/2-3)/8);j<=Math.floor((b.z+b.h/2+3)/8);j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)}wallCache.set(walls,grid)}return (r>3?walls:grid.get(Math.floor(x/8)+','+Math.floor(z/8))||[]).some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)||!!s.doors?.some(b=>!(attackTeam!=null&&b.pulsoBarrier&&b.team===attackTeam)&&Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.h/2+r)};
-A.modes[7].info='Cinco duplas. Reanime seu aliado em 2 s.';A.modes[8].info='Cinco trios. Salve seus aliados.';A.modes[1].info='10 jogadores. Seja o último vivo!';
+A.modes[7].info='Cinco duplas. Retorno automático em 14 s se um aliado estiver vivo.';A.modes[8].info='Cinco trios. Retorno automático em 14 s se um aliado estiver vivo.';A.modes[1].info='10 jogadores. Seja o último vivo!';
 
 // Jump timing is authoritative. Snapshots only need the takeoff time.
 A.lift=(s,p)=>{

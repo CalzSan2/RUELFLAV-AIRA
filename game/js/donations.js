@@ -112,6 +112,16 @@ async function savedIdentity710(id){
   return result?.data?.pid===id?result.data:null
  }catch{return null}
 }
+// Retrieve only the public count of awarded Copa titles, never the private campaign ledger.
+async function savedCupWins917(id){
+ if(window.localAira||!window.airaDB||!A.playerIdValid(id))return null
+ try{
+  const result=await Promise.race([airaDB.rpc('aira_profile_cups917',{player_id:id}),new Promise(r=>setTimeout(r,6000))])
+  const d=result?.data
+  const n=publicInt710(d?.cupWins)
+  return !result?.error&&d?.pid===id&&n!==null?{cupWins:n}:null
+ }catch{return null}
+}
 const publicInt710=(v,min=0)=>((typeof v==='number'||(typeof v==='string'&&/^-?\d+$/.test(v)))&&Number.isSafeInteger(Number(v))&&Number(v)>=min)?Number(v):null
 function publicIdentity710(d){
  const allowed=id=>!!A.heroes[id]&&!A.isRetiredHero(id)&&(!A.isSecretHero(id)||A.ownsSecretHero(profile))
@@ -137,7 +147,7 @@ async function profileCard610(r,i){
  if(!r)return
  const token=++cardRequest610,own=r.pid===profile.accountId
  const link=i==null?button('friends','Voltar aos amigos'):button('rankPage57:0','Voltar')+(!own&&A.playerIdValid(r.pid)?button('rankFriend57:'+i,'Adicionar amigo','btn hot')+button('rankGift57:'+i,'Doar'):'')
- const stats=[['trophies','Troféus','trophy','#f9ce6f'],['played','Partidas','swords','#70bfff'],['wins','Vitórias','crown','#7ce9b1'],['kills','Abates','skull','#f5a18c'],['xunks','Xunks','friends','#8be2ee'],['skins','Skins','star','#bfb0ff'],['gear','Acessórios','gear','#9ec4f2'],['ganges','Ganges','bolt','#f9ce6f']]
+ const stats=[['trophies','Troféus','trophy','#f9ce6f'],['cupWins','Títulos da Copa AIRA','trophy','#ffd66d'],['played','Partidas','swords','#70bfff'],['wins','Vitórias','crown','#7ce9b1'],['kills','Abates','skull','#f5a18c'],['xunks','Xunks','friends','#8be2ee'],['skins','Skins','star','#bfb0ff'],['gear','Acessórios','gear','#9ec4f2'],['ganges','Ganges','bolt','#f9ce6f']]
  function renderCard(data,source){
   const {h,av,title,level,look,evolved}=publicIdentity710(data),ready=!!(h&&look&&evolved!==null)
   const tiles=stats.map(([k,label,glyph,tone])=>{
@@ -152,15 +162,20 @@ async function profileCard610(r,i){
  }
  if(own)return renderCard(A.stats610(profile),'Seu perfil')
  renderCard(r,'Consultando perfil…')
- let live=null,saved=null,identity=null
+ let live=null,saved=null,identity=null,cups=null
  const refresh=()=>{
   if(token!==cardRequest610||page!=='player57')return
-  renderCard(mergePublic710(r,saved,identity,live),live?'Perfil online':(saved||identity)?'Último perfil salvo':'Dados parciais. Os valores indisponíveis aparecem com um traço.')
+  const merged=mergePublic710(r,saved,identity,live)
+  // The confirmed saved record wins over a stale peer snapshot; on older
+  // deployments the peer count may still be shown rather than inventing zero.
+  if(cups)merged.cupWins=cups.cupWins
+  renderCard(merged,live?'Perfil online':(saved||identity)?'Último perfil salvo':'Dados parciais. Os valores indisponíveis aparecem com um traço.')
  }
  await Promise.all([
   publicPlayer610(r.pid).then(q=>{if(q){live=q;refresh()}}),
   savedStats610(r.pid).then(q=>{if(q){saved=q;refresh()}}),
-  savedIdentity710(r.pid).then(q=>{if(q){identity=q;refresh()}})
+  savedIdentity710(r.pid).then(q=>{if(q){identity=q;refresh()}}),
+  savedCupWins917(r.pid).then(q=>{if(q){cups=q;refresh()}})
  ])
- if(!live&&!saved&&!identity)refresh()
+ if(!live&&!saved&&!identity&&!cups)refresh()
 }

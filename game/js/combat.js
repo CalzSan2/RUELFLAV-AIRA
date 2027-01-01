@@ -131,12 +131,13 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  A.clearWeyTrail805?.(s,p);
  const skinSight800=A.skinKOContext800?.(p);
  A.rvmDrop(s,p);
- p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=[7,8].includes(s.mode)?10:0;p.revive=0;p.deaths++;p.walk=false
+ p.gearReady65=0;p.genteUntil=0;p.genteBank=0;p.jeyMonsterUntil=0;p.hidden=false;p.poison=p.burn=p.slow=p.guard=p.ultra=p.stun=p.rush=0;p.dead=3;p.down=A.rvmShared(s)?14:0;p.revive=0;p.respawnAt917=A.rvmShared(s)?s.t+14:0;p.respawnAnchor917=null;p.deaths++;p.walk=false
  if(s.mode===16){p.eliminatedAt=s.t;p.place=1+s.players.filter(v=>!v.dead).length}
  p.armor67=p.armorUntil=p.frenzyUntil=0;p.pickup67=null
  A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
  A.skinKO800?.(s,s.fx.at(-1),p,k,skinSight800)
  A.koDustRecord916(s,p,skinSight800);
+ if(A.rvmShared(s)&&!A.cancelWipedTeam917(s,p.team))A.survivalAnchor917(s,p);
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
  if(s.ball.owner===p.id){if(s.mode===25)A.footballDropOnKO804?.(s,p);else Object.assign(s.ball,{owner:-1,vx:0,vz:0})}
  p.carrying=false
@@ -867,6 +868,65 @@ function tickRoundReturn800(s,dt){
   p.angle=p.walk?Math.atan2(p.vz,p.vx):row.dest.angle;
  }
 }
+// Survival teams only: the moment the last standing Xunk is eliminated,
+ // every pending return for that team is irrevocably cancelled. Countdown
+ // is engine time (not wall-clock or a client HUD timer).
+A.teamAlive917=(s,team)=>s.players.filter(v=>v.team===team&&!v.dead&&!v.bench&&v.hp>0);
+A.survivalAnchor917=(s,p,requested)=>{
+ if(!A.rvmShared(s)||!p.dead||!(p.respawnAt917>0))return null;
+ const living=A.teamAlive917(s,p.team).sort((a,b)=>a.id-b.id);
+ // Only a living player ID from the authenticated player's own team may be
+ // selected; an enemy, dead ally, arbitrary coordinates or spectator cannot
+ // become a spawn destination. Invalid commands preserve the valid anchor.
+ const chosen=living.find(v=>v.id===requested)||living.find(v=>v.id===p.respawnAnchor917)||living[0];
+ p.respawnAnchor917=chosen?.id??null;return chosen||null;
+};
+A.cancelWipedTeam917=(s,team)=>{
+ if(A.teamAlive917(s,team).length)return false;
+ for(const p of s.players)if(p.team===team&&p.dead){p.down=0;p.revive=0;p.respawnAt917=0;p.respawnAnchor917=null;}
+ return true;
+};
+A.survivalReturnPoint917=(s,p,allies)=>{
+ // The living ally anchors the spawn. Prefer open, safe ground on their
+ // side of the fight; never send the returning player to the old KO mark.
+ const alive=s.players.filter(v=>!v.dead&&!v.bench&&v.hp>0),foes=alive.filter(v=>v.team!==p.team);
+ const chosen=allies.find(v=>v.id===p.respawnAnchor917)||allies[0];
+ const anchors=[chosen];
+ const candidates=[];let winner=null,best=-Infinity;
+ for(const a of anchors)for(const r of [1.5,2.7,4.0])for(let i=0;i<8;i++){
+   const angle=Math.atan2(-a.z,-a.x)+i*Math.PI/4;
+   candidates.push({x:a.x+Math.cos(angle)*r,z:a.z+Math.sin(angle)*r,a,r});
+ }
+ for(const q of candidates){
+   if(Math.abs(q.x)>s.W-.58||Math.abs(q.z)>s.H-.58||Math.hypot(q.x,q.z)>Math.max(.12,s.radius-.35)||A.solid(s,q.x,q.z,.54)||alive.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<1.07))continue;
+   const pressure=Math.min(12,...foes.map(v=>Math.hypot(v.x-q.x,v.z-q.z)));
+   const value=pressure*1.45-q.r*.8+q.a.hp/q.a.max*.8+(q.a.voidPhase?-3:0);
+   if(value>best){winner=q;best=value;}
+ }
+ if(winner)return {x:winner.x,z:winner.z};
+ // Very late gas circles can leave no separated point. Prefer playable
+ // ground near the safe circle, then a living ally rather than block respawn.
+ const anchor=anchors[0],safe=A.gasSafeGoal704?.(s,anchor,{visible:true,radius:s.radius});
+ return safe||{x:anchor.x,z:anchor.z};
+};
+A.survivalRespawn917=(s,p,allies)=>{
+ const at=A.survivalReturnPoint917(s,p,allies),earned={ult:p.ult,energy:p.energy,charge:p.charge,armed:p.armed};
+ A.spawn(s,p);A.rvmRestore(s,p);Object.assign(p,earned,at,{dead:0,down:0,revive:0,respawnAt917:0,respawnAnchor917:null,hp:p.max*.5,rest:2,shield:1,spawnShield:1,brain:null,think:s.t});
+ A.land(s,p);A.fx(s,p,'#53ffcb',2);
+};
+A.survivalRespawns917=s=>{
+ if(!A.rvmShared(s))return;
+ const teams=new Map();
+ for(const p of s.players)if(!p.dead&&!p.bench&&p.hp>0){const list=teams.get(p.team)||[];list.push(p);teams.set(p.team,list);}
+ for(const p of s.players)if(p.dead){
+   const allies=teams.get(p.team);
+   if(s.winner!=null||!allies?.length){p.down=0;p.revive=0;p.respawnAt917=0;p.respawnAnchor917=null;continue;}
+   if(!(p.respawnAt917>0))continue;
+   A.survivalAnchor917(s,p);
+   p.down=Math.max(0,p.respawnAt917-s.t);p.revive=0;
+   if(s.t+1e-7>=p.respawnAt917){A.survivalRespawn917(s,p,allies);allies.push(p);}
+ }
+};
 function objectives(s,dt){
  if(s.practice&&!s.schoolBall)return
  gasDamage704(s,dt);
@@ -914,15 +974,7 @@ function objectives(s,dt){
      const hp=t=>left.filter(p=>p.team===t).reduce((n,p)=>n+p.hp,0)
      teams.sort((a,b)=>hp(b)-hp(a));s.winner=hp(teams[0])===hp(teams[1])?-1:teams[0]
    }
-   for(let p of s.players)if(p.dead&&p.down>0){
-     p.down=Math.max(0,p.down-dt)
-     const saving=left.some(v=>v.team===p.team&&A.dist(v,p)<1.75)
-     p.revive=saving?p.revive+dt:0
-     if(p.revive>=2){
-       p.dead=0;A.rvmRestore(s,p);p.hp=p.max*.5;p.rest=2;p.shield=1;p.down=0;p.revive=0
-       A.fx(s,p,'#53ffcb',2)
-     }
-   }
+   A.survivalRespawns917(s);
  }else if(s.mode===2){
    const b=s.ball;captureClassic911(s);
    // Defensive guard for resumed or externally supplied match state.
@@ -1076,6 +1128,7 @@ A.step=(s,inputs,dt)=>{
  // Todos os efeitos do passo anterior terminam antes de qualquer novo ataque.
  for(const p of s.players){
    const fireClicks906=p.bot?null:A.consumeFire906(p,inputs[p.id]||{});
+   if(p.dead&&A.rvmShared(s)&&!p.bot&&Number.isInteger(inputs[p.id]?.spectateAlly917))A.survivalAnchor917(s,p,inputs[p.id].spectateAlly917);
    if(p.dead||p.fantomHostBy!=null)continue
    if(p.bot&&!s.practice&&(!p.brain||s.t>=p.think)){
      p.brain=A.think(s,p);p.think=s.t+(s.mode===2&&s.tournament907?(A.keeper904(p)?.09:.055+(p.id%3)*.005):s.mode===2&&A.keeper904(p)?.11:A.large(s.mode)?.35+(p.id%11)*.017:.12)

@@ -413,7 +413,7 @@ const koDust916=(()=>{
    const colors={live:base,ash:base.clone().lerp(new T.Color('#645753'),.76),dust:base.clone().lerp(new T.Color('#cfbba8'),.78),shade:new T.Color('#514842')};paletteCache.set(key,colors);return colors;
  };
  const dummy=new T.Object3D(),color=new T.Color();
- function batch(parent,geo,max,material){const mesh=new T.InstancedMesh(geo,material,max);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(mesh);return mesh;}
+ function batch(parent,geo,max,material){const mesh=new T.InstancedMesh(geo,material,max);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,new T.Color('#ffffff'));mesh.instanceColor.setUsage(T.DynamicDrawUsage);parent.add(mesh);return mesh;}
  function create(scene){
    const parent=group(scene);parent.name='KO • desintegração e cinzas';
    const mat=(opacity=1)=>new T.MeshBasicMaterial({color:'#ffffff',transparent:opacity<1,opacity,depthWrite:opacity===1});
@@ -422,8 +422,12 @@ const koDust916=(()=>{
    const puffs=batch(parent,new T.SphereGeometry(.5,8,5),ACTIVE*PUFFS,mat(.32));
    return scene.userData.koDust916={parent,piles,chips,puffs};
  }
+ function prepare(scene,camera){
+   if(!renderer||scene.userData.koDust916)return;
+   const d=create(scene);try{renderer.compile(d.parent,camera,scene)}catch{}
+ }
  function dispose(scene){
-   const d=scene?.userData?.koDust916;if(!d)return;
+   paletteCache.clear();const d=scene?.userData?.koDust916;if(!d)return;
    for(const o of [d.piles,d.chips,d.puffs]){o.geometry.dispose();o.material.dispose();o.dispose();}
    scene.remove(d.parent);delete scene.userData.koDust916;
  }
@@ -504,7 +508,7 @@ const koDust916=(()=>{
    }
    requestAnimationFrame(frame);
  }
- return {dispose,draw,collapse,canvas,finish};
+ return {prepare,dispose,draw,collapse,canvas,finish};
 })();
 let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
@@ -602,13 +606,20 @@ function arena(s){
    actors[p.id]={...obj,shadow,circle,shield,renderHero705:p.hero,renderSkin705:p.skin,renderEvolved705:p.evolved}
  }
  resize()
+ koDust916.prepare(scene,camera)
 }
 let netRenderScale=1;
+function baseRenderRatio917(){return Math.min(devicePixelRatio,settings.quality==='Baixa'?1:2,settings.res/innerWidth);}
+function resize3DBuffer917(){
+ if(!renderer)return;
+ const ratio=baseRenderRatio917()*netRenderScale,w=Math.max(1,Math.round(innerWidth*ratio)),h=Math.max(1,Math.round(innerHeight*ratio));
+ if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
+}
 function resize(){
- const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio,settings.quality==='Baixa'?1:2,settings.res/w)*netRenderScale
- const hud=el('hud');hud.width=w*ratio;hud.height=h*ratio
- if(renderer)renderer.setSize(w*ratio,h*ratio,false)
- setArenaLens(false)
+ const w=innerWidth,h=innerHeight,base=baseRenderRatio917(),hud=el('hud'),hw=Math.max(1,Math.round(w*base)),hh=Math.max(1,Math.round(h*base));
+ if(hud.width!==hw)hud.width=hw;if(hud.height!==hh)hud.height=hh;
+ resize3DBuffer917();
+ if(camera)setArenaLens(false)
 }
 function setArenaLens(overview,s=activeGame){
  const w=innerWidth,h=innerHeight

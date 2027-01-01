@@ -399,6 +399,10 @@ A.change=(p,action,value)=>{
  return p
 }
 
+// A campaign is credited once in the champion ledger by tournament907.record.
+A.cupChampionships917=p=>new Set((Array.isArray(p?.tournament907Champions)?p.tournament907Champions:[])
+ .map(c=>c?.id).filter(id=>typeof id==='string'&&/^[a-f0-9]{24,36}$/i.test(id)).map(id=>id.toLowerCase())).size;
+
 // Only aggregate collection counts and public balances leave this player.
 A.stats610=p=>{
  const keys=new Set(p.items||[]),heroes=A.rosterHeroes(p)
@@ -406,7 +410,7 @@ A.stats610=p=>{
  return {pid:p.accountId,nickname:p.name,clan:p.clan,hero:p.hero,
    avatar:typeof p.avatar==='string'?p.avatar:null,title:Number.isInteger(p.title)?p.title:null,
    level:A.level(p),skin:p.skins?.[p.hero]??0,evolved:A.evolved(p,p.hero),kills:p.all?.kills||0,
-   trophies:p.trophies,wins:p.all?.wins||0,played:p.all?.games||0,
+   trophies:p.trophies,wins:p.all?.wins||0,played:p.all?.games||0,cupWins:A.cupChampionships917(p),
    xunks:count('hero'),skins:heroes.flatMap(h=>A.looks(h.id)).filter(l=>l.i&&keys.has(l.key)).length,
    gear:count('gear'),ganges:count('gange'),coins:p.coins,gems:p.gems,xp:A.availableXP(p),passXP:p.passXP||0,chests:p.ruinChests||0}
 }

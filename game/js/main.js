@@ -8,11 +8,35 @@ const superHoldMs=160;
 let dribbleTap911=false;
 let dodgeTap=false,wakeTap=false,gearTap=false,ultraTap=false,passClick=false,selectedForm=0,clicked=false,cast=false
 let previous=performance.now(),acc=0,lastSound=0,lastUlt=0
+// Duo/trio spectator camera: retain the player's true myId and follow a
+// living teammate using the regular match lens. Selection is an ID only,
+// sent in normal authenticated input; the server validates team and life.
+const survivalWatch917={active:false,target:null,last:null,
+ applies(s,p){return !!s&&[7,8].includes(s.mode)&&!!p?.dead&&!room?.watch&&!room?.bench&&!s.spectatorLocal;},
+ reset(){this.active=false;this.target=null;this.last=null;},
+ tick(s,p,next=false){
+   if(!this.applies(s,p)){
+     if(this.active){this.reset();clearInput();topoClear();if(p)chase3.reset(p);}
+     return p;
+   }
+   const living=A.teamAlive917(s,p.team).sort((a,b)=>a.id-b.id);
+   const first=!this.active;this.active=true;
+   if(first){clearInput();topoClear();if(document.pointerLockElement===el('hud'))document.exitPointerLock?.();}
+   // A wipe freezes the last ally camera; never switch to an opposing Xunk.
+   if(!living.length){if(!this.last)this.last={...p};return this.last;}
+   const old=this.target,idx=living.findIndex(v=>v.id===old);
+   const select=next?living[(idx+1)%living.length]:living[idx]||living.find(v=>v.id===p.respawnAnchor917)||living[0];
+   this.target=select.id;this.last={...select};
+   if(first||old!==select.id)chase3.reset(select);
+   return select;
+ },
+ view(s,p){return this.active?(A.teamAlive917(s,p.team).find(v=>v.id===this.target)||this.last||p):p;}
+};
 // Camera only: keep the actual dead player's authoritative position untouched.
 const spectatorFree={active:false,prior:true,x:0,z:0,drag:null,
  reset(){if(this.active)aerial671=this.prior;this.active=false;this.drag=null;},
  tick(s,p,dt){
-  if(!A.freeSpectate(s,p)||room?.watch||s.spectatorLocal){if(this.active){this.reset();clearInput();topoClear();chase3.reset(p);}return;}
+  if(!A.freeSpectate(s,p)||survivalWatch917.applies(s,p)||room?.watch||s.spectatorLocal){if(this.active){this.reset();clearInput();topoClear();chase3.reset(p);}return;}
   if(!this.active){this.active=true;this.prior=aerial671;aerial671=true;this.x=p.x;this.z=p.z;this.drag=null;clearInput();topoClear();if(document.pointerLockElement===el('hud'))document.exitPointerLock();}
   const k=settings.keys,dx=+(keys.has(k.right)||keys.has('ARROWRIGHT'))-(keys.has(k.left)||keys.has('ARROWLEFT')),dz=+(keys.has(k.down)||keys.has('ARROWDOWN'))-(keys.has(k.up)||keys.has('ARROWUP'));
   Object.assign(this,A.spectatePan(s,this,dx,dz,dt));
@@ -31,6 +55,7 @@ function input(){
  if(activeGame.penalties)return penalty61.command(activeGame)
  const k=settings.keys,down=n=>keys.has(k[n])
  const actual=activeGame.players.find(p=>p.id===myId);
+ if(survivalWatch917.applies(activeGame,actual)){survivalWatch917.tick(activeGame,actual);return {x:0,z:0,a:actual.angle,distance:0,spectateAlly917:survivalWatch917.target??undefined};}
  if(A.freeSpectate(activeGame,actual)&&!room?.watch)return {x:0,z:0,a:actual.angle,distance:0};
  const me=room?.live&&(room.dedicated||!room.host)&&!room.watch&&motion?.local?{...actual,x:motion.local.x,z:motion.local.z}:actual;
  const basketballHolder=activeGame.mode===22&&activeGame.ball.owner===me.id;
@@ -208,7 +233,7 @@ for(const type of ['mousedown','mouseup','pointerup','click','auxclick','context
  if(swallowBind709&&(e.pointerType!=='touch'&&e.pointerType!=='pen')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 window.addEventListener('blur',()=>{swallowBind709=false;clearInput();if(activeGame?.practice&&!paused)pauseGame()});
-function controlsActive709(){return !!(activeGame&&!page&&!paused&&activeGame.winner==null&&!activeGame.penalties&&el('lineup').hidden);}
+function controlsActive709(){return !!(activeGame&&!page&&!paused&&activeGame.winner==null&&!activeGame.penalties&&!survivalWatch917.applies(activeGame,activeGame.players.find(p=>p.id===myId))&&el('lineup').hidden);}
 function controlAction709(token){return Object.keys(settings.keys).find(a=>settings.keys[a]===token);}
 // Shared dispatch for keyboard and mouse. The mobile sticks keep their own
 // aim gestures but their action buttons may use these same action commands.
@@ -252,6 +277,8 @@ window.addEventListener('keydown',e=>{
  if(e.target.matches?.('input,textarea,select,[contenteditable=true]')&&e.key!=='Escape')return;
  const key=e.key.toUpperCase();
  if(activeGame&&!page&&key==='TAB'&&el('lineup').hidden){
+   const own=activeGame.players.find(p=>p.id===myId);
+   if(survivalWatch917.applies(activeGame,own)){e.preventDefault();if(!e.repeat){survivalWatch917.tick(activeGame,own,true);room?.flush63?.();}return;}
    if(activeGame.mode===16&&(room?.watch||activeGame.players[myId].dead)){
      e.preventDefault();ruinTarget(activeGame,true);return;
    }
@@ -337,10 +364,10 @@ function startGame(s,id){
  if(s.tournament907&&!room?.watch&&!room?.bench){if(!A.tournament907.begin(profile,s,id)){if(room)return failRoom(room,'Entrada na Copa indisponível. Confira seu saldo e campanha.');return tournamentRoom907()}A.save('profile',profile);}
  if(!s.practice&&room?.privateTrial)interruptPrivateTrial651(room);
  if(s.ecos&&!room?.watch&&!room?.bench){if(!A.ecosBegin(profile,s,s.players.find(p=>p.id===id))){if(room)return failRoom(room,'Etapa do evento incompatível.');return ecosMenu('',s.ecos.id)}selectedEcos702=s.ecos.id;const pending=A.ecosState(profile,s.ecos.id)?.pending;if(pending){if(room?.code)pending.code=room.code;else if(!online)pending.solo=true;ecosSave()}}
- spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;
+ survivalWatch917.reset();spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
- netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
+ netRenderScale=1;netQuality917=AiraPerformance917.fresh();netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
  abandonArm916(s,id);document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
  chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);applyCamera902();follow(s.players[id])
  beginLineup(s,id)
@@ -361,7 +388,7 @@ function pauseGame(){
 function resetGame(){
  abandonClear916();
  if(activeGame?.privateSoloTrial)endPrivateTrial651();
- spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;arenaLab6812.reset();
+ survivalWatch917.reset();spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;arenaLab6812.reset();
  castHands66.dispose()
  if(document.pointerLockElement===el("hud"))document.exitPointerLock()
  penalty61.reset()
@@ -375,20 +402,21 @@ async function leaveGame(){
  resetGame()
  if(net)disconnectRoom()
 }
-let netFrames=0,netStamp=performance.now(),netLabel,netSlowFrames=0,netFastFrames=0;
+let netFrames=0,netStamp=performance.now(),netLabel,netQuality917=AiraPerformance917.fresh();
 function loop(now){
  // Schedule independently of drawing so a transient rendering error cannot kill the loop.
  requestAnimationFrame(loop)
  netFrames++;
  if(now-netStamp>=1000){
    const fps=netFrames*1000/(now-netStamp);
-   // Adaptive graphics also for offline matches and solo penalty practice.
-   // Keep simulation, input and all actor positions at the original 60 Hz.
+   // Keep HUD at selected sharpness; adjust only the 3D buffer after
+   // sustained low FPS. Fast recovery and a high floor avoid a blurry match.
    if(activeGame&&!paused&&!document.hidden&&el('lineup').hidden&&renderer){
-     netSlowFrames=fps<45?netSlowFrames+1:0;netFastFrames=fps>57?netFastFrames+1:0;
-     if(netSlowFrames>=2&&netRenderScale>.56){netRenderScale=Math.max(.55,netRenderScale*.85);netSlowFrames=0;resize();}
-     else if(netFastFrames>=8&&netRenderScale<1){netRenderScale=Math.min(1,netRenderScale+.05);netFastFrames=0;resize();}
-   }else netSlowFrames=netFastFrames=0;
+     netQuality917=AiraPerformance917.sample(netQuality917,fps,now-netStamp,settings.quality==='Baixa');
+     if(netQuality917.scale!==netRenderScale){netRenderScale=netQuality917.scale;resize3DBuffer917();}
+   }else{
+     netQuality917={...netQuality917,slow:0,fast:0,cruise:0};
+   }
    if(online&&room?.live&&activeGame){
      if(!netLabel){netLabel=document.createElement('div');netLabel.style.cssText='position:fixed;right:8px;bottom:8px;z-index:1000;pointer-events:none;background:#101522cc;color:#fff;padding:5px 8px;border-radius:6px;font:11px monospace';document.body.append(netLabel)}
      netLabel.hidden=false;netLabel.textContent=Math.round(netFrames*1000/(now-netStamp))+' FPS | '+(room.host&&!room.dedicated?'HOST LOCAL':room.snapshotGap?Math.round(1000/room.snapshotGap)+' sync/s | '+(room.netRTT==null?'':Math.round(room.netRTT)+' ms comando | ')+Math.round(now-room.last)+' ms desde pacote':'SYNC ...')+' | '+(room.dedicated?'RENDER DEDICADO':'REDE LOCAL/P2P')+' | '+Math.round(netRenderScale*100)+'% 3D';
@@ -401,7 +429,7 @@ function loop(now){
  if(!activeGame&&typeof combatAudio803!=='undefined')combatAudio803.reset();
  if(abandon916.entry&&(activeGame?.winner!=null||Date.now()-abandon916.last>=4000))abandonCheckpoint916();
  if(activeGame&&!paused&&!updateLineup(activeGame,now)){
-   const s=activeGame,p=s.players.find(p=>p.id===myId);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
+   const s=activeGame,p=s.players.find(p=>p.id===myId);survivalWatch917.tick(s,p);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
      acc+=dt
      let steps=0;while(acc>=1/60&&steps++<4){dribbleTap911=false;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
@@ -413,9 +441,11 @@ function loop(now){
    if(p.skin===8&&p.casts>lastUlt)secretVoice(A.heroes[p.stolen??p.hero].superName)
    lastSound=p.cd;lastUlt=p.casts
    const visual=s.penalties?s:visualGame(s,p,u,dt)
-   const focus=!spectatorFree.active&&s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
+   survivalWatch917.tick(s,p);
+   const focus=survivalWatch917.active?(survivalWatch917.view(s,p).id):!spectatorFree.active&&s.mode===16&&(p.dead||room?.watch)?ruinTarget(s):myId
+   const observed=survivalWatch917.active&&!A.teamAlive917(s,p.team).length?survivalWatch917.last:visual.players.find(v=>v.id===focus)||visual.players[myId];
    arenaLab6812.step(s,myId);matchPresentation.tick(s);replay652.record(visual)
-   render(visual,visual.players[focus],focus===myId?u:{a:visual.players[focus].angle,distance:5})
+   render(visual,observed,focus===myId&&!survivalWatch917.active?u:{a:observed.angle,distance:5})
    if(s.school60)academy60.tick(s,dt)
    if(s.winner!==null&&!s.practice&&!online&&!advance54(s,null)){
      finishScene(s,p,()=>{if(s.spectatorLocal)report(s,p,{},true);else if(s.story!=null)storyReport(s,p);else {const loot=A.finish(profile,s,p);report(s,p,loot)}})

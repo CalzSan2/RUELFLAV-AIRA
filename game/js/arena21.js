@@ -13,7 +13,7 @@ function applyCamera902(){
  if(changed&&typeof clearInput==='function')clearInput();
  if(changed&&aerial671&&document.pointerLockElement===el('hud'))document.exitPointerLock?.();
  if(!activeGame||!camera)return;
- const p=activeGame.players.find(v=>v.id===myId);if(!p)return;
+ const own=activeGame.players.find(v=>v.id===myId);if(!own)return;const p=typeof survivalWatch917!=='undefined'&&survivalWatch917.active?survivalWatch917.view(activeGame,own):own;
  if(changed)chase3.reset(p);
  if(!activeGame.penalties&&el('lineup').hidden){setArenaLens(false,activeGame);follow(p,activeGame);}
 }
@@ -90,7 +90,7 @@ function stadiumFollow907(s,p){
 }
 function follow(p,s=activeGame){
  if(firstPerson902()){
-   if((room?.watch||s.spectatorLocal)&&Number.isFinite(p.angle)){if(chase3.id!==p.id)chase3.reset(p);chase3.yaw=p.angle;}
+   if((room?.watch||s.spectatorLocal||(typeof survivalWatch917!=='undefined'&&survivalWatch917.active))&&Number.isFinite(p.angle)){if(chase3.id!==p.id)chase3.reset(p);chase3.yaw=p.angle;}
    view66.track(p,s);return
  }
 

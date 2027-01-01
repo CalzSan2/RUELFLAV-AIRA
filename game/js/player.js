@@ -7,6 +7,7 @@ A.keeperBounds904=(s,p)=>({sign:p.team?1:-1,min:s.W-A.footballGoal904.areaDepth+
 A.keeperConfine904=(s,p)=>{if(s.mode!==2||!A.keeper904(p)||s.penalties)return;const q=A.keeperBounds904(s,p);p.x=q.sign*A.clamp(q.sign*p.x,q.min,q.max);p.z=A.clamp(p.z,-q.z,q.z);};
 A.keeperRoster904=g=>g?.mode!==2||!!(Array.isArray(g.players)&&g.players.length===8&&g.players.slice(0,6).every(p=>!A.keeper904(p))&&g.players.slice(6).every((p,i)=>p.id===6+i&&p.team===i&&p.bot===true&&A.keeper904(p)&&!g.players.slice(0,6).some(q=>q.team===p.team&&(q.fantomPossession?.base.hero??q.hero)===(p.fantomPossession?.base.hero??p.hero))));
 A.spawn=(s,p)=>{
+ p.down=0;p.revive=0;p.respawnAt917=0;p.respawnAnchor917=null;
  delete p.footballKnock911;delete p.footballDribble911;delete p.dribbleCD911;delete p.footballBotShot911;delete p.dribbleHeld911;
  if(p.dedeSpecter909&&s.players?.[p.id]===p)A.dedeReturn909?.(s,p,false);else delete p.dedeSpecter909;
  A.clearWeyTrail805?.(s,p);

@@ -546,8 +546,7 @@ A.think=(s,p)=>{
    }
  }
  if(A.survival(s.mode)){
-   const ally=near(allies.filter(v=>v.down>2&&Math.hypot(v.x,v.z)<s.radius-.6))
-   if(ally&&A.dist(p,ally)<13&&(!weak||d>4)&&foes.every(v=>A.dist(v,ally)>3.5)&&[p,...active].sort((a,b)=>A.dist(a,ally)-A.dist(b,ally)||a.id-b.id)[0]===p)g=ally
+   // Team survival no longer requires visiting a KO marker.
    if(Math.hypot(p.x,p.z)>s.radius-1.4||Math.hypot(g.x,g.z)>s.radius)g=centre
  }
  if(s.mode===2){
@@ -614,3 +613,61 @@ A.think=(s,p)=>{
  return {botAimTarget:!kick&&!pass?(p.vaultAttack&&!p.vaultSiege&&foes.includes(aim)?aim.id:!droneFire&&!p.vaultAttack&&e?e.id:null):null,wake:p.gange&&p.energy===12&&d<10,dodge:!p.horde&&!p.boss&&!p.flight&&!p.dodge&&s.ball.owner!==p.id&&!!move.danger,gear:low||p.cd>.43,pass,footballHold,x:move.x,z:move.z,form,distance:A.dist(p,aim),a:angle+(kick?0:(Math.random()-.5)*.054),
    fire:kick||droneFire||(!p.vaultAttack&&(p.id!==s.ball.owner&&(!p.retreat||s.mode===2&&footballPress905&&p.hp>p.max*.18||d<2.5||(weak&&d<f.range*.8))&&clear&&d<f.range+.15&&Math.max(e.shield||0,e.spawnShield||0,e.dash||0)<lead+.05)),special:!!(p.vaultSiege?droneFire&&[0,3,4,5,6,7,8,19,20,21,22,23,25,26].includes(p.hero):(special??(clear&&d<Math.min(f.range,8))))&&p.ult===0}
 }
+
+// Duo/trio survival team behavior: don't throw away the last surviving Xunk
+// during the automatic return countdown. Reuse real view/visibility, pathing,
+// projectile avoidance and existing attack decisions; no omniscient aim.
+(()=>{
+ const previous=A.think;
+ function teamGoal(s,p,mates,foes,waiting){
+   const mem=botState(p),d=q=>Math.hypot(q.x-p.x,q.z-p.z),nearest=foes[0],nearDist=nearest?d(nearest):Infinity;
+   const safe=q=>q&&Math.abs(q.x)<s.W-.7&&Math.abs(q.z)<s.H-.7&&Math.hypot(q.x,q.z)<Math.max(.45,s.radius-1.1)&&!A.solid(s,q.x,q.z,.56);
+   const threatened=nearDist<11,edge=Math.hypot(p.x,p.z)>s.radius-2.8,alone=!mates.length&&waiting>0;
+   const mate=mates.slice().sort((a,b)=>d(a)-d(b)||a.id-b.id)[0];
+   if(!alone){
+     if(!mate)return null;
+     // Keep breathing room and regroup rather than rush a rival unsupported.
+     const regroup=d(mate)>9&&(waiting>0||nearDist>5||foes.filter(q=>d(q)<10).length>1);
+     if(!regroup&&!edge)return null;
+     const a=Math.atan2(mate.z-p.z,mate.x-p.x),q={x:mate.x-Math.cos(a)*3.5,z:mate.z-Math.sin(a)*3.5};
+     return safe(q)?q:A.gasSafeGoal704?.(s,p,{visible:true,radius:s.radius})||null;
+   }
+   // Last alive: seek interior cover, break line of sight and maximize
+   // space from visible foes. Cache a short route instead of replanning every
+   // simulation tick on low-end machines.
+   if(mem.survivalGoal917&&mem.survivalUntil917>s.t&&safe(mem.survivalGoal917)&&!edge&&
+      (!nearest||Math.hypot(nearest.x-mem.survivalGoal917.x,nearest.z-mem.survivalGoal917.z)>3.6))return mem.survivalGoal917;
+   const rows=[{x:p.x,z:p.z}];
+   for(const r of [3.5,6.8])for(let i=0;i<8;i++){const a=i*Math.PI/4;rows.push({x:p.x+Math.cos(a)*r,z:p.z+Math.sin(a)*r});}
+   const bushes=(s.bushes||A.maps[s.map].features||[]).filter(q=>q.type===3&&d(q)<12).sort((a,b)=>d(a)-d(b)).slice(0,4);
+   rows.push(...bushes);
+   let goal=null,best=-Infinity;
+   for(const q of rows){
+     if(!safe(q))continue;
+     let pressure=14;
+     for(const e of foes.slice(0,4)){
+       const dist=Math.hypot(e.x-q.x,e.z-q.z);
+       pressure=Math.min(pressure,dist+(dist<14&&!A.clear(s,e,q,.18)?3.2:0));
+     }
+     const interior=Math.max(0,Math.min(4,s.radius-Math.hypot(q.x,q.z)-1)),
+       path=A.clear(s,p,q,.48)?0:1.8;
+     const value=pressure*(threatened?2.4:1.1)+interior*1.8+(q.type===3?3:0)-d(q)*.37-path;
+     if(value>best){goal=q;best=value;}
+   }
+   goal=goal||A.gasSafeGoal704?.(s,p,{visible:true,radius:s.radius})||{x:0,z:0};
+   mem.survivalGoal917={x:goal.x,z:goal.z};mem.survivalUntil917=s.t+.85;return goal;
+ }
+ A.think=(s,p)=>{
+   const base=previous(s,p);
+   if(![7,8].includes(s.mode)||p.dead||p.bench||p.bag||p.flight||p.sinalFlight||p.voidPhase||p.fantomPossession||p.fantomHostBy!=null)return base;
+   const mates=s.players.filter(q=>q!==p&&q.team===p.team&&!q.dead&&!q.bench&&!q.bag&&!q.flight&&q.hp>0&&(!A.voidSame||A.voidSame(p,q)));
+   const waiting=s.players.filter(q=>q.team===p.team&&q.dead&&q.respawnAt917>s.t).length;
+   const foes=s.players.filter(q=>q.team!==p.team&&!q.dead&&!q.bench&&!q.bag&&!q.flight&&A.canSee(p,q)).sort((a,b)=>A.dist(p,a)-A.dist(p,b)||a.id-b.id);
+   const goal=teamGoal(s,p,mates,foes,waiting);if(!goal)return base;
+   if(base.dodge&&Math.hypot(p.x+(base.x||0),p.z+(base.z||0))<s.radius-.3)return base;
+   const route=A.route(s,p,goal)||goal,move=avoid(s,p,route.x-p.x,route.z-p.z),alone=!mates.length&&waiting>0,d=foes[0]?A.dist(p,foes[0]):Infinity;
+   return {...base,x:move.x,z:move.z,dodge:!!move.danger&&!p.dodge,
+     fire:alone?!!base.fire&&d<Math.min(8,A.form(p).range+.25):base.fire,
+     special:alone?!!base.special&&d<5.5:base.special};
+ };
+})();
