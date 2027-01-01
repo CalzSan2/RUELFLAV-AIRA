@@ -5,14 +5,41 @@ function lacreBand(g,r,t,x,y,z,color,opacity=1){
  const mat=materials['lacreBand'+color+opacity]??=new T.MeshStandardMaterial({color,roughness:.33,metalness:.12,transparent:opacity<1,opacity,depthWrite:opacity===1});
  const o=new T.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o;
 }
+// Animated, broad cartoon tape (no projectile). The tip flaps as the
+// ribbon extends, then rolls back; a floor sticker visibly anchors the leash.
 function lacreStripModel(parent,z){
- const a=group(parent),len=Math.hypot(z.ex-z.x,z.ez-z.z),c=z.color||'#ffc15d';
- a.position.set((z.x+z.ex)*.5,.055,(z.z+z.ez)*.5);a.rotation.y=-Math.atan2(z.ez-z.z,z.ex-z.x);
- const mat=materials['lacreField'+c]??=new T.MeshBasicMaterial({color:c,opacity:.52,transparent:true,depthWrite:false,side:T.DoubleSide});
- const m=new T.Mesh(geometries.lacreFloor??=new T.PlaneGeometry(1,1),mat);m.rotation.x=-Math.PI/2;m.scale.set(len,z.width*2,1);a.add(m);
- for(const side of [-1,1]){shape(a,'box',c,0,.025,side*z.width,len,.027,.075,true);}
- for(let i=-len*.5+.28;i<len*.5;i+=.7){const dash=shape(a,'box','#fff3c0',i,.037,0,.065,.025,z.width*1.28,true);dash.rotation.y=.35;}
- return a;
+ const a=group(parent),c=z.color||'#ffc15d',kind=z.kind||'trap',links=[],stripes=[];
+ const width=z.width||.30;
+ const mat=materials['lacreField919'+c]??=new T.MeshStandardMaterial({color:c,roughness:.43,side:T.DoubleSide,transparent:true,opacity:.86,depthWrite:false});
+ const geo=geometries.lacreFloor??=new T.PlaneGeometry(1,1);
+ for(let i=0;i<12;i++){
+  const link=new T.Mesh(geo,mat);link.rotation.x=-Math.PI/2;a.add(link);links.push(link);
+  const mark=shape(a,'box','#fff4c4',0,0,0,.07,.025,.14,true);mark.rotation.y=.4;stripes.push(mark);
+ }
+ const tip=group(a),tipLip=shape(tip,'box','#fff0a9',0,0,0,.15,.055,width*2.16,true);
+ const coil=lacreBand(tip,.18,.06,0,.11,0,c,.94);coil.rotation.y=Math.PI/2;
+ const sticker=group(a);
+ if(kind==='tether'){
+  const pad=shape(sticker,'cyl',c,0,.04,0,.7,.035,.7,true);
+  lacreBand(sticker,.28,.043,0,.075,0,'#fff3c5').rotation.x=Math.PI/2;
+  for(let i=0;i<4;i++){let m=shape(sticker,'box','#fff0af',Math.cos(i*Math.PI/2)*.23,.10,Math.sin(i*Math.PI/2)*.23,.14,.035,.12,true);m.rotation.y=i*Math.PI/2;}
+  const circle=ring(sticker,z.radius||1.4,c,.55,.075);circle.position.y=.044;
+ }else sticker.visible=false;
+ const animate=(v,t=0)=>{
+  const len=Math.hypot(v.ex-v.x,v.ez-v.z),progress=kind==='trap'?(v.progress??1):1,shown=len*progress;
+  a.position.set(v.x,kind==='lash'?.85:.065,v.z);a.rotation.y=-Math.atan2(v.ez-v.z,v.ex-v.x);
+  const n=links.length,dy=kind==='lash'?.13:kind==='tether'?.055:0;
+  for(let i=0;i<n;i++){
+   const l=links[i],stripe=stripes[i],u=(i+.5)/n,xx=shown*u;
+   const y=dy*Math.sin(u*Math.PI*3+t*14),zz=kind==='lash'?.10*Math.sin(u*Math.PI*5-t*14):0;
+   l.position.set(xx,y,zz);l.scale.set(Math.max(.001,shown/n*1.09),width*2,1);
+   l.rotation.x=-Math.PI/2+(kind==='lash'?.35*Math.sin(t*11+u*5):0);
+   stripe.position.set(xx,y+.025,zz);stripe.scale.set(.055,.018,width*1.3);stripe.visible=shown>.18&&i%2===0;
+  }
+  tip.position.set(shown,kind==='lash'?dy*Math.sin(Math.PI*3+t*14):.07,0);tip.visible=kind==='lash'||(kind==='trap'&&progress<.999);
+  tip.rotation.z=kind==='lash'?.23*Math.sin(t*16):0;sticker.visible=kind==='tether';
+ };
+ a.userData.lacreStripAnimate=animate;animate(z,0);return a;
 }
 function lacreShotModel(parent,color='#ffc15d'){
  const a=group(parent);

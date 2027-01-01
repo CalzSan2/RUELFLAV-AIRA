@@ -24,18 +24,71 @@ function prismaShotModel(parent,color='#e3fbff',kind='seed'){
  a.userData.prismaShotAnimate=t=>{cr.rotation.z=t*8;trail.scale.z=.9+.12*Math.sin(t*10);core.scale.x=.10+.025*Math.sin(t*13)};
  return a;
 }
+// Actual path render follows the engine's clipped world-space segments.
+// Thin dotted telegraph first, then a bold hand-drawn-looking ribbon of light.
+function prismaCastModel(parent,q){
+ const a=group(parent),segments=[],facets=[],palette=['#ffc667','#7df3ff','#ff91d9','#a7afff','#b9ff8c'];
+ const crystal=group(a,q.x,0,q.z),pulse=q.mode==='pulse',linked=q.mode==='linked';
+ const gem=prismaCrystal(crystal,0,.68,0,linked?.78:.43,linked?.96:.61,linked?.78:.43,linked?1:0);
+ const socket=shape(crystal,'gem','#fff5d5',0,.26,0,.29,.30,.29,true);
+ const halo=ring(crystal,linked?.68:.44,linked?'#faabff':'#77f6f3',.85,.05);
+ if(pulse)gem.visible=false;
+ const flash=group(crystal);
+ for(let i=0;i<7;i++){
+  const ang=i*Math.PI*2/7,v=shape(flash,'gem',palette[i%5],0,.35,0,.10,.15,.10,true);
+  facets.push({v,ang,i});
+ }
+ const veilMat=c=>materials['prismaLight919'+c]??=new T.MeshBasicMaterial({color:c,transparent:true,opacity:.25,depthWrite:false});
+ for(const seg of q.segments){
+  const dx=seg.tx-seg.x,dz=seg.tz-seg.z,len=Math.hypot(dx,dz);if(len<.03)continue;
+  const g=group(a,(seg.x+seg.tx)/2,.03,(seg.z+seg.tz)/2);g.rotation.y=-Math.atan2(dz,dx);
+  const pre=group(g),fire=group(g);
+  const ribbon=shape(pre,'box',seg.color,0,.01,0,len,.014,seg.r*2,true);ribbon.material=veilMat(seg.color);
+  // Dashes and pointed chevrons explicitly warn where the flash will hurt.
+  const count=Math.max(2,Math.min(9,Math.ceil(len/.55)));
+  for(let j=0;j<count;j++){const x=-len/2+(j+.5)*len/count;shape(pre,'box',seg.color,x,.028,0,Math.min(.15,len/count*.68),.026,.036,true);}
+  const end=shape(pre,'gem',seg.color,len*.5,.055,0,.10,.13,.10,true);
+  const outer=shape(fire,'box',seg.color,0,.12,0,len,.20,seg.r*2,true);outer.material=veilMat(seg.color);
+  const lower=shape(fire,'box',seg.color,0,.075,0,len,.055,seg.r*1.7,true);
+  const main=shape(fire,'box',seg.color,0,.32,0,len,.15,.15,true);
+  const center=shape(fire,'box','#fffdf2',0,.32,.005,len,.074,.079,true);
+  const top=shape(fire,'box','#ffffff',0,.40,0,len,.027,.06,true);
+  // Hand-cut glints and small rainbow fragments follow the actual beam.
+  const glints=[];for(let i=0;i<Math.min(6,Math.ceil(len));i++){
+   const x=-len*.43+i*len/Math.max(1,Math.min(6,Math.ceil(len)));const v=shape(fire,'gem',i%2?seg.color:'#fffcdf',x,.43+(i%2)*.075,(i%2?-.10:.10),.07,.18,.07,true);
+   glints.push({v,x,i});
+  }
+  segments.push({g,pre,fire,outer,lower,main,center,top,glints,len,seg});
+ }
+ a.userData.prismaCastAnimate=(t,clock=q.start,state=q)=>{
+  const start=state.start,end=state.fireAt,now=Number.isFinite(clock)?clock:start,k=Math.max(0,Math.min(1,(now-start)/Math.max(.01,end-start))),f=Math.max(0,Math.min(1,(now-end)/Math.max(.01,state.until-end))),firing=!!state.fired||now>=end,
+    spring=firing?Math.max(.16,1-f):(.18+.82*Math.sin(k*Math.PI*.5));
+  gem.scale.setScalar((linked?.78:.43)*Math.max(.08,spring));gem.scale.y=(linked?.96:.61)*Math.max(.08,spring);gem.position.y=.24+.48*Math.sin(Math.PI*.5*k);gem.rotation.y=t*2.2;
+  crystal.position.y=.05+.05*Math.sin(t*12);socket.scale.setScalar(.29*(.85+.15*Math.sin(t*9)));
+  halo.scale.setScalar(firing?1+.5*f:1+.12*Math.sin(t*12));flash.visible=firing;
+  for(const {v,ang,i} of facets){const rad=.21+(linked?1.05:.62)*f;v.position.set(Math.cos(ang)*rad,.25+Math.sin(f*Math.PI)*(.75+i*.035),Math.sin(ang)*rad);v.scale.setScalar(Math.max(.015,.12*(1-f)));v.rotation.z=t*5+i;}
+  for(const g of segments){g.pre.visible=!firing;g.fire.visible=firing;g.pre.scale.y=.65+.35*k;
+   if(firing){const width=Math.max(.08,Math.sin(Math.PI*Math.min(.5,.14+f*.8))*(1-f*.82));g.fire.scale.set(1,Math.max(.14,1-f*.83),width);for(const {v,x,i} of g.glints){v.position.x=x+.09*Math.sin(t*10+i);v.rotation.y=t*7+i;}}
+  }
+ };
+ a.userData.prismaCastAnimate(q.start,q.start,q);return a;
+}
 function prismaZoneModel(parent,color='#8bf6ff'){
- const a=group(parent),core=group(a),rim=group(a),rays=group(a),evo=color.toLowerCase()==='#f4bcff';
- // radius uses a unit-sized floor marker; central crystal scales inversely in
- // x/z when the renderer scales group by radius, preserving a slender beacon.
- ring(a,.98,color,.68,.025);ring(a,.94,'#ffe2a7',.42,.013);ring(a,.32,color,.40,.020);
- const crystal=prismaCrystal(core,0,.64,0,.15,1.05,.15,evo?1:0);
- const inner=shape(core,'gem','#fff4ca',0,.61,0,.075,.54,.075,true);
- for(let i=0;i<3;i++){const t=i*Math.PI*2/3,q=shape(rays,'box',[color,'#ffcf71','#ecafff'][i],Math.cos(t)*.59,.045,Math.sin(t)*.59,.68,.025,.020,true);q.rotation.y=-t;}
- for(let i=0;i<12;i++){const t=i*Math.PI/6,d=i%3?.012:.024,p=shape(rim,'gem',i%2?color:'#ffd99c',Math.cos(t)*.97,.05,Math.sin(t)*.97,d,.11,d,true);p.rotation.y=t;}
+ const a=group(parent),core=group(a),rim=group(a),evo=color.toLowerCase()==='#f4bcff';
+ // A readable perimeter with no false attack paths. Exact beam telegraphs are
+ // rendered separately from the native game state by prismaCastModel().
+ ring(a,.98,color,.62,.018);ring(a,.94,'#ffe2a7',.32,.010);ring(a,.22,color,.56,.024);
+ const pedestal=shape(core,'cyl','#354c78',0,.09,0,.22,.14,.22);
+ const outer=prismaCrystal(core,0,.78,0,.23,1.36,.23,evo?1:0),inner=shape(core,'gem','#fff4ca',0,.79,0,.10,.65,.10,true),crown=group(core,0,1.50,0);
+ const petals=[];
+ for(let i=0;i<6;i++){const t=i*Math.PI/3,rad=.14,v=prismaCrystal(crown,Math.cos(t)*rad,.03,Math.sin(t)*rad,.043,.34,.043,i%4);v.rotation.z=.35*Math.cos(t);v.rotation.x=-.35*Math.sin(t);petals.push({v,t});}
+ for(let i=0;i<12;i++){const t=i*Math.PI/6,d=i%3?.011:.022,v=shape(rim,'gem',i%2?color:'#ffd99c',Math.cos(t)*.97,.055,Math.sin(t)*.97,d,.10,d,true);v.rotation.y=t;}
+ const glyph=group(a);
+ for(let i=0;i<3;i++){const t=i*Math.PI*2/3,sh=shape(glyph,'box',[color,'#ffcf71','#ecafff'][i],Math.cos(t)*.11,.065,Math.sin(t)*.11,.17,.025,.012,true);sh.rotation.y=-t;}
  a.userData.prismaZoneAnimate=(t,angle=0,pulse=0)=>{
-  crystal.rotation.y=t*.7;inner.rotation.y=-t*1.2;core.position.y=.05+.08*Math.sin(t*3);rays.rotation.y=-angle;rim.rotation.y=t*.11;
-  rays.scale.setScalar(.92+.08*Math.sin(t*4));if(Number.isFinite(pulse))inner.scale.y=.54+.08*Math.sin(pulse);
+  outer.rotation.y=t*.8;inner.rotation.y=-t*1.4;core.position.y=.05+.07*Math.sin(t*3);glyph.rotation.y=-angle;rim.rotation.y=t*.09;crown.rotation.y=-t*.37;
+  for(const {v,t:a} of petals)v.position.y=.03+.08*Math.sin(t*3+a);
+  inner.scale.y=.62+.10*Math.sin(Number.isFinite(pulse)?pulse*6:t*4);
  };
  return a;
 }

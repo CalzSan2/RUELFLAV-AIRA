@@ -16,7 +16,7 @@ function openingCast916(){
  document.querySelectorAll('.opening-card916').forEach((card,i)=>{
    const id=ids[i],hero=A.heroes[id],img=card.querySelector('img'),label=card.querySelector('figcaption');
    if(!hero||!img||!label)return;
-   img.src='assets/retratos710/'+id+'.webp';img.alt=hero.name;label.textContent=hero.name.toLocaleUpperCase('pt-BR');card.dataset.xunk=String(id);
+   img.src='assets/retratos710/'+id+'.webp'+(id>=54&&id<=57?'?v=91900':'');img.alt=hero.name;label.textContent=hero.name.toLocaleUpperCase('pt-BR');card.dataset.xunk=String(id);
  });
  try{localStorage.setItem('aira-opening-xunks916',JSON.stringify(ids))}catch{}
 }
@@ -40,7 +40,7 @@ function openCredits(){
  enter.textContent='Voltar';enter.focus()
 }
 const updateNotes=el('updateNotes'),updateContinue=el('updateContinue')
-const updateKey='aira-update-notes-9.1.8';let updateSeen=false
+const updateKey='aira-update-notes-9.1.9';let updateSeen=false
 function showUpdateNotes(){
  try{updateSeen=updateSeen||localStorage.getItem(updateKey)==='1'}catch{}
  if(updateSeen)return false

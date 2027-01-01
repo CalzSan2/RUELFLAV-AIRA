@@ -692,7 +692,7 @@ function act(s,p,u,dt){
 }
 // Same authority as gameplay: previews execute the native cast on a tiny
 // isolated snapshot. No real damage, cooldown, wall, score or projectile changes.
-A.aimGround=(p,power=false)=>power?([1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero)||[A.pixelId,A.prismaId,A.tremorId,A.lacreId].includes(p.stolen??p.hero)):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId);
+A.aimGround=(p,power=false)=>power?([1,4,13,20,21,23,24,26,27,29,30,31,35,36,37].includes(p.stolen??p.hero)||[A.pixelId,A.prismaId,A.tremorId,A.lacreId].includes(p.stolen??p.hero)):([6,20,21,24,25,35].includes(p.hero)||p.hero===A.margotId||p.hero===A.fumId||p.hero===A.prismaId);
 A.superAutoAim=(s,p)=>{
  const id=p.stolen??p.hero,ground=A.aimGround(p,true);
  const ally=id===1&&(p.evolved||A.bitaHealingSide!=='enemies');
@@ -723,6 +723,7 @@ A.curvedShotGuide914=(s,b,p)=>{
 A.aimPlan=(s,p,u={},power=false)=>{
  const id918=power?(p.stolen??p.hero):p.hero;
  if(id918===A.prismaId&&typeof A.prismaAim==='function'){const out=A.prismaAim(s,p,u,power);if(Array.isArray(out))return out;}
+ if(!power&&id918===A.carretelId&&typeof A.carretelAim==='function')return A.carretelAim(s,p,u);
  if(power&&id918===A.carretelId)return [{kind:'circle',x:p.x,z:p.z,r:p.evolved?6.5:5.5}];
  if(power&&id918===A.lacreId&&typeof A.lacreStripTarget==='function'){
    const q=A.lacreStripTarget(s,p,u);if(q&&[q.x,q.z,q.ex,q.ez].every(Number.isFinite))return [{kind:'line',x:q.x,z:q.z,a:Math.atan2(q.ez-q.z,q.ex-q.x),range:Math.hypot(q.ex-q.x,q.ez-q.z),r:q.width}];
@@ -1217,6 +1218,7 @@ A.step=(s,inputs,dt)=>{
    if(b.shvRocket)A.shvSteer(s,b,dt);
    if(b.origamiPlane)A.origamiSteer(b,dt);
    if(b.pixelShot){A.pixelSteer(s,b,dt);if(b.pixelHidden)return A.pixelHiddenTick(s,b,dt);}
+   if(b.carretelThread&&A.carretelSteer)A.carretelSteer(s,b,dt);
    if(b.sinalNeedle)return A.sinalNeedleTick(s,b,dt);
    if(b.batuqueNote)return A.batuqueNoteTick(s,b,dt);
    if(b.orbit){const p=A.attackActor(s,b,true);if(!p||p.dead||p.deaths!==b.death)return false;const old=b.age;b.age=Math.min(b.duration,b.age+dt);const steps=Math.max(1,Math.ceil(dt*120));for(let i=1;i<=steps;i++){const t=(old+(b.age-old)*i/steps)/b.duration,phase=t<.5?0:1,reach=(b.reach65||10)*Math.sin(Math.PI*t),side=b.curve*Math.sin(2*Math.PI*t),mix=b.reach65?Math.max(0,2*t-1)**2:t*t;const x=b.ox*(1-mix)+p.x*mix+Math.cos(b.angle)*reach-Math.sin(b.angle)*side,z=b.oz*(1-mix)+p.z*mix+Math.sin(b.angle)*reach+Math.cos(b.angle)*side;const nx=A.clamp(x,-s.W+.2,s.W-.2),nz=A.clamp(z,-s.H+.2,s.H-.2);b.vx=(nx-b.x)/Math.max(dt/steps,.001);b.vz=(nz-b.z)/Math.max(dt/steps,.001);b.x=nx;b.z=nz;if(A.solid(s,b.x,b.z,.25,p.team))continue;for(const v of [...A.targets(s,p),...(s.boxes||[])]){const key=v.id+':'+phase;if(v.team===p.team||v.dead||v.bag||v.flight||v.shield||v.spawnShield||v.dash||b.hits[key]||A.dist(b,v)>b.r+(v.vault?1.4:v.boss?1:.56))continue;b.hits[key]=true;const priorHP=v.hp;A.hit(s,v,p,b.damage,phase?(b.returnTicket??={}):b.ticket);if(p.evolved&&phase&&v.hp<priorHP)A.evoReturn701(s,p,v,b,b.hits[v.id+':0']);}}b.life=b.duration-b.age;return b.age<b.duration;}

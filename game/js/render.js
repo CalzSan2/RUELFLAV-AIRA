@@ -1050,10 +1050,12 @@ function render(s,me,u,overview=false,replay=false){
  }
  // Four original Xunks: bounded transient visuals from the authoritative engine.
  const all918=overview||replay||!!room?.watch||s.spectatorLocal,canPhase918=q=>all918||((q.voidPhase??q.phase??0)===(me.voidPhase||0));
- for(const q of s.prismaZones||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='prismaZone918-'+q.id;seen.add(key);if(typeof prismaZoneModel==='function'){const o=objects[key]??=prismaZoneModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1,q.r);o.userData.prismaZoneAnimate?.(t,q.angle+Math.max(0,q.shots-1)*Math.PI/6,s.t-q.start);}}
+ for(const q of s.prismaCasts||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='prismaCast919-'+q.id;seen.add(key);if(typeof prismaCastModel==='function'){const o=objects[key]??=prismaCastModel(scene,q);o.userData.prismaCastAnimate?.(t,s.t,q);}}
+ for(const q of s.prismaZones||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='prismaZone918-'+q.id;seen.add(key);if(typeof prismaZoneModel==='function'){const o=objects[key]??=prismaZoneModel(scene,q.color);o.position.set(q.x,.03,q.z);o.scale.set(q.r,1,q.r);o.userData.prismaZoneAnimate?.(t,q.angle+Math.max(0,q.shots-1)*Math.PI/5,s.t-q.start);}}
  for(const q of s.tremorWaves||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='tremorWave918-'+q.id;seen.add(key);if(typeof tremorWaveModel==='function'){const o=objects[key]??=tremorWaveModel(scene,q);o.userData.tremorWaveAnimate?.(q,t);}}
  for(const q of s.tremorZones||[]){if(!canPhase918(q)||!all918&&!inView(q))continue;const key='tremorZone918-'+q.id;seen.add(key);if(typeof tremorZoneModel==='function'){const o=objects[key]??=tremorZoneModel(scene,q);o.userData.tremorZoneAnimate?.(q,t);}}
  for(const q of s.lacreStrips||[]){if(!canPhase918(q)||!all918&&!inView(q)&&!inView({x:(q.x+q.ex)/2,z:(q.z+q.ez)/2})&&!inView({x:q.ex,z:q.ez}))continue;const key='lacreStrip918-'+q.id;seen.add(key);if(typeof lacreStripModel==='function'){const o=objects[key]??=lacreStripModel(scene,q);o.userData.lacreStripAnimate?.(q,t);}}
+ for(const q of s.carretelThreads||[]){if(!canPhase918(q)||!all918&&!inView(q)&&!(q.points||[]).some(inView))continue;const key='carretelThread919-'+q.id;if(typeof carretelThreadModel==='function'){seen.add(key);const o=objects[key]??=carretelThreadModel(scene,q);o.userData.carretelThreadAnimate?.(q,t,s.t);}}
  for(const p of s.players){if(!p.carretelLink||!canPhase918(p)||!all918&&!A.canSee(me,p))continue;
    for(const q of A.carretelConnected?.(s,p)||[]){if(q===p||!all918&&!A.canSee(me,q))continue;const key='carretelLink918-'+p.id+'-'+q.id,dx=q.x-p.x,dz=q.z-p.z,beam=object(key,'box',p.carretelLink.color,(p.x+q.x)/2,.43,(p.z+q.z)/2,1,true);beam.scale.set(Math.hypot(dx,dz),.035,.055);beam.rotation.y=-Math.atan2(dz,dx);}
  }
@@ -1199,6 +1201,7 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.carretelThread&&typeof carretelNeedleModel==='function'){const k='carretelNeedle919-'+b.id;seen.add(k);const o=objects[k]??=carretelNeedleModel(scene,b.color);o.position.set(b.x,b.alt??1.10,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.userData.carretelNeedleAnimate?.(t);return;}
    if(b.prismaShot&&typeof prismaShotModel==='function'){const k='prismaShot918-'+b.id;seen.add(k);const o=objects[k]??=prismaShotModel(scene,b.color,b.prismaShot);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.userData.prismaShotAnimate?.(t);return;}
    if((b.lacreTape||b.ticket?.lacreTape)&&typeof lacreShotModel==='function'){const k='lacreShot918-'+b.id;seen.add(k);const o=objects[k]??=lacreShotModel(scene,b.color);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);return;}
 

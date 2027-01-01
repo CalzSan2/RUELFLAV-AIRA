@@ -133,61 +133,129 @@ function tremorRig(parent,skin=0,evolved=false){
  }
  const pose=(t,p={})=>{
    const walking=p.walk||p.preview800,beat=t*(walking?8.5:2.2),strike=p.casting?Math.sin(Math.min(1,p.casting/.48)*Math.PI):0,superPose=p.burst?Math.sin(Math.min(1,p.burst/.42)*Math.PI):0;
-   body.position.y=(walking?.07:.025)*Math.abs(Math.sin(beat));body.rotation.x=-.10*strike;head.rotation.z=.04*Math.sin(t*2);
-   legs.forEach((l,i)=>l.rotation.x=Math.sin(beat+i*Math.PI)*(walking?.45:.025));
-   arms.forEach((arm,i)=>{arm.rotation.x=Math.sin(beat+i*Math.PI)*(walking?.30:.035)-(i===1?.70*strike:.18*strike);arm.rotation.z=(i?1:-1)*(.12+superPose*.16);});
-   if(drill){drill.userData.drillSpin(t,!!(p.casting||p.burst));drill.rotation.x=.18*strike;}
+   const progress=p.casting?1-Math.min(1,p.casting/.48):1,slam=p.casting?Math.max(0,1-Math.abs(progress-.25)/.28):0,wind=p.casting&&progress<.15?(1-progress/.15)*.46:0;
+   body.position.y=(walking?.07:.025)*Math.abs(Math.sin(beat))-.19*slam;body.rotation.x=.12*slam-.06*wind;head.rotation.z=.04*Math.sin(t*2);head.rotation.x=.11*slam;
+   legs.forEach((l,i)=>{l.rotation.x=Math.sin(beat+i*Math.PI)*(walking?.45:.025)-.16*slam;l.position.y=.48-.07*slam;});
+   arms.forEach((arm,i)=>{arm.rotation.x=Math.sin(beat+i*Math.PI)*(walking?.30:.035)+(i===1?1.15*slam-.48*wind:-.23*slam);arm.rotation.z=(i?1:-1)*(.12+superPose*.16+.12*slam);});
+   if(drill){drill.userData.drillSpin(t,!!(p.casting||p.burst));drill.rotation.x=.34*slam;}
    crystals.forEach((q,i)=>q.rotation.z=(i?1:-1)*.045*Math.sin(t*2.8));
  };
  return {a,body,head,gun,arms,legs,detailMotion800:pose,animate701:t=>pose(t,{preview800:true}),tremorRig:true};
 }
-// Film-game ground wave: a visible amber fault front with staggered arcs,
-// ground chips and crack lines. Coordinates are the authoritative wave.
+// The fault is a real ground fracture: split black edges, molten center,
+// three slabs that burst upward, then settle into cracks. No light projectile.
+function tremorFaultSegment919(parent,x1,z1,x2,z2,width=.16){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz),x=(x1+x2)/2,z=(z1+z2)/2;
+ const dark=shape(parent,'box','#3b2726',x,.035,z,width,.045,len+.06,true);dark.rotation.y=angle;
+ const glow=shape(parent,'box','#f9ac49',x,.061,z,width*.36,.035,len+.03,true);glow.rotation.y=angle;
+ return {dark,glow,len,width};
+}
 function tremorWaveModel(parent,q){
- const a=group(parent),chips=[],fault=[];
- for(let i=0;i<21;i++){
-   const rock=shape(a,'gem',i%3===0?'#ffe6a0':i%2?'#d38f3b':'#8b6b4b',0,.15,0,.26,.35,.25,i%3===0);
-   const stripe=shape(a,'box',i%3===0?'#fff0a0':'#ef9e35',0,.055,0,.42,.075,.13,true);
-   chips.push(rock);fault.push(stripe);
+ const a=group(parent),seams=[],plates=[];
+ let last={x:0,z:0,d:0,at:0};
+ // 3–4 jagged pieces per section; the cracks propagate to the *actual*
+ // event positions and stop wherever the engine stopped the cast.
+ for(const n of q.nodes||[]){
+   const end={x:n.x-q.x,z:n.z-q.z,d:n.d,at:n.at},parts=Math.max(1,Math.ceil(Math.hypot(end.x-last.x,end.z-last.z)/.62));
+   let px=last.x,pz=last.z;
+   for(let j=1;j<=parts;j++){
+     const f=j/parts,offset=j===parts?0:Math.sin(j*2.3+n.i*1.7)*.22,
+       x=last.x+(end.x-last.x)*f-Math.sin(q.a)*offset,z=last.z+(end.z-last.z)*f+Math.cos(q.a)*offset;
+     const seg=tremorFaultSegment919(a,px,pz,x,z,.14+.065*n.i);
+     seams.push({...seg,at:last.at+(end.at-last.at)*f});
+     if(j%2===0&&j<parts){const side=j%4===0?-1:1,ang=q.a+side*1.04,off=.38+.15*n.i;const branch=tremorFaultSegment919(a,x,z,x+Math.cos(ang)*off,z+Math.sin(ang)*off,.105);seams.push({...branch,at:last.at+(end.at-last.at)*f});}
+     px=x;pz=z;
+   }
+   last=end;
+   const g=group(a,end.x,0,end.z),rocks=[],sparks=[],chips=[];
+   const crater=shape(g,'cyl','#674332',0,.037,0,n.r*1.42,.045,n.r*1.10,true);
+   const inset=shape(g,'cyl','#33282a',0,.064,0,n.r*.96,.055,n.r*.78,true);
+   const rim=ring(g,n.r,'#ffc65a',.72,.055);
+   const wave=ring(g,n.r,n.i===2?'#fff0a3':'#ffb94c',.82,.105);wave.position.y=.075;
+   for(let i=0;i<5;i++){
+     const ang=i*Math.PI*2/5+n.i*.37,r=.28+(i%2)*.20;
+     const rock=shape(g,'gem',i%2?'#a2764d':'#765141',Math.cos(ang)*r,.03,Math.sin(ang)*r,.66,.86,.63);
+     rocks.push({rock,ang,r,size:.67+(n.i*.13)+(i%3)*.065});
+   }
+   for(let i=0;i<5;i++){
+     const ang=i*Math.PI*2/5+.15+n.i;
+     const spark=shape(g,'gem',i%2?'#ffbe48':'#fff3b7',0,.4,0,.22,.74,.19,true);
+     sparks.push({spark,ang});
+     const chip=shape(g,'box',i%2?'#c38b56':'#8f6a51',0,.4,0,.20,.20,.19);
+     chips.push({chip,ang:ang+.45});
+   }
+   plates.push({n,g,crater,inset,rim,wave,rocks,sparks,chips});
  }
- const trailing=[];for(let i=0;i<9;i++)trailing.push(shape(a,'box','#d69b45',0,.045,0,.28,.045,.085,true));
  a.userData.tremorWaveAnimate=(q,t)=>{
    a.position.set(q.x,0,q.z);
-   const r=q.reach||0;
-   for(let i=0;i<21;i++){
-     const ang=q.a+(i-10)/10*q.half,limit=q.rays?.[i]??q.range,visible=r<=limit+.08&&r>.05;
-     const x=Math.cos(ang)*r,z=Math.sin(ang)*r;
-     const k=(.72+.28*Math.sin(i*2.7+t*9)),size=Math.max(.1,Math.min(1,r/.5));
-     chips[i].visible=fault[i].visible=visible;chips[i].position.set(x,.11+.36*Math.max(0,Math.sin(t*14+i*.75)),z);chips[i].scale.set(.25*k*size,.32*k*size,.24*k*size);chips[i].rotation.y=ang+t*3;
-     fault[i].position.set(x,.054,z);fault[i].scale.set(Math.max(.18,r*q.half*.115),.065,.11);fault[i].rotation.y=-ang-Math.PI/2;
+   const age=t-q.start,tail=Math.max(0,Math.min(1,(q.until-t)/.24));
+   for(const seg of seams){
+     const on=age>=seg.at*.88;seg.dark.visible=seg.glow.visible=on;
+     if(on){seg.dark.scale.x=seg.width*Math.max(.08,tail);seg.glow.scale.x=seg.width*.36*(.72+.28*Math.sin(t*31+seg.at*35))*Math.max(.08,tail);}
    }
-   for(let i=0;i<9;i++){
-     const ang=q.a+(i-4)/4*q.half,rr=Math.max(0,r-.85),limit=q.rays?.[Math.round(i*2.5)]??q.range;
-     const chip=trailing[i];chip.visible=rr>.1&&rr<=limit;chip.position.set(Math.cos(ang)*rr,.045,Math.sin(ang)*rr);chip.rotation.y=-ang-Math.PI/2;chip.scale.set(.25,.043,.09);
+   for(const plate of plates){
+     const n=q.nodes[plate.n.i]||plate.n,local=age-n.at,hit=local>=0,progress=Math.max(0,Math.min(1,local/.55)),burst=Math.sin(Math.PI*Math.min(1,local<0?0:local/.46)),fade=Math.max(0,Math.min(1,(q.until-t)/.20));
+     const telegraph=!hit&&local>=-.32;
+     plate.g.visible=telegraph||hit;
+     plate.rim.visible=telegraph;plate.rim.material.opacity=.42+.46*(1+Math.sin(t*29))*0.5;
+     plate.crater.visible=plate.inset.visible=hit;
+     plate.crater.scale.set(n.r*1.42*Math.max(.1,fade),.045,n.r*1.10*Math.max(.1,fade));
+     plate.inset.scale.set(n.r*.96*Math.max(.1,fade),.055,n.r*.78*Math.max(.1,fade));
+     plate.wave.visible=hit&&progress<1;plate.wave.scale.setScalar(.18+.82*Math.sin(progress*Math.PI*.5));
+     plate.wave.material.opacity=(1-progress)*.9;
+     for(const r of plate.rocks){
+       r.rock.visible=hit&&fade>.04;
+       const lift=.12+burst*(.92+n.i*.18),spread=r.r+progress*.66;
+       r.rock.position.set(Math.cos(r.ang)*spread,lift,Math.sin(r.ang)*spread);
+       r.rock.scale.set(r.size*.86*fade,r.size*(.68+.53*burst)*fade,r.size*.75*fade);
+       r.rock.rotation.set(.22+progress*.85,r.ang+t*.35,Math.sin(r.ang)*(.25+burst*.55));
+     }
+     for(const {spark,ang} of plate.sparks){
+       const f=Math.max(0,1-local/.38),visible=hit&&f>0;
+       spark.visible=visible;
+       if(visible){const rr=.32+progress*n.r*.90;spark.position.set(Math.cos(ang)*rr,.40+burst*.85,Math.sin(ang)*rr);spark.scale.set(.20*f,(.60+n.i*.17)*f,.18*f);spark.rotation.set(Math.sin(ang)*.88,-ang,Math.cos(ang)*.88);}
+     }
+     for(const {chip,ang} of plate.chips){
+       chip.visible=hit&&progress<1;
+       chip.position.set(Math.cos(ang)*(.45+progress*n.r*.85),.12+burst*(.70+n.i*.17),Math.sin(ang)*(.45+progress*n.r*.85));
+       chip.rotation.set(t*5+ang,t*4,ang+t*2);chip.scale.setScalar(.17*(1-progress*.8));
+     }
    }
  };
- return a;
+ a.userData.tremorWaveAnimate(q,q.start);return a;
 }
 function tremorZoneModel(parent,q){
- const a=group(parent),base=group(a),rim=group(a),drill=tremorDrill916(base,true,q.evolved),rocks=[];
+ const a=group(parent),base=group(a),rim=group(a),drill=tremorDrill916(base,true,q.evolved),rocks=[],fractures=[];
  const C=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'cyl',c,x,y,z,w,h,d,flat);
- C(base,'#444e51',0,.105,0,1.8,.20,1.8);
- C(base,'#e6a43c',0,.22,0,1.52,.15,1.52);
- C(base,'#303b43',0,.37,0,1.17,.16,1.17);
+ C(base,'#444e51',0,.105,0,1.8,.20,1.8);C(base,'#e6a43c',0,.22,0,1.52,.15,1.52);C(base,'#303b43',0,.37,0,1.17,.16,1.17);
  drill.position.y=1.15;drill.rotation.x=Math.PI/2;
  for(let i=0;i<8;i++){const a0=i*Math.PI/4;const panel=shape(base,'box',i%2?'#c38b3d':'#37464b',Math.cos(a0)*.68,.28,Math.sin(a0)*.68,.29,.10,.18);panel.rotation.y=-a0;}
- const rimRing=ring(rim,1,q.color,.86,.025),pulse=ring(a,1,'#ffe6a0',.8,.055),mid=ring(rim,.58,'#c98b42',.55,.017);
+ const rimRing=ring(rim,1,q.color,.86,.025),pulse=ring(a,1,'#ffe6a0',.8,.065),mid=ring(rim,.58,'#c98b42',.55,.017);
  const geo=geometries.tremorZoneFloor??=new T.CircleGeometry(1,48);
- const mat=materials['tremorZoneMat'+q.color]??=new T.MeshBasicMaterial({color:q.color,opacity:.12,transparent:true,depthWrite:false,side:T.DoubleSide});
+ const mat=materials['tremorZoneMat'+q.color]??=new T.MeshBasicMaterial({color:q.color,opacity:.14,transparent:true,depthWrite:false,side:T.DoubleSide});
  const floor=new T.Mesh(geo,mat);floor.rotation.x=-Math.PI/2;floor.position.y=.028;rim.add(floor);
- for(let i=0;i<12;i++){const ang=i*Math.PI/6;const rock=shape(a,'gem',i%3===0?'#ffce67':'#92734c',Math.cos(ang),.13,Math.sin(ang),.18,.20,.18);rocks.push({rock,ang,i});}
+ for(let i=0;i<9;i++){
+   const ang=i*Math.PI*2/9,outer=ang+.12*Math.sin(i*4.3);
+   const f=tremorFaultSegment919(rim,Math.cos(ang)*.21,Math.sin(ang)*.21,Math.cos(outer)*.94,Math.sin(outer)*.94,.045);fractures.push({...f,ang});
+   const rock=shape(a,'gem',i%3===0?'#ffc45a':'#90613c',0,.18,0,.35,.47,.32);rocks.push({rock,ang,i});
+   if(i%3===0){const shard=shape(a,'gem','#fff0a4',0,.55,0,.20,.65,.16,true);rocks.push({rock:shard,ang:ang+.21,i:i+19,spark:true});}
+ }
  a.userData.tremorZoneAnimate=(q,t)=>{
    a.position.set(q.x,0,q.z);rim.scale.set(q.r,1,q.r);
-   drill.userData.drillSpin(t,true);base.position.y=.018*Math.sin(t*12);
-   const progress=q.pulseAt==null?0:Math.max(0,Math.min(1,(t-q.pulseAt)/.65));
-   pulse.visible=q.pulseAt!=null&&progress<1;pulse.scale.setScalar(Math.max(.12,q.r*progress));pulse.position.y=.046;
-   pulse.material.opacity=(1-progress)*.9;
-   for(const {rock,ang,i} of rocks){const r=q.r*(.87+.045*Math.sin(i*1.9));rock.position.set(Math.cos(ang)*r,.10+.22*Math.sin(progress*Math.PI)*Math.abs(Math.sin(i*2)),Math.sin(ang)*r);rock.rotation.y=ang+t*.7;}
+   const age=q.pulseAt==null?-1:t-q.pulseAt,progress=q.pulseAt==null?0:Math.max(0,Math.min(1,age/.44)),impact=age>=0?Math.max(0,1-age/.19):0,amp=q.done===q.pulses?1.45:1;
+   drill.userData.drillSpin(t,true);base.position.y=.028*Math.sin(t*17)-.08*impact;
+   drill.position.y=1.15+.17*impact;drill.scale.setScalar(1.20*(1+impact*.13));
+   pulse.visible=age>=0&&progress<1;pulse.scale.setScalar(Math.max(.12,q.pulseReach||q.r*progress));pulse.position.y=.067;
+   pulse.material.opacity=(1-progress)*.95;
+   mid.material.opacity=.34+.28*impact;rimRing.material.opacity=.76+.18*impact;
+   for(const f of fractures){f.glow.scale.x=f.width*.36*(1+impact*amp*1.5);f.dark.scale.x=f.width*(1+impact*.40);}
+   for(const {rock,ang,i,spark} of rocks){
+     const rr=Math.max(.12,q.r*progress),rise=Math.sin(progress*Math.PI)*amp;
+     rock.visible=q.pulseAt!=null&&age>=0&&progress<1;
+     rock.position.set(Math.cos(ang)*rr,.08+rise*(spark?1.06:.60),Math.sin(ang)*rr);
+     const size=(spark?.22:.35)*(1+rise*.3);rock.scale.set(size,(spark?.62:.47)*(1+rise*.6),size*.8);
+     rock.rotation.set(.2+t*2+ang,ang+t*.7,Math.sin(i)*rise*.8);
+   }
  };
  a.userData.tremorZoneAnimate(q,q.start);return a;
 }

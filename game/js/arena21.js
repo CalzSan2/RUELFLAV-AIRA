@@ -215,7 +215,7 @@ function lineupColor(p){
 function lineupPortrait712(id,skin,evolved){
  const h=A.heroes[id];
  if(!Number.isInteger(id)||!h||!((id>=0&&id<=41&&id!==35)||(id>=47&&id<=57)))return xunkPortrait(id,skin,evolved);
- return '<img class="lineupArt712" src="assets/retratos710/'+id+'.webp" alt="'+esc25(h.name)+'" width="384" height="384" decoding="async" loading="eager" fetchpriority="high">';
+ return '<img class="lineupArt712" src="assets/retratos710/'+id+'.webp'+(id>=54&&id<=57?'?v=91900':'')+'" alt="'+esc25(h.name)+'" width="384" height="384" decoding="async" loading="eager" fetchpriority="high">';
 }
 function beginLineup(s,id){
  const board=el('lineup')

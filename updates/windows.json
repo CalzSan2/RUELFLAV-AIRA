@@ -1,10 +1,10 @@
 {
-  "versionCode": 91800,
-  "versionName": "9.1.8",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.8-Quatro-Xunks-PC-Game.zip",
-  "sha256": "c83f2a7af605093b3054da616f49f9a9fedf2533fe45d09c198feec3bd312b6e",
+  "versionCode": 91900,
+  "versionName": "9.1.9",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.9-Xunks-Refinados-PC-Game.zip",
+  "sha256": "980ae61a6df7a251e6a1f8952692be67fa156aa46e3f84947f3b4ce51f1e7671",
   "mandatory": true,
-  "patchBaseVersionCode": 91700,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.8-Quatro-Xunks-PC-Patch.zip",
-  "patchSha256": "a738c0785a92981f85910588b4e40b399e827eba5eea99b9426f5a56fa7161c2"
+  "patchBaseVersionCode": 91800,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.9-Xunks-Refinados-PC-Patch.zip",
+  "patchSha256": "ebf2e2dbdf908f9342f3683b5d13c523bac9f98b7799d3fd584e27fddeca1b5f"
 }

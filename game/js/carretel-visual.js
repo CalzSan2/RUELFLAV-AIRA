@@ -2,7 +2,7 @@
 // Wooden thread-spool adventurer: shared geometry/material caches, with a true
 // evolved silhouette and compact rig compatible with native arena animations.
 function carretelRig(parent,skin=0,evolved=false){
- const a=group(parent),body=group(a),head=group(body,0,1.67,0),gun=group(body,.75,1.14,.16),arms=[],legs=[],ornaments=[];
+ const a=group(parent),body=group(a),head=group(body,0,1.67,0),gun=group(body,.75,1.14,.16),arms=[],legs=[],ornaments=[],spoolBands=[];
  const wood='#cb9161',edge='#86502f',light='#f1c486',ink='#2d2134';
  const thread=evolved?'#ffc95e':'#39bdaa',threadDark=evolved?'#d17436':'#187d82',cloth=evolved?'#493251':'#793c59',trim=evolved?'#ffda8e':'#e0b674',cream='#fff1d3',metal=evolved?'#ffe3a3':'#a8d6dc';
  const O=(g,c,x,y,z,w,h,d)=>shape(g,'orb',c,x,y,z,w,h,d);
@@ -18,7 +18,7 @@ function carretelRig(parent,skin=0,evolved=false){
  C(body,edge,0,.60,0,1.31,.17,1.04);C(body,wood,0,.67,0,1.40,.13,1.10);
  C(body,threadDark,0,1.04,0,1.05,.66,.82);
  for(let i=0;i<8;i++){
-   const band=loop(body,i%3===0?threadDark:i%2?thread:'#6dd8be',0,.745+i*.078,0,.46,.050,i%2?.03:-.04);band.scale.z=.80;
+   const band=loop(body,i%3===0?threadDark:i%2?thread:'#6dd8be',0,.745+i*.078,0,.46,.050,i%2?.03:-.04);band.scale.z=.80;spoolBands.push(band);
  }
  C(body,wood,0,1.38,0,1.41,.135,1.10);C(body,light,0,1.46,0,1.26,.10,1.00);
  // Shoulder scarf and leather harness, with needle-thimble badge.
@@ -86,6 +86,8 @@ function carretelRig(parent,skin=0,evolved=false){
  C(gun,trim,0,-.17,.03,.32,.20,.32).rotation.x=Math.PI/2;
  const tip=shape(gun,'cone',metal,0,-.17,.83,.225,.38,.22);tip.rotation.x=Math.PI/2;
  const eye=loop(gun,trim,0,-.16,.12,.155,.045,-Math.PI/2);eye.rotation.y=Math.PI/2;
+ // A short loose colored stitch visibly unspools from the body into the hand.
+ const liveThread=group(body);for(let i=0;i<6;i++){const dot=O(liveThread,thread,.34+i*.105,1.08-.10*Math.sin(i*.63),.47+i*.035,.12,.075,.09);dot.rotation.z=.3;}liveThread.visible=false;
  if(evolved){
    // A prominent golden spindle crest, embroidered apron and crown jewel.
    C(head,trim,0,1.24,0,.70,.13,.65);G(head,'#ffedc1',0,1.42,0,.36,.40,.32);
@@ -100,8 +102,51 @@ function carretelRig(parent,skin=0,evolved=false){
    for(let i=0;i<legs.length;i++)legs[i].rotation.x=Math.sin(beat+i*Math.PI)*(walking?.43:.03);
    for(let i=0;i<arms.length;i++){arms[i].rotation.x=Math.sin(beat+i*Math.PI)*(walking?.40:.03)-(p.casting?.22:0);arms[i].rotation.z=(i?1:-1)*.11;}
    gun.rotation.x=-(p.casting?.25:0)+.04*Math.sin(beat);
+   liveThread.visible=!!p.casting;liveThread.position.y=.025*Math.sin(t*23);
+   spoolBands.forEach((band,i)=>{band.rotation.y=(p.casting?t*12:0)+i*.14;band.position.y=.745+i*.078+(p.casting?.035*Math.sin(t*23+i*.7):0);});
    if(ornaments[0])ornaments[0].rotation.y=.12*Math.sin(t*(walking?7:2.4));
    for(let i=1;i<ornaments.length;i++)ornaments[i].rotation.y=.09*Math.sin(t*2.8+i);
  };
  return {a,body,head,gun,arms,legs,detailMotion800:pose,animate701:t=>pose(t,{preview800:true}),carretelRig:true};
+}
+
+// Cartoon sewing projectile: an oversized metal needle with a visible eye
+// and a loop of colored thread. +Z is its forward axis, scaled by the renderer.
+function carretelNeedleModel(parent,color='#80edf0'){
+ const a=group(parent),steel='#d8f2f1',rim='#6794a9',gold='#fff1b9';
+ shape(a,'cyl',rim,0,0,0,.20,.92,.20).rotation.x=Math.PI/2;
+ shape(a,'cyl',steel,0,.025,.05,.145,.84,.145).rotation.x=Math.PI/2;
+ shape(a,'cone',gold,0,0,.64,.19,.40,.19).rotation.x=Math.PI/2;
+ const eyeGeo=geometries.carretelNeedleEye919??=new T.TorusGeometry(.16,.044,7,16);
+ const eye=new T.Mesh(eyeGeo,materials.carretelNeedleEyeMat919??=new T.MeshStandardMaterial({color:steel,roughness:.35}));eye.rotation.x=Math.PI/2;eye.position.set(0,.015,-.49);a.add(eye);
+ const t=shape(a,'orb',color,0,.005,-.73,.26,.15,.36,true);shape(a,'orb','#f5ffff',0,.09,-.73,.095,.095,.10,true);
+ const yarnGeo=geometries.carretelNeedleYarn919??=new T.TorusGeometry(.18,.045,6,16);
+ const yarn=new T.Mesh(yarnGeo,materials['carretelNeedleYarnMat919'+color]??=new T.MeshBasicMaterial({color}));yarn.rotation.set(Math.PI/2,0,.35);yarn.position.set(0,0,-.94);a.add(yarn);
+ a.userData.carretelNeedleAnimate=t=>{yarn.rotation.z=.32+.32*Math.sin(t*21);yarn.position.x=.09*Math.sin(t*17)};
+ return a;
+}
+// One bounded dynamic mesh for every laid thread. World-space stitches are
+// updated only as the path grows; no individual segment object allocations.
+function carretelThreadModel(parent,q){
+ const root=group(parent),max=40,stamp=new T.BufferGeometry(),under=new T.BufferGeometry();
+ function mesh(geo,color){geo.setAttribute('position',new T.BufferAttribute(new Float32Array(max*18),3));geo.setDrawRange(0,0);const mat=materials['carretelTrail919'+color]??=new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false});const m=new T.Mesh(geo,mat);m.userData.owned88=true;m.frustumCulled=false;root.add(m);return m;}
+ const base=mesh(under,'#163b48'),top=mesh(stamp,q.color||'#80edf0');
+ const end=shape(root,'orb',q.color||'#80edf0',0,.085,0,.24,.15,.24,true),knot=shape(root,'gem','#fff7bd',0,.13,0,.16,.16,.16,true);
+ let count=-1,lastX=NaN,lastZ=NaN;
+ const write=(geo,points,w,y,shorten=false)=>{
+   const a=geo.attributes.position.array;let n=0;
+   for(let i=1;i<points.length&&i<=max;i++){
+     const p=points[i-1],v=points[i],dx=v.x-p.x,dz=v.z-p.z,len=Math.hypot(dx,dz);if(len<.005)continue;
+     const px=-dz/len*w,pz=dx/len*w,gap=shorten?.10:0,ax=p.x+dx*gap,az=p.z+dz*gap,bx=v.x-dx*gap,bz=v.z-dz*gap;
+     const v0=[ax+px,y,az+pz],v1=[ax-px,y,az-pz],v2=[bx+px,y,bz+pz],v3=[bx-px,y,bz-pz];
+     for(const pos of [v0,v1,v2,v2,v1,v3]){a[n++]=pos[0];a[n++]=pos[1];a[n++]=pos[2]}
+   }
+   geo.attributes.position.needsUpdate=true;geo.setDrawRange(0,n/3);
+ };
+ root.userData.carretelThreadAnimate=(trail,t,gameTime)=>{
+   const pts=trail.points||[],last=pts.at(-1);if(!last){root.visible=false;return}root.visible=true;
+   if(pts.length!==count||last.x!==lastX||last.z!==lastZ){write(under,pts,.065,.035);write(stamp,pts,.043,.045,true);count=pts.length;lastX=last.x;lastZ=last.z;}
+   const pulse=.85+.18*Math.sin(t*9+trail.id);end.position.set(last.x,.092,last.z);end.scale.set(.23*pulse,.13,.23*pulse);knot.position.set(last.x,.17+.045*Math.sin(t*8),last.z);knot.scale.setScalar(.14*pulse);knot.rotation.y=t*2;
+ };
+ root.userData.carretelThreadAnimate(q,0,0);return root;
 }
