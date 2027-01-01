@@ -157,3 +157,116 @@
 .xunkClassFilters{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.75rem}.classFilter{background:#203d69;border:1px solid #6585ba;border-radius:.5rem;padding:.4rem .55rem;color:#eaf4ff;font-size:.76rem;font-weight:700;cursor:pointer}.classFilter.active{background:#ffdb50;border-color:#fff0a4;color:#192b46}.xunkClassHint{font-size:.82rem;color:#b8d7ff;margin:.45rem 0 .8rem}.xunkCard .xunkRole{color:#c0ddff;font-size:.72rem;white-space:normal}
 
 .sortepBadge{display:inline-block;color:#ffceb4;background:linear-gradient(115deg,#721b29,#331a42);border:1px solid #fc746c;border-radius:.35rem;padding:.25rem .35rem;font:900 .55rem/1.1 Nunito,sans-serif;letter-spacing:.045em;text-align:center}.sortepBadge.large{font-size:.8rem;margin:.35rem 0;padding:.36rem .7rem}
+
+/* Meus Xunks · coleção e ficha única. A tela é uma camada nativa sobre o lobby.
+   Nenhum preço, desbloqueio ou atributo é definido nesta folha de estilos. */
+#modal .panel:has(.xunkCollection916),#modal .panel:has(.xunkDetail916){width:min(83rem,96vw);max-height:95vh;background:linear-gradient(140deg,#111e3e,#0b1531 60%,#10182e);border:1px solid #6e9de759}
+#modal .panel:has(.xunkCollection916)>header,#modal .panel:has(.xunkDetail916)>header{background:linear-gradient(100deg,#213d73,#14254b 72%,#182244);padding:.68rem 1.15rem}
+#modal .panel:has(.xunkCollection916) .content{display:block;padding:1rem 1.25rem;overflow:auto;max-height:82vh}
+#modal .panel:has(.xunkDetail916) .content{display:block;padding:.75rem 1rem;overflow:hidden}
+.xunkCollection916,.xunkDetail916{font:800 1rem Nunito,sans-serif;color:#e9f0ff}
+.xunkRosterHeader916{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.1rem 1.4rem;margin-bottom:.7rem;border-radius:1rem;border:1px solid #7ea0e963;background:radial-gradient(ellipse at 87% 0,#4063ad 0,transparent 46%),linear-gradient(110deg,#192c59,#253c73)}
+.xunkRosterHeader916 small,.xdCard916>header small,.xdAbility916 small,.xdHeader916 small{font-size:.75rem;letter-spacing:.105em;color:#8faee0;font-weight:1000}
+.xunkRosterHeader916 h2{font-size:clamp(1.5rem,2.5vw,2.3rem);line-height:.98;margin:.35rem 0;color:white;text-transform:uppercase;letter-spacing:-.03em}
+.xunkRosterHeader916 p{font-size:.95rem;color:#c4d6f9;margin:.6rem 0 0}
+.xunkCount916{padding:.7rem 1rem;min-width:10.8rem;background:#102143a9;border:1px solid #80a9ee61;border-radius:.75rem;display:grid;gap:.23rem;text-align:center}
+.xunkCount916 strong{font-size:1.8rem;color:#ffe56d;font-weight:1000}.xunkCount916 strong small{color:#b0c5ea;letter-spacing:0;font-size:1.1rem}
+.xunkCount916>span{font-size:.65rem;letter-spacing:.07em;color:#b3cbfa}.xunkCount916 progress{width:100%;height:.45rem;accent-color:#78f8de}
+.xunkRosterControls916{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}
+.xunkOwnedTabs916{display:flex;gap:.35rem}
+.xunkPill916,.xunkSort916 select,.xunkSearch916{font:900 .88rem Nunito,sans-serif;border:1px solid #567bad;border-radius:.55rem;color:#cfdeff;background:#1a2f56;padding:.55rem .8rem;white-space:nowrap}
+.xunkPill916:hover{border-color:#b6d9ff;color:white;background:#274676}.xunkPill916.isOn916{background:linear-gradient(180deg,#ffde74,#f6b849);color:#17223b;border-color:#fff2b6;box-shadow:0 3px #906029}
+.xunkPill916 .icon,.xunkPill916 .shard701{width:1.1rem;height:1.1rem;vertical-align:-.22rem}
+.xunkSearch916{display:flex;align-items:center;flex:1;min-width:11rem;padding:.42rem .65rem;gap:.4rem;background:#0e1d3b}
+.xunkSearch916>span{font-size:1.3rem;color:#91c7ff}.xunkSearch916 input{width:100%;min-width:0;background:transparent;border:0;padding:.1rem;font-size:.92rem;color:white;font-weight:800;outline:none}
+.xunkSort916{display:flex;gap:.35rem;align-items:center;font-size:.74rem;color:#9cb4df}.xunkSort916 select{max-width:13rem;padding:.5rem}
+.xunkCollection916 .xunkClassFilters{margin:.35rem 0 .9rem;gap:.35rem}
+.xunkGrid916{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.6rem,1fr));gap:.7rem}
+.xunkTile916{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--rarity916) 66%,#4f689b);border-radius:.7rem;background:radial-gradient(ellipse at 50% 37%,color-mix(in srgb,var(--rarity916) 39%,#20335a),#131e42 76%);box-shadow:0 .2rem #070d20;color:#f6f9ff;text-align:left;cursor:pointer;transition:transform .12s,border-color .12s}
+.xunkTile916:hover{transform:translateY(-2px);border-color:#fff}.xunkTile916:focus-visible{outline:3px solid #ffdf55;outline-offset:2px}
+.xunkTile916.selected916{border-color:#ffe16b;box-shadow:0 0 0 1px #ffdc65,0 .2rem #84632f}.xunkTile916.locked916{border-color:#67738c;background:radial-gradient(ellipse,#465166,#1c263d)}
+.xunkTile916[hidden]{display:none}
+.xunkTileTop916{display:flex;justify-content:space-between;gap:.2rem;align-items:center;padding:.4rem .42rem;z-index:1;background:#0b1530a3}
+.xunkTileTop916 span,.xunkTileTop916 b{font-size:.58rem;line-height:1.05;text-transform:uppercase;letter-spacing:.03em}.xunkTileTop916 span{color:var(--rarity916);font-weight:1000}
+.xunkTileTop916 b{color:#ffeb99;text-align:right;white-space:nowrap}
+.xunkTileArt916{height:7.8rem;overflow:hidden;isolation:isolate;position:relative;background:radial-gradient(ellipse at 50% 30%,#ffffff16,transparent 70%)}
+.xunkTileArt916:before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 15deg at 50% 60%,#ffffff09 0deg,transparent 12deg 24deg);opacity:.12;z-index:-1}
+.xunkTileArt916 img{width:100%;height:100%;object-fit:cover;object-position:center 37%}.xunkTile916.locked916 img{filter:grayscale(.8);opacity:.67}
+.xunkTileBottom916{display:grid;gap:.12rem;padding:.45rem .55rem .53rem;background:linear-gradient(#192d52,#111d38)}
+.xunkTileBottom916>strong{font-weight:1000;font-size:.97rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xunkTileBottom916>span{font-size:.67rem;color:#b4c5e7;line-height:1.1}
+.xunkTileStats916{margin-top:.12rem;display:flex;align-items:center;justify-content:space-between;color:#ffdf75;font-size:.75rem;gap:.2rem}
+.xunkTileStats916>span{display:flex;align-items:center;gap:.16rem}.xunkTileStats916 .icon,.xunkTileStats916 .shard701{width:.88rem;height:.88rem;vertical-align:middle}
+.xunkRosterFooter916{display:flex;justify-content:center;margin-top:1rem}#xunkNone916{text-align:center;color:#a8bce0;padding:2rem}
+.xunkDetail916{display:flex;flex-direction:column;gap:.55rem;height:min(48rem,81vh)}
+.xdHeader916{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.xdHeader916>div{display:flex;align-items:center;gap:.7rem}
+.xdHeader916>span{font-size:.88rem;white-space:nowrap}.xdHeader916 small{letter-spacing:.06em}
+.xdSplit916{display:grid;grid-template-columns:minmax(16rem,37%) minmax(0,1fr);gap:.75rem;min-height:0;flex:1}
+.xdStage916.stage57{padding:.85rem;border-radius:1rem;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--tone57) 26%,#15274d),#122140 50%,#0c1530 81%);gap:.45rem;border:1px solid color-mix(in srgb,var(--tone57) 65%,#7787b4);overflow:auto}
+.xdStage916.stage57:before{opacity:.3;background:repeating-conic-gradient(from 6deg at 50% 51%,#ffffff13 0deg 12deg,transparent 12deg 25deg);mask-image:radial-gradient(ellipse,white,transparent 76%)}
+.xdHeroTop916{display:flex;justify-content:space-between;gap:.3rem;align-items:center;text-transform:uppercase}
+.xdHeroTop916>span{color:var(--tone57);font-size:.83rem;letter-spacing:.1em;font-weight:1000}
+.xdHeroTop916>b{display:flex;background:#f8cb42;color:#182a44;border:1px solid #ffef97;padding:.24rem .55rem;border-radius:.45rem;font-size:.77rem;font-weight:1000}
+.xdHeroName916{text-align:center}.xdHeroName916>small{font-size:.7rem;letter-spacing:.12em;color:#adc7ed;text-transform:uppercase}
+.xdHeroName916 h2{font-size:clamp(1.4rem,2.6vw,2.7rem);font-weight:1000;line-height:.98;text-transform:uppercase;letter-spacing:-.04em;color:#f4f8ff;margin:.16rem 0 .3rem;text-shadow:0 .16rem #0b1028}
+.xdHeroName916>strong{color:var(--tone57);font-size:.86rem;letter-spacing:.035em}
+.xdOrbit916{position:relative;flex:1;min-height:13rem;isolation:isolate}
+.xdOrbit916 #stage57{inset:0;width:100%;height:100%;object-fit:contain}
+.xdAura916{position:absolute;inset:14% 12% 3%;z-index:-1;background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--tone57) 30%,transparent),transparent 65%);filter:blur(.4rem)}
+.xdFormTabs916{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.xdFormTabs916 .xunkPill916{font-size:.88rem;text-align:center;padding:.47rem .3rem}
+.xdFormStatus916{text-align:center;color:#c3cfea;font-size:.75rem;min-height:1.25rem}
+.xdActions916{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.xdActions916 .btn{font-size:.88rem;white-space:normal;min-height:2.35rem;padding:.52rem .34rem}
+.xdActions916 .btn.hot{grid-column:1/-1;font-size:1.04rem;text-transform:uppercase;padding:.66rem}
+.xdSkinBar916{display:flex;align-items:end;gap:.4rem}
+.xdSkinBar916 label{display:flex;flex-direction:column;gap:.22rem;flex:1;min-width:0;font-size:.72rem;color:#a8bce4}
+.xdSkinBar916 select{max-width:100%;font:900 .83rem Nunito,sans-serif;color:#e9f3ff;border:1px solid #5b7ca8;border-radius:.45rem;background:#142747;padding:.45rem}
+.xdSkinBar916 .xunkPill916,.xdSkinAction916 .xunkPill916{font-size:.8rem;padding:.5rem .6rem}
+.xdSkinAction916{text-align:center;min-height:1.4rem;font-size:.8rem;color:#a4c9eb}
+.xdSkinAction916 .xunkPill916{width:100%}
+.xdRight916{min-width:0;overflow:auto;display:grid;align-content:start;grid-template-columns:1fr;gap:.62rem;padding:0 .35rem .5rem .03rem;scrollbar-width:thin;scrollbar-color:#5e88c8 #10203f;overscroll-behavior:contain}
+.xdCard916{border:1px solid #5b7bb471;border-radius:.82rem;padding:.85rem;display:grid;gap:.55rem;background:linear-gradient(135deg,#1a2b50,#111e3a);min-width:0;position:relative}
+.xdCard916>header{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.xdCard916>header>div{min-width:0}.xdCard916>header small{display:flex;gap:.35rem;align-items:center;color:#a0b7df}.xdCard916>header small .shard701{width:1rem;height:1rem}
+.xdCard916>header h3{font-weight:1000;font-size:1.2rem;margin:.15rem 0 0;color:white;line-height:1.1}.xdCard916>header h3 em{font-style:normal;color:#93a9cf;font-size:.85rem}
+.xdCard916>header strong{font-size:1.02rem;color:#ffe18a;background:#0d1e3a;padding:.35rem .6rem;border-radius:.46rem;white-space:nowrap}
+.xdCard916 p{margin:0;font-size:.83rem;line-height:1.32;color:#c3d3ee}.xdCard916 p b{color:#fcda8b}
+.xdPower916{background:linear-gradient(145deg,#213e70,#18294b);border-color:#73b8fa88}.xdPower916>header strong{color:#78efc9}
+.xdLevel916{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:.22rem}
+.xdLevel916 i{font-style:normal;display:grid;place-items:center;background:#0b1832;color:#637da7;border:1px solid #4b6084;border-radius:.35rem;min-height:1.5rem;font-size:.75rem}
+.xdLevel916 i.on916{background:linear-gradient(#8ff6cf,#2cafb3);border-color:#a6ffe7;color:#18394b;font-weight:1000}
+.xdStats916{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.3rem}
+.xdStat916{background:#0e1f3b;border-radius:.45rem;padding:.45rem;display:grid;gap:.15rem;min-width:0}
+.xdStat916>span{font-size:.7rem;color:#a3b9e3}.xdStat916>b{font-size:.96rem;white-space:normal;color:#f4f8ff}.xdStat916 em{color:#81f6bd;font-style:normal;font-size:.86em}
+.xdCard916 .btn{font-size:.87rem;padding:.6rem .4rem;min-height:2.1rem;line-height:1;white-space:normal}
+.xdCard916 .btn .icon{width:1rem;height:1rem;vertical-align:-.16rem}
+.xdEvolution916{background:radial-gradient(ellipse at 90% 0,#6e39a14d,transparent 54%),linear-gradient(135deg,#342452,#201d40);border-color:#b68aff77}
+.xdEvolution916>header small{color:#ddafff}.xdEvolution916>header strong{color:#f2befa}
+.xdSlots916{display:grid;grid-template-columns:repeat(6,1fr);gap:.3rem}
+.xdSlots916>span{border:1px solid #8d72c488;background:#271e48;border-radius:.45rem;text-align:center;padding:.14rem;display:grid;place-items:center}
+.xdSlots916 .shard701{width:1.65rem;height:1.8rem;opacity:.35;filter:grayscale(1)}.xdSlots916 .on916{background:radial-gradient(ellipse,#7845ba,#372453);border-color:#e2a2ff}
+.xdSlots916 .on916 .shard701{opacity:1;filter:none}
+.xdFragments916{display:grid;gap:.3rem}.xdFragments916>span{font-size:.78rem;color:#d9c4f9}.xdFragments916>span svg{width:1rem;height:1rem;vertical-align:-.15rem}.xdFragments916>div{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.xdPowers916{background:linear-gradient(135deg,#1d3954,#122a3e);border-color:#69d2bb63}.xdPowers916>header small{color:#85dbd1}
+.xdAbilityGrid916{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.xdAbility916{background:#0f213e;border:1px solid #6385b454;border-radius:.65rem;padding:.64rem;min-width:0;display:grid;gap:.28rem;align-content:start}
+.xdAbility916 small{font-size:.66rem;letter-spacing:.06em;color:#7bdecc;font-weight:1000}.xdAbility916 h4,.xdPowers916>h4{margin:.1rem 0;color:#f6faff;font-size:.99rem;line-height:1.13}
+.xdAbility916 p{font-size:.78rem}.xdAbility916 .btn{width:100%;margin-top:.2rem}.xdHint916{font-size:.69rem!important;color:#acbbd7!important;font-weight:800!important;letter-spacing:0!important}
+.xdTalent916{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.xdTalent916 .trait57{min-height:2.9rem;padding:.45rem .3rem;background:#0e233d;font-size:.86rem;text-align:center;border:1px solid #597e9f}.xdTalent916 .trait57.active{border-color:#ffdf74;color:#ffe48d;background:#2a4668}.xdTalent916 .trait57 small{font-size:.65rem;color:#bdd5ed}
+.xdSkills916 .xdAbility916 small{color:#ffd586}.xdMastery916 progress{width:100%;height:.5rem;accent-color:#eac97a}.xdMastery916>header strong .icon{width:1.2rem;height:1.2rem;vertical-align:-.2rem}
+@media(max-width:850px){.xunkGrid916{grid-template-columns:repeat(auto-fill,minmax(7.8rem,1fr))}.xdStats916{grid-template-columns:1fr 1fr}.xdStat916:last-child{grid-column:1/-1}.xdHeroTop916>b{font-size:.66rem}.xdHeader916 small{display:none}}
+@media(max-aspect-ratio:1/1),(max-width:600px){#modal .panel:has(.xunkDetail916) .content{overflow:auto;padding:.55rem}.xunkDetail916{height:auto}.xdSplit916{display:flex;flex-direction:column}.xdStage916.stage57{overflow:visible;min-height:27rem;max-height:none}.xdOrbit916{min-height:14rem}.xdRight916{overflow:visible;padding:0;gap:.55rem}.xunkRosterHeader916{padding:.8rem;align-items:flex-start}.xunkCount916{min-width:7rem;padding:.4rem}.xunkCount916 strong{font-size:1.4rem}.xunkRosterHeader916 p{font-size:.78rem}.xunkGrid916{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}.xunkTileTop916{display:grid;gap:.17rem}.xunkTileTop916 b{text-align:left;font-size:.54rem}.xunkTileArt916{height:6.2rem}.xdHeader916>span{font-size:.75rem}.xdStats916{grid-template-columns:1fr 1fr 1fr}.xdStat916:last-child{grid-column:auto}.xunkRosterControls916{gap:.4rem}.xunkOwnedTabs916{width:100%}.xunkOwnedTabs916 button{flex:1}.xunkSearch916{min-width:8rem}}
+@media(prefers-reduced-motion:reduce){.xunkTile916{transition:none}}
+/* Compact navigation: these shortcuts scroll inside the one ficha, not subpages. */
+.xdJump916{display:flex;gap:.32rem;align-items:center;justify-content:center;flex-wrap:wrap}
+.xdJump916 .xunkPill916{padding:.36rem .46rem;font-size:.75rem;line-height:1.1}
+#modal .xdCard916>header{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+#modal .xdStage916.stage57{gap:.34rem;padding:.66rem;min-height:0;overflow:hidden}
+.xdHeroName916>small{display:none}
+.xdHeroName916 h2{font-size:clamp(1.4rem,2.4vw,2.45rem);margin:.2rem 0 .2rem}
+.xdOrbit916{min-height:8.25rem}
+.xdFormStatus916{font-size:.68rem;min-height:.85rem;line-height:1}
+.xdActions916 .btn{min-height:2.05rem;padding:.40rem .3rem;font-size:.81rem}
+.xdActions916 .btn.hot{padding:.5rem;font-size:.94rem}
+.xdSkinBar916 label{gap:.1rem}.xdSkinAction916{min-height:1.1rem}
+.xdSkinBar916 .xunkPill916,.xdSkinAction916 .xunkPill916,.xdSkinBar916 select{padding:.36rem .45rem;font-size:.77rem}
+@media(max-aspect-ratio:1/1),(max-width:600px){#modal .xdStage916.stage57{min-height:26rem;overflow:visible}.xdOrbit916{min-height:12rem}.xdHeader916{flex-wrap:wrap}.xdJump916{order:3;width:100%}.xdJump916 .xunkPill916{flex:1}.xdHeader916>div{flex:1}}

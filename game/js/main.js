@@ -71,20 +71,118 @@ function commitBinding709(token){
  clearInput();binding='';settings.keys=result.keys;A.save('options',settings);options();
  toast(result.other?'Controles trocados e salvos':'Controle salvo');return true;
 }
-// F5 is an explicit surrender; only the abandoning player receives a defeat.
-function forfeitGame909(){
- const live=activeGame;
- if(!live||live.winner!=null||live.practice||live.teamPractice||live.spectatorLocal||live.school60||live.story!=null||room?.watch||room?.bench||live.forfeit909)return false;
- const me=live.players.find(p=>p.id===myId);if(!me||me.bot||me.bench)return false;
- const rival=live.players.find(p=>p.team!==me.team&&!p.bench),winner=rival?.team;
- if(!Number.isInteger(winner))return false;
- live.forfeit909=true;
- const result={...live,winner,forfeit909:true};
+// Abandonment: store only what the normal defeat accounting needs. The
+// journal is armed at match start, so even a killed WebView can recover it.
+// It is NOT a match result for anyone else; only our own profile is affected.
+const abandon916={entry:null,last:0,release:null,exited:false};
+const abandonPrefix916=()=> 'aira-abandon916:'+encodeURIComponent(window.localAira?'local:'+profile.accountId:window.airaCloud.accountKey||'local:'+profile.accountId)+':';
+const abandonId916=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+const abandonCopy916=o=>JSON.parse(JSON.stringify(o));
+function abandonCandidate916(g,id){
+ if(!g||g.winner!=null||g.practice||g.teamPractice||g.spectatorLocal||g.school60||g.labTraining||g.labObserve6812||g.penaltyPractice||g.story!=null||room?.watch||room?.bench||g.forfeit909)return null;
+ const me=g.players.find(p=>p.id===id),winner=g.players.find(p=>p.team!==me?.team&&!p.bench)?.team;
+ return me&&!me.bot&&!me.bench&&Number.isInteger(winner)?{me,winner}:null;
+}
+function abandonResult916(g,me,winner){
+ const result={...g,winner,forfeit909:true};
  if(result.series&&result.ranked){const score=[...result.series.score];score[winner]=2;result.series={...result.series,score};}
  if(result.tournament907){result.score=[0,0];result.score[winner]=1;}
+ return result;
+}
+function abandonSnapshot916(g,id,who){
+ const base={mode:g.mode,map:g.map,day:g.day,t:g.t,winner:null,ranked:!!g.ranked,series:g.series,ecos:g.ecos,sinalMatchId:g.sinalMatchId,tournament907:g.tournament907,score:g.score,rapid:g.rapid,power:g.power,noSuper:g.noSuper,robotPaid:g.robotPaid,wave:g.wave};
+ base.players=g.players.map(p=>p.id===id?Object.fromEntries(['id','hero','team','bot','bench','kills','deaths','damage','healing','casts','place','eliminatedAt','objective611','robotEarned'].map(k=>[k,p[k]])):{id:p.id,team:p.team,bot:p.bot,bench:p.bench});
+ const me=base.players.find(p=>p.id===id);me.kills??=0;me.deaths??=0;
+ return abandonCopy916(abandonResult916(base,me,who.winner));
+}
+function abandonStore916(e){try{localStorage.setItem(abandonPrefix916()+e.id,JSON.stringify(e));return true}catch{return false}}
+function abandonRemove916(id){try{localStorage.removeItem(abandonPrefix916()+id)}catch{}}
+function abandonRelease916(){abandon916.release?.();abandon916.release=null;abandon916.entry=null;}
+function abandonClear916(){if(abandon916.entry)abandonRemove916(abandon916.entry.id);abandonRelease916()}
+function abandonArm916(g,id){
+ abandonClear916();
+ const who=abandonCandidate916(g,id);if(!who)return;
+ const e={id:abandonId916(),at:Date.now(),closed:false,player:id,result:abandonSnapshot916(g,id,who)};
+ abandon916.entry=e;abandon916.last=e.at;abandonStore916(e);
+ // Prevent a concurrently opened client from treating a live match as an
+ // abandoned one. The OS/browser releases this lock on process termination.
+ if(navigator.locks){
+   const held=new Promise(resolve=>{abandon916.release=resolve;});
+   navigator.locks.request(abandonPrefix916()+e.id,()=>held).catch(()=>{});
+ }
+}
+function abandonCheckpoint916(closed=false){
+ const e=abandon916.entry;if(!e)return;
+ if(activeGame?.winner!=null){abandonClear916();return;}
+ const who=abandonCandidate916(activeGame,myId);if(!who)return;
+ e.at=Date.now();e.closed=closed;e.result=abandonSnapshot916(activeGame,myId,who);abandon916.last=e.at;abandonStore916(e);
+}
+function abandonJournal916(){
+ const records=[];try{const prefix=abandonPrefix916();for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;
+   const e=JSON.parse(localStorage.getItem(k));if(e?.id===k.slice(prefix.length)&&/^[0-9a-f]{32}$/.test(e.id)&&Number.isFinite(e.at)&&e.result?.forfeit909)records.push(e);
+ }}catch{}return records.sort((a,b)=>a.at-b.at);
+}
+// Suppress intermediate event saves and commit match loss + rank/mastery +
+// receipt together. If cloud sync fails, the journal stays until server ACK.
+function abandonCommit916(e,result,me){
+ if(profile.forfeitReceipts916?.includes(e.id))return null;
+ const next=abandonCopy916(profile),save=A.save;let loot,medal;
+ A.save=(key,p)=>{if(key!=='profile')save(key,p)};
+ try{loot=A.finish(next,result,me);medal=A.award(next,result,me);}finally{A.save=save;}
+ (next.forfeitReceipts916??=[]).push(e.id);
+ // Do not prune unmatched pending receipts; this protects retries after an
+ // interrupted network write. Old confirmed receipts can remain as compact IDs.
+ Object.assign(profile,next);A.save('profile',profile);
+ if(window.localAira)window.forfeitAck916?.(window.airaCloud.data.profile);
+ return {loot,medal};
+}
+window.forfeitAck916=(saved)=>{
+ const receipts=saved?.forfeitReceipts916;if(!Array.isArray(receipts))return;
+ for(const e of abandonJournal916())if(receipts.includes(e.id))abandonRemove916(e.id);
+};
+window.recoverForfeits916=async()=>{
+ let applied=0;
+ for(const e of abandonJournal916()){
+   const run=()=>{
+     if(profile.forfeitReceipts916?.includes(e.id)){
+       // Online: only delete after a fresh server profile or actual ACK.
+       if(window.localAira||window.airaCloud.confirmedForfeits916?.includes(e.id))abandonRemove916(e.id);
+       return;
+     }
+     const g=e.result,me=g.players?.find(p=>p.id===e.player);
+     if(!me||me.bot||me.bench||!Number.isInteger(g.winner)||g.winner===me.team||!A.heroes[me.hero]||!A.maps[g.map]||!A.modes[g.mode])return;
+     if(abandonCommit916(e,g,me))applied++;
+   };
+   const fallback=()=>{
+     if(e.closed||Date.now()-e.at>300000)run();
+     else setTimeout(()=>{if(!activeGame)window.recoverForfeits916();},Math.max(1000,e.at+300001-Date.now()));
+   };
+   try{
+     if(navigator.locks){
+       let entered=false;
+       try{await navigator.locks.request(abandonPrefix916()+e.id,e.closed?{}:{ifAvailable:true},lock=>{entered=true;if(lock)run();});}
+       catch(error){if(entered)throw error;fallback();}
+     }else fallback();
+   }catch(error){console.warn('Falha ao recuperar abandono AIRA',error);}
+ }
+ if(applied){home();toast(applied===1?'Partida abandonada • derrota registrada':applied+' abandonos • derrotas registradas');}
+};
+window.addEventListener('beforeunload',()=>abandonCheckpoint916(),true);
+window.addEventListener('pagehide',()=>{abandonCheckpoint916(true);abandon916.exited=!!abandon916.entry;abandonRelease916();},true);
+window.addEventListener('pageshow',e=>{if(e.persisted&&abandon916.exited){abandon916.exited=false;if(activeGame)resetGame();window.recoverForfeits916();}});
+// F5 explicitly surrenders and shows the existing results screen.
+function forfeitGame909(){
+ const live=activeGame,who=abandonCandidate916(live,myId);if(!who)return false;
+ if(!abandon916.entry)abandonArm916(live,myId);
+ abandonCheckpoint916(true);
+ const e=abandon916.entry,result=abandonResult916(live,who.me,who.winner);
+ live.forfeit909=true;
  clearInput();if(room){room.done=true;disconnectRoom();}
- const loot=A.finish(profile,result,me);
- report(result,me,loot);toast('Partida abandonada • derrota registrada');
+ const paid=abandonCommit916(e,result,who.me);
+ abandonRelease916();
+ if(paid){result.forfeitMedal916=paid.medal;report(result,who.me,paid.loot);}
+ toast('Partida abandonada • derrota registrada');
  return true;
 }
 window.addEventListener('keydown',e=>{
@@ -243,7 +341,7 @@ function startGame(s,id){
  replay652.reset();arenaLab6812.start(s,id)
  penalty61.reset()
  netRenderScale=1;netSlowFrames=netFastFrames=netFrames=0;netStamp=performance.now();closePanel();clearInput();activeGame=s;myId=id;selectedForm=s.players.find(p=>p.id===id).form||0;paused=false;acc=0;lastSound=lastUlt=0
- document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
+ abandonArm916(s,id);document.body.classList.add('playing');el('home').hidden=true;el('game').hidden=false
  chase3.reset(s.players[id]);observedRuin=id;resetMotion();arena(s);applyCamera902();follow(s.players[id])
  beginLineup(s,id)
  if(s.series)el('lineup').insertAdjacentHTML('beforeend','<b class="series54">RANQUEADA • '+s.series.score.join(' × ')+' • Melhor de 3</b>')
@@ -261,6 +359,7 @@ function pauseGame(){
  trialMenu651(activeGame.players[myId])
 }
 function resetGame(){
+ abandonClear916();
  if(activeGame?.privateSoloTrial)endPrivateTrial651();
  spectatorFree.reset();matchPresentation.reset();footballView804.reset();stadiumState907.ready=false;tilt=overheadTilt907;arenaLab6812.reset();
  castHands66.dispose()
@@ -300,12 +399,14 @@ function loop(now){
  const dt=Math.min(.12,(now-previous)/1000);previous=now
  chase3.step(dt)
  if(!activeGame&&typeof combatAudio803!=='undefined')combatAudio803.reset();
+ if(abandon916.entry&&(activeGame?.winner!=null||Date.now()-abandon916.last>=4000))abandonCheckpoint916();
  if(activeGame&&!paused&&!updateLineup(activeGame,now)){
    const s=activeGame,p=s.players.find(p=>p.id===myId);spectatorFree.tick(s,p,dt);const u=s.school60?academy60.filter(s,input()):input()
    if(!online||s.practice){
      acc+=dt
      let steps=0;while(acc>=1/60&&steps++<4){dribbleTap911=false;quickTap=dodgeTap=wakeTap=gearTap=ultraTap=passClick=clicked=cast=false;A.step(s,[u],1/60);acc-=1/60}acc=Math.min(acc,1/60)
    }
+   if(s.winner!=null&&abandon916.entry)abandonClear916();
    if(s.mode===17&&!online&&p.robotEarned>(s.robotPaid||0)){profile.trophies+=p.robotEarned-(s.robotPaid||0);s.robotPaid=p.robotEarned;A.save('profile',profile);tone(660,.18,false,990)}
    if(typeof combatAudio803!=='undefined')combatAudio803.observe(s,p);
    else{if(p.cd>lastSound)tone(430,.12,false,74);if(p.casts>lastUlt)tone(188,.45,false,920);}

@@ -67,7 +67,7 @@
   panel('news','Notícias • AIRA'+(v?' '+v:''),content.html);
   if(typeof badge57==='function')badge57();
  }
- news=openNews;pages.news=openNews;
+ news=typeof news916Open==='function'?news916Open:openNews;pages.news=news;
  document.addEventListener('click',event=>{
   const b=event.target.closest('[data-news-filter]'),host=b?.closest('.news703');if(!host)return;
   const key=b.dataset.newsFilter;

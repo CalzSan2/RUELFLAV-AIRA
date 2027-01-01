@@ -1,10 +1,10 @@
 {
-  "versionCode": 91500,
-  "versionName": "9.1.5",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.5-Origami-Pixel-PC-Game.zip",
-  "sha256": "16db81ee563a62fef238885c1b9cd661915a5209828d42825fbfa013ee1913c3",
+  "versionCode": 91600,
+  "versionName": "9.1.6",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.6-Interface-PC-Game.zip",
+  "sha256": "d6b162d65cbf34379a1174fa830a9b9de82a8da85ec0fc58395f9944ad24848b",
   "mandatory": true,
-  "patchBaseVersionCode": 91400,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.5-Origami-Pixel-PC-Patch.zip",
-  "patchSha256": "2f46e2fc9bdcb40b1f851ace35ac747865194d77083daa0fabd2ba954e567312"
+  "patchBaseVersionCode": 91500,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.1.6-Interface-PC-Patch.zip",
+  "patchSha256": "7747e09afc6847e80fce4b2c8d64ade6608ad26bc5e7cad7ecd10a9d8abbd286"
 }

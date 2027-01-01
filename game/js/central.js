@@ -86,7 +86,7 @@ function identity(){
 function profileBadge(p){return A.titles[p.title]||A.divisions[A.division(p)]}
 function report(s,me,loot,watch=false){
  const best=(s.mode===16?s.players[s.winner]:null)||A.mvp(s),victory=s.winner===me.team,draw=s.winner===-1
- const medal=watch||s.teamPractice?{mastery:0,delta:0}:A.award(profile,s,me)
+ const medal=s.forfeitMedal916??(watch||s.teamPractice?{mastery:0,delta:0}:A.award(profile,s,me))
  const title=s.teamPractice?'Treino em equipe concluído':s.mode===17?'Sobrevivência • '+Math.floor(s.t)+'s • Fúria '+s.wave:watch?'Fim de partida':draw?'Empate':victory?'Vitória!':'Derrota'
  const pose=best,replayButton=replay652.finish(s,me)
  if(!watch&&!s.teamPractice){A.save('profile',profile)}
@@ -95,15 +95,16 @@ function report(s,me,loot,watch=false){
  replayButton+(loot.tournament907?tournamentResult907(loot.tournament907):'')+(loot.ecos?ecosResult(loot.ecos):s.ecos&&!A.ecosOpen(Date.now(),s.ecos.id)?'<p>Evento encerrado. Esta partida terminou fora do prazo.</p>':'')+(loot.chests&&!room?ruinChestButton():'')+'<div class="line">'+button('close','Menu principal')+(s.tournament907?(room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver Copa':'Continuar torneio','btn hot'):button('tournament907','Continuar torneio','btn hot')):s.ecos?button('ecosContinue','Continuar evento','btn hot'):room&&!room.lobbyLost?button('rematch',room.cup?.complete?'Ver campeões':room.cup?.bracket?'Continuar torneio':watch?'Voltar à sala':'Revanche','btn hot'):room?'':button('again','Jogar novamente','btn hot'))+'</div>')
  turntable(el('celebrate'),pose.hero,pose.skin,true)
 }
-function launchOffline(){
+function launchOffline(event916=false){
+ if(!ranked&&!event916&&!A.rotationOpen916(mode)){rotationLobbyMode916();home();modes();return toast('O modo saiu da rotação.');}
  if(!A.activeMode(mode)){mode=2;map=0;ranked=false;return modes()}
  if(ranked){if(soloRankSpin)return;soloRankSpin=true;const pick=rankPick();showRankSpin(null,pick.mode,pick.map,()=>{soloRankSpin=false;mode=pick.mode;map=pick.map;draft54(null)});return}
- if(soloRankSpin)return;soloRankSpin=true;const chosen=mode===16?12:ranked?Math.floor(Math.random()*9):A.sinalArena(mode);showRankSpin(null,mode,chosen,()=>{soloRankSpin=false;map=chosen;startGame(A.configure(A.create(mode,map,[A.member(profile)]),{ranked}),0)})
+ if(soloRankSpin)return;soloRankSpin=true;const selectedMode=mode,chosen=selectedMode===16?12:A.sinalArena(selectedMode);showRankSpin(null,selectedMode,chosen,()=>{soloRankSpin=false;mode=selectedMode;map=chosen;startGame(A.configure(A.create(selectedMode,map,[A.member(profile)]),{ranked:false}),0)})
 }
 function extraAction(k,v){
  const n=Number(v)
  if(['brush','undo','mirror702','sample702','redo702','clearMap','copyMap','useMap','readMap'].includes(k))return doMap(k,v)
- if(k==='build'){if(!A.canSeeXunk(profile,n))return toast('Xunk exclusivo de pacote da loja');trainingId=n;return training()}
+ if(k==='build'){if(!xunkCanSee916(n))return toast('Xunk exclusivo de pacote da loja');trainingId=n;return openXunk916(n,'heroes')}
  if(['talent','gadget','upgrade'].includes(k)){
    if(k==='upgrade')A.upgrade(profile,trainingId)
    else A.train(profile,trainingId)[k]=n

@@ -25,7 +25,7 @@ function leaveEcosSelection(s){
  if(!s.party||!s.host||s.live||s.spinning||s.resultOpen||s.matchActive||s.dedicatedPending||A.ecosState(profile,s.ecos.id)?.pending||s.members.some(m=>m.key!==0&&m.ecosPending===true)){
   toast('Aguarde todos retornarem ao lobby, sem partida pendente, para desmarcar o evento.');return false;
  }
- s.ecos=null;s.topo=false;s.rules={ranked:false,rapid:false,noSuper:false,power:false};s.rankDrawn=false;
+ s.ecos=null;s.flareReplay916=false;s.topo=false;s.rules={ranked:false,rapid:false,noSuper:false,power:false};s.rankDrawn=false;
  s.members.forEach(m=>m.ready=false);return true;
 }
 function unselectEcosTeam(){
@@ -42,7 +42,7 @@ function selectRanked(value){
  const s=room;if(s?.party&&(!s.host||s.live||s.spinning))return toast('Somente o líder pode escolher o modo agora');
  if(value&&s?.party&&s.members.filter(m=>m.id<A.capacity(s.mode)).length>6)return toast('Ranqueada permite até seis jogadores');
  if(s?.ecos&&!leaveEcosSelection(s))return;
- ranked=value;if(value){mode=2;map=0}if(s?.party)syncPartyMode();closePanel();home();toast(value?'Ranqueada selecionada':'Partidas casuais');
+ if(s?.party)s.flareReplay916=false;ranked=value;if(value){mode=2;map=0}else{mode=A.rotationDefault916(mode,!!s?.party);map=A.sportsMap(mode,0)}if(s?.party)syncPartyMode();closePanel();home();toast(value?'Ranqueada selecionada':'Partidas casuais');
 }
 function spinRanked(s){
  const pick=rankPick();s.spinning=true;s.mode=pick.mode;s.map=pick.map;mode=s.mode;map=s.map;

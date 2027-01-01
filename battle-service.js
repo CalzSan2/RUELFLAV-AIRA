@@ -79,6 +79,7 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:false,noSuper:!!msg.rules?.noSuper};
    if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
    const cup=readCup(msg.cup,A),ecos=msg.ecos||null;if(mode===25&&(rules.ranked||cup||ecos||rules.rapid||rules.noSuper))throw Error('Regras incompatíveis com Futebol Definitivo.');if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
+   if(!rules.ranked&&!cup&&!ecos&&!rules.teamPractice&&!(msg.flareReplay916===true&&A.open611(wallNow()))&&!A.rotationAllowed916(mode,wallNow(),120000))throw Error('Modo casual fora da rotação atual.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();
    const limit=cup?.tournament907?3:cup?.bracket?4:mode===17?5:mode===12?3:capacity;
    if(cup?.tournament907&&(mode!==2||rules.ranked||rules.rapid||rules.noSuper||rules.teamPractice||ecos))throw Error('Regras da Copa inválidas.');

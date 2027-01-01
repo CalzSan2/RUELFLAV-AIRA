@@ -73,3 +73,32 @@
 @keyframes giftRevealAira{from{opacity:.25;transform:scale(.35) rotate(-16deg)}60%{transform:scale(1.1) rotate(4deg)}to{opacity:1;transform:scale(1)}}
 @keyframes rewardItemAira{from{opacity:0;transform:translateY(1.3rem) scale(.8)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.animatedReward *{animation:none!important}}
+
+/* Daily fashion store, separate from the wardrobe/ordinary inventory. */
+.fashionDoor916,.fashionHead916{display:flex;align-items:center;gap:1rem;border:1px solid #6f96bd;border-radius:16px;padding:1.15rem 1.35rem;background:radial-gradient(ellipse at 16% 40%,#9464c65c,transparent 65%),linear-gradient(118deg,#27305d,#16243c 65%);box-shadow:0 7px 20px #02071366}
+.fashionDoorArt916{display:grid;place-items:center;background:#13254866;color:#ffcf85;width:6rem;height:6rem;border-radius:20px;border:1px solid #9994da66;flex-shrink:0;}
+.fashionDoorArt916 svg,.fashionDoorArt916 .icon{width:3.75rem;height:3.75rem}
+.fashionDoor916 small,.fashionHead916 small{color:#e6c5fd;font-weight:900;letter-spacing:.16em;font-size:.78em}
+#modal .fashionDoor916 h2,#modal .fashionHead916 h2{margin:.13em 0;font-size:clamp(24px,2.4vw,38px);color:white;line-height:1}
+.fashionDoor916 p,.fashionHead916 p{margin:.35em 0 .6em;color:#cbdaf0}
+.fashionHead916{justify-content:space-between;background:linear-gradient(110deg,#30346c,#274a74 52%,#222e4b)}
+.fashionHead916>div:last-child{border-left:1px solid #abc3ec5c;padding-left:1em;margin-left:auto;text-align:right;white-space:nowrap}
+.fashionHead916 strong{display:block;color:#ffe299;font-size:1.9em}
+.store611 .fashionGrid916{grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}
+#modal .fashionGrid916 .fashionCard916 .art610{aspect-ratio:1.35;width:100%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--tone) 36%,#16243b),#102032 87%)}
+.fashionCard916 .info611{padding:.65em .65em 1em;gap:.3em}
+#modal .fashionCard916 .info611 h3{font-size:1.05em}
+#modal .fashionCard916 .info611 button{font-size:.86em;padding:.48em .2em;gap:.23em}
+.fashionCard916 .info611 small{font-size:.72em;line-height:1.3}
+.fashionPromo916{position:absolute;z-index:2;top:.5rem;left:.5rem;background:#ffca5a;color:#311b15;padding:.24rem .44rem;font-weight:1000;border-radius:6px;font-size:.78em;box-shadow:0 2px 7px #0008}
+@media(max-width:900px){.store611 .fashionGrid916{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:570px){.store611 .fashionGrid916{grid-template-columns:repeat(2,minmax(0,1fr))}.fashionHead916>div:last-child{white-space:normal}.fashionDoorArt916{width:4rem;height:4rem}.fashionDoorArt916 .icon,.fashionDoorArt916 svg{width:2.5rem;height:2.5rem}}
+@media(min-width:901px) and (min-height:650px){
+ .fashionHead916{padding:.78rem 1.2rem}
+ .fashionHead916 p{margin:.28em 0 0}
+ #modal .fashionHead916 h2{font-size:clamp(23px,2.2vw,33px)}
+ #modal .fashionGrid916 .fashionCard916 .art610{aspect-ratio:1.85}
+ .fashionCard916 .info611{padding:.5em .65em .82em}
+ #modal .fashionCard916 .info611 h3{font-size:1em;min-height:2.15em}
+ .store611 .fashionGrid916{gap:.6rem}
+}

@@ -17,8 +17,8 @@ function wardrobe(){
  const unlocked=v=>!v.i||has(v.key)
 
  const action=A.isMaintenanceHero(id)?button('close','Xunk em manutenção • indisponível','btn',true):equipped?button('close','Em uso ✓','btn'):h.event611&&(!own||!unlocked(l))?button('flare611','Guardiões da Luz','btn hot'):!own?h.story?button('story','História • fase '+h.story,'btn hot'):button('buy:hero:'+id,'Comprar Xunk • '+xunkPrice(h),'btn hot'):
-   unlocked(l)?button('equip:'+l.key,'Equipar','btn hot'):A.skinPurchasable800(l)?button('buy:'+l.key,icon('gem')+' Comprar • '+l.price.toLocaleString('pt-BR')+' Vandais','btn hot'):l.passOnly800?button('pass','Skin do Passe • Mega Rara','btn hot'):l.key.startsWith('secret:')?button('close','Exclusiva de recompensas','btn',true):button('pass','Disponível no passe')
- const content=button('arenaLabCosmetics','✦ Efeitos especiais de ataque e Super','btn')+closetCards610(id,l)
+   unlocked(l)?button('equip:'+l.key,'Equipar','btn hot'):A.skinPurchasable800(l)?button('market:5','Ver Loja de Roupas','btn hot'):l.passOnly800?button('pass','Skin do Passe • Mega Rara','btn hot'):l.key.startsWith('secret:')?button('close','Exclusiva de recompensas','btn',true):button('pass','Disponível no passe')
+ const content=closetCards610(id,l)
  studio57('wardrobe',id,l.i,content,action,l.name,l.tier,l.color)
 }
 function studio57(view,id,skin,html,buttons,title,sub,color){

@@ -249,7 +249,7 @@ A.kits=[
 A.kit=(p,id)=>{
  const kit=A.kits[id]
  if(!kit)return null
- const keys=kit.keys.filter(k=>!p.items.includes(k))
+ const keys=kit.keys.filter(k=>!p.items.includes(k)&&!A.looksAll.some(l=>l.key===k))
  // Keep the original non-skin pack prices in gold; only the skin component
  // switches to Vandais. The discount applies per currency, never converts.
  const full={coins:0,gems:0}
@@ -276,10 +276,26 @@ A.sortepPack=(p,id)=>{
  const currency=h.rarity>=6?'gems':'coins',price=Math.max(1,Math.floor(h.price*.85));
  return {id,h,skin,currency,price,owned:p.items.includes('hero:'+id)};
 };
-A.dailyLooks=(day,p)=>{
- const pool=A.looksAll.filter(l=>A.playableHero(l.id)&&A.skinPurchasable800(l)&&l.price>0&&!A.heroes[l.id].origin)
- return [0,1,2].map(i=>pool[(A.storeSeed(p,"skin")+day*11+i*(1+A.storeSeed(p,"style")%Math.floor((pool.length-1)/2)))%pool.length])
-}
+// Ten public shop slots; advance five positions each Brasília day so half
+// of yesterday's collection remains. The catalog/order never depends on a profile.
+A.skinHash916=value=>{
+ let h=2166136261;
+ for(const ch of String(value))h=Math.imul(h^ch.charCodeAt(0),16777619);
+ return (h^(h>>>16))>>>0;
+};
+A.dailyLooks=(day=A.day())=>{
+ const pool=A.looksAll.filter(l=>A.playableHero(l.id)&&A.skinPurchasable800(l)&&l.price>0&&!A.heroes[l.id].origin&&!A.isSecretHero(l.id))
+   .sort((a,b)=>A.skinHash916('fashion/'+a.key)-A.skinHash916('fashion/'+b.key)||a.key.localeCompare(b.key));
+ if(!pool.length)return [];
+ const offset=((day*5)%pool.length+pool.length)%pool.length;
+ return Array.from({length:Math.min(10,pool.length)},(_,i)=>pool[(offset+i)%pool.length]);
+};
+A.skinOffer916=(key,day=A.day())=>{
+ const l=A.dailyLooks(day).find(v=>v.key===key);
+ if(!l)return null;
+ const hash=A.skinHash916(day+'/'+key+'/promo'),discount=hash%4===0?[15,20,25,30][Math.floor(hash/4)%4]:0;
+ return {look:l,discount,price:Math.max(1,Math.floor(l.price*(100-discount)/100)),original:l.price};
+};
 A.powerPrice=6000;
 A.gearPrice=2000;
 A.passReward702=(p,id)=>{const key=A.passForProfile702(p)[Math.floor(id/2)][id%2];return id%2&&A.looksAll.some(l=>l.key===key)&&p.items.includes(key)?'gems:500':key};
@@ -316,9 +332,9 @@ A.change=(p,action,value)=>{
      break;
    }
    case 'deal':{
-     const look=A.dailyLooks(p.day.period,p).find(l=>l.key===value)
-     check(A.skinPurchasable800(look)&&!owns(value))
-     pay(Math.floor(look.price*7/10),'gems');A.give(p,value);break
+     const offer=A.skinOffer916(value,p.day.period);
+     check(offer&&owns('hero:'+offer.look.id)&&!owns(value));
+     pay(offer.price,'gems');A.give(p,value);break
    }
    case 'seal64':A.openChest(p,value,true);break
    case 'chest':A.openChest(p,value);break
@@ -338,7 +354,7 @@ A.change=(p,action,value)=>{
      if(A.isSecretItem(value)){
        check(A.ownsSecretHero(p)&&value!=='hero:36'&&!owns(value));
        const look=A.findLook(value,p),power=/^(gear|gange):36$/.test(value);
-       check(power||A.skinPurchasable800(look));
+       check(power);
        pay(power?(value.startsWith('gear:')?A.gearPrice:A.powerPrice):look.price,power?'coins':'gems');p.items.push(value);break;
      }
      const itemId=Number(String(value).split(':')[1]);if(A.isMaintenanceHero(itemId)&&(/^(hero|gear|gange):/.test(value)||A.looksAll.some(l=>l.key===value&&l.id===itemId)))throw Error('Xunk em manutenção');
@@ -348,7 +364,7 @@ A.change=(p,action,value)=>{
        pay(value.startsWith('gear:')?A.gearPrice:A.powerPrice);A.give(p,value);break
      }
      const look=A.looksAll.find(l=>l.key===value);
-     if(look){check(A.skinPurchasable800(look)&&!owns(value));if(A.heroes[look.id].origin)check(owns('hero:'+look.id));pay(look.price,'gems');A.give(p,value);break;}
+     if(look){throw Error('Skins à venda somente na Loja de Roupas');}
      if(/^hero:\d+$/.test(value))check(!A.heroes[+value.split(':')[1]]?.origin);
      let offer=A.offers.find(a=>a[0]===value)
      check(offer&&!owns(value))

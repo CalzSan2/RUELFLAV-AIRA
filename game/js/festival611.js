@@ -103,10 +103,10 @@ function flareReplayMenu710(invite=false){
 function flareReplayPlay710(id,invite){
  if(!A.open611()||A.next611(profile)<7||!A.activeMode(id)||invite&&!A.teamMode(id))return toast('Evento indisponível.');
  if(invite&&room?.party&&room.host&&!room.live&&!room.spinning&&!room.resultOpen&&!room.matchActive&&!room.dedicatedPending&&!room.privateTrial){
-  if(room.ecos&&!leaveEcosSelection(room))return;ranked=false;topoMode=false;mode=id;map=0;syncPartyMode();if(room.mode===id)friendsMenu();else toast('Escolha um modo compatível com sua equipe.');return;
+  if(room.ecos&&!leaveEcosSelection(room))return;ranked=false;topoMode=false;mode=id;map=0;room.flareReplay916=true;syncPartyMode();if(room.mode===id)friendsMenu();else toast('Escolha um modo compatível com sua equipe.');return;
  }
  if(room||activeGame||queueRun||soloRankSpin)return toast('Saia da partida ou equipe antes de continuar.');
  ranked=false;topoMode=false;mode=id;map=0;
- if(invite){if(window.localAira)return toast('Entre na conta online para convidar amigos.');openRoom(true,makeCode());if(room)room.eventInviteOnOpen=true;return}
- online=false;launchOffline();
+ if(invite){if(window.localAira)return toast('Entre na conta online para convidar amigos.');openRoom(true,makeCode(),false,null,false,null,null,true);if(room)room.eventInviteOnOpen=true;return}
+ online=false;launchOffline(true);
 }

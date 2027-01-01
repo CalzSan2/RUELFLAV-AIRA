@@ -38,17 +38,9 @@ function fragmentPrize701(f){
 }
 function showEvolution701(id,unlocked=false){
  if(!A.evoEligible(profile,id))return
- currentEvo701=id
- const [title,,color,basic,special]=A.evoForms[id],h=A.heroes[id],n=A.evoCount(profile,id),done=n===6,active=A.evolved(profile,id),stock=profile.wild701||0
- const [ability,description]=A.traits701[id]
- const action=done?button('switch701:'+id,active?'Usar forma clássica':'Ativar evolução','primary701'):
-  button('wildUse701:'+id,'Aplicar 1 universal','primary701',!stock)+button('wildBuy701',icon('gem')+' '+A.evoPrice.toLocaleString('pt-BR')+'　Comprar 1','second701')
- const preview='<div class="preview701"><span>'+(done?active?'EVOLUÇÃO ATIVA':'FORMA DESBLOQUEADA':'PRÉVIA 3D')+'</span><canvas id="turn701" title="Arraste para girar"></canvas><h2>'+h.name+'</h2><strong>'+title+'</strong></div>'
- const slot='<header>'+shard701+'<div><small>FRAGMENTOS DE '+esc25(h.name.toUpperCase())+'</small>'+meter701(n)+'</div><b>'+n+'/6</b></header>'
- const tips=done&&id===A.fantomId?'A travessia e o contato melhorados ficam ativos enquanto a forma evoluída estiver equipada.':done?'Com o último losango dourado, o próximo ataque ativa a técnica. Alterne de forma sem perder o progresso.':'Cada baú RVM tem 10% de chance de dar 1 fragmento para um Xunk disponível. O sexto ativa a evolução.'
- panel('evolution701','Evolução do Xunk','<section class="forge701 '+(unlocked?'unlocked701':'')+'" style="--shine:'+color+'">'+preview+'<div class="powers701">'+slot+'<p>'+tips+'</p><article class="ability701"><small>ESPECIALIDADE　•　'+ability+'</small><div>'+description+'</div></article><article><small>'+(id===A.fantomId?'PASSIVA':'A CADA 3 ATAQUES')+' • '+esc25(h.attack)+'</small><div>'+A.evoBasics[basic]+'</div></article><article><small>SUPER • '+esc25(h.superName)+'</small><div>'+A.evoSupers[special]+'</div></article><p>'+shard701+' Fragmentos universais disponíveis　<b>'+stock+'</b></p><footer>'+action+'</footer><footer>'+button('heroes:'+id,'‹ Meus Xunks','quiet701')+button('testEvo701:'+id,'Testar no treino','quiet701',!!room&&!privateTrialAllowed651(room))+'</footer></div></section>')
- turntable(el('turn701'),id,profile.skins[id]||0,null,true)
- if(unlocked)tone(660,.48,false,1500)
+ currentEvo701=id;
+ openXunk916(id,'heroes',true);
+ if(unlocked)tone(660,.48,false,1500);
 }
 function confirmWild701(use,id){
  if(document.querySelector('dialog[open]'))return
@@ -71,6 +63,7 @@ function confirmWild701(use,id){
    if(use&&A.evolved(p,id))syncPartyMember()
    home()
    if(from==='shop')shop()
+   else if(from==='xunkDetail916'){if(use&&A.evolved(p,id))xunkPreviewEvolution916=true;xunkDetail916()}
    else showEvolution701(id,use&&A.evolved(p,id))
    toast(use?(A.evolved(p,id)?A.heroes[id].name+' evoluiu!':'Fragmento aplicado!'):'Você recebeu 1 fragmento universal.')
   }catch(e){toast(e.message)}

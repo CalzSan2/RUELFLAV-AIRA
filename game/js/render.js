@@ -397,10 +397,120 @@ function bushPresentation911(sc,o,p,visible,hiddenByBush,now){
  if(o.a.parent===sc)sc.remove(o.a); // No stale detached rig can be drawn.
  return true;
 }
+// Match-local dust batches. One draw call per material, deterministic motion
+// sampled from game time (so network snapshots, slow PCs and replays agree).
+const koDust916=(()=>{
+ const MAX=72,ACTIVE=10,SHARDS=26,ASH=7,PUFFS=8,TIME=1.18;
+ const clock=s=>s.koDustClock916??s.t;
+ const tau=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const hash=(seed,i)=>{let n=Math.imul(seed+17,0x45d9f3b)^Math.imul(i+3,0x27d4eb2d);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
+ const visibility=(q,me,all)=>all||((q.phase||0)===(me.voidPhase||0)&&(!q.hidden||me.dead||Math.hypot(q.x-me.x,q.z-me.z)<=(A.bushSight911||2)));
+ const visible=(s,me,all)=> (s.koDust916||[]).filter(q=>q.t<=clock(s)&&visibility(q,me,all)&&(all||!A.large(s.mode)||inView(q)));
+ const paletteCache=new Map();
+ const palette=q=>{
+   const key=q.hero+':'+q.skin;if(paletteCache.has(key))return paletteCache.get(key);
+   const h=A.heroes[q.hero],look=A.looks(q.hero)?.find(l=>l.i===q.skin),base=new T.Color(look?.color||h?.color||'#a7c9df');
+   const colors={live:base,ash:base.clone().lerp(new T.Color('#645753'),.76),dust:base.clone().lerp(new T.Color('#cfbba8'),.78),shade:new T.Color('#514842')};paletteCache.set(key,colors);return colors;
+ };
+ const dummy=new T.Object3D(),color=new T.Color();
+ function batch(parent,geo,max,material){const mesh=new T.InstancedMesh(geo,material,max);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(mesh);return mesh;}
+ function create(scene){
+   const parent=group(scene);parent.name='KO • desintegração e cinzas';
+   const mat=(opacity=1)=>new T.MeshBasicMaterial({color:'#ffffff',transparent:opacity<1,opacity,depthWrite:opacity===1});
+   const piles=batch(parent,new T.SphereGeometry(.5,9,5),MAX*ASH,mat(.64));
+   const chips=batch(parent,new T.OctahedronGeometry(.5),MAX*ASH+ACTIVE*SHARDS,mat());
+   const puffs=batch(parent,new T.SphereGeometry(.5,8,5),ACTIVE*PUFFS,mat(.32));
+   return scene.userData.koDust916={parent,piles,chips,puffs};
+ }
+ function dispose(scene){
+   const d=scene?.userData?.koDust916;if(!d)return;
+   for(const o of [d.piles,d.chips,d.puffs]){o.geometry.dispose();o.material.dispose();o.dispose();}
+   scene.remove(d.parent);delete scene.userData.koDust916;
+ }
+ function stamp(mesh,i,x,y,z,sx,sy,sz,rx,ry,rz,col){
+   dummy.position.set(x,y,z);dummy.scale.set(sx,sy,sz);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,col);return i+1;
+ }
+ function shard(q,j,age){
+   const a=hash(q.id,j*6)*tau,r=.18+hash(q.id,j*6+1)*.60,h=.35+hash(q.id,j*6+2)*1.95,v=.65+hash(q.id,j*6+3)*1.65;
+   // Start within the Xunk silhouette, break outward, then gravity settles
+   // every fragment at floor height instead of suspending sparks in the air.
+   const x=Math.cos(a)*(r+age*v),z=Math.sin(a)*(r+age*v),y=Math.max(.045,h+(.5+hash(q.id,j*6+4)*1.5)*age-4.8*age*age);
+   const size=(.12+hash(q.id,j*6+5)*.17)*(1-clamp((age-.64)/.54,0,1)*.68);
+   return {x,y,z,size,a};
+ }
+ function draw(s,me,all=false){
+   const d=scene.userData.koDust916||(s.koDust916?.length?create(scene):null);if(!d)return;
+   let ni=0,nc=0,np=0,active=0;
+   const low=settings.quality==='Baixa',rows=visible(s,me,all),budget=low?12:SHARDS;
+   // Stationary residues cost zero buffer uploads once settled, except when
+   // another KO, layer/visibility change, camera cull, or quality change occurs.
+   const stable=rows.every(q=>clock(s)-q.t>=TIME-1e-6),key=low+':'+rows.map(q=>q.id+'-'+q.count).join(',');
+   if(stable&&d.stableKey===key)return;d.stableKey=stable?key:null;
+   for(const q of rows){
+     const age=Math.max(0,clock(s)-q.t),pal=palette(q),settle=clamp((age-.30)/.7,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
+     if(age>.30)for(let j=0;j<(low?4:ASH);j++){
+       const a=hash(q.id,j+901)*tau,r=(.25+hash(q.id,j+931)*.75)*spread,sz=(.25+hash(q.id,j+951)*.6)*spread*settle;
+       const x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;
+       ni=stamp(d.piles,ni,x,.025+j*.002,z,sz,.035,sz*.66,0,a,0,j%2?pal.ash:pal.shade);
+       const a2=a+.5,rr=r+.24,csize=(.07+hash(q.id,j+991)*.11)*settle;
+       nc=stamp(d.chips,nc,q.x+Math.cos(a2)*rr,.07,q.z+Math.sin(a2)*rr,csize,.09*settle,csize*1.3,.4,a,1.2,j%2?pal.ash:pal.dust);
+     }
+   }
+   // Newest bursts get the bounded transient budget. Residues never animate
+   // endlessly, and pile geometry/materials are released when arenas change.
+   for(let idx=rows.length-1;idx>=0&&active<ACTIVE;idx--){
+     const q=rows[idx],age=clock(s)-q.t;if(age<0||age>=TIME-1e-6)continue;active++;
+     const pal=palette(q);
+     for(let j=0;j<budget;j++){
+       const v=shard(q,j,age);
+       color.copy(j%4===0?pal.dust:pal.live).lerp(pal.ash,clamp(age*.87,0,1));
+       nc=stamp(d.chips,nc,q.x+v.x,v.y,q.z+v.z,v.size,v.size*(j%2?1.5:.8),v.size,.55+age*4+j,v.a+age*5,age*3,color);
+     }
+     for(let j=0;j<(low?4:PUFFS);j++){
+       const a=hash(q.id,j+401)*tau,r=(.20+age*1.55)*(.6+hash(q.id,j+421)*.5),fade=1-clamp((age-.18)/1,0,1),size=(.28+age*.9)*fade;
+       np=stamp(d.puffs,np,q.x+Math.cos(a)*r,.21+Math.sin(age/TIME*Math.PI)*.66,q.z+Math.sin(a)*r,size,size*.77,size,0,a,0,pal.dust);
+     }
+   }
+   for(const [mesh,n] of [[d.piles,ni],[d.chips,nc],[d.puffs,np]]){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+ }
+ function collapse(s,p,me,all){
+   const list=s.koDust916||[];let q;for(let i=list.length-1;i>=0;i--){if(list[i].who===p.id&&list[i].death===p.deaths){q=list[i];break;}}
+   return q&&clock(s)>=q.t&&clock(s)-q.t<.31&&visibility(q,me,all)?q:null;
+ }
+ function canvas(s,me,all,c,X,Z,k){
+   for(const q of visible(s,me,all)){
+     const age=clock(s)-q.t,pal=palette(q),settle=clamp((age-.30)/.7,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
+     if(age>.30)for(let j=0;j<5;j++){
+       const a=hash(q.id,j+901)*tau,r=(.25+hash(q.id,j+931)*.75)*spread,sz=(.25+hash(q.id,j+951)*.6)*settle*k*.5;
+       c.fillStyle='#'+pal.ash.getHexString();c.globalAlpha=.62;c.beginPath();c.ellipse(X(q.x+Math.cos(a)*r),Z(q.z+Math.sin(a)*r),sz,sz*.48,0,0,tau);c.fill();
+     }
+     if(age<TIME-1e-6)for(let j=0;j<14;j++){
+       const v=shard(q,j,age),sz=v.size*k*.48;
+       c.fillStyle='#'+pal.live.clone().lerp(pal.ash,clamp(age*.87,0,1)).getHexString();c.globalAlpha=.9;c.beginPath();c.arc(X(q.x+v.x),Z(q.z+v.z)-v.y*k*.52,sz,0,tau);c.fill();
+     }
+   }c.globalAlpha=1;
+ }
+ function finish(s,me){
+   if(!(s.koDust916||[]).some(q=>s.t-q.t>=0&&s.t-q.t<TIME))return;
+   const sc=scene,begin=performance.now();
+   // Match presentation already pauses for two seconds. Advance only the
+   // cosmetic clock during that existing pause; simulation and score stay frozen.
+   function frame(now){
+     if(scene!==sc||!activeGame||!paused)return;
+     const elapsed=Math.min(TIME,Math.max(0,(now-begin)/1000)),view={...s,koDustClock916:s.t+elapsed};
+     render(view,me,{},false,!!renderer);
+     if(elapsed<TIME)requestAnimationFrame(frame);
+   }
+   requestAnimationFrame(frame);
+ }
+ return {dispose,draw,collapse,canvas,finish};
+})();
 let renderer,scene,camera,actors,objects,zone,floorScale
 function arena(s){
  for(const o of Object.values(actors||{})){restoreBush911(o);if(scene&&o.a&&o.a.parent!==scene)scene.add(o.a);}
  const m=A.maps[s.map]
+ koDust916.dispose(scene)
  clearPrimitiveBatches702(scene)
  if(scene)safeFog704.dispose(scene)
  if(scene)scene.traverse(o=>{if(o.userData.owned88)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();o.material?.userData?.grain66?.dispose();if(o===scene.userData.fpsSky){o.material.dispose();o.geometry.dispose()}o.skeleton?.dispose();o.userData.ghostMaterial?.dispose();o.userData.damageMaterial?.dispose();if(o.material?.map&&!o.material.userData.shared62){o.material.map.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}if(o.geometry?.type==='RingGeometry'){o.geometry.dispose();o.material.dispose()}})
@@ -613,6 +723,8 @@ function render(s,me,u,overview=false,replay=false){
  const team=p=>s.mode===25?footballView804.teamColor(p.team):tournamentTeamColor907(s,p.team)|| (overview?lineupColor(p):p.id===me.id?'#66ff53':p.team===own?'#33cfff':'#ff4865')
  const showTeam610=room?.live&&A.roomTeams610(room).length>0
  const seen=new Set()
+ const dustOverview=overview||replay||!!room?.watch||s.spectatorLocal;
+ if(renderer)koDust916.draw(s,me,dustOverview);
  function object(id,k,c,x,y,z,r,flat=false){
    seen.add(id)
    let o=objects[id]??=acquirePrimitive702(scene,k,c,flat)
@@ -654,6 +766,15 @@ function render(s,me,u,overview=false,replay=false){
    if(voidOther){restoreBush911(o);o.a.visible=o.shadow.visible=o.circle.visible=o.shield.visible=false;o.pose=null;continue;}
    const obscured=!!p.hidden&&!replay&&!overview&&!room?.watch&&!s.spectatorLocal&&!A.canSee(me,p)&&!p.dead&&!p.bag;
    const visible=(s.mode===25?footballView804.visibleActor(p,me,overview,replay):(replay||overview||!large||inView(p)))&&!p.dead&&!p.bag&&!obscured;
+   const collapse=p.dead&&koDust916.collapse(s,p,me,dustOverview);
+   o.a.rotation.x=o.a.rotation.z=0;
+   if(collapse&&(dustOverview||!large||inView(collapse))){
+     restoreBush911(o);if(o.a.parent!==scene)scene.add(o.a);
+     const q=A.clamp(((s.koDustClock916??s.t)-collapse.t)/.31,0,1),ease=q*q*(3-2*q);
+     o.a.visible=true;o.shadow.visible=o.circle.visible=o.shield.visible=false;
+     o.a.position.set(collapse.x+Math.cos(collapse.a)*.35*ease,0,collapse.z+Math.sin(collapse.a)*.35*ease);
+     o.a.rotation.y=Math.PI/2-collapse.a;o.a.rotation.x=-Math.PI*.48*ease;o.a.scale.setScalar(scale*Math.max(.06,1-ease*.93));o.pose=null;continue;
+   }
    o.shadow.visible=o.circle.visible=visible;o.shield.visible=visible&&(p.shield>0||p.stun>0);
    if(bushPresentation911(scene,o,p,visible,obscured,motion.time)){o.pose=null;continue;}
    o.a.visible=visible;

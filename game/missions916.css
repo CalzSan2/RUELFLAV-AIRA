@@ -1,0 +1,74 @@
+/* Central de Missões — a native AIRA two-pane layout, scoped to this panel only. */
+#modal .panel:has(.mission916){width:min(1240px,97vw)}
+#modal .panel:has(.mission916) .content{background:#101d35;padding:0}
+.mission916{display:grid;grid-template-columns:minmax(236px,27%) minmax(0,1fr);color:#edf6ff;font:700 14px/1.24 "Segoe UI",sans-serif;min-height:min(560px,70vh)}
+.mission916 h2,.mission916 h3,.mission916 p{margin:0}
+.mission916 svg{flex-shrink:0}
+.mission916-rail{display:flex;flex-direction:column;gap:12px;padding:16px;background:linear-gradient(165deg,#24476f,#182a48 53%,#122239);border-right:1px solid #5ea0c45e;box-shadow:2px 0 18px #08152b88;align-self:start;position:sticky;top:0;min-height:100%}
+.mission916-rail-head{display:flex;gap:12px;align-items:center;padding:4px 2px 10px;border-bottom:1px solid #d4e9ff25}
+.mission916-emblem{width:49px;height:49px;display:grid;place-content:center;background:linear-gradient(#46688e,#153356);border:1px solid #c3dfec98;border-radius:11px;box-shadow:0 3px 8px #08162a88}
+.mission916-emblem svg{width:34px;height:34px}
+.mission916-rail-head small,.mission916-banner small,.mission916-collect small{font-size:10px;letter-spacing:.16em;color:#a7d8ef}
+.mission916-rail-head h2{color:#fff1bd;font-size:17px;line-height:1.15;margin:3px 0 0;letter-spacing:.01em;text-transform:none}
+.mission916-tabs{display:grid;gap:6px}
+.mission916-tab{--accent:#8ecbf4;display:grid;grid-template-columns:37px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid #5d8bb46b!important;border-radius:9px!important;padding:8px!important;color:#d8e7f5!important;background:linear-gradient(130deg,#29476c,#192d4b)!important;text-align:left;text-shadow:none!important;box-shadow:inset 0 1px 0 #c7e9ff10!important;min-height:57px;font:700 13px "Segoe UI",sans-serif!important;cursor:pointer}
+.mission916-tab.day,.mission916-section.day{--accent:#58e2c2}.mission916-tab.week,.mission916-section.week{--accent:#b2a4ff}.mission916-tab.season,.mission916-section.season{--accent:#ffd67d}.mission916-tab.all,.mission916-section.all{--accent:#8ad3ff}.mission916-tab.ready,.mission916-section.ready{--accent:#ffd67d}
+.mission916-tab.selected{background:linear-gradient(120deg,#3a6497,#254977)!important;border-color:var(--accent)!important;box-shadow:inset 3px 0 var(--accent),inset 0 1px 0 #ccefff4d,0 2px 7px #07172d73!important;color:#fff!important}
+.mission916-tab i{width:35px;height:35px;background:#101f3790;display:grid;place-items:center;border-radius:7px}
+.mission916-tab i svg{width:25px;height:25px}
+.mission916-tab span{display:grid;gap:2px;min-width:0;text-align:left}
+.mission916-tab b{font-size:13px;color:#fff}.mission916-tab small{font-size:10px;font-weight:500;color:#b8cde4;line-height:1.1}
+.mission916-tab strong{font-size:12px;color:var(--accent);white-space:nowrap}
+.mission916 progress{display:block;appearance:none;-webkit-appearance:none;width:100%;height:7px;border:0;border-radius:8px;overflow:hidden;background:#0a172e;box-shadow:none;margin:0}
+.mission916 progress::-webkit-progress-bar{background:#0a172e;border-radius:8px}
+.mission916 progress::-webkit-progress-value{background:linear-gradient(90deg,#27b8d2,var(--accent,#7be6c8));border-radius:8px}
+.mission916 progress::-moz-progress-bar{background:var(--accent,#7be6c8)}
+.mission916-tab progress{height:4px;margin-top:2px}
+.mission916-collect{display:grid;gap:8px;padding:12px;background:linear-gradient(120deg,#3c3852,#1d2943);border:1px solid #f0cc7c70;border-radius:12px;box-shadow:inset 0 1px 0 #ffe5a520}
+.mission916-collect>div{display:grid;gap:4px}
+.mission916-collect small{color:#f4dca0;font-size:9px}
+.mission916-collect strong{font:700 29px/1 Georgia,serif;color:#ffdb8d}
+.mission916-collect strong span{font:700 13px "Segoe UI",sans-serif;color:#e2e8f1}
+.mission916-collect button,.mission916-links button{min-height:30px;padding:5px 8px!important;font-size:11px!important}
+.mission916-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.mission916-content{display:flex;flex-direction:column;gap:15px;padding:18px;min-width:0;background:radial-gradient(ellipse at 45% 0,#2a4672,#172a49 48%,#131e36)}
+.mission916-banner{--accent:#8ecbf4;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:19px 22px;min-height:125px;border:1px solid #88b8e084;border-radius:13px;background:linear-gradient(90deg,#112d58f5,#1a3976b5 60%,#122447d6),url('assets/sortep/castelo-ai.png') center 45%/cover;box-shadow:inset 0 1px 0 #daeaff22,0 5px 15px #0818316b}
+.mission916-banner.day{--accent:#58e2c2}.mission916-banner.week{--accent:#b2a4ff}.mission916-banner.season,.mission916-banner.ready{--accent:#ffd67d}.mission916-banner.all{--accent:#8ad3ff}
+.mission916-banner h2{font-size:clamp(24px,3vw,35px);color:#fff1c3;line-height:1.05;margin:5px 0 9px}
+.mission916-banner p{font-size:13px;color:#d8e8f9;font-weight:600;max-width:520px}
+.mission916-banner-stat{min-width:110px;max-width:160px;display:grid;gap:3px;text-align:right;align-items:center;color:#c9dceb;font-size:11px}
+.mission916-banner-stat strong{font:800 clamp(26px,3vw,39px)/1 Georgia,serif;color:var(--accent);white-space:nowrap}
+.mission916-banner-stat strong span{font-size:.57em;color:#cde0f0}
+.mission916-banner-stat progress{margin:6px 0 0}
+.mission916-list{display:grid;gap:17px}
+.mission916-section{--accent:#83d9ef;display:grid;gap:8px}
+.mission916-section>h3{display:flex;gap:7px;align-items:center;color:var(--accent)!important;font:800 17px/1.2 "Segoe UI",sans-serif!important;margin:0!important;padding:2px 3px 7px;border-bottom:1px solid #8eb7df35;text-transform:none}
+.mission916-section>h3 svg{width:22px;height:22px}
+.mission916-section>h3 span{margin-left:auto;color:#c4d4e7;font-size:11px;font-weight:600}
+.mission916-card{--accent:#79e3c7;display:grid;grid-template-columns:48px minmax(130px,1fr) minmax(78px,auto) 103px;align-items:center;gap:12px;padding:11px 13px;background:linear-gradient(125deg,#263e61,#1b2a47);border:1px solid #719dce55;border-radius:11px;box-shadow:inset 0 1px 0 #ffffff0e;min-height:74px}
+.mission916-card.week{--accent:#b4a4ff}.mission916-card.season{--accent:#ffd67d}.mission916-card.all{--accent:#8ad3ff}
+.mission916-card.ready{border-color:#e4bd68;background:linear-gradient(115deg,#4a454e,#2a3550);box-shadow:inset 3px 0 #efcd81,inset 0 1px 0 #ffe1a14d,0 4px 10px #e7bf4421}
+.mission916-card.claimed{opacity:.85}
+.mission916-icon{width:48px;height:48px;border-radius:10px;background:radial-gradient(ellipse,#43658a,#152742);border:1px solid var(--accent);display:grid;place-items:center}
+.mission916-icon svg{width:28px;height:28px}
+.mission916-body{display:grid;gap:9px;min-width:0}
+.mission916-body h3{font:800 16px/1.15 "Segoe UI",sans-serif!important;color:#fff!important;margin:0!important;letter-spacing:0;text-transform:none}
+.mission916-meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;color:#d9e9f8;font-size:11px}
+.mission916-meter b{white-space:nowrap}
+.mission916-prize{display:flex;flex-direction:column;justify-content:center;gap:3px;padding-left:11px;border-left:1px solid #8eb7df35}
+.mission916-prize span{display:flex;gap:5px;align-items:center;color:#ffe29b;white-space:nowrap;font-size:12px}
+.mission916-prize span+span{color:#aad9ff}
+.mission916-prize svg{width:17px;height:17px}
+.mission916-claim.btn{font-size:11px!important;min-height:33px;padding:5px 7px!important;border-radius:8px!important;width:100%;white-space:nowrap}
+.mission916-claim.btn:disabled{background:#192c47!important;color:#a1b6d0!important;border-color:#6483aa60!important;opacity:.9;box-shadow:none!important}
+.mission916-card.claimed .mission916-claim{color:#94e3b6!important}
+.mission916-empty{padding:35px 15px;text-align:center;color:#c3ddf6;border:1px dashed #6089ad;border-radius:12px}
+.mission916-empty svg{width:37px;height:37px;margin:auto auto 8px}.mission916-empty h3{margin-bottom:5px}
+@media(max-width:760px){.mission916{grid-template-columns:1fr;min-height:0}.mission916-rail{position:static;min-height:0;padding:10px;gap:8px;border-right:0;border-bottom:1px solid #6599c988}.mission916-rail-head{padding:0;display:none}.mission916-tabs{display:flex;overflow-x:auto;gap:6px}.mission916-tab{flex:0 0 auto;grid-template-columns:27px auto auto;gap:5px;min-height:48px;padding:5px 6px!important}.mission916-tab i{width:27px;height:27px}.mission916-tab i svg{width:20px;height:20px}.mission916-tab small{display:none}.mission916-tab progress{margin-top:2px}.mission916-collect{grid-template-columns:1fr auto;align-items:center;gap:7px;padding:7px 9px}.mission916-collect strong{font-size:21px}.mission916-links{display:none}.mission916-content{padding:10px;gap:10px}.mission916-banner{padding:13px;min-height:104px}.mission916-banner-stat{min-width:76px}.mission916-card{grid-template-columns:38px minmax(0,1fr) 84px;gap:6px;padding:8px;min-height:90px}.mission916-icon{width:38px;height:38px;grid-row:1/3}.mission916-icon svg{width:24px;height:24px}.mission916-body{grid-column:2/4;gap:6px}.mission916-body h3{font-size:14px!important}.mission916-prize{grid-column:2;flex-direction:row;justify-content:flex-start;gap:6px;padding:0;border:0}.mission916-prize span{font-size:10px}.mission916-prize svg{width:14px;height:14px}.mission916-claim.btn{grid-column:3;min-height:27px;font-size:10px!important}}
+@media(min-width:761px){
+ .mission916{background:linear-gradient(90deg,#1d375b 0 27%,#101d35 27%)}
+ .mission916-rail{min-height:0;padding:13px 16px;gap:9px}
+ .mission916-tabs{gap:5px}
+ .mission916-tab{min-height:51px;padding:6px 8px!important}
+ .mission916-collect{padding:9px 12px}
+}

@@ -214,8 +214,8 @@ function lineupColor(p){
 // cosmetics/evolution remain visible in the actual match model.
 function lineupPortrait712(id,skin,evolved){
  const h=A.heroes[id];
- if(!Number.isInteger(id)||id<0||id>41||id===35||!h)return xunkPortrait(id,skin,evolved);
- return '<img class="lineupArt712" src="assets/retratos710/'+id+'.webp" alt="'+esc25(h.name)+'" width="384" height="384" decoding="async" fetchpriority="high">';
+ if(!Number.isInteger(id)||!h||!((id>=0&&id<=41&&id!==35)||(id>=47&&id<=53)))return xunkPortrait(id,skin,evolved);
+ return '<img class="lineupArt712" src="assets/retratos710/'+id+'.webp" alt="'+esc25(h.name)+'" width="384" height="384" decoding="async" loading="eager" fetchpriority="high">';
 }
 function beginLineup(s,id){
  const board=el('lineup')

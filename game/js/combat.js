@@ -136,10 +136,26 @@ A.hit=function hit705(s,p,k,damage,ticket,exactFantom=false){
  p.armor67=p.armorUntil=p.frenzyUntil=0;p.pickup67=null
  A.onKO(s,p,k);A.collectorCapture(s,p,k);A.fx(s,p,'#ff7454',3)
  A.skinKO800?.(s,s.fx.at(-1),p,k,skinSight800)
+ A.koDustRecord916(s,p,skinSight800);
  if(k){k.kills++;if(k.hero===18)k.jeyBoost=s.t+3}
  if(s.ball.owner===p.id){if(s.mode===25)A.footballDropOnKO804?.(s,p);else Object.assign(s.ball,{owner:-1,vx:0,vz:0})}
  p.carrying=false
 }
+// Compact cosmetic KO ledger; no extra attack, time, hitbox or RNG. Reuse
+// the authoritative KO sequence; nearby settled deposits coalesce, and a
+// long-running arena retains at most 72 deposits.
+A.koDustRecord916=(s,p,sight)=>{
+ if(s.audioPreview803||!s.players.includes(p)||p.bench||p.horde||p.boss)return;
+ const list=s.koDust916??=[],q={id:s.seq,who:p.id,death:p.deaths,x:+p.x.toFixed(2),z:+p.z.toFixed(2),t:+s.t.toFixed(3),a:p.angle,hero:p.hero,skin:p.skin||0,team:p.team,phase:p.voidPhase||0,hidden:!!sight,count:1};
+ const same=r=>r.phase===q.phase&&r.hidden===q.hidden&&(!q.hidden||r.team===q.team);
+ const near=list.findIndex(r=>same(r)&&q.t-r.t>1.15&&Math.hypot(r.x-q.x,r.z-q.z)<1.65);
+ if(near>=0){q.count=Math.min(8,list[near].count+1);list.splice(near,1);}
+ if(list.length>=72){
+   const old=list.shift(),target=list.filter(r=>r.phase===old.phase&&r.hidden===old.hidden&&(!r.hidden||r.team===old.team)).sort((a,b)=>Math.hypot(a.x-old.x,a.z-old.z)-Math.hypot(b.x-old.x,b.z-old.z))[0];
+   if(target)target.count=Math.min(8,target.count+old.count);
+ }
+ list.push(q);
+};
 const fantomRawHit705=A.hit; // Exact possession penalty, including timeout.
 
 // Dedé: every volley uses one shared credit ticket. The two/three contact

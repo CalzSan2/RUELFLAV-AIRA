@@ -23,9 +23,9 @@ window.addEventListener('airaMenusReady',()=>setInterval(refreshCalendar,1000),{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()})
 function shop(){
  const p=A.roll(profile)
- if(!Number.isInteger(marketPage)||marketPage<0||marketPage>4)marketPage=0
+ if(!Number.isInteger(marketPage)||marketPage<0||marketPage>5)marketPage=0
  const cash=(n,c='coins')=>(c==='xp'?icon('star'):icon(c==='gems'?'gem':'coin'))+' '+n.toLocaleString('pt-BR')+(c==='xp'?' XP':c==='gems'?' Vandais':'')
- const tabs=['Destaques','Xunks','Pacotes','Estilo','Trocas'].map((label,i)=>button('market:'+i,icon(['star','heroes','chest','wardrobe','gem'][i])+label,active(i===marketPage,'tab611'))).join('')
+ const tabs=['Destaques','Xunks','Pacotes','Estilo','Trocas','Roupas'].map((label,i)=>button('market:'+i,icon(['star','heroes','chest','wardrobe','gem','wardrobe'][i])+label,active(i===marketPage,'tab611'))).join('')
  const buy=(key,n,c='coins',action='buy',old=0)=>button('order611:'+action+':'+key,cash(n,c)+(old?' <s>'+old.toLocaleString('pt-BR')+'</s>':''),'price611')
  const packCash=cost=>Object.entries(cost).filter(([_,n])=>n>0).map(([c,n])=>cash(n,c)).join(' + ')||'0';
  const heading=(title,sub='')=>'<div class="shelfTitle611"><h2>'+title+'</h2><small>'+sub+'</small></div>'
@@ -33,8 +33,8 @@ function shop(){
  const item=(art,label,name,sub,action,color='#ffdc8f',cls='')=>'<article class="item611 '+cls+'" style="--tone:'+color+'">'+art+'<div class="info611"><small>'+label+'</small><h3>'+esc25(name)+'</h3>'+(sub?'<p>'+esc25(sub)+'</p>':'')+action+'</div></article>'
  const pack=(id,lead=false)=>{
   const kit=A.kit(p,id),full=!kit.keys.length
-  const desc=(full?A.kits[id].keys:kit.keys).map(A.item).join(' + ')
-  return item(gallery610.art(kit.hero,kit.skin,'#d68bff'),full?'Pacote completo':(lead?'Oferta do dia　':'Pacote　')+'−25%',kit.name,desc,full?button('wardrobe:'+kit.hero,'Ver coleção','view611'):button('order611:kit:'+id,packCash(kit.price)+' <s>'+packCash(kit.full)+'</s>','price611'),'#ffcdf6',lead?'big611':'')
+  const desc=(full?A.kits[id].keys.filter(k=>!A.looksAll.some(l=>l.key===k)):kit.keys).map(A.item).join(' + ')
+  return item(gallery610.art(kit.hero,0,'#d68bff'),full?'Pacote completo':(lead?'Oferta do dia　':'Pacote　')+'−25%',kit.name,desc,full?button('wardrobe:'+kit.hero,'Ver coleção','view611'):button('order611:kit:'+id,packCash(kit.price)+' <s>'+packCash(kit.full)+'</s>','price611'),'#ffcdf6',lead?'big611':'')
  }
  let html=''
  if(marketPage===0){
@@ -43,10 +43,7 @@ function shop(){
   const first=(p.day.period+A.storeSeed(p,'kit'))%A.kits.length
   const best=A.kits.map((_,i)=>(first+i)%A.kits.length).find(i=>A.kit(p,i).keys.length)
   html='<div class="lead611">'+pack(best??first,true)+gift+'</div>'+offer701()
-  html+=heading('Skins do dia','30% de desconto • Seleção pessoal')+shelf(A.dailyLooks(p.day.period,p).map(l=>{
-   const own=has(l.key),hero=A.heroes[l.id],color=gallery610.tones[l.tier]||l.color
-   return item(gallery610.art(l.id,l.i,color),hero.name+' • '+l.tier,l.name,has('hero:'+l.id)?'':'Xunk vendido à parte',own?button('outfit610:'+l.id+':'+l.i,'Ver skin','view611'):buy(l.key,Math.floor(l.price*7/10),'gems','deal',l.price),color,'deal611')
-  }),'deals611')
+  html+='<section class="fashionDoor916"><div class="fashionDoorArt916">'+icon('wardrobe')+'</div><div><small>COLEÇÃO DE HOJE</small><h2>Loja de roupas</h2><p>Dez skins em destaque. Novas ofertas todos os dias à meia-noite.</p>'+button('market:5','ABRIR LOJA DE ROUPAS →','price611')+'</div></section>'
  }else if(marketPage===1){
   const catalog=A.rosterHeroes().filter(h=>!h.origin&&!h.event611).sort((a,b)=>Number(has('hero:'+a.id))-Number(has('hero:'+b.id)))
   html='<div class="find611"><input type="search" id="query611" aria-label="Buscar Xunk" placeholder="Buscar Xunk ou classe"><select id="tierShop611" aria-label="Raridade"><option value="">Todas as raridades</option>'+A.rarities.map(r=>'<option>'+r+'</option>').join('')+'</select><label><input type="checkbox" id="unowned611"> Faltam na coleção</label></div>'
@@ -68,6 +65,15 @@ function shop(){
     return item(art,'',fx?.name||A.labels[id]||id,'',has(k)||k==='effect:0'?button('equip:'+k,on?'✓ Em uso':'Equipar','view611',on):buy(...offer),fx?.color||A.customCosmeticColors[id]||'#8cddff')
    }),'cos611')
   }
+ }else if(marketPage===5){
+  const offers=A.dailyLooks(p.day.period),ownedCount=offers.filter(l=>has(l.key)).length;
+  html='<section class="fashionHead916"><div><small>VITRINE DIÁRIA • '+offers.length+' SKINS</small><h2>Loja de roupas</h2><p>Algumas peças ficam, outras chegam amanhã. Ofertas iguais para todos.</p></div><div><strong>'+ownedCount+'/'+offers.length+'</strong><small>NA SUA COLEÇÃO</small></div></section>';
+  html+=shelf(offers.map(l=>{
+   const offer=A.skinOffer916(l.key,p.day.period),hero=A.heroes[l.id],own=has(l.key),heroOwned=has('hero:'+l.id),color=gallery610.tones[l.tier]||l.color;
+   const action=own?button('outfit610:'+l.id+':'+l.i,'✓ Adquirida','view611'):!heroOwned?button('focus:'+l.id,'Desbloquear Xunk','view611'):buy(l.key,offer.price,'gems','deal',offer.discount?offer.original:0);
+   const art=gallery610.art(l.id,l.i,color)+(offer.discount&&!own?'<span class="fashionPromo916">−'+offer.discount+'%</span>':'');
+   return item(art,hero.name+' • '+l.tier,l.name,!heroOwned&&!own?'Requer '+hero.name+' · '+offer.price.toLocaleString('pt-BR')+' Vandais':'',action,color,'fashionCard916');
+  }),'fashionGrid916')+button('market:0','‹ Voltar aos destaques','view611');
  }else{
   html=heading('Trocas','Saldo disponível • '+A.availableXP(p).toLocaleString('pt-BR')+' XP')+'<p>Trocar XP preserva o nível da conta e o progresso do passe.</p>'
   html+=shelf(A.offers.filter(([k])=>/^(gems|coins):/.test(k)).sort((a,b)=>a[2].localeCompare(b[2])||a[1]-b[1]).map(([k,n,c])=>item('<div class="symbol611">'+icon(c==='xp'?'gem':'coin')+'</div>','Receba',A.item(k),'',buy(k,n,c),c==='xp'?'#89ffe7':'#ffd967')))
@@ -92,10 +98,12 @@ function confirm611(value){
  if(page!=='shop'||document.querySelector('.receipt611'))return
  const [action,...parts]=value.split(':'),key=parts.join(':'),p=profile
  const kit=action==='kit'?A.kit(p,+key):null
- const look=action==='deal'?A.dailyLooks(p.day.period,p).find(l=>l.key===key):null
+ const daily=action==='deal'?A.skinOffer916(key,p.day.period):null
+ const look=daily?.look;
+ if(look&&(!has('hero:'+look.id)||has(key)))return toast('Desbloqueie o Xunk e confira o estoque atual.');
  const offer=action==='buy'?A.offers.find(x=>x[0]===key):null
  if(!offer&&!look&&!kit)return
- const cost=kit?kit.price:look?{gems:Math.floor(look.price*7/10)}:{[offer[2]||'coins']:offer[1]};
+ const cost=kit?kit.price:look?{gems:daily.price}:{[offer[2]||'coins']:offer[1]};
  const charges=Object.entries(cost).filter(([_,price])=>price>0).map(([c,price])=>({price,current:c==='xp'?A.availableXP(p):p[c],unit:c==='xp'?'XP':c==='gems'?'Vandais':'ouro'}));
  const insufficient=charges.some(x=>x.current<x.price);
  const totals=charges.map(({price,current,unit})=>'<div><span>Preço • '+unit+'</span><b>'+price.toLocaleString('pt-BR')+' '+unit+'</b></div><div><span>'+(current<price?'Faltam':'Saldo após a compra')+'</span><b>'+Math.abs(current-price).toLocaleString('pt-BR')+' '+unit+'</b></div>').join('');
@@ -112,6 +120,7 @@ function confirm611(value){
  d.querySelector('button:last-child').onclick=async()=>{
   d.close()
   if(page!=='shop')return
+  if(daily){const current=A.skinOffer916(key);if(!current||current.price!==daily.price||A.day()!==p.day.period){shop();return toast('A loja renovou. Confira o preço atual.')}}
   try{await change(action,kit?+key:key)}catch(err){toast(err.message)}
  }
  d.showModal()

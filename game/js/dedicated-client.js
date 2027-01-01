@@ -6,7 +6,7 @@ function requestDedicated(s,bans=[]){
  const roster=s.members.map(m=>({slot:m.id,footballSlot908:s.mode===25?m.footballSlot908:null,watch:m.id>=A.capacity(s.mode),peer:m.key===0?s.peer.id:s.channels.get(m.key)?.peer}));
  if(roster.some(m=>!m.peer))return failRoom(s,'Um jogador saiu antes da partida.');
  s.dedicatedPending=true;s.spinning=true;
- if(!s.peer.direct({kind:'battleStart',code:s.code,mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,cup:s.cup,topo:!!s.topo,ecos:s.ecos,party:!!s.party,bans,roster,member:s.members.find(m=>m.key===0)}))
+ if(!s.peer.direct({kind:'battleStart',code:s.code,mode:s.mode,map:s.map,arenaCode:A.maps[s.map]?.code,rules:s.rules,cup:s.cup,topo:!!s.topo,ecos:s.ecos,party:!!s.party,flareReplay916:!!s.flareReplay916,bans,roster,member:s.members.find(m=>m.key===0)}))
    return failRoom(s,'Sem conexão com o servidor dedicado.');
  panel('room','Servidor dedicado','<div class="matchHero"><div class="matchRadar"></div><h2>Preparando a arena…</h2><p>O Render vai simular a batalha para todos os jogadores.</p></div>',false);
  clearTimeout(s.timer);s.timer=setTimeout(()=>{if(s.dedicatedPending)failRoom(s,'O servidor não iniciou a partida. Tente novamente.')},18000);

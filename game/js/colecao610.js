@@ -91,7 +91,7 @@ function closetCards610(id,l){
  items.sort((a,b)=>Number(own(b))-Number(own(a))||tiers610.indexOf(a.tier)-tiers610.indexOf(b.tier)||a.id-b.id)
  const cards=items.map(v=>{
    const color=gallery610.tones[v.tier]||v.color,unlocked=own(v),equipped=unlocked&&v.i===(profile.skins[v.id]||0)
-   const text=equipped?'✓ Em uso':unlocked?'✓ Desbloqueada':!has('hero:'+v.id)?'Xunk bloqueado':v.event611?'Guardiões da Luz':v.passOnly800?'Skin do Passe':A.skinPurchasable800(v)?icon('gem')+v.price.toLocaleString('pt-BR')+' Vandais':v.key.startsWith('secret:')?'Recompensa':'Passe'
+   const text=equipped?'✓ Em uso':unlocked?'✓ Desbloqueada':!has('hero:'+v.id)?'Xunk bloqueado':v.event611?'Guardiões da Luz':v.passOnly800?'Skin do Passe':A.skinPurchasable800(v)?(A.skinOffer916(v.key)?'Na Loja de Roupas':'Aguarde a rotação'):v.key.startsWith('secret:')?'Recompensa':'Passe'
    return button('outfit610:'+v.id+':'+v.i,gallery610.art(v.id,v.i,color)+'<div class="caption610"><small style="color:'+color+'">'+v.tier+(closetAll610?' • '+esc25(A.heroes[v.id].name):'')+'</small><b>'+esc25(v.name)+'</b><em class="'+(unlocked?'owned':'')+'">'+text+'</em></div>',active(v.id===l.id&&v.i===l.i,'skin57 pic610'))
  }).join('')
  return heading+'<div class="chips610">'+filters+button('owned610',(closetOwned610?'✓ ':'')+'Só desbloqueadas',active(closetOwned610,'chip610 only610'))+'</div><div class="looks57">'+(cards||'<p class="empty610">Nenhuma skin com esses filtros. '+button('reset610','Limpar filtros','soft57')+'</p>')+'</div>'

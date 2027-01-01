@@ -113,12 +113,25 @@ function friendsAction57(k,v){
  return true
 }
 
-function news(){
- try{localStorage.setItem('aira-news-9.1.5','1')}catch{}
+function news916Card(tag,title,body,art,cmd,label,theme='blue'){
+ return '<article class="newsCard916 newsTheme916-'+theme+'"><div class="newsArt916">'+art+'<span class="newsTag916">'+tag+'</span></div><div class="newsBody916"><h3>'+title+'</h3><p>'+body+'</p>'+button(cmd,label+' '+icon('next'),'newsCta916')+'</div></article>';
+}
+function news916Open(){
+ const title=document.querySelector('#updateTitle')?.textContent||'RUELFLAV AIRA';
+ const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.1.6';
+ try{localStorage.setItem('aira-news-'+version,'1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
- panel('news','Notícias • AIRA 9.1.5','<div class="bookHero"><small>NOVA ATUALIZAÇÃO</small><h2>Versão oficial</h2><p>Veja as mudanças disponíveis nesta versão.</p></div>'+document.querySelector('#updateNotes .un-scroll').innerHTML)
+ const image=(path,alt)=>'<img src="assets/'+path+'" alt="'+alt+'" loading="eager">';
+ const notes=Array.from(document.querySelectorAll('#updateNotes .un-feature')).map(v=>({title:v.querySelector('h2')?.textContent||'',body:v.querySelector('p')?.textContent||''}));
+ const detail=notes.length?'<details class="newsNotes916"><summary>Notas completas da atualização</summary>'+notes.map(v=>'<article><h4>'+esc25(v.title)+'</h4><p>'+esc25(v.body)+'</p></article>').join('')+'</details>':'';
+ const rotation=news916Card('NOVA ROTAÇÃO','Modos que mudam a cada 3h','Quatro modos, quatro relógios. A cada 45 minutos um cartão troca, sem interromper os demais nem a partida.',image('news916/rotation.webp','Tela real da rotação de modos'),'modes','Ver modos','blue');
+ const events=news916Card('EVENTOS','Sua próxima conquista começa aqui','Acompanhe eventos ativos, recompensas, progresso e os prazos de cada desafio.',image('news916/events.webp','Tela de eventos do AIRA'),'modes','Ver eventos','purple');
+ const xunks=news916Card('XUNKS','Origami e Pixel chegam à arena','Aviões de papel curvos e a Zona Glitch com mira real. Explore as habilidades e as evoluções.',image('retratos710/52.webp','Origami')+image('retratos710/53.webp','Pixel'),'heroes','Ver Xunks','gold');
+ const looks=news916Card('REFINAMENTOS','Blob e MEY renovados','Novo gel translúcido com núcleo interno e a garrafa PET com água aparente.',image('retratos710/49.webp','Blob')+image('retratos710/48.webp','MEY'),'heroes','Ver coleção','mint');
+ panel('news','Notícias • AIRA '+version,'<section class="news916"><header class="newsHero916"><div class="newsHero916Text"><span>✦ AIRA NEWS</span><h2>As novidades<br>da arena</h2><p>Descubra as novas atualizações, modos e eventos do AIRA.</p><div><b class="newsLive916">● ATUALIZAÇÃO</b><span>Versão '+version+'</span></div></div><div class="newsHero916Art">'+image('retratos710/52.webp','Origami')+image('retratos710/53.webp','Pixel')+'</div></header><div class="newsSection916"><h3>EM DESTAQUE</h3><span>Últimas novidades</span></div><div class="newsGrid916">'+rotation+events+xunks+looks+'</div>'+detail+'</section>');
 }
 
+function news(){return news916Open();}
 function waiting(s){
  if(s.party&&!s.watch&&!s.cup){if(s!==room||s.live||s.resultOpen)return;rosterLog(s);mode=s.mode;map=s.map;ranked=!!s.rules.ranked;if(s.privateTrial)return;if(!s.entered){s.entered=true;closePanel();home();if(s.eventInviteOnOpen){s.eventInviteOnOpen=false;friendsMenu()}return}home();if(page==='room')return roomDetails(s);return}
  return roomDetails(s)
@@ -205,6 +218,7 @@ async function networkAction(k,v){
    catch{const r=document.createRange();r.selectNodeContents(el('lobbyCode'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Pressione Ctrl+C para copiar')}
  }
  if(k==='ready'||k==='swap'){
+   if(k==='ready'&&!s.members.find(m=>m.id===s.me)?.ready&&!s.automatic&&!s.ecos&&!s.cup&&!s.rules.ranked&&!s.rules.teamPractice&&!(s.flareReplay916&&A.open611())&&!A.rotationOpen916(s.mode)){if(s.host)modes();return toast('O modo saiu da rotação. O líder precisa escolher outro.');}
    if(s.privateTrial)return toast('Saia do treino individual antes de marcar pronto.');
    if(k==='ready'&&partyDuplicate(s,s.members.find(m=>m.id===s.me)))return toast('Escolha um Xunk diferente do aliado.');
    if(k==='ready'&&s.ecos&&!s.members.find(m=>m.id===s.me)?.ready&&!ecosPartyCommit(s))return toast('Confira sua etapa do evento.');

@@ -880,6 +880,7 @@ const matchPresentation={
 function finishScene(s,p,done){
  if(matchPresentation.finished.has(s))return;
  matchPresentation.finished.add(s);paused=true;clearInput();
+ koDust916.finish(s,p);
  const result=s.winner===-1?'EMPATE':(room?.watch||room?.bench)?'FIM DE PARTIDA':s.winner===p.team?'VITÓRIA':'DERROTA';
  if(typeof victory610==='function')return victory610(s,p,result,done)
  matchPresentation.show('AIRA','FIM DE PARTIDA',{full:true,result,duration:1450},done);

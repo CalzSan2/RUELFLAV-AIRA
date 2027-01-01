@@ -10,30 +10,55 @@ function clock54(){
  const sec=86399-Math.floor((Date.now()/1000-10800)%86400)
  return 'Renova em '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
-function modes54(){
- rankStyle901();
- const groups={'Sobrevivência':[1,7,8],'Esportes':[2,25,22],'Combate':[24,3,20],'Objetivos':[5,13,19,18],'Eventos':[]}
- const filter=['',...Object.keys(groups)].map(g=>button('modeGroup:'+g,g||'Todos','filter54 '+(g===modeGroup?'chosen':''))).join('')
- const ids=(groups[modeGroup]||[mode,...Object.values(groups).flat().filter(i=>i!==mode)]).filter(A.activeMode)
- const cards=ids.map(i=>{
-  const m=A.mode(i),current=!ranked&&mode===i,limit=i===17?5:A.capacity(i)
-  const size=({25:'11 × 11',24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios',11:'Duelo',12:'Cooperativo',15:'Solo',16:'Battle Royale',17:'Cooperativo'})[i]||'3 × 3'
-  const tag=i===25?'2 × 5:00 • 11 × 11':i===22?'21 PTS • 2:30':i===23?'15 PTS • 3:00':i===2?'2:00 + PRORROGAÇÃO':''
-  const info=i===22?'Arremesse mirando na cesta. Use o passe para roubar de perto ou toque para um aliado. A posse dura 12 segundos.':i===23?'Use até 3 toques por equipe. Ataque de perto ou levante para um aliado. Ganhe com 2 de vantagem ou ao chegar a 21.':m.info
-  return button('mode:'+i,'<span class="scene59 s'+([1,7,8,16].includes(i)?0:i%5+1)+'">'+icon(m.icon)+(tag?'<b class="sport88">'+tag+'</b>':'')+'</span><div><small>'+(current?'✓ ATUAL  •  ':'')+size+'  /  '+limit+' vagas</small><h3>'+m.name+'</h3><p>'+info+'</p></div>','tile54 '+(current?'chosen ':'')+'t'+(i%4),!!room?.party&&[1,15,16].includes(i))
- }).join('')
- panel('modes','Modos de jogo','<section class="modes59">'+button('center',icon('trophy')+'<div><small>COMPETITIVO  /  3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · 6 banimentos individuais · Primeira equipe a vencer 2 partidas</div><b>Ver ranqueada ›</b>','rank54')+
- button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'<div class="filters54">'+filter+'<input type="search" id="find59" placeholder="Buscar no grupo" aria-label="Buscar modo"></div>'+(!modeGroup||modeGroup==='Eventos'?flareTile611()+ecosTile()+ecosTile(A.ascensao702.id)+tournamentTile907():'')+'<div class="tiles54">'+cards+'</div><p id="empty59" hidden>Nenhum modo neste grupo. Tente outra busca.</p></section>')
- const norm59=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
- el('find59').oninput=ev=>{
-  let found=0
-  for(const card of document.querySelectorAll('.modes59 .tile54, .modes59 .flareCard611, .modes59 .topoModeTile, .modes59 .rank54, .modes59 .rankEditor901')){
-   card.hidden=!norm59(card.innerText||card.textContent).includes(norm59(ev.target.value))
-   if(!card.hidden)found++
-  }
-  el('empty59').hidden=!!found
- }
+// Four independent mode cards. Events remain in the same selector until their own end.
+let rotationTimer916=null,rotationSignature916='';
+function rotationClock916(){const now=Date.now();for(const node of document.querySelectorAll('[data-rotation-end]'))node.textContent=A.rotationCountdown916(+node.dataset.rotationEnd,now);for(const node of document.querySelectorAll('[data-event-end]'))node.textContent=eventCountdown916(+node.dataset.eventEnd,now);}
+function rotationCasual916(){return !ranked&&!room?.ecos&&!room?.cup&&!room?.rules?.teamPractice&&!room?.flareReplay916;}
+function rotationLobbyMode916(){
+ if(activeGame||room||queueRun||soloRankSpin||!rotationCasual916())return;
+ if(!A.rotationOpen916(mode)){mode=A.rotationDefault916(mode);map=A.sportsMap(mode,0);}
 }
+function rotationLobbyLabel916(){
+ const slot=A.rotationSlot916(mode);if(!rotationCasual916()||!slot)return '';
+ return ' • <span class="rotationLobbyTimer916" data-rotation-end="'+slot.end+'">'+A.rotationCountdown916(slot.end)+'</span>';
+}
+function modeCard916(slot){
+ const i=slot.id,m=A.mode(i),current=!ranked&&mode===i,limit=A.capacity(i),party=room?.party;
+ const size=({25:'11 × 11',24:'1 × 1',1:'Solo',7:'Duplas',8:'Trios'})[i]||'3 × 3';
+ const disabled=!!party&&(!A.teamMode(i)||room.members.filter(m=>m.id<A.capacity(room.mode)).length>A.roomSlots610({...room,ecos:null,mode:i,rules:{ranked:false}}).length);
+ const artClass=slot.slot===0?'s0':slot.slot===1?'s1':slot.slot===2?'s3':'s4';
+ const countdown=A.rotationCountdown916(slot.end),colorClass='rotSlot'+slot.slot;
+ return button('mode:'+i,'<span class="rot916-time"><span>● '+slot.category.toUpperCase()+'</span><b>Troca em <i data-rotation-end="'+slot.end+'">'+countdown+'</i></b></span><span class="rot916-banner">'+icon(m.icon)+'<span><strong>'+m.name+'</strong><small>'+size+' • '+limit+' vagas</small></span>'+(current?'<em>✓</em>':'')+'</span><span class="rot916-art '+artClass+'">'+icon(m.icon)+'<span class="rot916-select">'+(disabled?'Equipe incompatível':current?'SELECIONADO':'JOGAR ESTE MODO')+'</span></span><span class="rot916-info">'+m.info+'</span>', 'rotation916-card '+colorClass+(current?' selected':'')+(disabled?' unavailable':''),disabled);
+}
+function eventCountdown916(end,now=Date.now()){
+ const seconds=Math.max(0,Math.ceil((end-now)/1000)),days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,mins=Math.floor(seconds/60)%60;
+ return seconds<=0?'Encerrado':days?days+'d '+hours+'h':hours?hours+'h '+mins+'min':mins?mins+'min':seconds+'s';
+}
+function rotationEventRibbon916(cmd,theme,title,subtitle,status,progress,total,end,art,emblem){
+ const artMarkup=art?'<img class="eventRibbonPortrait916" src="assets/retratos710/'+art+'.webp" alt="">':'';
+ const time=end?'<span class="eventRibbonUntil916">TERMINA EM <b data-event-end="'+end+'"></b></span>':'<span class="eventRibbonUntil916">EVENTO ESPECIAL</span>';
+ const meter=Number.isFinite(progress)&&total>0?'<span class="eventRibbonMeter916"><span><i style="width:'+Math.min(100,Math.max(0,100*progress/total))+'%"></i></span><b>'+progress+'/'+total+'</b></span>':'';
+ return button(cmd,'<span class="eventRibbonArt916" aria-hidden="true">'+artMarkup+'<span class="eventRibbonIcon916">'+icon(emblem)+'</span></span><span class="eventRibbonCopy916"><span class="eventRibbonTag916">✦ '+status+'</span><strong>'+title+'</strong><small>'+subtitle+'</small>'+meter+'</span><span class="eventRibbonRight916">'+time+'<span class="eventRibbonGo916">ABRIR EVENTO '+icon('next')+'</span></span>','eventRibbon916 eventTheme916-'+theme);
+}
+function rotationEvents916(){
+ const now=Date.now(),out=[];
+ if(flareVisible611())out.push(rotationEventRibbon916('flare611','light','Guardiões da Luz','Coleção de 7 recompensas • Desbloqueie Íris',A.ready611(profile)?'RESGATE DISPONÍVEL':A.open611(now)?'EVENTO ATIVO':'RESGATE FINAL',Math.min(7,A.next611(profile)),7,A.open611(now)?A.light611.end:null,38,'star'));
+ for(const [c,cmd,theme,art] of [[A.ecosConfig,'ecosMenu','nucleus',36],[A.ascensao702,'ascensao702','rise',40]])if(A.ecosOpen(now,c.id)){
+   const state=A.ecosState(profile,c.id),wins=A.ecosCompleted(profile,c.id)?12:state?.wins?.reduce((a,b)=>a+b,0)||0;
+   out.push(rotationEventRibbon916(cmd,theme,c.name,ecosLobbyLine(c.id),state?.status==='complete'?'CONCLUÍDO':state?.status==='eliminated'?'TENTATIVA ENCERRADA':'DESAFIO ATIVO',Math.min(12,wins),12,c.end,art,'crystal'));
+ }
+ const run=A.tournament907.validRun(profile.tournament907Run),q=run&&A.tournament907.derive(run);
+ out.push(rotationEventRibbon916('tournament907','cup','Torneio AIRA • Copa 3v3',q?.status==='active'?q.label:'32 equipes • 10 baús + 500 troféus','COMPETIÇÃO',q?.status==='active'?Math.min(7,run.results.length):null,7,null,null,'trophy'));
+ return out.join('');
+}
+function modes54(){
+ rankStyle901();clearInterval(rotationTimer916);
+ const slots=A.rotationSlots916(),cards=slots.map(modeCard916).join(''),events=rotationEvents916();
+ rotationSignature916=slots.map(x=>x.id+':'+x.end).join('|');
+ panel('modes','Selecionar modo','<section class="modes59 rotation916"><div class="rotation916-heading"><span class="rotation916-live">● AO VIVO</span><h2>Modos de jogo</h2><p>Quatro modos • cada cartão dura 3 horas, com trocas independentes.</p></div><div class="rotation916-grid">'+cards+'</div><div class="rotation916-section"><h3>EVENTOS ATIVOS</h3><span>Disponíveis enquanto durar o evento</span></div><div id="rotation916Events" class="rotation916-events">'+events+'</div><div class="rotation916-section"><h3>COMPETITIVO E CRIAÇÃO</h3><span>Fora da rotação casual</span></div>'+button('center',icon('trophy')+'<div><small>COMPETITIVO / 3 × 3</small><h2>Ranqueada '+(ranked?'✓':'')+'</h2>Roleta de modo e arena · banimentos · melhor de 3</div><b>Ver ranqueada ›</b>','rank54')+button('editor',icon('flag')+'<div><h3>Criar arena</h3><small>Desenhar, importar e compartilhar</small></div>','rankEditor901')+'</section>');
+ rotationClock916();rotationTimer916=setInterval(()=>{if(page!=='modes'||!document.querySelector('.rotation916')){clearInterval(rotationTimer916);return;}const following=A.rotationSlots916(),ev=rotationEvents916(),signature=following.map(x=>x.id+':'+x.end).join('|');if(signature!==rotationSignature916){rotationSignature916=signature;const grid=document.querySelector('.rotation916-grid');if(grid)grid.innerHTML=following.map(modeCard916).join('');}const eventEl=el('rotation916Events');if(eventEl&&eventEl.dataset.content916!==ev){eventEl.dataset.content916=ev;eventEl.innerHTML=ev;}rotationClock916();},1000);
+}
+if(typeof window!=='undefined')setInterval(()=>{if(typeof page==='undefined'||typeof mode==='undefined')return;rotationClock916();if(page||activeGame||room||queueRun||soloRankSpin)return;const old=mode;rotationLobbyMode916();if(old!==mode){home();toast('A rotação mudou • '+A.mode(mode).name+' disponível.');}},1000);
 function legacyAction(k,v){
  if(k==='slide56'){const count=slides88().length;slide56=(slide56+Number(v)+count)%count;el('feature56').outerHTML=carousel56()}
  else if(k==='store56'){marketPage=1;shop()}
