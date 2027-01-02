@@ -441,6 +441,7 @@ A.fireBasic=(s,p,u={})=>{
    else if(p.hero===A.tremorId){A.tremorBasic(s,p,u,mod65);}
    else if(p.hero===A.carretelId){A.carretelBasic(s,p,u,mod65);}
    else if(p.hero===A.lacreId){A.lacreBasic(s,p,u,mod65);}
+   else if(p.hero===A.britoId){A.britoBasic(s,p,u,mod65);}
    else if(p.hero>=27){snCast(s,p,p.hero,false,u);}
    else if(p.hero===26){const color=A.looks(26)[p.skin]?.color||h.color;for(let j=-1;j<=1;j++){s.shots.push({id:++s.seq,owner:p.id,x:p.x,z:p.z,ox:p.x,oz:p.z,angle:p.angle+j*.32,curve:j===0?1.15:j*2.1,age:0,duration:1,life:1,vx:0,vz:0,r:.48,damage:450,orbit:true,color,skin:p.skin,death:p.deaths,hits:{},ticket:{}});}}
 
@@ -646,6 +647,7 @@ function act(s,p,u,dt){
    if(id===A.tremorId){A.tremorSuper(s,p,boost,u);return;}
    if(id===A.carretelId){A.carretelSuper(s,p,boost,u);return;}
    if(id===A.lacreId){A.lacreSuper(s,p,boost,u);return;}
+   if(id===A.britoId){A.britoSuper(s,p,boost,u);return;}
    if(id===A.dedeId){A.dedeStomp901(s,p,boost,u);return;}
    if(id===A.fantomId){A.fantomSuper(s,p,boost);return;}
    if(id===A.proteinId){A.proteinCast702(s,p,true,boost);return}
@@ -722,6 +724,7 @@ A.curvedShotGuide914=(s,b,p)=>{
 };
 A.aimPlan=(s,p,u={},power=false)=>{
  const id918=power?(p.stolen??p.hero):p.hero;
+ if(id918===A.britoId)return A.britoAim(s,p,u,power);
  if(id918===A.prismaId&&typeof A.prismaAim==='function'){const out=A.prismaAim(s,p,u,power);if(Array.isArray(out))return out;}
  if(!power&&id918===A.carretelId&&typeof A.carretelAim==='function')return A.carretelAim(s,p,u);
  if(power&&id918===A.carretelId)return [{kind:'circle',x:p.x,z:p.z,r:p.evolved?6.5:5.5}];
@@ -1237,7 +1240,7 @@ A.step=(s,inputs,dt)=>{
      if(b.power&&[0,6].includes(owner.hero))A.breakWalls(s,b,b.r);
      const barrier=s.doors.find(d=>d.snHits>0&&!(d.pulsoBarrier&&d.team===owner.team)&&Math.abs(b.x-d.x)<d.w/2+b.r*.65&&Math.abs(b.z-d.z)<d.h/2+b.r*.65);
      if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
-     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65,owner.team)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65,owner.team))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
+     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65,owner.team)){if(!b.bounce||b.iris611===0)return false;if(b.britoDisc&&!A.britoRebound(s,b))return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65,owner.team))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
      if(A.meyBlock?.(s,b,owner))return false;
      if(A.margotBlock?.(s,b,owner))return false;
@@ -1257,6 +1260,7 @@ A.step=(s,inputs,dt)=>{
        return false;
      }
      if(v.evolved&&v.hero===33&&A.evoReflect701(s,owner,b,v))return false;else if(b.evoBolt){if(A.evoBoltHit(s,b,owner,v))continue;return false}
+     if(b.britoDisc){if(A.britoHit(s,b,owner,v))continue;return false;}
      if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
      if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}
      if(b.sortep==='sticky'){

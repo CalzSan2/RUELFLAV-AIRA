@@ -23,26 +23,27 @@ const heroico702=(()=>{
  }
  function rig(parent,id,skin,compact,evo){
   const a=group(parent),body=group(a),head=group(body,0,2.32,.014),arms=[],legs=[],elbows=[],knees=[]
-  const lp=id===11,jp=id===7,k=id===8,silver=lp&&skin===9
-  const tone=lp?'#ae6744':jp?'#935232':'#bc6a43'
-  const shadow=lp?'#76402f':jp?'#693226':'#8d402a'
-  const hair=silver?'#e1e1f5':lp?'#17131b':jp?'#231c26':'#241921'
+  const br=id===58,lp=id===11,jp=id===7,k=id===8,silver=lp&&skin===9
+  const tone=br?'#cb8965':lp?'#ae6744':jp?'#935232':'#bc6a43'
+  const shadow=br?'#965846':lp?'#76402f':jp?'#693226':'#8d402a'
+  const hair=br?'#231e24':silver?'#e1e1f5':lp?'#17131b':jp?'#231c26':'#241921'
   const styles={
+   58:{0:['#23242c','#28d5e4']},
    11:{0:['#20212c','#f93620'],1:['#123547','#29daee'],4:['#212333','#ff6b2c'],5:['#23377d','#37baff'],6:['#941830','#ff425b'],7:['#2d2032','#ffc838'],8:['#102242','#3bf4ef'],9:['#1c1835','#a683ff']},
    8:{0:['#212c42','#ff5830'],1:['#5b1627','#f3363b'],4:['#eeeee4','#3da25b'],5:['#116387','#f9dc51'],6:['#514957','#ff9634'],7:['#3d6681','#72ffde'],8:['#233266','#ffe54e']},
    7:{0:['#211e31','#aa56ff'],1:['#2b1f50','#9894ff'],4:['#191438','#30f9d6'],5:['#229f92','#f8ce43'],6:['#15392b','#90ef46'],7:['#512e60','#e3b166'],8:['#223148','#81d8ff']}
   }
   let [fabric,trim]=styles[id][skin]||styles[id][0]
-  const accent=evo?(lp?'#ff4d20':jp?'#86ff61':'#5ffff5'):trim
-  if(evo)fabric=lp?'#4e132c':jp?'#291044':'#122657'
-  const band=evo?'#c69bff':gold
-  const tee=jp&&!skin,nav=k&&!skin
-  if(tee)fabric=evo?'#271439':'#20212b'
+  const accent=evo?(br?'#ffbf40':lp?'#ff4d20':jp?'#86ff61':'#5ffff5'):trim
+  if(evo)fabric=br?'#252632':lp?'#4e132c':jp?'#291044':'#122657'
+  const band=br?(evo?'#ffd05e':'#c3d5e0'):evo?'#c69bff':gold
+  const tee=(jp||br)&&!skin,nav=k&&!skin
+  if(tee&&!br)fabric=evo?'#271439':'#20212b'
   if(nav)trim=evo?'#42e5ec':'#87a7c5'
   const key='trio.'+id+'.'+Number(compact)+'.',variant=key+skin+'.'+Number(evo)+'.'
   const layer=(g,name,fn)=>cast60(g,variant+name,fn,compact)
   const faceKey=key+Number(silver)+'.'+Number(evo)+'.'
-  const jaw=jp?.398:k?.382:.345
+  const jaw=br?.374:jp?.398:k?.382:.345
   const rows=[[-.57,.03,.06,.18],[-.535,.179,.233,.15],[-.474,.273,.315,.115],[-.36,jaw,.398,.073],[-.195,.478,.48,.018],[-.09,.512,.507,0],[.05,.512,.505,-.01],[.255,.52,.519,-.015],[.405,.485,.48,-.023],[.56,.358,.39,-.033],[.66,.12,.16,-.06],[.68,0,0,-.06]]
   function profile(y){
    const i=Math.max(1,rows.findIndex(r=>r[0]>=y)),b=rows[i],a=rows[i-1],t=A.clamp((y-a[0])/(b[0]-a[0]),0,1)
@@ -63,13 +64,13 @@ const heroico702=(()=>{
     oval(tone,.505*s,-.101,-.01,.182,.27,.144,-s*.23)
     oval(shadow,.536*s,-.11,.046,.084,.159,.046,-s*.18)
     oval(tone,.514*s,-.13,.061,.064,.091,.029)
-    if(!k){oval(gold,.538*s,-.2,.058,jp?.059:.036);oval(ivory,s*.535,-.193,.082,.021)}
+    if(!k&&!br){oval(gold,.538*s,-.2,.058,jp?.059:.036);oval(ivory,s*.535,-.193,.082,.021)}
     oval(tone,.049*s,-.15,.526,.094,.061,.069)
     oval(shadow,.044*s,-.169,.553,.034,.015,.016)
    }
    oval(tone,0,-.132,.552,.13,.10,.115)
-   const upper=lp?'#784032':jp?'#55242b':'#843333',lower=lp?'#aa594f':jp?'#884234':'#bd564a'
-   const lip=t=>{const x=t*(k?.162:jp?.145:.136),y=-.297+(lp?.012:t*.019)*t+(k?.029:.01)*t*t;return [x,y,depth(x,y)+.013]}
+   const upper=br?'#9f594b':lp?'#784032':jp?'#55242b':'#843333',lower=br?'#c27662':lp?'#aa594f':jp?'#884234':'#bd564a'
+   const lip=t=>{const x=t*(br?.169:k?.162:jp?.145:.136),y=-.297+(lp?.012:t*.019)*t+(k?.029:.01)*t*t;return [x,y,depth(x,y)+.013]}
    const pts=[-1,-.66,-.3,0,.3,.66,1].map(lip)
    for(const s of side){
     const [x,y,z]=lip(s*.37)
@@ -78,6 +79,14 @@ const heroico702=(()=>{
    }
    oval(lower,0,-.323,.497,.198,.047,.046)
    seam('#351720',.009,...pts.map(([x,y,z])=>[x,y,z+.012]))
+   if(br){
+    // Same anatomically fitted mouth curve, with a narrow smile and braces.
+    const mouth=depth(0,-.289);
+    oval('#623c37',0,-.287,mouth+.017,.238,.054,.036,-.032);
+    oval('#fff2e2',0,-.277,mouth+.044,.197,.027,.019,-.032);
+    seam('#a2a6b1',.004,[-.087,-.279,mouth+.052],[0,-.277,mouth+.060],[.087,-.272,mouth+.052]);
+    for(let i=-2;i<=2;i++)oval('#c6c7ce',i*.035,-.277+i*.002,mouth+.060-Math.abs(i)*.004,.017,.014,.010);
+   }
    if(lp){
     for(let i=-11;i<=11;i++){const x=.014*i,y=-.514+.056*(i/11)**2
      link('#2a1820',.032,[x,y+.046,depth(x,y+.042)],[x,y-.011,depth(x,y-.011)])
@@ -88,16 +97,16 @@ const heroico702=(()=>{
   // Eye patches follow the curvature of the cheeks. The brows and frames are separate.
   const eyes=group(head,0,-.016,0),glasses=group(head)
   for(const s of side){
-   const xc=s*(k?.227:.22),yc=k?-.018:-.012,rad=k?.128:.122
+   const xc=s*(br?.223:k?.227:.22),yc=br?-.017:k?-.018:-.012,rad=br?.139:k?.128:.122
    function eye(u,v){
     const x=xc+rad*u,fall=Math.sqrt(Math.max(0,1-u*u))
-    const y=yc+.021*s*u+(v*(k?.142:.161)-.069)*fall
+    const y=yc+.021*s*u+(v*(br?.126:k?.142:.161)-.069)*fall
     return [x,y,depth(x,y)+.016+.031*(1-u*u)*sin(PI*v)]
    }
    const ekey=faceKey+'eye'+s
    patch(eyes,ekey,compact?10:26,compact?5:17,(u,v)=>{
     const [x,y,z]=eye(2*u-1,v),r=Math.hypot(x-xc+s*.007,y-yc-.007)
-    const eyeColor=evo?'#b642ff':lp?'#653018':k?'#9c4527':'#6e351a'
+    const eyeColor=br?'#694025':evo?'#b642ff':lp?'#653018':k?'#9c4527':'#6e351a'
     return [x,y+.016,z,r<.042?'#1a0e25':r<.072?eyeColor:r<.083?'#2b1420':'#fff6e8',1-.38*Math.max(0,v-.52)]
    })
    cast60(head,ekey+'lid',({seam,oval,link})=>{
@@ -113,7 +122,7 @@ const heroico702=(()=>{
     const z=depth(xc,yc)+.049
     oval('#fffaff',xc-.024,yc+.031,z+.007,.032,.034,.021)
     oval(evo?'#ffd8ff':'#ffc98a',xc+.018,yc-.032,z-.003,.017)
-    if(evo){
+    if(evo&&!br){
      seam('#c688ff',.012,...l.slice(1,-1).map(u=>eye(u,.06)))
      oval('#aa35fb',xc,yc,z,.115,.13,.028)
      oval('#faf1ff',xc,yc,z+.016,.033,.088,.019)
@@ -169,7 +178,7 @@ const heroico702=(()=>{
     }
    }
   },compact)
-  if(!k)cast60(glasses,faceKey+'frames',({seam,oval,link})=>{
+  if(!k&&!br)cast60(glasses,faceKey+'frames',({seam,oval,link})=>{
    for(const s of side){
     const rim=jp?'#28202b':'#17121f',w=jp?.207:.212,h=jp?.146:.116
     const pos=(x,y)=>[s*(.232+x*w),y*h-.022,.567-.124*(x+1)*.5]
@@ -207,9 +216,9 @@ const heroico702=(()=>{
    }
    glasses.rotation.z=0
   }
-  if(k){
-   const cap=group(head,0,.013,-.035),capColor=evo?'#e1f4ff':skin===1?'#2b1e2e':skin===6?'#746968':'#fafafc',sew=evo?'#5ac6ff':'#b6bdda'
-   cap.rotation.z=-.045;cap.rotation.x=-.116
+  if(k||br){
+   const cap=group(head,0,.013,-.035),capColor=br?'#33333b':evo?'#e1f4ff':skin===1?'#2b1e2e':skin===6?'#746968':'#fafafc',sew=br?(evo?'#e7a842':'#565762'):evo?'#5ac6ff':'#b6bdda'
+   cap.rotation.z=br?-.026:-.045;cap.rotation.x=-.116;if(br){cap.scale.set(1.048,1.025,1.045);cap.position.y+=.017;}
    layer(cap,'cap',({sculpt,oval,seam,link})=>{
     sculpt(capColor,[[.135,.546,.567],[.178,.563,.589],[.23,.57,.595],[.389,.57,.578],[.54,.492,.524],[.664,.317,.35],[.716,.016,.015]])
     oval(capColor,0,.711,0,.105,.052,.09)
@@ -219,7 +228,10 @@ const heroico702=(()=>{
      oval('#808caa',.482*sin(a),.55,.514*cos(a),.022)
     }
     const c=evo?'#703eff':'#293b73'
-    for(const s of side){
+    if(br){
+     // The original reference's off-centre white lettering becomes a simple mark.
+     for(let j=0;j<2;j++)seam('#f4f2ef',.030,[-.235+j*.135,.35,.603],[-.215+j*.135,.46,.572],[-.165+j*.135,.49,.55]);
+     }else for(const s of side){
      link(c,.039,[0,.435,.584],[s*.09,.316,.6])
      link(s<0?'#ff5332':c,.029,[s*.054,.363,.605],[s*.018,.318,.609])
     }
@@ -248,6 +260,17 @@ const heroico702=(()=>{
     sculpt(edge,[[.767,.385,.25],[.792,.409,.267],[nav?.875:.803,.409,.27]])
     if(tee){
      sculpt('#131420',[[1.637,.235,.202],[1.69,.244,.217],[1.734,.172,.178]])
+     if(br){
+      for(const s of side){
+       seam('#3c3e46',.012,[s*.194,1.689,.14],[s*.31,1.637,.19],[s*.40,1.505,.20]);
+       seam(accent,.015,[s*.378,.87,.09],[s*.345,.882,.159],[s*.289,.885,.20]);
+       for(let j=0;j<3;j++)link('#41434b',.022,[s*.312,1.02+j*.085,.18],[s*.367,1.08+j*.085,.095]);
+      }
+      // Original lightning emblem cut into the same shirt patch.
+      
+      if(evo)for(const s of side)seam(accent,.022,[s*.19,1.69,.15],[s*.35,1.60,.218],[s*.40,1.49,.21]);
+      return;
+     }
      for(const s of side){
       seam(gold,.015,[s*.166,1.766,.079],[s*.198,1.656,.195],[s*.117,1.445,.312],[0,1.342,.319])
       seam('#ffd978',.009,[s*.156,1.734,.135],[s*.141,1.591,.253],[0,1.479,.317])
@@ -313,7 +336,12 @@ const heroico702=(()=>{
    }else seam(gold,.009,[0,1.686,.193],[0,1.48,.273],[0,1.21,.254])
    if(lp)for(let j=0;j<3;j++)link(gold,.023,[.23+.038*j,1.473,.252-j*.013],[.205+.058*j,1.538+(j%2)*.053,.242-j*.013])
   })
-  if(longCoat||evo)for(const s of side){
+  if(br){
+   const q=geometries.britoBoltNative921??=(()=>{const v=new T.Shape();v.moveTo(-.12,.19);v.lineTo(.055,.19);v.lineTo(-.025,.03);v.lineTo(.145,.06);v.lineTo(-.086,-.22);v.lineTo(-.018,-.06);v.lineTo(-.158,-.09);v.closePath();return new T.ExtrudeGeometry(v,{depth:.009,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2,steps:1});})();
+   const bolt=new T.Mesh(q,materials.britoBoltNative921??=new T.MeshStandardMaterial({color:'#f1eee4',roughness:.7}));bolt.position.set(0,1.367,.292);body.add(bolt);
+   if(evo)layer(body,'britoTurboPack',({oval,link,seam})=>{oval('#343a43',0,1.35,-.29,.53,.61,.27);for(const s of side){link('#c6cdd6',.14,[s*.17,1.42,-.32],[s*.39,1.87,-.36]);link(accent,.075,[s*.19,1.45,-.39],[s*.39,1.85,-.40]);}});
+  }
+  if(longCoat||evo&&!br)for(const s of side){
    patch(body,variant+'tail'+s,16,13,(u,v)=>{
     const t=.89+u*2.25
     return [s*(.347+.167*v)*sin(t),1.47-v*(.98+.16*u-.11*cos(u*5)),(.25+.276*v)*cos(t)-.108*v-.025*sin(28*u),u<.08||v>.93?accent:fabric,.88+.14*cos(u*25)]
@@ -326,8 +354,8 @@ const heroico702=(()=>{
     sculpt(k&&skin===4?'#ebedf9':black,[[-.5,.129,.144],[-.331,.168,.178],[-.2,.173,.19],[-.09,.182,.191],[.059,.153,.146],[.078,.04,.04]],.04)
     seam(accent,.018,[s*.155,-.021,.068],[s*.169,-.19,.077],[s*.136,-.421,.058])
     if(tee||nav){
-     oval(tee?'#333143':'#263454',s*.143,-.247,-.009,.158,.32,.341)
-     seam(tee?'#9554cd':'#5b7493',.024,[s*.185,-.193,.149],[s*.224,-.217,.006],[s*.203,-.183,-.129])
+     oval(br?'#30333b':tee?'#333143':'#263454',s*.143,-.247,-.009,.158,.32,.341)
+     seam(br?accent:tee?'#9554cd':'#5b7493',.024,[s*.185,-.193,.149],[s*.224,-.217,.006],[s*.203,-.183,-.129])
      return
     }
     oval(navy,0,-.339,.133,.226,.203,.104)
@@ -349,7 +377,7 @@ const heroico702=(()=>{
    layer(arm,'sleeve'+s,({link,oval,seam,sculpt})=>{
     if(tee){
      sculpt(fabric,[[-.326,.194,.199,0,s*.12],[-.297,.21,.217,0,s*.113],[-.125,.205,.201,0,s*.061],[.036,.19,.191,0,s*.025],[.102,.148,.167,0,-s*.004],[.146,.055,.074,0,-s*.084]])
-     oval('#795391',s*.118,-.293,0,.416,.019,.429);return
+     oval(br?'#41424b':'#795391',s*.118,-.293,0,.416,.019,.429);if(br&&evo)oval(band,s*.04,-.026,0,.41,.19,.42);return
     }
     link(sport?tone:fabric,.337,[0,.012,0],[s*.122,-.346,.021])
     oval(fabric,s*.028,.018,0,.355,.319,.394)
@@ -360,9 +388,9 @@ const heroico702=(()=>{
    })
    layer(fore,'wrist'+s,({oval,seam,link,sculpt})=>{
     sculpt(sport||tee?tone:fabric,[[-.32,.112,.125],[-.165,.156,.166],[-.079,.165,.172],[.026,.132,.141],[.074,.071,.068]],.026)
-    for(let i=0;i<3;i++)oval(i===1?(tee?band:accent):dark,0,-.245+.05*i,0,.305,.078,.307)
+    for(let i=0;i<3;i++)oval(i===1?(br?accent:tee?band:accent):dark,0,-.245+.05*i,0,br?.39:.305,.078,br?.39:.307)
     if(s<0){oval(band,-.157,-.223,.019,.061,.157,.147);oval(black,-.177,-.222,.019,.048,.118,.11)}
-    const palm=k||jp?tone:'#242337'
+    const palm=k||jp||br?tone:'#242337'
     oval(palm,0,-.384,.011,.238,.254,.261)
     for(let i=0;i<4;i++){
      const z=.104-.063*i,y=-.421+.029*(i-1.3)**2
@@ -418,6 +446,7 @@ const heroico702=(()=>{
    if(!p)energy.scale.setScalar(.185+.022*cos(t*7))
   }
   const o={a,body,head,legs,arms,knees,elbows,gun,energy,trio702:animate}
+  if(br){glow.visible=false;const disk=britoDiscModel(elbows[1],accent);disk.position.set(.025,-.522,.086);disk.scale.setScalar(.33);disk.rotation.x=2.55;o.britoRig=true;o.detailMotion800=(t,p={})=>{animate(t,p);disk.rotation.y=t*(p.casting?14:3);};o.animate701=t=>{o.detailMotion800(t,{preview800:true});};}
   return o
  }
  return rig

@@ -1217,6 +1217,7 @@ function render(s,me,u,overview=false,replay=false){
    }
  }
  s.shots.forEach(b=>{if(!overview&&A.large(s.mode)&&!inView(b))return;
+   if(b.britoDisc){const k='britoDisc921-'+b.id;seen.add(k);const o=objects[k]??=britoDiscModel(scene,b.color);o.position.set(b.x,1.12,b.z);o.scale.setScalar(b.britoSuper?1.35:.78);o.rotation.y=t*14;o.userData.britoDiscAnimate?.(t);return;}
    if(b.carretelThread&&typeof carretelNeedleModel==='function'){const k='carretelNeedle919-'+b.id;seen.add(k);const o=objects[k]??=carretelNeedleModel(scene,b.color);o.position.set(b.x,b.alt??1.10,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.userData.carretelNeedleAnimate?.(t);return;}
    if(b.prismaShot&&typeof prismaShotModel==='function'){const k='prismaShot918-'+b.id;seen.add(k);const o=objects[k]??=prismaShotModel(scene,b.color,b.prismaShot);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.userData.prismaShotAnimate?.(t);return;}
    if((b.lacreTape||b.ticket?.lacreTape)&&typeof lacreShotModel==='function'){const k='lacreShot918-'+b.id;seen.add(k);const o=objects[k]??=lacreShotModel(scene,b.color);o.position.set(b.x,b.alt??1.15,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);return;}
