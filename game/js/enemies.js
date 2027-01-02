@@ -11,7 +11,7 @@ A.clear=(s,a,b,r=.14)=>{
 A.attackClear=(s,a,b,r=.14,team=a?.team)=>{const d=A.dist(a,b);if(!Number.isFinite(d))return false;for(let t=.28;t<d;t+=.35)if(A.solid(s,a.x+(b.x-a.x)*t/d,a.z+(b.z-a.z)*t/d,r,team))return false;return true};
 function graph(map){
  if(graphs.has(map))return graphs.get(map)
- const {W:halfW,H:halfH}=A.bounds(map===12?16:0)
+ const {W:halfW,H:halfH}=A.bounds(map===12?16:[34,35].includes(map)?24:0,map)
  const W=2*halfW-1,N=W*(2*halfH-1)
  const at=p=>A.clamp(Math.round(p.z)+halfH-1,0,2*halfH-2)*W+A.clamp(Math.round(p.x)+halfW-1,0,W-1)
  const grid=Array.from({length:N},(_,i)=>{
@@ -365,7 +365,7 @@ A.tacticObserve803=s=>{
   if(q.pending&&owner){if(owner.team===q.pending.team&&owner.id!==q.pending.from)q.passGood++;else q.passBad++;q.pending=null;}
   else if(q.pending&&s.t>q.pending.until){q.passBad++;q.pending=null;}
   for(let team=0;team<2;team++){const gain=(s.score[team]||0)-(q.score[team]||0);if(gain<.005||!humans.some(p=>p.team===team))continue;
-   const publicTargets=s.mode===5?(q.targets||s.pair):s.mode===13?s.forts:s.mode===19?[s.reactor]:s.mode===18?[s.vaults?.[1-team]]:null;
+   const publicTargets=s.mode===5?(q.targets||s.pair):s.mode===13?(s.territory920?[s.territory920]:s.forts):s.mode===19?[s.reactor]:s.mode===18?[s.vaults?.[1-team]]:null;
    const contributing=publicTargets?.some(t=>t&&humans.some(p=>p.team===team&&!p.hidden&&A.dist(p,t)<(s.mode===18?12:5.5)))||football||s.mode===3||s.mode===20||s.mode===24;
    if(contributing)q.paceGood+=Math.min(1,gain);else q.paceBad+=Math.min(1,gain);
   }
@@ -555,7 +555,8 @@ A.think=(s,p)=>{
    if(s.ball.owner===p.id){const w=A.route(s,p,g),m=avoid(s,p,w.x-p.x,w.z-p.z);return {x:m.x,z:m.z,a:angle,form,fire:kick,pass,footballHold,special:false,gear:false,dodge:false};}
  }
  if(p.flight&&e&&!A.survival(s.mode)||p.flight&&e&&Math.hypot(e.x,e.z)<s.radius-1)g=e
- if(s.mode===13)g=s.forts[p.id>>1].owner===p.team?near(s.forts.filter(q=>q.owner!==p.team))||g:s.forts[p.id>>1]
+ if(s.mode===13&&s.territory920)g=s.territory920
+ else if(s.mode===13&&s.forts?.[p.id>>1])g=s.forts[p.id>>1].owner===p.team?near(s.forts.filter(q=>q.owner!==p.team))||g:s.forts[p.id>>1]
  if(s.mode===15&&(A.gone(s,p,5)||A.gone(s,g,4)))g=centre
  if(s.mode===12&&p.horde&&e)g=e
  if(s.mode===16&&Math.hypot(p.x,p.z)>s.radius-4)g=centre

@@ -51,7 +51,9 @@ function hud63(s,me,c,w,H,title,score,clock,msg){
  const time=s.penalties?'PÊNALTIS':s.footballPhase==='golden'?'PRORROGAÇÃO  '+clock:clock
  txt(mode,0,15,14,gold,duel?280:306)
  txt(s.practice?A.mode(s.mode,s.day).name:time,0,38,22,ivory,duel?280:306,'center',true)
- if(duel)for(let i of [0,1]){
+ if(duel&&s.mode===13&&s.territory920){
+  for(let i of [0,1]){const x=i?161:-161,col=team(i),frac=Math.min(1,Math.max(0,(s.territory920.seconds[i]||0)/120));cut(x-51,7,102,39,8);c.fillStyle=col+'36';c.fill();c.strokeStyle=col+'a0';c.lineWidth=1;c.stroke();txt(Math.floor(frac*100)+'%',x,22,21,ivory,94,'center',true);bar(x-44,36,88,7,frac,col);}
+ }else if(duel)for(let i of [0,1]){
   const x=i?182:-182,col=team(i)
   cut(x-28,7,56,39,8);c.fillStyle=col+'36';c.fill();c.strokeStyle=col+'a0';c.lineWidth=1;c.stroke();
   txt(score[i],x,26,25,ivory,49,'center',true);bar(x-18,46,36,2,1,col)

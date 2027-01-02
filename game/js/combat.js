@@ -149,7 +149,7 @@ A.koDustRecord916=(s,p,sight)=>{
  if(s.audioPreview803||!s.players.includes(p)||p.bench||p.horde||p.boss)return;
  const list=s.koDust916??=[],q={id:s.seq,who:p.id,death:p.deaths,x:+p.x.toFixed(2),z:+p.z.toFixed(2),t:+s.t.toFixed(3),a:p.angle,hero:p.hero,skin:p.skin||0,team:p.team,phase:p.voidPhase||0,hidden:!!sight,count:1};
  const same=r=>r.phase===q.phase&&r.hidden===q.hidden&&(!q.hidden||r.team===q.team);
- const near=list.findIndex(r=>same(r)&&q.t-r.t>1.15&&Math.hypot(r.x-q.x,r.z-q.z)<1.65);
+ const near=list.findIndex(r=>same(r)&&q.t-r.t>1.82&&Math.hypot(r.x-q.x,r.z-q.z)<1.65);
  if(near>=0){q.count=Math.min(8,list[near].count+1);list.splice(near,1);}
  if(list.length>=72){
    const old=list.shift(),target=list.filter(r=>r.phase===old.phase&&r.hidden===old.hidden&&(!r.hidden||r.team===old.team)).sort((a,b)=>Math.hypot(a.x-old.x,a.z-old.z)-Math.hypot(b.x-old.x,b.z-old.z))[0];
@@ -300,7 +300,7 @@ A.bitaTick=(s,q,dt)=>{
  for(const v of s.players){
   if(v.dead||v.bench||v.bag||v.flight||v.poison||v.hp>=v.max||A.dist(v,q)>q.r||!A.clear(s,q,v))continue;
   const healTeam=A.bitaHealingSide==='enemies'?v.team!==q.team:v.team===q.team;if(!healTeam)continue;
-  const amount=Math.min(v.max-v.hp,120*dt);v.hp+=amount;if(v.team===q.team)owner.healing+=amount;
+  const amount=Math.min(v.max-v.hp,120*dt);v.hp+=amount;if(v.team===q.team){owner.healing+=amount;if(v.id!==owner.id)owner.allyHealing920=(owner.allyHealing920||0)+amount;}
  }
  return true;
 };
@@ -593,7 +593,7 @@ function act(s,p,u,dt){
      // Holding is measured in simulation time, never a client supplied power value.
      const speed=cross?(target?A.clamp(A.dist(p,target)*1.05+7,12,37):30+9*charge):point?point.speed:26;
      Object.assign(s.ball,{owner:-1,x:p.x,z:p.z,vx:speed*Math.cos(a),vz:speed*Math.sin(a),sender:p.id,meyPassReceiver:null,lock:.05});
-     if(s.mode===2)Object.assign(s.ball,{y:.51,vy:cross?8.2+3.3*charge:0,air803:cross});
+     if(s.mode===2){Object.assign(s.ball,{y:.51,vy:cross?8.2+3.3*charge:0,air803:cross});A.matchFootballRelease920?.(s,p,target?'pass':'shot',target);}
      p.footballCharge803=0;
      A.audioEvent803?.(s,'kick',p,{variant:cross?'cross':target?'pass':'shot'});
      p.cd=.32;p.passBlock=true
@@ -1011,15 +1011,15 @@ function objectives(s,dt){
        const at={x:from905.x+vx*f,z:from905.z+vz*f},y=from905.y+((b.y||.51)-from905.y)*f,d=A.dist(p,at),reach=p.dash>0?1.85:1.51;
        return {p,d,at,ok:d<=reach&&y<=1.53+A.lift(s,p)*1.15&&A.clear(s,p,at,.10)};
      }).filter(o=>o.ok).sort((a,c)=>a.d-c.d||a.p.id-c.p.id)[0];
-     if(keeper){const p=keeper.p;Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});p.footballSaves905=(p.footballSaves905||0)+1;p.think=s.t;A.fx(s,p,p.team?'#ff8695':'#83dfff',1);}
-     else if(b.lock<=0)b.owner=alive.filter(p=>!p.voidPhase&&!A.fumActive?.(p)&&!A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.meyPassReceiver===p.id||b.lock<-.29)&&A.dist(p,b)<1&&!b.air803).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1
+     if(keeper){const p=keeper.p;A.matchFootballTouch920?.(s,p,true,keeper.at);Object.assign(b,{owner:p.id,x:p.x,z:p.z,y:.51,vx:0,vz:0,vy:0,air803:false,lock:0});p.footballSaves905=(p.footballSaves905||0)+1;p.think=s.t;A.fx(s,p,p.team?'#ff8695':'#83dfff',1);}
+     else if(b.lock<=0){b.owner=alive.filter(p=>!p.voidPhase&&!A.fumActive?.(p)&&!A.keeper904(p)&&!p.dedeSpecter909&&!p.flight&&!p.bag&&!p.sinalFlight&&(p.id!==b.sender||b.meyPassReceiver===p.id||b.lock<-.29)&&A.dist(p,b)<1&&!b.air803).sort((a,c)=>A.dist(a,b)-A.dist(c,b)||a.id-c.id)[0]?.id??-1;if(b.owner>=0)A.matchFootballTouch920?.(s,s.players.find(v=>v.id===b.owner));}
    }
    if(b.owner<0&&Math.abs(b.x)>=s.W+.10&&Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height){
      const scorer=b.x>0?0:1,last=s.players.find(p=>p.id===b.sender);
      if(!last||last.team!==scorer){Object.assign(b,{x:Math.sign(b.x)*(s.W-1.2),vx:-Math.sign(b.x)*9,vz:0,owner:-1,lock:.35,sender:-1});return;}
      const frames=captureClassic911(s,true).slice();
      s.classicReplay911=frames.length>=2?{id:s.t,team:scorer,side:Math.sign(b.x),shooter:last.id,startedAt:s.t+1,until:s.t+7,frames}:null;classicReplay911.delete(s);
-     A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
+     A.matchFootballGoal920?.(s,last,scorer);A.credit611(last);s.score[b.x>0?0:1]++;if(s.footballPhase==='golden')s.goalWinner=scorer;A.fx(s,b,'#ffef50',5)
      A.audioEvent803(s,'goal',last,{x:b.x,z:b.z});
      s.ribbons=[];s.shots=[];s.drops=[];s.doors=[];s.storms=[];s.clones=[];s.goalTime=s.t;s.lastGoal=b.x>0?0:1
      Object.assign(b,{owner:-1,vx:0,vz:0,y:.51,vy:0,air803:false});s.goalPause=s.classicReplay911?9.45:3.6;s.goalScorer=last.id;s.goalDest=null;s.goalFrom=s.players.map(p=>({x:p.x,z:p.z}));s.goalBall={x:b.x,z:b.z};
@@ -1157,6 +1157,7 @@ A.step=(s,inputs,dt)=>{
      const goal={x:A.footballDirection804(s,p.team)*s.W,z:Math.max(-2.8,Math.min(2.8,-p.z*.16))};
      if(A.dist(p,goal)<18)command={...command,fire:true,a:Math.atan2(goal.z-p.z,goal.x-p.x),special:false};
    }
+   if(s.mode===2&&p.bot&&A.footballHeadCan920?.(s,p))command=A.footballHeaderAI920(s,p,command);
    const aiStart=s.seq,footballAction=s.mode===25?A.footballBeginAction804?.(s,p):null;act(s,p,command,dt);if(footballAction)A.footballEndAction804?.(s,p,footballAction);
    if(s.seq!==aiStart)A.botStampVolley(s,p,aiStart);
  }
@@ -1346,7 +1347,7 @@ A.penaltyStep=(s,inputs,dt)=>{
  function finish(goal,note){
   q.taken[team]++;if(goal){q.score[team]++;A.credit611(s.players[q.shooter])}else if(/defe/i.test(note)){const keeper=s.players[q.keeper];keeper.penSaved611=(keeper.penSaved611||0)+1}
   q.history[team].push(goal);q.result=note;q.phase='result';q.delay=2.1;q.flying=false;
-  if(q.single804){q.goal804=!!goal;A.footballPenaltyScore900?.(s,q);}
+  if(q.single804){A.matchFootballPenalty920?.(s,q,goal,note);q.goal804=!!goal;A.footballPenaltyScore900?.(s,q);}
   ball.vx=ball.vz=0;penPrivate61.delete(q)
  }
  if(q.phase==='result'){
@@ -1411,7 +1412,7 @@ A.footballMove=(s,b,dt)=>{
  const x=b.x+b.vx*dt,z=b.z+b.vz*dt,over=air&&b.y>2.7;
  if(Math.abs(z)>s.H-.25)b.vz*=-.65;else if(over||!A.solid(s,b.x,z,.25))b.z=z;else b.vz*=-.65;
  const mouth=Math.abs(b.z)<A.footballGoal904.scoreHalfWidth&&(b.y||.51)+.22<A.footballGoal904.height;
- if(Math.abs(x)>s.W-.25&&!mouth){b.x=Math.sign(x)*(s.W-.25);b.vx*=-.65;}
+ if(Math.abs(x)>s.W-.25&&!mouth){A.matchFootballOff920?.(s,Math.sign(x));b.x=Math.sign(x)*(s.W-.25);b.vx*=-.65;}
  else if(over||!A.solid(s,x,b.z,.25))b.x=A.clamp(x,-s.W-1.9,s.W+1.9);else b.vx*=-.65;
  if(air&&b.y<=.51&&b.vy<0){
    Object.assign(b,{y:.51,vy:0,air803:false});
@@ -1428,7 +1429,7 @@ A.footballMove=(s,b,dt)=>{
 
 // Visibility is individual. A map block spans two world units.
 A.bushSight911=2;
-A.canSee=(observer,target)=>!!target&&(!target.hidden||!!observer&&(observer.id===target.id||!!observer.dead||(!observer.bench&&!observer.bag&&Math.hypot(observer.x-target.x,observer.z-target.z)<=A.bushSight911)));
+A.canSee=(observer,target)=>!!target&&(!target.hidden||!!observer&&(observer.id===target.id||Number.isInteger(observer.team)&&observer.team>=0&&observer.team===target.team||!!observer.dead||(!observer.bench&&!observer.bag&&Math.hypot(observer.x-target.x,observer.z-target.z)<=A.bushSight911)));
 A.updateBushVision=s=>{
  const bushes=(s.bushes||A.maps[s.map].features||[]).filter(q=>q.type===3);
  for(const p of s.players){
@@ -1456,7 +1457,7 @@ function tickCD(s,dt){
 
 function valChain(s,p,seeds,credit){const queue=[...seeds],seen=new Set(),hits=new Map();while(queue.length){const q=queue.shift();if(seen.has(q.id))continue;seen.add(q.id);for(const b of s.storms)if(b.valPool&&A.attackSourceKey(b)===A.attackSourceKey(q)&&!seen.has(b.id)&&A.dist(b,q)<=6)queue.push(b);for(const v of A.damageTargets(s,p))if(v.team!==p.team&&!v.dead&&A.dist(v,q)<=q.r+.6&&(hits.get(v.id)||0)<2){hits.set(v.id,(hits.get(v.id)||0)+1);A.hit(s,v,p,credit?850:650,{});if(!v.dead)v.slow=Math.max(v.slow||0,1.4);}A.fx(s,q,q.color,q.r+.6);Object.assign(s.fx.at(-1),{dcPhase:3,time:.85});}s.storms=s.storms.filter(q=>!seen.has(q.id));}
 
-function gentePulse(s,p,nodes,color,credit=true){const [a,b]=nodes,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;for(let j=0;j<=12;j++){const f=j/12;A.fx(s,{x:a.x+dx*f,z:a.z+dz*f},color,.8);}for(const v of [...s.players,...(s.boxes||[])]){if(v.dead)continue;const f=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/(l||1),0,1);if(Math.hypot(v.x-a.x-dx*f,v.z-a.z-dz*f)>1.35)continue;if(v.team!==p.team)A.hit(s,v,p,credit?1250:550,credit?{}:null);else{const heal=Math.min(credit?800:350,v.max-v.hp);v.hp+=heal;p.healing=(p.healing||0)+heal;}}}
+function gentePulse(s,p,nodes,color,credit=true){const [a,b]=nodes,dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;for(let j=0;j<=12;j++){const f=j/12;A.fx(s,{x:a.x+dx*f,z:a.z+dz*f},color,.8);}for(const v of [...s.players,...(s.boxes||[])]){if(v.dead)continue;const f=A.clamp(((v.x-a.x)*dx+(v.z-a.z)*dz)/(l||1),0,1);if(Math.hypot(v.x-a.x-dx*f,v.z-a.z-dz*f)>1.35)continue;if(v.team!==p.team)A.hit(s,v,p,credit?1250:550,credit?{}:null);else{const heal=Math.min(credit?800:350,v.max-v.hp);v.hp+=heal;p.healing=(p.healing||0)+heal;if(v.id!==p.id)p.allyHealing920=(p.allyHealing920||0)+heal;}}}
 
 // Sortep Niak: six original borrowed moves, with the shared rotating index used by ZTAAA.
 const snPick=(p,id)=>id===28?A.snPower(p):A.snById[id];
@@ -1710,7 +1711,7 @@ A.fantomPossess=(s,p,v,collector=false)=>{
  // of carrying Fantom's own poison/armor into another character.
  for(const field of A.fantomBodyFields)p[field]=v[field];
  // Drop any carried ball before hiding the original body (no forced score).
- if(s.ball.owner===v.id)Object.assign(s.ball,{owner:-1,x:v.x,z:v.z,vx:0,vz:0,lock:.25,sender:v.id});
+ if(s.ball.owner===v.id){A.matchFootballReset920?.(s);Object.assign(s.ball,{owner:-1,x:v.x,z:v.z,vx:0,vz:0,lock:.25,sender:v.id});}
  v.fantomHostBy=p.id;v.bag=1;v.eatenBy=p.id;v.hidden=false;v.vx=v.vz=0;v.walk=false;v.queued=null;
  A.fantomFX(s,p,A.fantomColor(p),2.6);
  return true;
@@ -1726,7 +1727,7 @@ A.fantomCleanupBorrowed=(s,p)=>{
 A.fantomRelease=(s,p,hit=false)=>{
  const q=p?.fantomPossession;if(!q)return false;
  const v=s.players[q.target],base=q.base;
- const x=p.x,z=p.z,a=p.angle,keep={x,z,angle:a,kills:p.kills,deaths:p.deaths,damage:p.damage,healing:p.healing,casts:p.casts,charge:p.charge,cubes:p.cubes,dead:p.dead,down:p.down,revive:p.revive,bot:p.bot,objective611:p.objective611,streak:p.streak,combo:p.combo,chain:p.chain,bounty:p.bounty};
+ const x=p.x,z=p.z,a=p.angle,keep={x,z,angle:a,kills:p.kills,deaths:p.deaths,damage:p.damage,healing:p.healing,allyHealing920:p.allyHealing920,crownHold920:p.crownHold920,matchStats920:p.matchStats920,casts:p.casts,charge:p.charge,cubes:p.cubes,dead:p.dead,down:p.down,revive:p.revive,bot:p.bot,objective611:p.objective611,streak:p.streak,combo:p.combo,chain:p.chain,bounty:p.bounty};
  // Commit the occupied body's remaining PV/effects before restoring the
  // controller snapshot. A disconnected/round-ended body keeps this damage.
  if(v?.fantomHostBy===p.id&&!v.dead){

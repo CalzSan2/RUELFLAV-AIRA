@@ -401,7 +401,7 @@ function bushPresentation911(sc,o,p,visible,hiddenByBush,now){
 // Match-local dust batches. One draw call per material, deterministic motion
 // sampled from game time (so network snapshots, slow PCs and replays agree).
 const koDust916=(()=>{
- const MAX=72,ACTIVE=10,SHARDS=26,ASH=7,PUFFS=8,TIME=1.18;
+ const MAX=72,ACTIVE=10,SHARDS=26,ASH=7,PUFFS=8,TIME=1.82;
  const clock=s=>s.koDustClock916??s.t;
  const tau=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const hash=(seed,i)=>{let n=Math.imul(seed+17,0x45d9f3b)^Math.imul(i+3,0x27d4eb2d);n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296;};
@@ -411,7 +411,7 @@ const koDust916=(()=>{
  const palette=q=>{
    const key=q.hero+':'+q.skin;if(paletteCache.has(key))return paletteCache.get(key);
    const h=A.heroes[q.hero],look=A.looks(q.hero)?.find(l=>l.i===q.skin),base=new T.Color(look?.color||h?.color||'#a7c9df');
-   const colors={live:base,ash:base.clone().lerp(new T.Color('#645753'),.76),dust:base.clone().lerp(new T.Color('#cfbba8'),.78),shade:new T.Color('#514842')};paletteCache.set(key,colors);return colors;
+   const colors={live:base,ash:base.clone().lerp(new T.Color('#645753'),.76),dust:base.clone().lerp(new T.Color('#d9c5ae'),.78),highlight:base.clone().lerp(new T.Color('#fff3c2'),.72),bright:base.clone().lerp(new T.Color('#f9e9cb'),.36),shade:new T.Color('#514842')};paletteCache.set(key,colors);return colors;
  };
  const dummy=new T.Object3D(),color=new T.Color();
  function batch(parent,geo,max,material){const mesh=new T.InstancedMesh(geo,material,max);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,new T.Color('#ffffff'));mesh.instanceColor.setUsage(T.DynamicDrawUsage);parent.add(mesh);return mesh;}
@@ -420,7 +420,7 @@ const koDust916=(()=>{
    const mat=(opacity=1)=>new T.MeshBasicMaterial({color:'#ffffff',transparent:opacity<1,opacity,depthWrite:opacity===1});
    const piles=batch(parent,new T.SphereGeometry(.5,9,5),MAX*ASH,mat(.64));
    const chips=batch(parent,new T.OctahedronGeometry(.5),MAX*ASH+ACTIVE*SHARDS,mat());
-   const puffs=batch(parent,new T.SphereGeometry(.5,8,5),ACTIVE*PUFFS,mat(.32));
+   const puffs=batch(parent,new T.SphereGeometry(.5,8,5),ACTIVE*PUFFS,mat(.40));
    return scene.userData.koDust916={parent,piles,chips,puffs};
  }
  function prepare(scene,camera){
@@ -437,12 +437,20 @@ const koDust916=(()=>{
    mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,col);return i+1;
  }
  function shard(q,j,age){
-   const a=hash(q.id,j*6)*tau,r=.18+hash(q.id,j*6+1)*.60,h=.35+hash(q.id,j*6+2)*1.95,v=.65+hash(q.id,j*6+3)*1.65;
-   // Start within the Xunk silhouette, break outward, then gravity settles
-   // every fragment at floor height instead of suspending sparks in the air.
-   const x=Math.cos(a)*(r+age*v),z=Math.sin(a)*(r+age*v),y=Math.max(.045,h+(.5+hash(q.id,j*6+4)*1.5)*age-4.8*age*age);
-   const size=(.12+hash(q.id,j*6+5)*.17)*(1-clamp((age-.64)/.54,0,1)*.68);
-   return {x,y,z,size,a};
+   // Body fragments peel off first; upper fragments are released later.
+   // This creates a readable continuous rain rather than a single flash.
+   const a=hash(q.id,j*8)*tau,r=.22+hash(q.id,j*8+1)*.65,height=hash(q.id,j*8+2),
+     h=1.05+height*2.0,delay=.035+height*.40+hash(q.id,j*8+3)*.12,
+     drift=.34+hash(q.id,j*8+4)*.94,gravity=3.65,rise=.15;
+   const t=age-delay;if(t<0)return null;
+   const floor=.075,land=(rise+Math.sqrt(rise*rise+4*gravity*(h-floor)))/(2*gravity),
+     travel=Math.min(t,land),settle=clamp((t-land)/.29,0,1);
+   if(settle>=1)return null;
+   const x=Math.cos(a)*(r+travel*drift),z=Math.sin(a)*(r+travel*drift),
+     y=Math.max(floor,h+rise*travel-gravity*travel*travel),
+     size=(.205+hash(q.id,j*8+5)*.23)*(1-settle*.75),
+     stretch=t<land?1.1+clamp((2*gravity*travel-rise)/6,0,1)*.86:1-settle*.55;
+   return {x,y,z,size,a,stretch,settle};
  }
  function draw(s,me,all=false){
    const d=scene.userData.koDust916||(s.koDust916?.length?create(scene):null);if(!d)return;
@@ -453,8 +461,8 @@ const koDust916=(()=>{
    const stable=rows.every(q=>clock(s)-q.t>=TIME-1e-6),key=low+':'+rows.map(q=>q.id+'-'+q.count).join(',');
    if(stable&&d.stableKey===key)return;d.stableKey=stable?key:null;
    for(const q of rows){
-     const age=Math.max(0,clock(s)-q.t),pal=palette(q),settle=clamp((age-.30)/.7,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
-     if(age>.30)for(let j=0;j<(low?4:ASH);j++){
+     const age=Math.max(0,clock(s)-q.t),pal=palette(q),settle=clamp((age-.52)/1.17,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
+     if(age>.52)for(let j=0;j<(low?4:ASH);j++){
        const a=hash(q.id,j+901)*tau,r=(.25+hash(q.id,j+931)*.75)*spread,sz=(.25+hash(q.id,j+951)*.6)*spread*settle;
        const x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;
        ni=stamp(d.piles,ni,x,.025+j*.002,z,sz,.035,sz*.66,0,a,0,j%2?pal.ash:pal.shade);
@@ -468,13 +476,17 @@ const koDust916=(()=>{
      const q=rows[idx],age=clock(s)-q.t;if(age<0||age>=TIME-1e-6)continue;active++;
      const pal=palette(q);
      for(let j=0;j<budget;j++){
-       const v=shard(q,j,age);
-       color.copy(j%4===0?pal.dust:pal.live).lerp(pal.ash,clamp(age*.87,0,1));
-       nc=stamp(d.chips,nc,q.x+v.x,v.y,q.z+v.z,v.size,v.size*(j%2?1.5:.8),v.size,.55+age*4+j,v.a+age*5,age*3,color);
+       const v=shard(q,j,age);if(!v)continue;
+       // Pale chips alternate with bright Xunk-coloured pieces; only after
+       // landing do they darken into the ash palette.
+       color.copy(j%3===0?pal.highlight:j%3===1?pal.bright:pal.live).lerp(pal.ash,v.settle*.93);
+       nc=stamp(d.chips,nc,q.x+v.x,v.y,q.z+v.z,v.size,v.size*v.stretch,v.size*.84,.12+v.settle*2+j*.13,v.a+age*3,.13*Math.sin(age*8+j),color);
      }
      for(let j=0;j<(low?4:PUFFS);j++){
-       const a=hash(q.id,j+401)*tau,r=(.20+age*1.55)*(.6+hash(q.id,j+421)*.5),fade=1-clamp((age-.18)/1,0,1),size=(.28+age*.9)*fade;
-       np=stamp(d.puffs,np,q.x+Math.cos(a)*r,.21+Math.sin(age/TIME*Math.PI)*.66,q.z+Math.sin(a)*r,size,size*.77,size,0,a,0,pal.dust);
+       if(age<.36)continue;
+       const a=hash(q.id,j+401)*tau,r=(.25+age*1.25)*(.6+hash(q.id,j+421)*.5),
+         fade=1-clamp((age-.76)/(TIME-.76),0,1),size=(.39+age*.72)*fade;
+       np=stamp(d.puffs,np,q.x+Math.cos(a)*r,.17+Math.sin(age/TIME*Math.PI)*.46,q.z+Math.sin(a)*r,size,size*.58,size,0,a,0,pal.dust);
      }
    }
    for(const [mesh,n] of [[d.piles,ni],[d.chips,nc],[d.puffs,np]]){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
@@ -485,14 +497,17 @@ const koDust916=(()=>{
  }
  function canvas(s,me,all,c,X,Z,k){
    for(const q of visible(s,me,all)){
-     const age=clock(s)-q.t,pal=palette(q),settle=clamp((age-.30)/.7,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
-     if(age>.30)for(let j=0;j<5;j++){
+     const age=clock(s)-q.t,pal=palette(q),settle=clamp((age-.52)/1.17,0,1),spread=1+Math.min(.6,(q.count-1)*.12);
+     if(age>.52)for(let j=0;j<5;j++){
        const a=hash(q.id,j+901)*tau,r=(.25+hash(q.id,j+931)*.75)*spread,sz=(.25+hash(q.id,j+951)*.6)*settle*k*.5;
        c.fillStyle='#'+pal.ash.getHexString();c.globalAlpha=.62;c.beginPath();c.ellipse(X(q.x+Math.cos(a)*r),Z(q.z+Math.sin(a)*r),sz,sz*.48,0,0,tau);c.fill();
      }
      if(age<TIME-1e-6)for(let j=0;j<14;j++){
-       const v=shard(q,j,age),sz=v.size*k*.48;
-       c.fillStyle='#'+pal.live.clone().lerp(pal.ash,clamp(age*.87,0,1)).getHexString();c.globalAlpha=.9;c.beginPath();c.arc(X(q.x+v.x),Z(q.z+v.z)-v.y*k*.52,sz,0,tau);c.fill();
+       const v=shard(q,j,age);if(!v)continue;
+       const sz=Math.max(1.6,v.size*k*.52),px=X(q.x+v.x),py=Z(q.z+v.z)-v.y*k*.52;
+       c.fillStyle='#'+(j%3===0?pal.highlight:j%3===1?pal.bright:pal.live).clone().lerp(pal.ash,v.settle*.93).getHexString();
+       c.strokeStyle='#42352c';c.lineWidth=Math.max(.75,sz*.21);c.globalAlpha=.95*(1-v.settle*.65);
+       c.beginPath();c.ellipse(px,py,sz,sz*v.stretch,.10*Math.sin(age*8+j),0,tau);c.stroke();c.fill();
      }
    }c.globalAlpha=1;
  }
@@ -981,6 +996,7 @@ function render(s,me,u,overview=false,replay=false){
    if(typeof arenaLab6812!=='undefined'&&!replay)arenaLab6812.castVisual(s,p,o,object,t);
    const altitude=A.lift(s,p)
    if(altitude){o.a.position.y+=altitude;o.shield.position.y+=altitude;o.shadow.scale.multiplyScalar(1-.18*altitude);o.a.rotation.x=.06*altitude}else{o.a.rotation.x=0}
+   A.footballHeaderPose920?.(s,p,o,object,t);
    if(p.greet907){const g=A.clamp(p.greet907,0,1);o.a.rotation.x=.14*g;o.head.rotation.x+=.18*g;const arm=o.arms?.[1];if(arm){o.greetArm907={arm,x:arm.rotation.x};arm.rotation.x-=.86*g;}}
    if(o.jaws){
      const b=p.dentBite,age=b?t-b.at:99,active=age>=0&&age<1.48;

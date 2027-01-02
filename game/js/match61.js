@@ -1,22 +1,22 @@
 'use strict'
 // Stylised relief maps are built from the same obstacle coordinates as the match.
-function relief61(id){
- const m=A.maps[id],el=document.createElement('canvas'),w=760,h=398
+function relief61(id,mode){
+ const original=A.maps[id],plan=A.powerMode(mode)?A.largeLayout800(id,mode):null,m=plan?{...original,blocks:plan.walls,features:plan.bushes}:original,el=document.createElement('canvas'),w=760,h=398
  el.width=w;el.height=h;const c=el.getContext('2d')
  const shade=c.createLinearGradient(0,0,260,h);shade.addColorStop(0,m.ground);shade.addColorStop(1,m.edge)
  c.fillStyle=shade;c.fillRect(0,0,w,h)
- const r=id===12?3.2:10.4
+ const bounds=A.bounds(mode,id),r=id===12||A.powerMode(mode)?3.2:Math.min(10.4*(33/bounds.W),h*.46/(bounds.H*.87))
  c.translate(w/2,h/2);c.scale(r,r*.87)
  c.strokeStyle='#ffffff28';c.lineWidth=.09
  for(let i=-100;i<=100;i+=4){c.beginPath();c.moveTo(i,-65);c.lineTo(i,65);c.moveTo(-100,i);c.lineTo(100,i);c.stroke()}
  c.lineWidth=.31;c.strokeStyle='#ffffff91';c.beginPath();c.arc(0,0,5.8,0,Math.PI*2);c.stroke()
  c.beginPath();c.moveTo(0,-65);c.lineTo(0,65);c.stroke()
- if(id===20||id===21){
+ if(id===20||id===21||id===37){
    c.strokeStyle='#fff6d6';c.lineWidth=.23;c.strokeRect(-33,-18,66,36)
    for(const sign of [-1,1]){
     c.save();c.scale(sign,1)
-    c.fillStyle=id===20?'#a84136':'#3e96ad';c.globalAlpha=.66
-    if(id===20){
+    c.fillStyle=id===20||id===37?'#a84136':'#3e96ad';c.globalAlpha=.66
+    if(id===20||id===37){
      c.fillRect(19,-5,14,10);c.globalAlpha=1;c.strokeRect(19,-5,14,10)
      c.beginPath();c.arc(19,0,5,0,Math.PI*2);c.stroke()
      c.beginPath();c.arc(28.6,0,13,-Math.PI*.6,-Math.PI*1.4,true);c.stroke()
@@ -52,15 +52,15 @@ function showRankSpin(s,chosenMode,chosenMap,done){
  closePanel();el('rankSpin26')?.remove()
  const rankedSpin=!!(s?s.rules.ranked:ranked),overlay=document.createElement('section')
  overlay.id='rankSpin26';overlay.className='draw61'
- const court=A.sportsMode(chosenMode),fixed=chosenMode===16||court
- overlay.innerHTML='<header><small>R U E L F L A V 　/　 A I R A</small><h1>'+(court?'QUADRA CONFIRMADA':fixed?'EVENTO ESPECIAL':'SORTEIO DE ARENA')+'</h1><div class="pickMode61"></div></header><div class="strip61"><div class="reel61"></div></div><footer><b></b><p></p><div><i></i></div></footer>'
+ const court=A.sportsMode(chosenMode),fixed=chosenMode===16||chosenMode===25||court&&A.arenaPool920(chosenMode,rankedSpin).length<=1
+ overlay.innerHTML='<header><small>R U E L F L A V 　/　 A I R A</small><h1>'+(court?(fixed?'QUADRA CONFIRMADA':'SORTEIO DE QUADRA'):fixed?'EVENTO ESPECIAL':'SORTEIO DE ARENA')+'</h1><div class="pickMode61"></div></header><div class="strip61"><div class="reel61"></div></div><footer><b></b><p></p><div><i></i></div></footer>'
  document.body.append(overlay)
  const get=x=>overlay.querySelector(x),track=get('.reel61'),tag=get('.pickMode61'),status=get('footer b'),desc=get('footer p'),bar=get('footer i')
  const simple=matchMedia('(prefers-reduced-motion: reduce)').matches||fixed
- const stop=simple?0:14,cache=new Map()
+ const stop=simple?0:14,cache=new Map(),pool=A.arenaPool920(chosenMode,rankedSpin).filter(id=>A.maps[id])
  for(let i=0;i<=(simple?0:stop+2);i++){
-  const id=i===stop?chosenMap:((chosenMap+i-stop+27)%9),m=A.maps[id]
-  if(!cache.has(id))cache.set(id,relief61(id))
+  const id=i===stop?chosenMap:pool[(Math.max(0,pool.indexOf(chosenMap))+i-stop+pool.length*20)%pool.length],m=A.maps[id]
+  if(!cache.has(id))cache.set(id,relief61(id,chosenMode))
   const card=document.createElement('article'),canvas=document.createElement('canvas')
   canvas.width=760;canvas.height=398;canvas.getContext('2d').drawImage(cache.get(id),0,0)
   card.append(canvas);const name=document.createElement('h2');name.textContent=m.name;card.append(name)

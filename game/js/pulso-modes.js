@@ -20,20 +20,14 @@ for(let sign of [-1,1]){
 }
 // Install the final authored maps only after all special arenas are registered.
 A.installArenaLayouts800();
-A.modes[20]={name:'Caça à Coroa',icon:'trophy',goal:16,info:'3 contra 3 • Capitão vale 3 pontos. Os demais valem 1. A coroa passa ao próximo aliado.'}
 A.modes[21]={name:'Revanche',icon:'bolt',goal:14,info:'3 contra 3 • Eliminações valem 1. Derrube quem eliminou você para ganhar mais 2.'}
 const beforeKO=A.onKO
 A.onKO=(s,v,p)=>{
  beforeKO(s,v,p)
- if(![20,21].includes(s.mode)||!p||p.team===v.team||s.winner!=null)return
- const crowned=s.mode===20&&v.captain683
- const bonus=crowned||s.mode===21&&p.revenge683===v.id
+ if(s.mode!==21||!p||p.team===v.team||s.winner!=null)return
+ const bonus=p.revenge683===v.id
  A.credit611(p,bonus?3:1);s.score[p.team]+=bonus?3:1
- if(crowned){
- const team=s.players.filter(a=>a.team===v.team&&!a.bench)
- v.captain683=false;team[(team.indexOf(v)+1)%team.length].captain683=true
- }
- if(s.mode===21){v.revenge683=p.id;if(bonus)p.revenge683=null}
+ v.revenge683=p.id;if(bonus)p.revenge683=null
  if(bonus)A.fx(s,p,'#ffbf2a',3)
  if(s.score[p.team]>=A.mode(s.mode).goal)s.winner=p.team
 }
@@ -47,7 +41,7 @@ const safe=(s,x,z,r=.48)=>!isStation(s)||Math.abs(x)>=halfGap+r||Math.abs(z)>=si
 const safeLand=(s,p)=>{if(safe(s,p.x,p.z))return;const side=p.x<0?-1:1;p.x=side*(halfGap+1);A.land(s,p)};
 const lightPhase=t=>Math.floor(t/9)%2;
 A.create=(...args)=>{const s=oldCreate(...args);
- if([20,21].includes(s.mode)){s.left=150;s.score=[0,0];if(s.mode===20)for(const team of [0,1])s.players.find(p=>p.team===team).captain683=true}
+ if(s.mode===21){s.left=150;s.score=[0,0]}
  if(isStation(s)){s.pulsoBridges=bridgeAt(0).map((z,id)=>({id,z}));for(const p of s.players)safeLand(s,p);for(const q of [...s.spots,...(s.tiles||[]),...(s.forts||[])])if(!safe(s,q.x,q.z,.65))q.z=bridges(s).reduce((best,b)=>Math.abs(b.z-q.z)<Math.abs(best-q.z)?b.z:best,bridges(s)[0].z);if(s.mode===2)s.ball.z=s.pulsoBridges[0].z;}
  if(isForest(s))s.pulsoLight=0;
  // The Pico ridge already spans the center. Put the opening ball on its open detour.
@@ -95,12 +89,9 @@ A.pulsoGoal=(s,dt)=>{const r=s.reactor;if(!r)return;
  s.left=Math.max(0,s.left-dt);
  if(s.left<=1e-7){if(Math.abs(r.x)>1e-6)s.winner=r.x>0?0:1;else{r.x=0;r.sudden=true;s.left=15;}}
 };
-A.newGoals=(s,dt)=>[20,21].includes(s.mode)?(()=>{s.left=Math.max(0,s.left-dt);if(s.left===0&&s.winner==null)s.winner=s.score[0]===s.score[1]?-1:+(s.score[1]>s.score[0])})():s.mode===reactorMode?A.pulsoGoal(s,dt):oldGoals(s,dt);
+A.newGoals=(s,dt)=>s.mode===21?(()=>{s.left=Math.max(0,s.left-dt);if(s.left===0&&s.winner==null)s.winner=s.score[0]===s.score[1]?-1:+(s.score[1]>s.score[0])})():s.mode===reactorMode?A.pulsoGoal(s,dt):oldGoals(s,dt);
 A.sinalRender=(s,sc)=>{oldRender?.(s,sc);
- if(sc&&s.mode===20){
- const crowns=sc.userData.crowns683??=[0,1].map(()=>{const g=group(sc);shape(g,'cyl','#ffb734',0,0,0,.96,.22,.96,true);for(let i=0;i<5;i++)shape(g,'gem','#fff172',Math.cos(i*1.257)*.39,.16,Math.sin(i*1.257)*.39,.27,.55,.27,true);return g})
- crowns.forEach((g,i)=>{const p=s.players.find(a=>a.team===i&&a.captain683);g.visible=!!p&&!p.dead&&!p.hidden;if(p)g.position.set(p.x,3.1+.12*Math.sin(s.t*4),p.z);g.rotation.y=s.t})
- }if(!sc||(!isStation(s)&&!isForest(s)&&s.mode!==reactorMode))return;
+ if(!sc||(!isStation(s)&&!isForest(s)&&s.mode!==reactorMode))return;
  const make=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
  let cache=sc.userData.pulso;
  if(!cache){const root=group(sc);cache=sc.userData.pulso={root};

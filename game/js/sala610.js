@@ -88,21 +88,69 @@ function showWinners611(s,p,result,done){
  }
  state.timer=setTimeout(reveal,2000)
 }
+// Result tables consume only counters actually supplied by the battle state.
+// Old/partial network snapshots leave unavailable fields as em dashes.
 function resultScreen611(s,me,best,loot,medal,watch){
- const fmt=n=>Math.round(Number(n)||0).toLocaleString('pt-BR')
- const stat=(v)=>{const [label,n]=A.metric611(s,v);return label==='Sobreviveu'?(n?'Sim':'—'):['Escolta (m)','Controle (s)'].includes(label)?n.toFixed(1):fmt(n)}
- const label=A.metric611(s,best)[0]
- const ranking=s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0))
- const sides=new Set(ranking.map(p=>p.team)).size===2
- ranking.sort((a,b)=>sides?a.team-b.team||A.starOrder611(s,a,b):A.starOrder611(s,a,b))
- const rows=ranking.map(p=>{
-  const accent=sides?palette610[p.team]?.hex:p.team===s.winner?'#ffce72':'#7797b5'
-  return '<div class="stat611 '+(p===best?'ace611 ':'')+(p===me&&!watch?'me611':'')+'" style="--side:'+accent+'"><div><b>'+(p===best?'★ ':'')+esc25(p.name)+(p===me&&!watch?' • Você':'')+'</b><small>'+esc25(A.heroes[p.hero].name)+'</small></div><strong>'+stat(p)+'</strong><span>'+(label==='Abates'?fmt(p.deaths):fmt(p.kills)+' / '+fmt(p.deaths))+'</span><span>'+fmt(p.damage)+'</span><span>'+fmt(p.healing)+'</span></div>'
- }).join('')
- const score=sides?'<b class="score611">'+s.score.map(n=>fmt(n)).join(' × ')+(s.penalties?' • Pên. '+s.penalties.score.join(' × '):'')+'</b>':''
- const top='<div class="scoretop611">'+icon(A.mode(s.mode).icon)+'<b>'+esc25(A.mode(s.mode).name)+'</b><small>'+esc25(A.maps[s.map].name)+'</small>'+score+'</div>'
- const star='<aside><b>★　CRAQUE　★</b><canvas id="celebrate"></canvas><h2>'+esc25(best.name)+'</h2><span>'+esc25(A.heroes[best.hero].name)+'</span><strong>'+label+'　'+stat(best)+'</strong></aside>'
- const head='<div class="stat611 statHead611"><span>Jogador</span><span>'+label+'</span><span>'+(label==='Abates'?'Quedas':'A / Q')+'</span><span>Dano</span><span>Cura</span></div>'
- const prizes=s.teamPractice?'Treino • Sem recompensas':watch?'Espectador':['+'+loot.xp+' XP','+'+loot.coins+' ouro','+'+medal.mastery+' maestria',loot.trophies?(loot.trophies>0?'+':'')+loot.trophies+' troféus':'',s.ranked?'Liga '+(medal.delta>=0?'+':'')+medal.delta:'',loot.rankGems?'+'+loot.rankGems+' Vandais':'',medal.title?A.titles[me.hero]:''].filter(Boolean).map(x=>'<b>'+x+'</b>').join('')
- return '<section class="result611">'+top+'<div class="pod611">'+star+'<div class="rank611">'+head+rows+'</div></div><div class="gain611">'+prizes+'</div></section>'
+ const format=n=>Number.isFinite(n)?Math.round(n).toLocaleString('pt-BR'):'—';
+ const decimal=n=>Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
+ const value=(p,k)=>Number.isFinite(p?.matchStats920?.[k])?p.matchStats920[k]:undefined;
+ const stat=(key,label,read,short=label,formatter=format)=>({key,label,short,read,formatter});
+ const counted=(key,label,short=label)=>stat(key,label,p=>value(p,key),short);
+ const fight=[stat('kills','Abates',p=>p.kills),stat('deaths','Quedas',p=>p.deaths),stat('damage','Dano',p=>p.damage),stat('healing','Cura',p=>p.healing)];
+ const roster=s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0));
+ const present=(key)=>roster.some(p=>Number.isFinite(value(p,key)));
+ const optional=(key,label,short=label)=>present(key)?[counted(key,label,short)]:[];
+ let cols;
+ if(s.mode===2)cols=[counted('goals','Gols'),counted('assists','Assistências','Assist.'),...optional('saves','Defesas'),...fight];
+ else if(s.mode===25)cols=[counted('goals','Gols'),counted('assists','Assistências','Assist.'),counted('shotsOn','Chutes no alvo','No alvo'),counted('shotsOff','Chutes para fora','Fora'),counted('fouls','Faltas'),counted('passesCompleted','Passes certos','Passes ✓'),fight[0],...optional('saves','Defesas'),fight[1]];
+ else if(s.mode===22)cols=[stat('points','Pontos',p=>Number.isFinite(value(p,'points'))?value(p,'points'):Number.isFinite(p.objective611)?p.objective611:p.matchStats920?A.metric611(s,p)[1]:undefined),...optional('assists','Assistências','Assist.'),...fight];
+ else{
+   const metric=A.metric611(s,best||me||roster[0]),label=metric[0];
+   const raw=p=>label==='Sobreviveu'?A.metric611(s,p)[1]:label==='Abates'?p.kills:label==='Dano'?p.damage:(Number.isFinite(p.objective611)||p.matchStats920)?A.metric611(s,p)[1]:undefined;
+   const primary=stat('objective',label,raw,label,label==='Sobreviveu'?(n=>Number.isFinite(n)?n?'Sim':'Não':'—'):['Escolta (m)','Controle (s)','Coroa (s)'].includes(label)?decimal:format);
+   cols=['Abates','Dano'].includes(label)?fight:[primary,...fight];
+ }
+ const rating=p=>{const n=A.mvpRating920?.(s,p);return Number.isFinite(n)?n:null;};
+ const order=(a,b)=>{const x=rating(a),y=rating(b);return x!==null&&y!==null&&y!==x?y-x:A.starOrder611(s,a,b);};
+ const sides=new Set(roster.map(p=>p.team)).size===2&&!A.survival(s.mode);
+ const ranked=roster.slice().sort((a,b)=>sides?a.team-b.team||order(a,b):order(a,b));
+ best=best||ranked[0]||me;
+ const playerName=p=>p?.name||A.heroes[p?.hero]?.name||'Xunk';
+ const heroName=p=>A.heroes[p?.hero]?.name||'Xunk';
+ const teamColor=t=>palette610[t]?.hex||'#a4c5e0';
+ const teamName=t=>palette610[t]?.name||'Equipe '+(t+1);
+ const winner=s.winner,draw=winner===-1,won=winner===me?.team;
+ const tone=watch?'neutral':draw?'draw':won?'win':'loss',outcome=s.teamPractice?'TREINO CONCLUÍDO':watch?'FIM DE PARTIDA':draw?'EMPATE':won?'VITÓRIA':'DERROTA';
+ const mode=A.mode(s.mode),arena=A.maps[s.map]?.name||'Arena',time=Number.isFinite(s.t)?Math.floor(s.t):null;
+ const duration=time==null?'':Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+ const sideScore=sides&&Array.isArray(s.score)&&s.score.length>=2;
+ const scoreVal=i=>Number.isFinite(s.score?.[i])?format(s.score[i])+(s.mode===13?'%':''):'—';
+ const score=sideScore?'<div class="resultScore920"><div style="--side:#62caff"><small>AZUL</small><b>'+scoreVal(0)+'</b></div><span>×</span><div style="--side:#ff7587"><small>VERMELHO</small><b>'+scoreVal(1)+'</b></div>'+(s.penalties?.score?'<small class="pen920">Pênaltis '+s.penalties.score.map(format).join(' × ')+'</small>':'')+'</div>':'<div class="resultScore920 solo920"><div><small>'+(draw?'RESULTADO':watch?'VENCEDOR':'PLACAR FINAL')+'</small><b>'+(draw?'Empate':watch?esc25(teamName(winner)):Number.isFinite(me?.place)?me.place+'º lugar':esc25(outcome))+'</b></div></div>';
+ const top='<header class="resultHero920 '+tone+'"><div class="resultMode920"><span class="modeGlyph920">'+icon(mode.icon)+'</span><div><small>PARTIDA ENCERRADA'+(duration?' • '+duration:'')+'</small><h2>'+esc25(mode.name)+'</h2><p>'+esc25(arena)+'</p></div></div>'+score+'<div class="resultOutcome920"><span>'+outcome+'</span><small>'+(sides?(draw?'Equipes empatadas':teamName(winner)+' venceu'):watch?'Espectador':s.teamPractice?'Sem recompensas':'Fim de partida')+'</small></div></header>';
+ const reasonRaw=A.mvpReason920?.(s,best);
+ const objective=A.metric611(s,best);
+ const mvpPoints=rating(best);
+ const reason=typeof reasonRaw==='string'&&reasonRaw.trim()?reasonRaw:objective[0]+': '+(objective[0]==='Sobreviveu'?(objective[1]?'Sobreviveu':'Eliminado'):decimal(objective[1]));
+ // The MVP is selected by the same authoritative function passed by the
+ // caller to the model turntable. All shown contributions use real counters.
+ const starStats=cols.map(c=>({c,n:c.read(best)})).filter(x=>Number.isFinite(x.n)&&x.n>0&&x.c.key!=='deaths').slice(0,3);
+ const ace='<aside class="resultAce920"><div class="aceHeader920"><span>★</span><b>CRAQUE DA PARTIDA</b><span>★</span></div><div class="aceName920"><h2>'+esc25(playerName(best))+'</h2><span>'+esc25(heroName(best))+'</span>'+(best?.id===me?.id&&!watch?'<small>VOCÊ</small>':'')+'</div><div class="aceStage920"><canvas id="celebrate"></canvas></div>'+(mvpPoints!==null?'<div class="aceRating920"><b>'+mvpPoints.toLocaleString('pt-BR',{maximumFractionDigits:2})+'</b><small>PONTOS DE CONTRIBUIÇÃO</small></div>':'')+'<p class="aceReason920">'+esc25(reason)+'</p>'+(starStats.length?'<div class="aceStats920">'+starStats.map(({c,n})=>'<div><b>'+c.formatter(n)+'</b><small>'+esc25(c.short)+'</small></div>').join('')+'</div>':'')+'</aside>';
+ const head='<thead><tr><th scope="col">Jogador / Xunk</th>'+cols.map(c=>'<th scope="col" title="'+esc25(c.label)+'">'+esc25(c.short)+'</th>').join('')+'</tr></thead>';
+ let lastTeam=null;
+ const rows=ranked.map(p=>{
+   const isBest=p.id===best?.id,isMe=p.id===me?.id&&!watch,accent=sides?teamColor(p.team):p.team===winner?'#ffce72':'#7894b5';
+   let group='';if(sides&&p.team!==lastTeam){lastTeam=p.team;const n=ranked.filter(q=>q.team===p.team).length;group='<tr class="resultTeam920" style="--side:'+accent+'"><th colspan="'+(cols.length+1)+'" scope="rowgroup"><span>● TIME '+esc25(teamName(p.team).toUpperCase())+'</span><small>'+n+' jogadores'+(p.team===winner?' • Vencedor':'')+'</small></th></tr>';}
+   const portrait=gallery610.art(p.hero,0,accent,false);
+   const cells=cols.map(c=>{const raw=c.read(p),unknown=!Number.isFinite(raw);return '<td class="'+(unknown?'noData920':'')+'" '+(unknown?'title="Estatística não registrada"':'')+'>'+c.formatter(raw)+'</td>';}).join('');
+   return group+'<tr class="resultRow920 '+(isBest?'resultMvpRow920 ':'')+(isMe?'resultMeRow920':'')+'" style="--side:'+accent+'" data-result-player="'+p.id+'"><th scope="row"><div class="resultPlayer920">'+portrait+'<div><b>'+esc25(playerName(p))+'</b><small>'+esc25(heroName(p))+'</small></div><span class="resultTags920">'+(isBest?'<em>★ CRAQUE</em>':'')+(isMe?'<em class="youTag920">VOCÊ</em>':'')+'</span></div></th>'+cells+'</tr>';
+ }).join('');
+ const table='<section class="resultTable920"><div class="tableHead920"><div><small>DESEMPENHO DA PARTIDA</small><h3>'+(s.series?'Estatísticas da última partida':'Estatísticas')+'</h3></div><span>'+ranked.length+' jogadores</span></div><div class="resultScroll920" tabindex="0" aria-label="Tabela de estatísticas da partida, role para ver todos os jogadores"><table class="resultStats920" style="--cols:'+cols.length+'">'+head+'<tbody>'+rows+'</tbody></table></div><p class="tableLegend920"><span>★ Craque</span><span>— Não registrado</span><span>Deslize para ver todas as estatísticas</span></p></section>';
+ const prizes=s.teamPractice?[]:watch?[]:[
+   Number.isFinite(loot.xp)?['star','XP','+'+format(loot.xp)]:null,Number.isFinite(loot.coins)?['coin','Ouro','+'+format(loot.coins)]:null,Number.isFinite(medal.mastery)?['trophy','Maestria','+'+format(medal.mastery)]:null,
+   loot.trophies?['trophy','Troféus',(loot.trophies>0?'+':'')+format(loot.trophies)]:null,
+   s.ranked?['trophy','Liga',(medal.delta>=0?'+':'')+format(medal.delta)]:null,
+   loot.rankGems?['gem','Vandais','+'+format(loot.rankGems)]:null,
+   medal.title?['crown','Título',A.titles[me.hero]]:null].filter(Boolean);
+ const gain='<section class="resultGain920"><div><small>PROGRESSO</small><h3>Recompensas</h3></div><div class="resultRewards920">'+(s.teamPractice?'<p>Treino • Sem recompensas</p>':watch?'<p>Espectador</p>':prizes.map(([glyph,label,amount])=>'<div class="reward920">'+icon(glyph)+'<div><b>'+esc25(amount)+'</b><small>'+esc25(label)+'</small></div></div>').join(''))+'</div></section>';
+ return '<section class="result611 result920">'+top+'<div class="resultBody920">'+ace+table+'</div>'+gain+'</section>';
 }

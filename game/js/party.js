@@ -37,7 +37,7 @@ function syncPartyMode(){const s=room;if(!s?.party||!s.host||s.live||s.ecos)retu
 
 let soloRankSpin=false;
 const rankPool=[2,3,5,13,18,19];
-function rankPick(){return {mode:rankPool[Math.floor(Math.random()*rankPool.length)],map:Math.floor(Math.random()*9)}}
+function rankPick(){const mode=rankPool[Math.floor(Math.random()*rankPool.length)];return {mode,map:A.rankArena920(mode)}}
 function selectRanked(value){
  const s=room;if(s?.party&&(!s.host||s.live||s.spinning))return toast('Somente o líder pode escolher o modo agora');
  if(value&&s?.party&&s.members.filter(m=>m.id<A.capacity(s.mode)).length>6)return toast('Ranqueada permite até seis jogadores');

@@ -85,7 +85,7 @@ function identity(){
 }
 function profileBadge(p){return A.titles[p.title]||A.divisions[A.division(p)]}
 function report(s,me,loot,watch=false){
- const best=(s.mode===16?s.players[s.winner]:null)||A.mvp(s),victory=s.winner===me.team,draw=s.winner===-1
+ const best=A.mvp(s)||me,victory=s.winner===me.team,draw=s.winner===-1
  const medal=s.forfeitMedal916??(watch||s.teamPractice?{mastery:0,delta:0}:A.award(profile,s,me))
  const title=s.teamPractice?'Treino em equipe concluído':s.mode===17?'Sobrevivência • '+Math.floor(s.t)+'s • Fúria '+s.wave:watch?'Fim de partida':draw?'Empate':victory?'Vitória!':'Derrota'
  const pose=best,replayButton=replay652.finish(s,me)

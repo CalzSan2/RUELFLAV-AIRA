@@ -19,7 +19,6 @@ A.initExpansion=s=>{
    s.left=90
  }
  if(s.mode===12){s.wave=1;s.left=540;A.wave(s)}
- if(s.mode===13)s.forts=[s.spots[3],s.spots[0],s.spots[4]].map(q=>({...q,owner:-1,control:0}))
  if(s.mode===15){
    s.left=85
    s.floor=[]
@@ -75,13 +74,8 @@ A.newGoals=(s,dt)=>{
    }
    return
  }
- if(m===13)for(const q of s.forts){
-   const n=s.players.reduce((n,p)=>n+(!p.dead&&!p.dedeSpecter909&&!p.bag&&!p.flight&&A.dist(q,p)<3?(p.team?1:-1):0),0)
-   q.control=A.clamp(q.control+dt*n*.63,-1,1)
-   if(q.owner===0&&q.control>=0||q.owner===1&&q.control<=0)q.owner=-1
-   if(Math.abs(q.control)>=1)q.owner=q.control>0?1:0
-   if(q.owner>=0){s.score[q.owner]+=dt;for(const p of s.players)if(p.team===q.owner&&!p.dead&&!p.dedeSpecter909&&!p.bag&&!p.flight&&A.dist(q,p)<3)A.credit611(p,dt)}
- }
+ // Guerra Territorial now belongs exclusively to territory920.js.
+ if(m===13)return;
  if(m===15){
    for(const p of s.players)if(!p.dead&&!p.flight&&A.gone(s,p))A.hit(s,p,null,dt*4100)
    const left=s.players.filter(v=>!v.dead)

@@ -15,23 +15,102 @@ A.upgrade=(p,id)=>{
 A.heal=(p,n,source=p)=>{
  if(p.poison||p.dead)return
  const amount=Math.min(p.max-p.hp,n*(source.collectorEcho?source.collectorScale:1))
- p.hp+=amount;source.healing+=amount
+ p.hp+=amount;source.healing+=amount;
+ if(amount>0&&source!==p&&Number.isInteger(source.id)&&source.id!==p.id&&source.team===p.team)source.allyHealing920=(source.allyHealing920||0)+amount
 }
-// A primeira coluna sempre decide antes do desempate. As ações são contadas no motor.
+// Crédito de objetivo atribuído pelo motor, independentemente da nota MVP.
 A.credit611=(p,n=1)=>{if(p)p.objective611=(p.objective611||0)+n}
+// The objective column is still a real native statistic; it is no longer
+// the first and decisive MVP comparator. Report numbers and rating separately.
+const mvpNumber920=v=>Number.isFinite(v)?Math.min(1e8,Math.max(0,v)):0;
+const mvpTrackedHealing920=(s,p)=>{
+ if(Number.isFinite(p.allyHealing920))return mvpNumber920(p.allyHealing920);
+ // Old snapshots may not have the new ally-only channel. Never credit passive
+ // regeneration to a player who simply has zero ally healing in a new match.
+ if((s.players||[]).some(q=>Number.isFinite(q.allyHealing920)))return 0;
+ return Math.min(2500,mvpNumber920(p.healing))*.30;
+};
+const mvpGoals920=p=>Number.isFinite(p.matchStats920?.goals)?mvpNumber920(p.matchStats920.goals):mvpNumber920(p.objective611);
 A.metric611=(s,p)=>{
- const obj=p.objective611||0
- if([1,7,8,15,16].includes(s.mode))return ['Sobreviveu',p.team===s.winner?1:0]
- if(s.mode===11)return p.boss?['Defesa',s.winner===1?1:0]:['Dano ao rei',s.winner===1?0:p.damage||0]
- if([12,17].includes(s.mode))return ['Dano',p.damage||0]
- const label=({0:'Entregas',2:'Gols',4:'Casas',5:'Circuitos',6:'Pulsos',9:'Drones',10:'Recompensas',13:'Controle (s)',18:'Dano ao cofre',19:'Escolta (m)',20:'Pontos',21:'Pontos',22:'Pontos',23:'Pontos'})[s.mode]
- return label?[label,obj]:['Abates',p.kills||0]
+ const obj=mvpNumber920(p.objective611);
+ if([1,7,8,15,16].includes(s.mode))return ['Sobreviveu',Number.isInteger(s.winner)&&!p.dead&&!p.bench?1:0]
+ if(s.mode===11)return p.boss?['Defesa',s.winner===1?1:0]:['Dano ao rei',mvpNumber920(p.damage)]
+ if([12,17].includes(s.mode))return ['Dano',mvpNumber920(p.damage)]
+ if(s.mode===2||s.mode===25)return ['Gols',mvpGoals920(p)]
+ if(s.mode===20&&s.crown920)return ['Coroa (s)',mvpNumber920(p.crownHold920)]
+ const label=({0:'Entregas',4:'Casas',5:'Circuitos',6:'Pulsos',9:'Drones',10:'Recompensas',13:'Controle (s)',18:'Dano ao cofre',19:'Escolta (m)',20:'Pontos',21:'Pontos',22:'Pontos',23:'Pontos'})[s.mode]
+ return label?[label,obj]:['Abates',mvpNumber920(p.kills)]
+};
+const mvpFormat920=(v,d=0)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});
+function mvpParts920(s,p){
+ const N=mvpNumber920,mode=s.mode,obj=N(p.objective611),kills=N(p.kills),deaths=N(p.deaths),
+   damage=Math.max(0,N(p.damage)-(mode===18?obj:0)),heal=mvpTrackedHealing920(s,p),stats=p.matchStats920||{},parts=[];
+ const plural=(n,sing,pl=sing+'s')=>mvpFormat920(n)+' '+(n===1?sing:pl);
+ const add=(value,label)=>{if(Number.isFinite(value)&&value!==0)parts.push({value,label});};
+ // Combat contribution remains meaningful in every mode. Damage and healing
+ // count real HP, not attempted actions. One knockout matters without making
+ // repeated deaths, passive recovery or uncompleted passes a source of credit.
+ const football=mode===2||mode===25,killWeight=mode===25?4.5:mode===2?5.5:mode===20?6:mode===3||mode===24?8:6;
+ add(kills*killWeight,plural(kills,'abate'));
+ add(damage/(football?1800:1500),'Dano: '+mvpFormat920(damage));
+ add(heal/(football?1450:1100),'Cura '+(Number.isFinite(p.allyHealing920)?'a aliados':'registrada')+': '+mvpFormat920(Number.isFinite(p.allyHealing920)?heal:N(p.healing)));
+ add(-deaths*(football?1.25:1.65),plural(deaths,'morte'));
+ if(football){
+   const long=mode===25,goals=mvpGoals920(p),assists=N(stats.assists),shotsOn=Math.max(0,N(stats.shotsOn)-goals),
+     misses=N(stats.shotsOff),passes=Math.min(N(stats.passesCompleted),N(stats.passes)||N(stats.passesCompleted)),
+     saves=Number.isFinite(stats.saves)?N(stats.saves)+(mode===2?N(p.penSaved611):0):N(p.footballSaves905)+N(p.penSaved611),heads=N(stats.headers),fouls=N(stats.fouls);
+   add(goals*(long?18:17),plural(goals,'gol','gols'));
+   add(assists*(long?9:8),plural(assists,'assistência'));
+   add(shotsOn*(long?2:1.6),plural(shotsOn,'chute no alvo','chutes no alvo'));
+   // Completed passes have diminishing returns to prevent repeatedly passing
+   // back and forth outscoring goals, assists or sustained defensive impact.
+   add((Math.min(passes,12)+Math.min(50,Math.max(0,passes-12))*.30)*(long?1.05:1),plural(passes,'passe certo','passes certos'));
+   add(saves*(long?7:6),plural(saves,'defesa'));
+   add(heads*.65,plural(heads,'cabeçada'));
+   add(-misses*.30,plural(misses,'chute fora','chutes fora'));
+   add(-fouls*(long?5.5:4.5),plural(fouls,'falta'));
+ }else if(mode===13){
+   add(obj*.35,'Tempo na zona: '+mvpFormat920(obj,1)+' s');
+ }else if(mode===19){
+   add(obj*1.25,'Escolta: '+mvpFormat920(obj,1)+' m');
+ }else if(mode===18){
+   add(obj/1000,'Dano ao cofre: '+mvpFormat920(obj));
+ }else if(mode===5){
+   add(obj*14,plural(obj,'circuito'));
+ }else if(mode===20&&s.crown920){
+   const held=N(p.crownHold920);
+   add(held*.34,'Posse da coroa: '+mvpFormat920(held,1)+' s');
+   add(Math.min(12,obj)*2,plural(obj,'coleta da coroa','coletas da coroa'));
+   if(Number.isInteger(s.winner)&&s.crown920.owner===p.id&&s.winner===p.team&&!p.dead)add(6,'Coroa na decisão');
+ }else if([1,7,8,15,16].includes(mode)){
+   if(Number.isInteger(s.winner)){
+     // A moderate real survival/placement component, not an automatic award
+     // to the winner or a team-wide bonus for merely sharing its jersey.
+     const alive=!p.dead&&!p.bench,place=N(p.place);
+     if(place>0&&mode===16)add(Math.max(0,12*(1-(place-1)/Math.max(1,(s.players?.length||30)-1))),mvpFormat920(place)+'º lugar');
+     else if(alive)add(p.team===s.winner?9:5,'Sobreviveu até o fim');
+   }
+   // Duo/trio cubes are shared, not a player's personal achievement.
+   if(mode===1&&N(p.cubes))add(Math.min(10,N(p.cubes))*1.2,plural(N(p.cubes),'RVM','RVMs'));
+ }else if(mode===22||mode===23){
+   add(obj*(mode===22?4.5:7),plural(obj,'ponto'));
+ }else{
+   const weight={0:10,4:.9,6:6,9:6,10:4,20:4,21:4}[mode]||0;
+   if(weight>0)add(obj*weight,A.metric611(s,p)[0]+': '+mvpFormat920(obj,1));
+ }
+ return parts;
 }
-A.starOrder611=(s,a,b)=>A.metric611(s,b)[1]-A.metric611(s,a)[1]||
- (s.mode===2?(b.penSaved611||0)-(a.penSaved611||0):0)||
- (b.kills||0)-(a.kills||0)||(a.deaths||0)-(b.deaths||0)||
- (b.damage||0)-(a.damage||0)||(b.healing||0)-(a.healing||0)||
- Number(b.team===s.winner)-Number(a.team===s.winner)||a.id-b.id
+A.mvpRating920=(s,p)=>Math.round(mvpParts920(s,p).reduce((total,q)=>total+q.value,0)*100)/100;
+A.mvpReason920=(s,p)=>{
+ const parts=mvpParts920(s,p),positive=parts.filter(q=>q.value>0).sort((a,b)=>b.value-a.value).slice(0,3).map(q=>q.label);
+ const penalty=parts.filter(q=>q.value<0&&/falta/.test(q.label)).sort((a,b)=>a.value-b.value)[0];
+ if(penalty)positive.push(penalty.label+' (penaliza)');
+ return positive.join(' • ')||'Sem contribuição registrada';
+};
+A.starOrder611=(s,a,b)=>A.mvpRating920(s,b)-A.mvpRating920(s,a)||
+ mvpNumber920(a.deaths)-mvpNumber920(b.deaths)||mvpNumber920(b.kills)-mvpNumber920(a.kills)||
+ mvpNumber920(b.damage)-mvpNumber920(a.damage)||mvpTrackedHealing920(s,b)-mvpTrackedHealing920(s,a)||
+ (Number(a.id)||0)-(Number(b.id)||0);
 A.mvp=s=>s.players.filter(p=>!p.bench&&(![12,17].includes(s.mode)||p.team===0)).sort((a,b)=>A.starOrder611(s,a,b))[0]
 A.value=p=>p.damage+.8*p.healing+p.kills*900-120*p.deaths
 A.award=(p,s,v)=>{

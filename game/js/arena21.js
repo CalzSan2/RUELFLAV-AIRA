@@ -148,6 +148,8 @@ function radar(s,me,c,w){
  if(s.mode===0)for(const q of s.bases)mark(q,'#bafaff',1.7)
  if(s.mode===5)for(const q of s.pair)mark(q,'#ffe86b',2)
  for(const q of s.forts||[])mark(q,q.owner===-1?'white':q.owner===me.team?'#5ae6ff':'#ff687a',2.5)
+ if(s.territory920)mark(s.territory920,'#ffe2a0',s.territory920.r);
+ if(s.crown920){const p=s.players.find(v=>v.id===s.crown920.owner);if(!p||A.canSee(me,p))mark(s.crown920,'#ffd75a',1.35);}
  if(s.fragment&&!s.fragment.found)mark(s.fragment,'#58ffdd',1.4)
  if(!me.dead)mark(me,'#95ff59',1.84)
  c.restore()

@@ -73,11 +73,11 @@ function createBattleService({peers,send,now=()=>performance.now(),wallNow=()=>D
    if(!Array.isArray(msg.roster)||msg.roster.length<2||msg.roster.length>32)throw Error('Equipe inválida.');
    const engine=createEngine(),A=engine.A,mode=msg.mode,map=msg.map;
    if(mode===16||msg.topo||!Number.isInteger(mode)||!A.activeMode(mode)||msg.party&&!A.teamMode(mode)||!Number.isInteger(map)||map<0||!A.maps[map]&&map!==9||(mode===16)!==(map===12))throw Error('Modo ou arena inválidos.');
-   if((mode===25)!==(map===22))throw Error('Estádio exclusivo do Futebol Definitivo.');
+   if((mode===25)!==(map===22)||!A.arenaAllowed920(mode,map))throw Error('Arena exclusiva de outro modo.');
    if(map===9)engine.installMap(msg.arenaCode);
    if(!A.maps[map])throw Error('Arena indisponível.');
    const rules={teamPractice:!!msg.rules?.teamPractice,ranked:!!msg.rules?.ranked,rapid:!!msg.rules?.rapid,power:false,noSuper:!!msg.rules?.noSuper};
-   if(rules.ranked&&(!A.activeRankedMode(mode)||map>8))throw Error('Arena ou modo fora da ranqueada.');
+   if(rules.ranked&&(!A.rankArenaAllowed920(mode,map)))throw Error('Arena ou modo fora da ranqueada.');
    const cup=readCup(msg.cup,A),ecos=msg.ecos||null;if(mode===25&&(rules.ranked||cup||ecos||rules.rapid||rules.noSuper))throw Error('Regras incompatíveis com Futebol Definitivo.');if(rules.teamPractice&&(!msg.party||rules.ranked||cup||ecos||[1,15,16].includes(mode)))throw Error('Treino de equipe inválido.');if(ecos&&(!A.ecosValid(ecos,mode,wallNow())||rules.ranked||rules.rapid||rules.power||rules.noSuper||cup||msg.topo||map===9))throw Error('Etapa do evento inválida ou encerrada.');
    if(!rules.ranked&&!cup&&!ecos&&!rules.teamPractice&&!(msg.flareReplay916===true&&A.open611(wallNow()))&&!A.rotationAllowed916(mode,wallNow(),120000))throw Error('Modo casual fora da rotação atual.');
    const capacity=A.capacity(mode),participants=new Map(),slots=new Set();

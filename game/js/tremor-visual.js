@@ -25,111 +25,143 @@ function tremorDrill916(parent,large=false,evolved=false){
  a.userData.drillSpin=(t,power=false)=>{spin.rotation.z=t*(power?19:3.7);};
  return a;
 }
+// The illustrated original: angular slate boulders, gold straps, bright
+// miner's helmet, determined smile and a massive stepped steel drill.
 function tremorRig(parent,skin=0,evolved=false){
- const a=group(parent),body=group(a),head=group(body,0,1.77,0),gun=group(body),arms=[],legs=[],crystals=[];
- const stone=evolved?'#776568':'#788994',stoneLight=evolved?'#baa493':'#a7b3b5',shadow=evolved?'#3e3543':'#415460',dark='#26343d',gold=evolved?'#ffbf42':'#f3b934',goldLight='#fff095',rust=evolved?'#833c2a':'#b77937',blue=evolved?'#5a3448':'#3b6682',glow='#ff9b39';
+ const a=group(parent),body=group(a),head=group(body,0,1.76,.015),gun=group(body),arms=[],legs=[],crystals=[];
+ const stone=evolved?'#4c414b':'#6c7385',stoneLight=evolved?'#936e65':'#a2aabf',shadow=evolved?'#2b222e':'#343b52',dark='#202432',gold=evolved?'#ed9524':'#ffc428',goldLight='#fff2a0',rust=evolved?'#9e4625':'#c4811f',glow='#ff9b39';
  const O=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'orb',c,x,y,z,w,h,d,flat);
  const B=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'box',c,x,y,z,w,h,d,flat);
  const G=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'gem',c,x,y,z,w,h,d,flat);
  const C=(g,c,x,y,z,w,h,d,flat=false)=>shape(g,'cyl',c,x,y,z,w,h,d,flat);
- const slab=(g,c,x,y,z,w,h,d,rot=0)=>{const o=G(g,c,x,y,z,w,h,d);o.rotation.z=rot;return o;};
- // Broad stone silhouette with thick cloth/metal harness, a glowing
- // embroidered seismic symbol and a utility belt.
- O(body,shadow,0,.98,0,1.25,1.03,.91);
- slab(body,stone,0,1.05,.02,1.31,.90,.85,.03);
- slab(body,stoneLight,-.28,1.30,.28,.62,.48,.38,-.25);
- slab(body,stone,.29,1.23,.32,.64,.52,.42,.18);
- slab(body,shadow,0,.66,-.02,1.03,.44,.88);
- B(body,blue,0,.82,.33,.84,.44,.19);
- B(body,dark,0,.59,.05,1.04,.17,.83);
- B(body,gold,0,.58,.51,.27,.21,.11);
- B(body,'#f2d292',0,.58,.575,.12,.10,.035);
- for(const s of [-1,1]){
-   const strap=B(body,gold,s*.35,1.18,.44,.13,.70,.12);strap.rotation.z=s*.23;
-   B(body,rust,s*.49,.72,.29,.23,.30,.29);
-   B(body,dark,s*.49,.83,.43,.20,.07,.10);
-   O(body,goldLight,s*.32,1.42,.51,.08,.08,.06);
+ // Asymmetric flat rock faces with a shared low-poly buffer, rather than round balls.
+ const geo=geometries.tremorRock920??=new T.IcosahedronGeometry(.57,0);
+ function rock(g,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+   const mat=materials['tremorRock920'+c]??=new T.MeshStandardMaterial({color:c,roughness:.85,flatShading:true});
+   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);g.add(m);return m;
  }
- const badge=group(body,0,1.00,.47);
- G(badge,dark,0,0,.025,.32,.37,.09);
- const zig=B(badge,'#ffca48',0,.02,.088,.09,.22,.045,true);zig.rotation.z=-.45;
- B(badge,'#ffe399',.063,.085,.09,.14,.06,.05,true).rotation.z=.15;
- // Stone face: big expressive eyes, asymmetrical slate cheeks, smiling
- // mouth, warm helmet lamp. Facial proportions stay legible on mobile.
- O(head,shadow,0,.03,0,1.09,.91,.85);
- O(head,stone,0,.01,.13,1.10,.83,.81);
- slab(head,stoneLight,-.32,-.10,.31,.43,.37,.34,.12);
- slab(head,stoneLight,.30,-.14,.30,.41,.36,.35,-.20);
- for(const s of [-1,1]){
-   O(head,dark,s*.218,.09,.508,.32,.32,.12);
-   O(head,'#ffefcd',s*.218,.103,.57,.245,.235,.085);
-   O(head,'#58402d',s*.206,.102,.612,.130,.157,.045);
-   O(head,'#1e2026',s*.206,.11,.637,.075,.10,.035);
-   O(head,'#ffffff',s*.185,.155,.655,.055,.055,.025,true);
-   const brow=B(head,shadow,s*.221,.274,.56,.30,.10,.12);brow.rotation.z=-s*.12;
+ function bevel(g,c,x,y,z,w,h,d,rz=0){
+   const m=rock(g,c,x,y,z,w,h,d,.14,.24,rz);return m;
  }
- slab(head,stoneLight,0,-.03,.53,.25,.17,.25);
- O(head,dark,0,-.23,.51,.32,.12,.065);
- O(head,'#f8e0af',.018,-.201,.544,.20,.045,.023);
- // Rounded miner hard hat: domed top, reinforced brim, crown ridges,
- // lamp with nested warm lenses, tiny side clips and safety stripes.
+ // Boulder torso with a nearly black work vest and broad golden suspenders.
+ O(body,shadow,0,1.00,0,1.43,1.05,.99);
+ bevel(body,stone,0,1.11,.05,1.43,1.05,1.02,.02);
+ bevel(body,stoneLight,-.31,1.29,.31,.63,.47,.44,-.12);
+ bevel(body,stone,.37,1.20,.27,.62,.64,.54,.23);
+ B(body,dark,0,.98,.43,.90,.62,.17);
+ bevel(body,shadow,0,.68,.10,1.15,.53,.86);
+ B(body,dark,0,.58,.08,1.20,.18,.94);
+ B(body,rust,0,.58,.58,.35,.28,.14);
+ B(body,gold,0,.58,.66,.29,.25,.08);
+ B(body,goldLight,-.065,.623,.711,.12,.09,.035);
+ for(const side of [-1,1]){
+   const strap=B(body,gold,side*.38,1.16,.52,.205,.91,.14);strap.rotation.z=side*.19;
+   O(body,rust,side*.31,1.46,.59,.18,.19,.075);
+   O(body,goldLight,side*.31,1.468,.637,.12,.13,.07);
+   B(body,rust,side*.54,.71,.30,.22,.30,.29);
+ }
+ G(body,dark,0,1.06,.565,.37,.43,.11);
+ const insignia=B(body,gold,0,1.07,.64,.185,.185,.085);insignia.rotation.z=Math.PI*.25;
+ const inset=B(body,'#fff2a0',-.035,1.12,.69,.075,.075,.03);inset.rotation.z=Math.PI*.25;
+ // Squared head, oversized angular cheeks, cream eyes and a mischievous grin.
+ bevel(head,shadow,0,-.015,0,1.32,1.05,.97,.035);
+ bevel(head,stone,0,.02,.16,1.19,.91,.83,-.035);
+ for(const side of [-1,1]){
+   rock(head,stoneLight,side*.44,-.105,.29,.54,.46,.43,.04,side*.31,-side*.18);
+   rock(head,stone,side*.43,-.26,.25,.46,.36,.40,.17,side*.36,side*.12);
+   const eye=group(head,side*.242,.09,.535);eye.rotation.z=side*.12;
+   O(eye,dark,0,0,0,.355,.36,.10);
+   O(eye,'#fff0d8',0,-.005,.057,.285,.285,.085);
+   O(eye,'#79502f',-side*.04,-.006,.105,.158,.205,.060);
+   O(eye,'#26222b',-side*.04,.003,.140,.096,.142,.043);
+   O(eye,'#ffffff',-side*.065,.059,.163,.060,.056,.024,true);
+   const brow=B(head,shadow,side*.237,.235,.60,.37,.105,.13);brow.rotation.z=side*.31;
+ }
+ O(head,dark,0,-.037,.60,.245,.15,.23);
+ O(head,'#edc791',0,-.012,.707,.165,.064,.057);
+ O(head,dark,.005,-.235,.552,.34,.267,.12);
+ O(head,'#7c3037',.008,-.263,.62,.27,.18,.065);
+ O(head,'#ff8a82',.008,-.296,.657,.20,.094,.046);
+ // Large rounded glossy yellow miner's helmet, dark gasket and circular lamp.
  const domeGeo=geometries.tremorDome916??=new T.SphereGeometry(.5,20,12,0,Math.PI*2,0,Math.PI/2);
- const domeMat=materials['tremorHardhat'+gold]??=new T.MeshStandardMaterial({color:gold,roughness:.56});
- const dome=new T.Mesh(domeGeo,domeMat);dome.scale.set(1.37,.97,1.12);dome.position.set(0,.32,0);head.add(dome);
- C(head,gold,0,.315,0,1.45,.135,1.20);
- C(head,rust,0,.25,0,1.31,.06,1.13);
- O(head,goldLight,0,.76,-.02,.18,.12,.70);
- B(head,dark,0,.315,.565,.33,.27,.15);
- O(head,'#e8a52c',0,.328,.65,.28,.25,.12);
- O(head,'#fff2a2',0,.328,.71,.19,.17,.08,true);
- O(head,'#ffffff',-.035,.369,.752,.065,.065,.025,true);
- for(const s of [-1,1]){
-   B(head,dark,s*.64,.32,-.08,.13,.23,.31);
-   B(head,goldLight,s*.70,.32,-.08,.06,.13,.17);
+ const domeMat=materials['tremorHardhat'+gold]??=new T.MeshStandardMaterial({color:gold,roughness:.34,metalness:.06});
+ const dome=new T.Mesh(domeGeo,domeMat);dome.scale.set(1.58,1.17,1.30);dome.position.set(0,.29,-.02);head.add(dome);
+ C(head,dark,0,.245,0,1.58,.15,1.35);
+ C(head,gold,0,.33,0,1.66,.18,1.40);
+ C(head,rust,0,.22,0,1.43,.055,1.30);
+ O(head,goldLight,-.27,.71,.17,.25,.11,.20).rotation.z=.34;
+ O(head,'#fff4b7',-.39,.59,.37,.10,.07,.13).rotation.z=.6;
+ B(head,dark,0,.361,.67,.50,.31,.17);
+ C(head,shadow,0,.37,.78,.46,.23,.46).rotation.x=Math.PI/2;
+ C(head,rust,0,.37,.86,.39,.14,.39).rotation.x=Math.PI/2;
+ O(head,gold,0,.37,.94,.34,.34,.10);
+ O(head,'#fff2a2',0,.37,.987,.25,.25,.074,true);
+ O(head,'#ffffff',-.035,.418,1.027,.073,.075,.025,true);
+ for(const side of [-1,1]){
+   B(head,dark,side*.70,.33,.04,.19,.29,.34).rotation.z=-side*.14;
+   B(head,stone,side*.772,.345,.04,.065,.20,.26).rotation.z=-side*.14;
  }
- // Heavy rock boots and oversized gauntlets; one arm carries the drill.
+ // A palm-sized boulder fist and extra-wide gold-rimmed drill with steel
+ // spiral steps, recognizable from the portrait at any camera angle.
+ function heldDrill(g){
+   const d=group(g),spin=group(d,0,0,.18),steel=evolved?'#c9a7a0':'#aab3c5',iron=evolved?'#695058':'#4b5366';
+   function disc(parent,c,z,r,h){const m=C(parent,c,0,0,z,r,h,r);m.rotation.x=Math.PI/2;return m;}
+   disc(d,dark,0,.84,.38);disc(d,rust,.20,1.04,.19);disc(d,gold,.30,1.09,.19);disc(d,dark,.43,.91,.14);
+   for(let i=0;i<5;i++){
+     const t=i*Math.PI*2/5;O(d,'#e3e4eb',Math.cos(t)*.455,Math.sin(t)*.455,.405,.115,.115,.08);
+   }
+   for(let i=0;i<5;i++){
+     const r=.86-i*.16,z=.10+i*.20;
+     disc(spin,iron,z,r,.17);disc(spin,steel,z+.10,r*.94,.12);
+   }
+   const tip=shape(spin,'cone',steel,0,0,1.18,.25,.40,.25);tip.rotation.x=Math.PI/2;
+   for(let i=0;i<8;i++){
+     const t=i*1.35,r=.38-i*.039;
+     const ridge=B(spin,i%3===0?'#e4e8f2':iron,Math.cos(t)*r,Math.sin(t)*r,.16+i*.135,.14,.075,.13);
+     ridge.rotation.z=t;
+   }
+   d.userData.drillSpin=(t,power=false)=>{spin.rotation.z=t*(power?19:3.7);};return d;
+ }
  let drill;
- for(const s of [-1,1]){
-   const leg=group(a,s*.32,.48,0);
-   slab(leg,stone,0,-.10,.01,.47,.55,.49,s*.06);
-   O(leg,dark,0,-.29,.20,.60,.35,.79);
-   B(leg,gold,0,-.20,.42,.47,.13,.23);
-   B(leg,shadow,0,-.39,.19,.58,.105,.69);
-   for(const toe of [-1,1])B(leg,'#586670',toe*.14,-.22,.49,.19,.12,.07);
-   legs.push(leg);
-   const arm=group(body,s*.65,1.32,.015);arms.push(arm);
-   O(arm,shadow,s*.09,-.12,0,.63,.67,.67);
-   slab(arm,stoneLight,s*.11,.02,.04,.65,.45,.66,-s*.15);
-   slab(arm,stone,s*.13,-.35,.03,.53,.65,.54,s*.11);
-   C(arm,dark,s*.12,-.46,.03,.53,.17,.52);
-   C(arm,gold,s*.12,-.44,.03,.56,.10,.56);
-   if(s===1){drill=tremorDrill916(arm,false,evolved);drill.position.set(s*.12,-.56,.19);}
-   else{
-     O(arm,shadow,s*.12,-.63,.13,.57,.42,.57);
-     for(let i=0;i<3;i++)slab(arm,stoneLight,s*.12+(i-1)*.13,-.62,.35,.18,.21,.18,.2*(i-1));
-     B(arm,rust,s*.12,-.49,.40,.43,.09,.12);
+ for(const side of [-1,1]){
+   const leg=group(a,side*.36,.48,0);legs.push(leg);
+   bevel(leg,stone,0,-.11,.01,.54,.56,.53,side*.1);
+   bevel(leg,shadow,0,-.27,.13,.70,.39,.85,side*.08);
+   B(leg,dark,0,-.385,.20,.63,.112,.73);
+   B(leg,gold,0,-.20,.42,.50,.12,.23);
+   const arm=group(body,side*.69,1.36,.005);arms.push(arm);
+   rock(arm,shadow,side*.11,.045,.00,1.02,.73,.86,.14,side*.36,side*.24);
+   rock(arm,stoneLight,side*.11,.12,.10,.91,.59,.78,.08,side*.43,-side*.19);
+   rock(arm,stone,side*.15,-.31,.04,.65,.74,.67,.1,side*.20,side*.16);
+   C(arm,dark,side*.12,-.43,.04,.67,.18,.66);
+   C(arm,gold,side*.12,-.42,.04,.68,.14,.69);
+   if(side===1){drill=heldDrill(arm);drill.position.set(.05,-.54,.19);drill.rotation.y=.30;drill.scale.setScalar(.85);}
+   else {
+     rock(arm,shadow,side*.13,-.61,.12,.74,.52,.69,.19,0,-.16);
+     rock(arm,stoneLight,side*.16,-.61,.26,.64,.47,.49,.10,.24,.10);
+     for(let i=0;i<3;i++)rock(arm,i===1?stone:stoneLight,side*.12+(i-1)*.16,-.64,.46,.22,.24,.19,.05,.15*(i-1),.16*(i-1));
    }
  }
- // Distinct transformation: raised basalt shoulders, molten fissures, crown,
- // luminous chest geode, reinforced drill and crystal strata across the back.
+ // Evolution remains a molten deep-mining golem: larger basalt shoulders,
+ // luminous seismic fractures, geode chest and crown, same illustrated identity.
  if(evolved){
-   for(const s of [-1,1]){
-     const pad=group(body,s*.65,1.53,-.05);
-     slab(pad,shadow,s*.07,.05,0,.72,.58,.80,-s*.25);
-     const shard=G(pad,'#ac6b3b',s*.21,.35,-.11,.33,.77,.46);shard.rotation.z=-s*.42;
-     G(pad,'#ffb849',s*.23,.45,-.095,.19,.51,.24,true).rotation.z=-s*.42;
-     const rear=group(body,s*.27,1.55,-.39);crystals.push(rear);
-     for(let j=0;j<2;j++){const q=G(rear,j?'#bd7825':'#f5a33b',s*j*.18,.25+j*.10,-.06,.22,.84-j*.12,.26);q.rotation.z=-s*(.25+j*.19);}
-     const cheek=B(head,glow,s*.39,-.11,.49,.06,.24,.045,true);cheek.rotation.z=-s*.55;
-     const crown=G(head,'#a86937',s*.39,.78,-.04,.38,.62,.43);crown.rotation.z=-s*.24;
-     G(head,'#ffbd56',s*.40,.88,-.02,.23,.44,.27,true).rotation.z=-s*.24;
+   for(const side of [-1,1]){
+     const pad=group(body,side*.71,1.55,-.06);
+     rock(pad,shadow,side*.08,.04,0,.94,.66,.90,.15,side*.25,side*.18);
+     G(pad,'#a54f2d',side*.25,.37,-.04,.40,.78,.52).rotation.z=-side*.40;
+     G(pad,'#ffc558',side*.29,.42,.08,.23,.52,.27,true).rotation.z=-side*.40;
+     const rear=group(body,side*.28,1.52,-.45);crystals.push(rear);
+     for(let j=0;j<2;j++){const q=G(rear,j?'#a86535':'#e6a335',side*j*.20,.31+j*.11,-.06,.25,.90-j*.12,.31);q.rotation.z=-side*(.33+j*.19);}
+     B(head,glow,side*.47,-.13,.48,.055,.24,.048,true).rotation.z=-side*.58;
+     G(head,'#8d4d2c',side*.47,.80,-.09,.40,.74,.48).rotation.z=-side*.24;
+     G(head,'#ffd17d',side*.50,.89,-.03,.23,.48,.27,true).rotation.z=-side*.24;
+     B(body,glow,side*.41,.89,.63,.08,.35,.054,true).rotation.z=side*.51;
    }
-   G(body,'#4e353d',0,1.03,.52,.66,.71,.32);
-   const nucleus=G(body,'#ff9235',0,1.04,.68,.41,.52,.31,true);
-   G(body,'#fff2ac',0,1.05,.77,.20,.29,.19,true);
-   G(head,'#ffdc73',0,.91,-.03,.29,.53,.36,true);
-   drill.scale.multiplyScalar(1.18);
-   for(const s of [-1,1]){const q=B(body,'#ffad42',s*.36,.88,.53,.07,.28,.06,true);q.rotation.z=s*.53;}
+   rock(body,shadow,0,1.06,.59,.63,.66,.30,.09,.3,0);
+   G(body,'#ff9737',0,1.06,.75,.39,.49,.28,true);
+   G(body,'#fff1a6',0,1.07,.84,.21,.29,.17,true);
+   G(head,'#ffcc63',0,.92,-.05,.30,.53,.36,true);
+   drill.scale.multiplyScalar(1.09);
  }
  const pose=(t,p={})=>{
    const walking=p.walk||p.preview800,beat=t*(walking?8.5:2.2),strike=p.casting?Math.sin(Math.min(1,p.casting/.48)*Math.PI):0,superPose=p.burst?Math.sin(Math.min(1,p.burst/.42)*Math.PI):0;

@@ -5,7 +5,7 @@ if(!A.pulsoHero){
  A.pulsoHero=id=>ids.includes(id);
  const data=[
   {id:29,name:'Nimbo',rarity:3,role:'Algoz',hp:4400,speed:6.75,damage:720,delay:.64,range:12.5,count:2,attack:'Rajada Cruzada',superName:'Corredor de Vento',special:'Avança rapidamente e deixa uma corrente de vento por 4 s. Aliados na corrente recebem velocidade extra.',price:1900,color:'#70d9ff',coat:'#2474ac',superColor:'#8aefff',skin:'Tempestade',bio:'Piloto das nuvens, Nimbo costura o campo com jatos de vento e abre atalhos para a equipe.'},
-  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Enrola-se em uma bola e rola até 8 m; causa dano ao atingir e empurra o primeiro rival até 6 m para longe, sem atravessar paredes, e ergue uma barreira à frente por 4 s.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
+  {id:30,name:'Tatuí',rarity:4,role:'Tanque',hp:7100,speed:5.25,damage:1360,delay:.71,range:3.9,count:1,attack:'Pancada de Casco',superName:'Rolamento Roxo',special:'Enrola-se em uma bola e rola até 8 m. Ao cabecear um rival, causa dano, empurra até 6 m, acompanha o alvo para lutar de perto e ergue uma barreira atrás dele por 4 s se houver espaço livre. Se não acertar, a barreira nasce à frente de Tatuí.',price:3500,color:'#a782ef',coat:'#674ca5',superColor:'#d2a5ff',skin:'Obsidiana',bio:'A carapaça de Tatuí é seu orgulho. Ele desafia rivais de perto e protege a equipe com seu escudo.'},
   {id:31,name:'Lúmina',rarity:5,role:'Suporte',hp:4600,speed:5.9,damage:980,delay:.69,range:13,count:1,attack:'Faísca Guiada',superName:'Farol Vivo',special:'Instala um farol destrutível com 2100 PV por 5 s. Cura aliados próximos e ilumina rivais visíveis, nunca através de muros.',price:4500,color:'#ffdd8a',coat:'#8762b8',superColor:'#ffe38d',skin:'Nebulosa',bio:'Lúmina leva a luz da floresta para as arenas. Sua lanterna ajuda companheiros e afasta rivais.'}
  ];
  data.push({id:32,name:'Coral',rarity:3,role:'Suporte',hp:4900,speed:5.95,damage:590,delay:.77,range:11,count:3,attack:'Leque de Maré',superName:'Onda Viva',special:'Restaura 1700 PV de aliados e de Coral num raio de 8 metros.',price:1900,color:'#ff8176',coat:'#188e9e',superColor:'#63ffdb',skin:'Abissal',bio:'Guardiã dos recifes de Âmbar. Sua voz acalma as marés.'},
@@ -117,11 +117,44 @@ if(!A.pulsoHero){
      v.x=nx;v.z=nz;remaining-=step;
    }
  };
+ // Follow the actual displaced rival in small collision-tested increments.
+ // The original charge reach stays unchanged; this is the post-impact follow-up.
+ A.tatuiFollow920=(s,p,v,angle)=>{
+   const radius=.48,dx=Math.cos(angle),dz=Math.sin(angle);
+   const goal={x:A.clamp(v.x-dx*1.3,-s.W+radius,s.W-radius),z:A.clamp(v.z-dz*1.3,-s.H+radius,s.H-radius)};
+   const length=A.dist(p,goal);if(length<=.07||!Number.isFinite(length))return;
+   const steps=Math.ceil(length/.10),sx=(goal.x-p.x)/steps,sz=(goal.z-p.z)/steps;
+   for(let i=0;i<steps;i++){
+     const nx=p.x+sx,nz=p.z+sz;
+     if(A.solid(s,nx,nz,radius)||Math.hypot(nx-v.x,nz-v.z)<1.15)break;
+     p.x=nx;p.z=nz;
+   }
+ };
+ // Reserve the whole rectangle before inserting the solid barrier. No player
+ // or ball is forcibly relocated by a barrier spawned on top of them.
+ A.tatuiBarrier920=(s,p,target,angle,boost,color)=>{
+   const dx=Math.cos(angle),dz=Math.sin(angle),across=Math.abs(dx)>=Math.abs(dz),wide=boost?5.4:3.6,life=boost?6:4;
+   const w=across?.46:wide,h=across?wide:.46,anchor=target||p;
+   const overlaps=(x,z,b,pad=0)=>Math.abs(x-b.x)<w*.5+b.w*.5+pad&&Math.abs(z-b.z)<h*.5+b.h*.5+pad;
+   const occupants=[...(s.players||[]).filter(v=>!v.dead&&!v.bench&&!v.bag),...(s.mode===2&&s.ball.owner<0?[s.ball]:[])];
+   const free=(x,z)=>Math.abs(x)+w*.5<s.W-.025&&Math.abs(z)+h*.5<s.H-.025&&
+     ![...A.wallList(s),...(s.doors||[])].some(b=>overlaps(x,z,b,.035))&&
+     !occupants.some(v=>Math.abs(x-v.x)<w*.5+.49&&Math.abs(z-v.z)<h*.5+.49);
+   const offsets=target?[1.20,1.42,1.65,1.90]:[1.50,1.72,1.95,2.20];
+   for(const d of offsets){
+     const x=anchor.x+dx*d,z=anchor.z+dz*d;
+     if(!free(x,z)||!A.clear(s,anchor,{x,z},.12))continue;
+     const wall={id:++s.seq,owner:p.id,team:p.team,pulsoBarrier:true,color,w,h,life,duration:life,snHits:boost?7:5,x,z};
+     s.doors.push(wall);impact(s,wall,color,1.5);return wall;
+   }
+   // Geometry, sideline or another actor blocks this placement; no teleport.
+   return null;
+ };
  A.pulsoDashTick=(s,p,dt)=>{
    const q=p.pulsoDash;if(!q)return false;
    if(p.dead||p.bag||p.stun||p.deaths!==q.death){p.pulsoDash=null;if(q.kind===30)p.tatuiRollUntil=0;return false;}
    const dist=Math.min(q.remaining,q.speed*dt),dx=Math.cos(q.angle),dz=Math.sin(q.angle);
-   const steps=Math.max(1,Math.ceil(dist/.18));let stop=false;
+   const steps=Math.max(1,Math.ceil(dist/.18));let stop=false,hitTarget=null;
    p.walk=true;p.angle=q.angle;p.vx=dx*q.speed;p.vz=dz*q.speed;
    for(let i=0;i<steps;i++){
      const before={x:p.x,z:p.z},step=dist/steps;
@@ -133,7 +166,7 @@ if(!A.pulsoHero){
      if(A.dist(p,before)<step*.6){stop=true;break;}
      if(q.kind===30){
        const v=s.players.filter(v=>rival(s,p,v)&&A.dist(v,p)<1.18&&arc(p,v,q.angle,0)&&A.clear(s,p,v,.05)).sort((a,b)=>A.dist(a,p)-A.dist(b,p)||a.id-b.id)[0];
-       if(v){A.hit(s,v,p,q.boost?2000:1600);if(!v.dead)A.tatuiKnockback710(s,v,q.angle,6);impact(s,v,'#dab6ff',1.2);stop=true;break;}
+       if(v){A.hit(s,v,p,q.boost?2000:1600);if(!v.dead){A.tatuiKnockback710(s,v,q.angle,6);A.tatuiFollow920(s,p,v,q.angle);hitTarget=v;}impact(s,v,'#dab6ff',1.2);stop=true;break;}
      }
    }
    q.remaining=Math.max(0,q.remaining-dist);
@@ -145,12 +178,7 @@ if(!A.pulsoHero){
      s.storms.push({id:++s.seq,owner:p.id,pulsoCorridor:true,team:p.team,x:(q.fromX+p.x)/2,z:(q.fromZ+p.z)/2,points:q.points,r:1.15,color:q.color,life:4,duration:4});
      impact(s,p,q.color,1.25);
    }else{
-     const across=Math.abs(dx)>=Math.abs(dz),wide=q.boost?5.4:3.6,life=q.boost?6:4;
-     const a=point(s,p,q.angle,1.5),wall={id:++s.seq,owner:p.id,team:p.team,pulsoBarrier:true,color:q.color,w:across?.46:wide,h:across?wide:.46,life,duration:life,snHits:q.boost?7:5};
-     wall.x=A.clamp(a.x,-s.W+wall.w*.5,s.W-wall.w*.5);wall.z=A.clamp(a.z,-s.H+wall.h*.5,s.H-wall.h*.5);
-     s.doors.push(wall);
-     for(const v of [...s.players,...(s.mode===2?[s.ball]:[])])if(!v.dead&&A.solid(s,v.x,v.z,.48))A.land(s,v);
-     impact(s,wall,q.color,1.5);
+     A.tatuiBarrier920(s,p,hitTarget,q.angle,q.boost,q.color);
      p.tatuiRollUntil=s.t+.15;
    }
    p.pulsoDash=null;p.vx=p.vz=0;p.walk=false;

@@ -71,9 +71,8 @@ function input(){
  const footballHold=footballHolder&&(pointer.fire||down('quickAttack')||down('pass'));
  const contextPass=quickTap&&(([2,22,25].includes(activeGame.mode))&&activeGame.ball.owner===me.id||activeGame.mode===23&&A.volleyReach(activeGame,me))
  if(quickTap&&!contextPass&&(!A.sportsMode(activeGame.mode)||activeGame.mode===22&&!basketballHolder||activeGame.mode===23&&activeGame.ball.owner!==me.id&&!A.volleyReach(activeGame,me))){
-   const candidates59=[...activeGame.players.filter(p=>!p.dedeSpecter909),...(activeGame.clones||[]).filter(p=>p.dedeBody909)].filter(p=>p.team!==me.team&&!p.dead&&!p.flight&&!p.bag&&!p.bench&&A.canSee(me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me));
-   const foe=(!groundAim&&activeGame.ball.owner!==me.id&&candidates59.find(p=>!p.shield&&!p.spawnShield&&(me.hero!==7||A.dist(me,p)<A.form(me).range)&&A.clear(activeGame,me,p)))||(me.hero===7?activeGame.players.filter(p=>A.joneHealAble(activeGame,me,p)&&A.canSee(me,p)&&A.dist(me,p)<A.form(me).range&&A.clear(activeGame,me,p)).sort((a,b)=>A.dist(a,me)-A.dist(b,me))[0]:null)||candidates59[0];
-   if(foe){target=Math.atan2(foe.z-me.z,foe.x-me.x);distance=A.dist(foe,me)}
+   const q=A.quickTarget920(activeGame,me,groundAim);
+   if(q){target=Math.atan2(q.z-me.z,q.x-me.x);distance=A.dist(q,me)}
  }
  if(autoSuper){const q=A.superAutoAim(activeGame,me);target=q.a;distance=q.distance;}
  const turn=Math.atan2(Math.sin(target-me.angle),Math.cos(target-me.angle));
@@ -100,6 +99,7 @@ function commitBinding709(token){
 // journal is armed at match start, so even a killed WebView can recover it.
 // It is NOT a match result for anyone else; only our own profile is affected.
 const abandon916={entry:null,last:0,release:null,exited:false};
+const abandonLease920=12000,abandonProbePrefix920='aira-abandon-probe920:';
 const abandonPrefix916=()=> 'aira-abandon916:'+encodeURIComponent(window.localAira?'local:'+profile.accountId:window.airaCloud.accountKey||'local:'+profile.accountId)+':';
 const abandonId916=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
 const abandonCopy916=o=>JSON.parse(JSON.stringify(o));
@@ -121,6 +121,28 @@ function abandonSnapshot916(g,id,who){
  return abandonCopy916(abandonResult916(base,me,who.winner));
 }
 function abandonStore916(e){try{localStorage.setItem(abandonPrefix916()+e.id,JSON.stringify(e));return true}catch{return false}}
+function abandonRead920(id){try{return JSON.parse(localStorage.getItem(abandonPrefix916()+id)||'null')}catch{return null}}
+// Older WebViews can lack Web Locks. Same-origin storage probes let the
+// actual running match veto a recovery, without treating another open
+// lobby or a minimized page as a surrender.
+window.addEventListener('storage',event=>{
+ if(!event.key?.startsWith(abandonProbePrefix920)||!event.newValue||!abandon916.entry)return;
+ try{
+   const q=JSON.parse(event.newValue);
+   if(q.request===true&&q.match===abandonPrefix916()+abandon916.entry.id&&abandonCandidate916(activeGame,myId)){
+     localStorage.setItem(event.key,JSON.stringify({...q,request:false,alive:true}));
+     abandonCheckpoint916();
+   }
+ }catch{}
+});
+async function abandonProbe920(e){
+ const key=abandonProbePrefix920+abandonId916();
+ try{
+   localStorage.setItem(key,JSON.stringify({request:true,match:abandonPrefix916()+e.id}));
+   await new Promise(r=>setTimeout(r,1250));
+   return !!JSON.parse(localStorage.getItem(key)||'null')?.alive;
+ }catch{return false}finally{try{localStorage.removeItem(key)}catch{}}
+}
 function abandonRemove916(id){try{localStorage.removeItem(abandonPrefix916()+id)}catch{}}
 function abandonRelease916(){abandon916.release?.();abandon916.release=null;abandon916.entry=null;}
 function abandonClear916(){if(abandon916.entry)abandonRemove916(abandon916.entry.id);abandonRelease916()}
@@ -179,22 +201,48 @@ window.recoverForfeits916=async()=>{
      if(!me||me.bot||me.bench||!Number.isInteger(g.winner)||g.winner===me.team||!A.heroes[me.hero]||!A.maps[g.map]||!A.modes[g.mode])return;
      if(abandonCommit916(e,g,me))applied++;
    };
-   const fallback=()=>{
-     if(e.closed||Date.now()-e.at>300000)run();
-     else setTimeout(()=>{if(!activeGame)window.recoverForfeits916();},Math.max(1000,e.at+300001-Date.now()));
+   const fallback=async()=>{
+     if(await abandonProbe920(e))return;
+     const latest=abandonRead920(e.id);
+     if(!latest)return;
+     // A positive closure checkpoint can recover immediately. An abrupt
+     // process kill without a lifecycle notification needs the short lease.
+     const remaining=latest.at+abandonLease920-Date.now();
+     if(latest.closed||remaining<=0){e.result=latest.result;run();}
+     else{
+       await new Promise(r=>setTimeout(r,Math.max(1000,remaining+50)));
+       if(await abandonProbe920(e))return;
+       const refreshed=abandonRead920(e.id);
+       if(refreshed&&(refreshed.closed||Date.now()-refreshed.at>=abandonLease920)){
+         e.result=refreshed.result;run();
+       }
+     }
    };
    try{
      if(navigator.locks){
        let entered=false;
-       try{await navigator.locks.request(abandonPrefix916()+e.id,e.closed?{}:{ifAvailable:true},lock=>{entered=true;if(lock)run();});}
-       catch(error){if(entered)throw error;fallback();}
-     }else fallback();
+       try{await navigator.locks.request(abandonPrefix916()+e.id,{ifAvailable:true},lock=>{entered=true;if(lock)run();});}
+       catch(error){if(entered)throw error;await fallback();}
+     }else await fallback();
    }catch(error){console.warn('Falha ao recuperar abandono AIRA',error);}
  }
  if(applied){home();toast(applied===1?'Partida abandonada • derrota registrada':applied+' abandonos • derrotas registradas');}
 };
-window.addEventListener('beforeunload',()=>abandonCheckpoint916(),true);
-window.addEventListener('pagehide',()=>{abandonCheckpoint916(true);abandon916.exited=!!abandon916.entry;abandonRelease916();},true);
+// Native Alt+F4/WM_CLOSE may emit only beforeunload, not pagehide.
+// Record intent synchronously, never block process exit. If navigation is
+// cancelled, the held lock plus live probe/heartbeat prevents a defeat.
+window.addEventListener('beforeunload',()=>abandonCheckpoint916(true),true);
+window.addEventListener('pagehide',()=>{
+ abandonCheckpoint916(true);
+ const e=abandon916.entry,who=abandonCandidate916(activeGame,myId);
+ abandon916.exited=!!e;
+ // A best-effort immediate account write on normal closure; the durable
+ // entry remains until the server receipt is acknowledged, so a killed
+ // process, cancelled request or lost network still recovers exactly once.
+ if(e&&who)try{abandonCommit916(e,e.result,e.result.players.find(p=>p.id===e.player));}catch(error){console.warn('Abandono será recuperado na próxima entrada',error);}
+ abandonRelease916();
+},true);
+setInterval(()=>{if(abandon916.entry)abandonCheckpoint916();},3000);
 window.addEventListener('pageshow',e=>{if(e.persisted&&abandon916.exited){abandon916.exited=false;if(activeGame)resetGame();window.recoverForfeits916();}});
 // F5 explicitly surrenders and shows the existing results screen.
 function forfeitGame909(){
@@ -202,7 +250,7 @@ function forfeitGame909(){
  if(!abandon916.entry)abandonArm916(live,myId);
  abandonCheckpoint916(true);
  const e=abandon916.entry,result=abandonResult916(live,who.me,who.winner);
- live.forfeit909=true;
+ if(!e)return false;live.forfeit909=true;
  clearInput();if(room){room.done=true;disconnectRoom();}
  const paid=abandonCommit916(e,result,who.me);
  abandonRelease916();
@@ -211,7 +259,8 @@ function forfeitGame909(){
  return true;
 }
 window.addEventListener('keydown',e=>{
- if(e.key.toUpperCase()!=='F5')return;
+ const key=String(e.key||'').toUpperCase(),closeChord=e.altKey&&key==='F4';
+ if(key!=='F5'&&!closeChord)return;
  if(e.repeat){if(activeGame||page==='result')e.preventDefault();return;}
  if(forfeitGame909()){e.preventDefault();e.stopImmediatePropagation();}
 },true);

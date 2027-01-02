@@ -1,6 +1,6 @@
 'use strict'
 // Salas no Render usam WebSocket, sem depender do WebRTC.
-const AIRA_PROTOCOL800=91900;
+const AIRA_PROTOCOL800=92000;
 const peerKey=code=>'ruelflav-p705r1-'+code.toLowerCase().replace('.','-')
 function disconnectRoom(s=room){
  if(!s||s!==room)return
@@ -202,7 +202,7 @@ function bindChannel(s,ch){
        s.automatic=!!d.automatic;s.flareReplay916=!!d.flareReplay916&&A.open611();s.cup=readCup(d.cup);if(d.cup?.tournament907&&(!s.cup?.tournament907||d.mode!==2||d.rules?.ranked||d.rules?.rapid||d.rules?.noSuper))throw Error();if(s.cup?.tournament907&&!s.watch){const r=s.cup.tournament907,q=A.tournament907.validRun(profile.tournament907Run);if(['poor','blocked'].includes(A.tournament907.entryState(profile,r))||r.results.length&&(!q||!A.tournament907.same(q,r)))return failRoom(s,'Conclua sua Copa atual ou entre na etapa correta.');}s.party=!!d.party&&!s.watch&&!s.cup
        if(d.map===9)installMap(d.arenaCode)
        s.rules={ranked:!!d.rules?.ranked,rapid:!!d.rules?.rapid,power:false,noSuper:!!d.rules?.noSuper,teamPractice:!!d.rules?.teamPractice}
-       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||d.mode===25&&(d.map!==22||s.rules.ranked||s.rules.rapid||s.rules.noSuper||s.cup||s.ecos)||d.mode!==25&&d.map===22||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
+       if(d.mode===16||d.topo||!Number.isInteger(d.mode)||!A.activeMode(d.mode)||d.party&&!A.teamMode(d.mode)||!Number.isInteger(d.map)||!A.maps[d.map]||!A.arenaAllowed920(d.mode,d.map)||d.mode===25&&(d.map!==22||s.rules.ranked||s.rules.rapid||s.rules.noSuper||s.cup||s.ecos)||d.mode!==25&&d.map===22||!Array.isArray(d.members)||d.members.length>A.capacity(d.mode)+2||(d.mode===16)!==(d.map===12))throw Error()
        const ids=new Set()
        const members=d.members.map(m=>{
          if(!Number.isInteger(m.id)||m.id<0||m.id>=A.capacity(d.mode)+2||ids.has(m.id))throw Error()

@@ -118,7 +118,7 @@ function news916Card(tag,title,body,art,cmd,label,theme='blue'){
 }
 function news916Open(){
  const title=document.querySelector('#updateTitle')?.textContent||'RUELFLAV AIRA';
- const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.1.9';
+ const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.2.0';
  try{localStorage.setItem('aira-news-'+version,'1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
  const image=(path,alt)=>'<img src="assets/'+path+'" alt="'+alt+'" loading="eager">';
@@ -126,9 +126,9 @@ function news916Open(){
  const detail=notes.length?'<details class="newsNotes916"><summary>Notas completas da atualização</summary>'+notes.map(v=>'<article><h4>'+esc25(v.title)+'</h4><p>'+esc25(v.body)+'</p></article>').join('')+'</details>':'';
  const rotation=news916Card('NOVA ROTAÇÃO','Modos que mudam a cada 3h','Quatro modos, quatro relógios. A cada 45 minutos um cartão troca, sem interromper os demais nem a partida.',image('news916/rotation.webp','Tela real da rotação de modos'),'modes','Ver modos','blue');
  const events=news916Card('EVENTOS','Sua próxima conquista começa aqui','Acompanhe eventos ativos, recompensas, progresso e os prazos de cada desafio.',image('news916/events.webp','Tela de eventos do AIRA'),'modes','Ver eventos','purple');
- const xunks=news916Card('XUNKS','Croma e Tremor reinventados','Prismas posicionáveis e fissuras no chão, com retratos ilustrados e novos efeitos.',image('retratos710/54.webp?v=91900','Croma')+image('retratos710/55.webp?v=91900','Tremor'),'heroes','Ver Xunks','gold');
- const looks=news916Card('XUNKS','Carretel e Lacre','Costuras em zigue-zague, cura por trilha e fitas adesivas que limitam movimentos.',image('retratos710/56.webp?v=91900','Carretel')+image('retratos710/57.webp?v=91900','Lacre'),'heroes','Ver coleção','mint');
- panel('news','Notícias • AIRA '+version,'<section class="news916"><header class="newsHero916"><div class="newsHero916Text"><span>✦ AIRA NEWS</span><h2>As novidades<br>da arena</h2><p>Descubra as novas atualizações, modos e eventos do AIRA.</p><div><b class="newsLive916">● ATUALIZAÇÃO</b><span>Versão '+version+'</span></div></div><div class="newsHero916Art">'+image('retratos710/54.webp?v=91900','Croma')+image('retratos710/55.webp?v=91900','Tremor')+'</div></header><div class="newsSection916"><h3>EM DESTAQUE</h3><span>Últimas novidades</span></div><div class="newsGrid916">'+rotation+events+xunks+looks+'</div>'+detail+'</section>');
+ const xunks=news916Card('15 ARENAS','Novas rotas, novos desafios','Seis arenas de sobrevivência, cinco de equipe, duas de duelo e duas esportivas.',image('news916/arena920-combat.webp','Pátio da Forja')+image('news916/arena920-survival.webp','Sobrevivência'),'modes','Ver modos','gold');
+ const looks=news916Card('COMBATE TÁTICO','Objetivos e equipes renovados','Caça à Coroa, Guerra Territorial, pressão tática dos bots e cabeçadas em Bola Explosiva.',image('news916/arena920-territory.webp','Guerra Territorial')+image('news916/arena920-sport.webp','Estádio Farol Dourado'),'modes','Ver modos','mint');
+ panel('news','Notícias • AIRA '+version,'<section class="news916"><header class="newsHero916"><div class="newsHero916Text"><span>✦ AIRA NEWS</span><h2>As novidades<br>da arena</h2><p>Descubra as novas atualizações, modos e eventos do AIRA.</p><div><b class="newsLive916">● ATUALIZAÇÃO</b><span>Versão '+version+'</span></div></div><div class="newsHero916Art">'+image('news916/arena920-combat.webp','Pátio da Forja')+image('news916/arena920-sport.webp','Estádio Farol Dourado')+'</div></header><div class="newsSection916"><h3>EM DESTAQUE</h3><span>Últimas novidades</span></div><div class="newsGrid916">'+rotation+events+xunks+looks+'</div>'+detail+'</section>');
 }
 
 function news(){return news916Open();}

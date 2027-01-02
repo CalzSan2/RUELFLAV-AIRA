@@ -96,7 +96,7 @@ progress{display:block;width:100%;height:.85rem;accent-color:#60f368}
 input,select{border:2px solid #527fad;padding:.48rem .66rem;border-radius:.43rem;max-width:100%;background:#102551;accent-color:#55ee95}
 #toast{position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);padding:.65rem 1.35rem;background:#071c43;border:2px solid #72c3ff;border-radius:2rem;z-index:20;opacity:0;transition:opacity .15s;pointer-events:none;text-align:center}
 #toast.visible{opacity:1}
-#game{background:#174183;cursor:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2728%27 height=%2728%27 viewBox=%270 0 28 28%27%3E%3Cpath d=%27M6 6L22 22M22 6L6 22%27 stroke=%27%2307172f%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M6 6L22 22M22 6L6 22%27 stroke=%27%2338beff%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") 14 14,crosshair}
+#game{background:#174183;cursor:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2728%27 height=%2728%27 viewBox=%270 0 28 28%27%3E%3Cpath d=%27M6 6L22 22M22 6L6 22%27 stroke=%27%2307172f%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M6 6L22 22M22 6L6 22%27 stroke=%27%23ff3f52%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") 14 14,crosshair}
 #pause{position:absolute;right:1rem;top:.75rem;padding:.48rem 1rem;background:#162755d9;border-radius:.6rem}
 #hud{touch-action:none}
 body.playing #sky,body.playing #dust{display:none}
