@@ -1240,7 +1240,7 @@ A.step=(s,inputs,dt)=>{
      if(b.power&&[0,6].includes(owner.hero))A.breakWalls(s,b,b.r);
      const barrier=s.doors.find(d=>d.snHits>0&&!(d.pulsoBarrier&&d.team===owner.team)&&Math.abs(b.x-d.x)<d.w/2+b.r*.65&&Math.abs(b.z-d.z)<d.h/2+b.r*.65);
      if(barrier){if(barrier.team!==owner.team){barrier.snHits--;if(!barrier.snHits){barrier.life=0;s.doors=s.doors.filter(d=>d!==barrier);}A.fx(s,barrier,barrier.color||'#9b8b78',.8)}return false}
-     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65,owner.team)){if(!b.bounce||b.iris611===0)return false;if(b.britoDisc&&!A.britoRebound(s,b))return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65,owner.team))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
+     if(Math.abs(b.x)>s.W||Math.abs(b.z)>s.H||A.solid(s,b.x,b.z,b.r*.65,owner.team)){if(!b.bounce||b.iris611===0)return false;if(b.iris611){if(owner.evolved)b.reflected701=true;b.iris611--;A.fx(s,b,b.color,.44)}b.x-=b.vx*travel/steps;b.z-=b.vz*travel/steps;const dx=b.vx*travel/steps,dz=b.vz*travel/steps;if(Math.abs(b.x+dx)>s.W||A.solid(s,b.x+dx,b.z,b.r*.65,owner.team))b.vx*=-1;else b.vz*=-1;continue;}if(b.bounce){const nodes=s.clones.filter(n=>n.genteNode&&n.owner===owner.id&&n.life>0);if(nodes.length===2&&nodes.some(n=>A.dist(n,b)<.8)&&!(owner.gentePulseAt>s.t)){owner.gentePulseAt=s.t+1;gentePulse(s,owner,nodes,b.color,false);}}
      if(s.mode===9&&!s.droneWait&&(b.alt==null||b.alt<2.35+b.r)&&A.dist(b,s.target)<1+b.r){A.droneHit(s,owner);return false}
      if(A.meyBlock?.(s,b,owner))return false;
      if(A.margotBlock?.(s,b,owner))return false;
@@ -1260,7 +1260,6 @@ A.step=(s,inputs,dt)=>{
        return false;
      }
      if(v.evolved&&v.hero===33&&A.evoReflect701(s,owner,b,v))return false;else if(b.evoBolt){if(A.evoBoltHit(s,b,owner,v))continue;return false}
-     if(b.britoDisc){if(A.britoHit(s,b,owner,v))continue;return false;}
      if(b.pulsoJet){A.pulsoJetHit(s,b,owner,v);return false;}
      if(b.sinalWave){b.hits[v.id]=true;A.hit(s,v,owner,b.damage,b.ticket);continue}
      if(b.sortep==='sticky'){

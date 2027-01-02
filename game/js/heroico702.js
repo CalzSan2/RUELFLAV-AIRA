@@ -43,7 +43,7 @@ const heroico702=(()=>{
   const key='trio.'+id+'.'+Number(compact)+'.',variant=key+skin+'.'+Number(evo)+'.'
   const layer=(g,name,fn)=>cast60(g,variant+name,fn,compact)
   const faceKey=key+Number(silver)+'.'+Number(evo)+'.'
-  const jaw=br?.374:jp?.398:k?.382:.345
+  const jaw=br?.352:jp?.398:k?.382:.345
   const rows=[[-.57,.03,.06,.18],[-.535,.179,.233,.15],[-.474,.273,.315,.115],[-.36,jaw,.398,.073],[-.195,.478,.48,.018],[-.09,.512,.507,0],[.05,.512,.505,-.01],[.255,.52,.519,-.015],[.405,.485,.48,-.023],[.56,.358,.39,-.033],[.66,.12,.16,-.06],[.68,0,0,-.06]]
   function profile(y){
    const i=Math.max(1,rows.findIndex(r=>r[0]>=y)),b=rows[i],a=rows[i-1],t=A.clamp((y-a[0])/(b[0]-a[0]),0,1)
@@ -218,7 +218,7 @@ const heroico702=(()=>{
   }
   if(k||br){
    const cap=group(head,0,.013,-.035),capColor=br?'#33333b':evo?'#e1f4ff':skin===1?'#2b1e2e':skin===6?'#746968':'#fafafc',sew=br?(evo?'#e7a842':'#565762'):evo?'#5ac6ff':'#b6bdda'
-   cap.rotation.z=br?-.026:-.045;cap.rotation.x=-.116;if(br){cap.scale.set(1.048,1.025,1.045);cap.position.y+=.017;}
+   cap.rotation.z=br?-.05:-.045;cap.rotation.x=br?-.23:-.116;if(br){cap.scale.set(1.007,1.06,1.045);cap.position.y+=.022;}
    layer(cap,'cap',({sculpt,oval,seam,link})=>{
     sculpt(capColor,[[.135,.546,.567],[.178,.563,.589],[.23,.57,.595],[.389,.57,.578],[.54,.492,.524],[.664,.317,.35],[.716,.016,.015]])
     oval(capColor,0,.711,0,.105,.052,.09)
@@ -238,7 +238,7 @@ const heroico702=(()=>{
    })
    function bill(u,v){
     const f=2*u-1,r=sqrt(Math.max(0,1-f*f))
-    return [f*.545,.235-.069*f*f-.04*v,.135+r*(.306+.469*v)]
+    return [f*.545,.235-(br?.13:.069)*f*f-(br?.09:.04)*v,.135+r*(.306+.469*v)]
    }
    patch(cap,variant+'bill',40,6,(u,v)=>[...bill(u,v),capColor])
    patch(cap,variant+'lower',40,5,(u,v)=>{const [x,y,z]=bill(u,v);return [x,y-.026,z,skin===1?'#8e1b21':sew]})
@@ -446,7 +446,23 @@ const heroico702=(()=>{
    if(!p)energy.scale.setScalar(.185+.022*cos(t*7))
   }
   const o={a,body,head,legs,arms,knees,elbows,gun,energy,trio702:animate}
-  if(br){glow.visible=false;const disk=britoDiscModel(elbows[1],accent);disk.position.set(.025,-.522,.086);disk.scale.setScalar(.33);disk.rotation.x=2.55;o.britoRig=true;o.detailMotion800=(t,p={})=>{animate(t,p);disk.rotation.y=t*(p.casting?14:3);};o.animate701=t=>{o.detailMotion800(t,{preview800:true});};}
+  if(br){
+   // The portrait's two armored energy gauntlets, with solid angular white plates and cyan channels.
+   for(const [i,fore] of elbows.entries()){
+    const g=group(fore,0,-.218,.0),metal=evo?'#d9b45e':'#dce7ef';
+    const cuff=shape(g,'cyl','#17303a',0,0,0,.45,.26,.45);cuff.rotation.y=.2;
+    for(let j=0;j<4;j++){const b=j*PI/2+PI/4;
+     const plate=shape(g,'box',metal,Math.cos(b)*.195,0,Math.sin(b)*.195,.16,.24,.20);plate.rotation.y=-b;
+     const inset=shape(g,'box',accent,Math.cos(b)*.237,.012,Math.sin(b)*.237,.075,.14,.095,true);inset.rotation.y=-b;
+    }
+    const core=shape(g,'gem',accent,0,-.035,.255,.16,.16,.075,true);
+    const trim=shape(g,'gem','#faffff',0,-.035,.297,.063,.063,.035,true);
+   }
+   head.scale.set(.88,.92,.91);head.position.y=2.30;
+   body.scale.set(1.04,1.01,1.03);
+   glow.position.set(.025,-.46,.115);glow.scale.setScalar(.75);
+   o.britoRig=true;o.detailMotion800=(t,p={})=>{animate(t,p);glow.scale.setScalar(.76+.12*sin(t*9)+(p.casting||0)*.6);};o.animate701=t=>o.detailMotion800(t,{preview800:true});
+  }
   return o
  }
  return rig

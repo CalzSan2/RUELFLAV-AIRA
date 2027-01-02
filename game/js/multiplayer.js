@@ -118,7 +118,7 @@ function news916Card(tag,title,body,art,cmd,label,theme='blue'){
 }
 function news916Open(){
  const title=document.querySelector('#updateTitle')?.textContent||'RUELFLAV AIRA';
- const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.2.1';
+ const version=title.match(/\d+\.\d+\.\d+/)?.[0]||'9.2.2';
  try{localStorage.setItem('aira-news-'+version,'1')}catch{}
  const badge=document.querySelector('.balance-badge');if(badge)badge.remove();
  const image=(path,alt)=>'<img src="assets/'+path+'" alt="'+alt+'" loading="eager">';

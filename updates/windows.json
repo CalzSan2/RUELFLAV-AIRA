@@ -1,10 +1,10 @@
 {
-  "versionCode": 92100,
-  "versionName": "9.2.1",
-  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.2.1-Brito-PC-Game.zip",
-  "sha256": "f637b278f079e8768a62a4461d06513fb17befab58450548cc3c7f8a71324351",
+  "versionCode": 92200,
+  "versionName": "9.2.2",
+  "url": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.2.2-Brito-Eletrico-PC-Game.zip",
+  "sha256": "3636ef8cf06e3843e64fe996e8c5868213d9906bbd36a8e0d0dcc30383510c71",
   "mandatory": true,
-  "patchBaseVersionCode": 92000,
-  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.2.1-Brito-PC-Patch.zip",
-  "patchSha256": "b4975d81a02f2700a5e3d6a0d817ab117aa4675eed0b5fd27bc4d960c3e0f75f"
+  "patchBaseVersionCode": 92100,
+  "patchUrl": "https://github.com/CalzSan2/RUELFLAV-AIRA/releases/download/7.0.5updater/AIRA-9.2.2-Brito-Eletrico-PC-Patch.zip",
+  "patchSha256": "8da3577705c0ff82655d1c7ba6338bc78df9ae14bccbd8df4e7ed30a2430872f"
 }
